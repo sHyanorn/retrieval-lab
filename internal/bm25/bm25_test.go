@@ -32,21 +32,36 @@ var corpus = []beir.Doc{
 
 func build(t *testing.T) *Index { t.Helper(); return buildFrom(t, corpus) }
 
+// buildFrom indexes docs one to a batch, so that their document numbers
+// follow the order of docs: the order in which a query meets the documents
+// decides whether the mutations of the tests below show, and a batch of
+// several is numbered in random order.
 func buildFrom(t *testing.T, docs []beir.Doc) *Index {
 	t.Helper()
-	x, err := Build(filepath.Join(t.TempDir(), "idx"), func(fn func(beir.Doc) error) error {
+	x, err := buildBatched(filepath.Join(t.TempDir(), "idx"), func(fn func(beir.Doc) error) error {
 		for _, d := range docs {
 			if err := fn(d); err != nil {
 				return err
 			}
 		}
 		return nil
-	})
+	}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { x.Close() }) //nolint:errcheck // test cleanup
 	return x
+}
+
+func TestDocumentNumbersFollowTheOrderOfIndexing(t *testing.T) {
+	docs := randomCorpus(rand.New(rand.NewPCG(1, 2)), 20)
+	x := buildFrom(t, docs)
+	for n, d := range docs {
+		id, err := x.r.ExternalID(index.NewIndexInternalID(nil, uint64(n)))
+		if err != nil || id != d.ID {
+			t.Fatalf("document number %d is %q (%v), want %q", n, id, err, d.ID)
+		}
+	}
 }
 
 func TestAnalyzerFollowsAnserini(t *testing.T) {

@@ -111,6 +111,13 @@ func Contents(d beir.Doc) string { return d.Title + "\n" + d.Text }
 
 // Build indexes every document corpus yields into a new index at path.
 func Build(path string, corpus func(func(beir.Doc) error) error) (*Index, error) {
+	return buildBatched(path, corpus, batchSize)
+}
+
+// buildBatched is Build with perBatch documents to a batch. Bleve numbers
+// the documents of a batch in random order and the batches in sequence, so
+// a batch of one numbers the documents in the order corpus yields them.
+func buildBatched(path string, corpus func(func(beir.Doc) error) error, perBatch int) (*Index, error) {
 	m, err := newMapping()
 	if err != nil {
 		return nil, err
@@ -133,7 +140,7 @@ func Build(path string, corpus func(func(beir.Doc) error) error) (*Index, error)
 		if err := batch.Index(d.ID, map[string]any{field: text}); err != nil {
 			return err
 		}
-		if batch.Size() < batchSize {
+		if batch.Size() < perBatch {
 			return nil
 		}
 		err := idx.Batch(batch)

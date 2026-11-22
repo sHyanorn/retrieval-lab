@@ -1,23 +1,16 @@
 # Benchmarks
 
-This file fixes how every figure in the project is produced. The HNSW, fusion and serving protocol sections were committed, with their result tables empty, before their results; the BM25 and BGE-base-en-v1.5 run protocols were committed together with their result tables. Results are appended under Results, and a change to the protocol after results exist is recorded in DECISIONS.md with its reason.
+This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. The serving protocol has no results yet: its tables are empty.
 
-## Anchors
+The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion and serving protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
 
-Pyserini BEIR reproducibility page (https://castorini.github.io/pyserini/2cr/beir.html), condition BM25 flat, from `pyserini/2cr/beir.yaml` at commit d1b77315499a601c1bf9c2d88a2baa72019244ee:
+## Inputs
 
-| Dataset | nDCG@10 | R@100 |
-|---|---|---|
-| TREC-COVID | 0.5947 | 0.1091 |
-| NFCorpus | 0.3218 | 0.2457 |
-| FiQA-2018 | 0.2361 | 0.5395 |
-| ArguAna | 0.3970 | 0.9324 |
-| SCIDOCS | 0.1490 | 0.3477 |
-| SciFact | 0.6789 | 0.9253 |
+### Anchors
 
-The page produces each run with `python -m pyserini.search.lucene --index beir-v1.0.0-<dataset>.flat --topics beir-v1.0.0-<dataset>-test --output-format trec --hits 1000 --bm25 --remove-query` and scores it with `python -m pyserini.eval.trec_eval -c -m ndcg_cut.10` (and `-m recall.100`).
+The anchors are the values of `pyserini/2cr/beir.yaml` at commit d1b77315499a601c1bf9c2d88a2baa72019244ee, to four decimals, in `results/anchors.tsv`. Pyserini's BEIR reproducibility page (https://castorini.github.io/pyserini/2cr/beir.html), condition BM25 flat, prints them to three. The page produces each run with `python -m pyserini.search.lucene --index beir-v1.0.0-<dataset>.flat --topics beir-v1.0.0-<dataset>-test --output-format trec --hits 1000 --bm25 --remove-query` and scores it with `python -m pyserini.eval.trec_eval -c -m ndcg_cut.10` (and `-m recall.100`).
 
-## Data check
+### Data check
 
 Done once, against castorini/eval at commit 5a26fd8d1a9e8408ae9a2606e95852312f1e0062, the qrels and topics behind Pyserini's `beir-v1.0.0-<dataset>-test`:
 
@@ -31,21 +24,17 @@ Quora and NQ (docs/PREREGISTRATION.md, Section 4), against the same commit, with
 | Quora | 10,000 | 15,675 | identical | identical | identical |
 | NQ | 3,452 | 4,201 | identical | identical | identical |
 
-## Evaluation
+### Evaluation
 
 `cmd/eval` scores a run file against the qrels as `trec_eval -c -q -m ndcg_cut.10 -m recall.100` does (SPEC §5). `scripts/check-eval.sh` compares the two outputs as text; every run file in the results passes it.
 
-## BM25 run protocol
+## BM25
 
-`cmd/bm25` indexes the title and text of each document as one field and ranks the test queries with Lucene's BM25 (k1 = 0.9, b = 0.4) computed from Bleve's postings, as D005 to D007 set out: the top 1000 per query, ties by document ID ascending, scores through Anserini's tie adjustment, the self-hit removed. `cmd/table` computes every figure below from the run files and writes the tables; `results/bm25-flat.sha256` holds the SHA-256 of each run file. `make reproduce` does all of it from the download to the tables and fails if a run file, a trec_eval comparison or a table differs from the committed one; CI runs it on every push.
+### Results
 
-Differences that remain by construction (D006): Bleve's tokenizer follows Unicode 8.0 word breaks and Lucene's StandardTokenizer 12.1; `go-porterstemmer` and Lucene's `PorterStemmer` are separate implementations; Lucene splits tokens longer than 255 characters; Pyserini indexes its own repackaged copy of the corpora. The index statistics below compare the token counts with those Anserini publishes for its indexes (`src/main/resources/reproduce/from-document-collection/configs/beir-v1.0.0-<dataset>.flat.yaml` at Anserini commit 6390709ad7a637ec974b69d8a8556e9607652edc).
+#### BM25 flat against Pyserini
 
-## Results
-
-### BM25 flat against Pyserini
-
-Anchors from `results/anchors.tsv` (see Anchors). Δ is this project's value, to four decimals as trec_eval prints it, minus the anchor; the agreement column applies SPEC §4 to nDCG@10.
+Δ is this project's value, to four decimals as trec_eval prints it, minus the anchor; the agreement column applies SPEC §4 to nDCG@10.
 
 <!-- bm25-flat -->
 | Dataset | nDCG@10 Pyserini | nDCG@10 here | Δ | R@100 Pyserini | R@100 here | Δ | nDCG@10 agreement |
@@ -58,7 +47,7 @@ Anchors from `results/anchors.tsv` (see Anchors). Δ is this project's value, to
 | scifact | 0.6789 | 0.6789 | 0.0000 | 0.9253 | 0.9253 | 0.0000 | all four decimals |
 <!-- /bm25-flat -->
 
-### Index statistics against Anserini
+#### Index statistics against Anserini
 
 Documents with at least one token, and tokens after analysis over the whole corpus (Lucene's `docCount` and `sumTotalTermFreq`).
 
@@ -73,9 +62,9 @@ Documents with at least one token, and tokens after analysis over the whole corp
 | scifact | 5183 | 5183 | 838128 | 838096 | -32 (-0.0038%) |
 <!-- /index-stats -->
 
-### Reference: Bleve's own BM25
+#### Reference: Bleve's own BM25
 
-Not this project's retrieval path (D008): Bleve's BM25 scorer with k1 = 0.9 and b = 0.4, on the same analysis, ties and self-hit removal, on two independent builds of each index. `make reference` writes this table; it is not checked in CI.
+Not this project's retrieval path (D008): Bleve's BM25 scorer with k1 = 0.9 and b = 0.4, on the same analysis, ties and self-hit removal, on two independent builds of each index. `make reference` writes this table.
 
 <!-- bleve-bm25 -->
 | Dataset | nDCG@10 Pyserini | Bleve BM25, build 1 | build 2 | Δ, larger |
@@ -90,17 +79,12 @@ Not this project's retrieval path (D008): Bleve's BM25 scorer with k1 = 0.9 and 
 
 ### Bleve's differences, one at a time
 
-`cmd/variants` ranks on the index of `make bm25` with a copy of the scoring of `internal/bm25`, kept outside step 2's code (amendment 26), and its `-variant` switches on, alone or together, the differences of Bleve v2.6.3's BM25 that D005 lists (of item 5, the factor k1 in the numerator) and two more (V6, V7), with everything else as above. `make variants`, run after `make bm25` and `make reference`, first ranks each dataset with no switch and checks the run files against `results/bm25-flat.sha256`, then ranks with each switch and writes `results/bleve-variants.md`: the table below, the number of run lines on which each switch changes the document, the run with every switch against both builds of the reference, and the statistics each scoring uses. Paths are Bleve v2.6.3's.
+`cmd/variants` ranks on the index of `make bm25` with a copy of the scoring of `internal/bm25`, kept outside step 2's code (amendment 26), and switches on, alone or together, the differences of Bleve v2.6.3's BM25 that D005 lists (of item 5, the factor k1 in the numerator, `search/scorer/scorer_term.go:148-149`) and two more. `make variants`, after `make bm25` and `make reference`, first checks the no-switch run against `results/bm25-flat.sha256`, then writes `results/bleve-variants.md`: the table below, the run lines each switch changes, the run with every switch against both reference builds, and each scoring's statistics. V1 to V5 are D005's differences in its order (`sqrt-tf`, `avgdl`, `idf-twice`, `coord`, `k1`); V3's queryNorm is 1 / sqrt(Σ idf²). V6 and V7 are new; paths are Bleve v2.6.3's.
 
-- V1 `sqrt-tf`: tf is the square root of the frequency (`search/scorer/scorer_term.go:204-209`).
-- V2 `avgdl`: avgdl is the number of terms in the field's dictionary over the number of documents, rounded up (`search/searcher/search_term.go:117`): 2 to 7 on these indexes, where Lucene's is 92 to 175.
-- V3 `idf-twice`: each clause is multiplied again by idf · queryNorm, with queryNorm = 1 / sqrt(Σ idf²) (`scorer_term.go:121,223-224`, `search/searcher/search_disjunction_slice.go:104-116`).
-- V4 `coord`: a document's score is multiplied by the query tokens it matches over all query tokens (`search/scorer/scorer_disjunction.go:65-66`).
-- V5 `k1`: each clause is multiplied by k1, as Bleve's numerator is (`scorer_term.go:148-149`).
 - V6 `exact-length`: the number of tokens in place of Lucene's one-byte norm. `bleve-length`: the length Bleve's scorer computes, 1/(norm · norm) (`scorer_term.go:146`), where the norm is 1/sqrt(length) rounded to float32 (zapx v17.2.5 `posting.go:894-896`); in float32 it differs from the number of tokens, for a length of 6 for instance.
 - V7 `all-docs`: idf counts every document, not only those with a token (`search_term.go:96,157`); the two counts differ on TREC-COVID, FiQA and ArguAna.
 
-Bleve's match query makes one clause with boost 1 per query token; the port makes one per distinct term, boosted by its count (D006). V3 and V4 count tokens, which gives the same scores as one clause per token (`TestIDFTwiceAndCoordCountTokens`).
+The port makes one clause per distinct term, boosted by its count (D006), where Bleve makes one per query token; V3 and V4 count tokens, which gives the scores of one clause per token (`TestIDFTwiceAndCoordCountTokens`).
 
 nDCG@10, with the difference from the port in parentheses:
 
@@ -121,15 +105,19 @@ nDCG@10, with the difference from the port in parentheses:
 | Bleve's BM25, build 2 | 0.3513 (-0.2434) | 0.3122 (-0.0096) | 0.1906 (-0.0455) | 0.5452 (+0.1482) | 0.1524 (+0.0034) | 0.6745 (-0.0044) |
 <!-- /variants-ndcg -->
 
-Alone, V2 moves nDCG@10 most on TREC-COVID, FiQA and ArguAna, and V4 on NFCorpus, SCIDOCS and SciFact. The effects do not add up: on TREC-COVID the seven alone (V6 with Bleve's length) sum to -0.4680, and together they come to -0.2434. V5 leaves the order unchanged in exact arithmetic; in float32 it moves 0 to 98 run lines per dataset and nDCG@10 by at most 0.0002. The two lengths of V6 give the same nDCG@10 to four decimals. V7 leaves nDCG@10 unchanged to four decimals.
+The effects do not add up: on TREC-COVID the seven alone (V6 with Bleve's length) sum to -0.4680, and together they come to -0.2434. V5 leaves the order unchanged in exact arithmetic; in float32 it moves 0 to 98 run lines per dataset and nDCG@10 by at most 0.0002.
 
-All gives Bleve's nDCG@10 to four decimals on five datasets; on ArguAna it gives 0.5458, against 0.5453 and 0.5452 for the two builds of the reference run behind this table (0.5448 in the reference table above). The run files still hold different documents on 47 (NFCorpus) to 8,635 (ArguAna) lines, and on every such line the two documents' scores, rounded to four decimals as they are before the tie adjustment (D007), are at most 0.0001 apart: within each run that holds both, or else across the two runs at that line. The port computes in float32, as Lucene does, and orders equal scores by document ID; Bleve sums in float64, which separates scores that are equal in float32. Bleve's two builds hold different documents on 0 to 10,845 lines, all of the same kind. Over the builds recorded so far, Bleve's own nDCG@10 has been 0.5442 to 0.5453 on ArguAna and 0.3512 to 0.3513 on TREC-COVID, and the same on the other four (D008, the reference table above and this table).
+With every switch on (All), nDCG@10 equals Bleve's to four decimals on five datasets; on ArguAna it is 0.5458, against 0.5453 and 0.5452 for the two Bleve builds behind this table (0.5448 for both builds of the reference table). The run files still differ on 47 (NFCorpus) to 8,635 (ArguAna) lines between All and a reference build, and on none do the two documents' scores, rounded to four decimals as in D007, differ by more than 0.0001 (counts in `results/bleve-variants.md`). The port computes in float32 and orders equal scores by document ID; Bleve sums in float64. Bleve's own ArguAna nDCG@10 varies between builds, from 0.5442 to 0.5453 over those recorded (D008, the reference table, the table above).
 
-## BGE-base-en-v1.5 run protocol
+### Method
 
-`cmd/embed` encodes each corpus with BGE-base-en-v1.5 (D009, D010) and writes the vectors in the layout of Pyserini's faiss flat indexes; `cmd/dense` encodes the test queries, searches exactly (D011) and writes the run. `cmd/table -dense` computes the tables below from the run files and the vectors. The anchors are the `bge-base-en-v1.5.lucene-flat` condition of `pyserini/2cr/beir.yaml` at commit d1b77315499a601c1bf9c2d88a2baa72019244ee, with the `bge-base-en-v1.5.faiss` condition beside it, in `results/anchors-bge.tsv`. The run files are not checksummed: the vectors depend in their last bits on the CPU (D012).
+`cmd/bm25` indexes the title and text of each document as one field and ranks the test queries with Lucene's BM25 (k1 = 0.9, b = 0.4) computed from Bleve's postings, as D005 to D007 set out; D006 lists the differences that remain by construction, and Pyserini indexes its own repackaged copy of the corpora. `cmd/table` computes every figure above from the run files and index statistics, and `results/bm25-flat.sha256` holds each run file's SHA-256. The index statistics compare token counts with those of Anserini's `beir-v1.0.0-<dataset>.flat.yaml` configs at commit 6390709ad7a637ec974b69d8a8556e9607652edc.
 
-### BGE-base-en-v1.5 against Pyserini
+## BGE-base-en-v1.5
+
+### Results
+
+#### BGE-base-en-v1.5 against Pyserini
 
 Δ is this project's value, to four decimals, minus the flat anchor; the agreement column applies SPEC §4 to nDCG@10.
 
@@ -144,7 +132,7 @@ All gives Bleve's nDCG@10 to four decimals on five datasets; on ArguAna it gives
 | scifact | 0.7408 | 0.7408 | 0.7404 | -0.0004 | 0.9667 | 0.9667 | 0.0000 | three printed decimals |
 <!-- /bge-flat -->
 
-### Document vectors against Pyserini's
+#### Document vectors against Pyserini's
 
 For each document, the cosine between this project's vector and the one in Pyserini's prebuilt index `faiss-flat.beir-v1.0.0-<dataset>.bge-base-en-v1.5.20240107`. Quantiles are the cosine at rank ⌊q·n⌋ in ascending order.
 
@@ -169,15 +157,19 @@ One machine: an Intel Xeon at 2.10 GHz, 4 vCPUs with AVX-512, 15 GB of memory; O
 | fiqa | 57,638 | 9.62 million | 3,850 | 15.0 |
 | trec-covid | 171,332 | about 40.4 million, from every tenth document | about 15,700, in three runs | 10.9 |
 
-TREC-COVID was encoded in three runs; the first two were stopped by a two-hour limit on background jobs, and each next run continued from the partial file (D013). Its seconds are the sum of the three, including the documents in progress at each stop, which were encoded again, at most 1,000 each time. No other job ran on the machine meanwhile.
+TREC-COVID was encoded in three runs, the second and third continuing from the partial file of the run before (D013). Its seconds are the sum of the three, including the documents in progress at each stop, which were encoded again, at most 1,000 each time.
 
 Searching Pyserini's own NFCorpus document vectors with this project's query encoding and search gives nDCG@10 0.3736 and R@100 0.3368, against 0.3735 and 0.3367 with this project's vectors and 0.3738 and 0.3368 for the anchor.
 
-## HNSW run protocol
+### Method
 
-`cmd/dense -ann` builds recserve's HNSW graph (D014) over each dataset's document vectors with M = 16, efConstruction = 200, level seed 1 and one inserting goroutine, and searches the same query vectors as the exact run at each ef of SPEC §4: 10 hits for ef 10 to 80 and 100 from ef 120 up, the query's own document skipped, the hits scored and ordered as exact search scores them (D011). `cmd/table -ann` computes the tables below from the run files; the times come from the JSON that `cmd/dense -ann` prints. Like the exact runs, these depend in their last bits on the CPU (D012) and are not checksummed.
+`cmd/embed` encodes each corpus with BGE-base-en-v1.5 (D009, D010) in the layout of Pyserini's faiss flat indexes; `cmd/dense` encodes the test queries, searches exactly (D011) and writes the run; `cmd/table -dense` computes the two tables of Results. The anchors, in `results/anchors-bge.tsv`, are the `bge-base-en-v1.5.lucene-flat` condition of `pyserini/2cr/beir.yaml` at commit d1b77315499a601c1bf9c2d88a2baa72019244ee, with the `bge-base-en-v1.5.faiss` condition beside it.
 
-### HNSW against exact search
+## HNSW
+
+### Results
+
+#### HNSW against exact search
 
 Recall@k is the share of the exact run's top k that the HNSW run's top k holds, both ranked as trec_eval ranks them, averaged over the queries.
 
@@ -220,9 +212,9 @@ nDCG@10 of the exact run, and that of each HNSW run minus it:
 | scifact | 0.7404 | -0.0391 | -0.0068 | -0.0008 | -0.0013 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
 <!-- /hnsw-ndcg -->
 
-### Search time
+#### Search time
 
-Mean milliseconds per query on one goroutine, and the graph build on one goroutine in seconds, on the machine of the encoding times, with no other job running. It is a shared four-core VM, so these are reported without conclusions.
+Mean milliseconds per query on one goroutine, and the graph build on one goroutine in seconds, on the machine of the encoding times, with no other job running.
 
 <!-- hnsw-time -->
 | Dataset | build, s | exact | ef 10 | ef 20 | ef 40 | ef 80 | ef 120 | ef 200 | ef 400 | ef 800 |
@@ -235,9 +227,13 @@ Mean milliseconds per query on one goroutine, and the graph build on one gorouti
 | scifact | 3 | 5.08 | 0.09 | 0.14 | 0.24 | 0.33 | 0.55 | 0.68 | 1.07 | 1.36 |
 <!-- /hnsw-time -->
 
-### The study's anchor build against Lucene's HNSW
+### HNSW run protocol
 
-Added on 2026-11-14, after the study's readings in `docs/STUDY.md`. The anchor build of the registration (Section 6) is BGE-base-en-v1.5 on recserve's HNSW as copied in D014, with M 16, efConstruction 100 and seed 0 (corpus order, level seed 1), searched at ef 1000, on the eight datasets of Section 4 (amendment 24). `cmd/table -anchor-build` (amendment 32) computes its mean nDCG@10, and that of exact search, from the per-query files in `study/results/` and sets them beside the Lucene HNSW numbers in `results/anchors-hnsw.tsv`: Pyserini 2.0.0's condition `bge-base-en-v1.5.lucene-hnsw` (ef 1000) on all eight datasets, and Table 2 of Lin (ACL 2025 Industry Track; Lucene 9.9.1, M 16, efConstruction 100, efSearch 1000) on the three of at least 100k documents, which gives the flat index's nDCG@10 and the mean loss of HNSW against it over five trials, with its minimum and maximum, to three decimals. Δ is the anchor build's value, to four decimals, minus Pyserini's; it includes the difference of exact search from Pyserini's flat condition as `beir.yaml` gives it at commit d1b77315499a601c1bf9c2d88a2baa72019244ee, not at Pyserini 2.0.0 (BGE-base-en-v1.5 against Pyserini, above, and -0.0001 on Quora and -0.0003 on NQ in `results/step5/check3.tsv`). Exact minus anchor build is the difference of the unrounded means: 0.000013 on Quora, where they round to 0.8875 and 0.8874. Lucene's HNSW is another implementation: these numbers are set side by side, are exploratory, and no threshold applies to them.
+`cmd/dense -ann` builds the graph and searches it as SPEC §4 (HNSW, items 1 and 2) sets out: recserve's graph (D014), 10 hits up to ef 80 and 100 from ef 120 up. `cmd/table -ann` computes the tables above from the run files; the times come from the JSON that `cmd/dense -ann` prints.
+
+#### The study's anchor build against Lucene's HNSW
+
+Added on 2026-11-14, after the study's readings in `docs/STUDY.md`. The anchor build of the registration (Section 6) is BGE-base-en-v1.5 on recserve's HNSW as copied in D014, with M 16, efConstruction 100 and seed 0 (corpus order, level seed 1), searched at ef 1000, on the eight datasets of Section 4 (amendment 24). `cmd/table -anchor-build` (amendment 32) computes its mean nDCG@10, and that of exact search, from the per-query files in `study/results/`. The first table sets them beside Pyserini 2.0.0's condition `bge-base-en-v1.5.lucene-hnsw` (ef 1000) on all eight datasets, from `results/anchors-hnsw.tsv`. Δ is the anchor build's value, to four decimals, minus Pyserini's; it includes the difference of exact search from Pyserini's flat condition as `beir.yaml` gives it at commit d1b77315499a601c1bf9c2d88a2baa72019244ee, not at Pyserini 2.0.0 (BGE-base-en-v1.5 against Pyserini, above, and -0.0001 on Quora and -0.0003 on NQ in `results/step5/check3.tsv`). The second table sets exact search beside Table 2 of Lin (ACL 2025 Industry Track; Lucene 9.9.1, M 16, efConstruction 100, efSearch 1000), also from `results/anchors-hnsw.tsv`, for the three datasets of at least 100k documents: the flat index's nDCG@10 and the mean loss of HNSW against it over five trials, with its minimum and maximum, to three decimals. Exact minus anchor build is the difference of the unrounded means: 0.000013 on Quora, where they round to 0.8875 and 0.8874.
 
 <!-- anchor-build-pyserini -->
 | Dataset | exact | anchor build | Pyserini 2.0.0 | Δ |
@@ -260,11 +256,11 @@ Added on 2026-11-14, after the study's readings in `docs/STUDY.md`. The anchor b
 | nq | 0.5412 | 0.541 | +0.0017 | 0.002 [0.001, 0.003] |
 <!-- /anchor-build-lin -->
 
-## Fusion protocol
+## Fusion
 
-`cmd/fuse` fuses each dataset's BM25 flat run and BGE run as Pyserini's `pyserini.fusion` does for its BEIR fusion page (D015): RRF with k = 60, and Normalize, the sum of the min-max normalised scores; both over the top 1000 of each run, keeping 1000. `cmd/table -fusion` computes the tables below from the run files. The anchors, in `results/anchors-fusion.tsv`, are from `docs/experiments-beir-fusion.md` of Pyserini at commit d1b77315499a601c1bf9c2d88a2baa72019244ee and of Anserini at commit 6390709ad7a637ec974b69d8a8556e9607652edc. The fused runs depend on the CPU through the BGE runs (D012) and are not checksummed.
+### Results
 
-### Fusion against Pyserini
+#### Fusion against Pyserini
 
 Δ is this project's value, to four decimals, minus Pyserini's; the agreement column applies SPEC §4 to each method. "BGE on the page" is the nDCG@10 of the BGE run the page fused, as the page gives it.
 
@@ -279,7 +275,7 @@ Added on 2026-11-14, after the study's readings in `docs/STUDY.md`. The anchor b
 | scifact | 0.7420 | 0.7420 | 0.7420 | 0.0000 | 0.7472 | 0.7472 | 0.7472 | 0.0000 | 0.7408 | 0.7404 | all four decimals / all four decimals |
 <!-- /fusion -->
 
-### Fusion against its inputs
+#### Fusion against its inputs
 
 nDCG@10 of each fused run minus that of each of its inputs, with the 95% interval of a paired bootstrap over the queries (SPEC §4).
 
@@ -293,6 +289,10 @@ nDCG@10 of each fused run minus that of each of its inputs, with the 95% interva
 | scidocs | 0.1490 | 0.2172 | +0.0460 [+0.0395, +0.0526] | -0.0222 [-0.0298, -0.0147] | +0.0529 [+0.0460, +0.0599] | -0.0153 [-0.0223, -0.0083] |
 | scifact | 0.6789 | 0.7404 | +0.0631 [+0.0408, +0.0854] | +0.0016 [-0.0212, +0.0236] | +0.0683 [+0.0475, +0.0905] | +0.0068 [-0.0159, +0.0294] |
 <!-- /fusion-gain -->
+
+### Method
+
+`cmd/fuse` fuses each dataset's BM25 flat run and BGE run as SPEC §4 (Fusion, item 1) sets out (D015): RRF with k = 60, and Normalize, the sum of the min-max normalised scores. `cmd/table -fusion` computes the tables above; the interval of the second is SPEC §4 (Fusion, item 3). The anchors, in `results/anchors-fusion.tsv`, are from `docs/experiments-beir-fusion.md` of Pyserini at commit d1b77315499a601c1bf9c2d88a2baa72019244ee and of Anserini at commit 6390709ad7a637ec974b69d8a8556e9607652edc.
 
 ## Serving protocol
 
@@ -421,3 +421,15 @@ Throughput per vCPU and p99 at the lower common rate.
 
 | Round | Configuration | Rate | Reason |
 |---|---|---|---|
+
+## Reproduce
+
+`make reproduce` downloads the six datasets, indexes them, writes the BM25 runs, checks each against `results/bm25-flat.sha256` and trec_eval, regenerates the BM25 and index-statistics tables, and fails if any differs from the committed text; CI runs it on every push. `make reference` and `make variants` need only the BM25 index and runs. The BGE, HNSW and fusion tables need the model and Pyserini's indexes (`make dense-assets`) and hours of encoding: `make embed dense dense-table`, `make ann ann-table`, `make fuse fusion-table`; `DENSE_DATASETS` defaults to SciFact, NFCorpus and ArguAna, so the six-row tables need it set. `make anchor-build-table` needs only `study/results/`, and a CI test requires its tables to equal what that directory gives. `make help` lists the targets.
+
+## Limits
+
+- The BGE, HNSW and fusion runs depend in their last bits on the CPU (D012), so they are not checksummed. CI checks the BGE results by tolerance, on NFCorpus.
+- Their tables come from one machine. The machine's description and the encoding token counts have no committed source. The encoding and search times are from a shared four-core VM, and no conclusion is drawn from them.
+- Bleve's reference runs are not deterministic across index builds (D008; its two builds differ on up to 10,845 run lines, `results/bleve-variants.md`) and are not checked in CI.
+- The anchor build's comparison with Lucene's HNSW is exploratory: the implementations differ and no threshold applies.
+- Pyserini's run files were not compared line by line. The comparison covers the published metrics, the queries and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.0814%.

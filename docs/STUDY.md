@@ -26,7 +26,7 @@ Confirmatory models (8): BAAI_bge-base-en-v1.5, BAAI_bge-large-en-v1.5, BAAI_bge
 | τ-b | Kendall's τ-b between the models' orders under exact search and under HNSW |
 | L_D, L_F, φ | the loss of the dense and of the fused run, summed over the models and averaged over the datasets; φ = 1 - L_F / L_D |
 | † | not matched at recall 0.95 |
-| n/a | not defined: the reading before it does not apply, or fewer than three datasets or two models are matched |
+| n/a | not defined: H2 and H3 are read only at the recall targets, not at the points ef 10 and ef 40; the reading before it does not apply; or fewer than three datasets or two models are matched |
 | not run | the build or run does not exist |
 | none | nothing to list: no model is unmatched, or no dataset is in S_r |
 <!-- /summary -->

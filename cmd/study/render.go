@@ -34,7 +34,7 @@ func table(header []string, rows [][]string) string {
 	return b.String()
 }
 
-// Cells name the readings of a supported H2 in the words of Section 3.
+// The words for cells that hold no value, explained in the key to the tables (symbols).
 var (
 	na     = "n/a"     // the quantity does not exist: the test or reading before it does not apply
 	notRun = "not run" // the build or run of the cell does not exist
@@ -45,9 +45,9 @@ var (
 // less "on these datasets" and "at the resolution δ".
 var readings = map[study.Reading]string{
 	study.ReadingRemoved:    "the dependence on the model at equal ef does not survive matching the models on neighbour recall",
-	study.ReadingSideBySide: "two facts side by side, the losses differ at ef 40, and at recall 0.95 none reaches δ in size",
+	study.ReadingSideBySide: "two facts side by side, the losses differ at ef = 40, and at recall 0.95 none reaches δ in size",
 	study.ReadingNeither:    "the loss does not depend on the model at either operating point",
-	study.ReadingAt95Only:   "at recall 0.95 the losses agree within δ; at ef 40 a dependence is neither shown nor excluded",
+	study.ReadingAt95Only:   "at recall 0.95 the losses agree within δ; at ef = 40 a dependence is neither shown nor excluded",
 }
 
 func rejected(ps []study.Pair) string {

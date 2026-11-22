@@ -22,7 +22,7 @@ const symbols = `## Reading the tables
 | τ-b | Kendall's τ-b between the models' orders under exact search and under HNSW |
 | L_D, L_F, φ | the loss of the dense and of the fused run, summed over the models and averaged over the datasets; φ = 1 - L_F / L_D |
 | † | not matched at recall 0.95 |
-| n/a | not defined: the reading before it does not apply, or fewer than three datasets or two models are matched |
+| n/a | not defined: H2 and H3 are read only at the recall targets, not at the points ef 10 and ef 40; the reading before it does not apply; or fewer than three datasets or two models are matched |
 | not run | the build or run does not exist |
 | none | nothing to list: no model is unmatched, or no dataset is in S_r |
 `
@@ -84,9 +84,9 @@ func (rp *reporter) summary(h1 *study.Comparison, at95 opResult, h4 study.H4Resu
 // Section 3 gives them.
 var summaryReadings = map[study.Reading]string{
 	study.ReadingRemoved:    "H1's label over S_0.95 is apart and some L̄ lies outside (−δ, δ): on these datasets the dependence on the model at equal ef does not survive matching the models on neighbour recall, at the resolution δ",
-	study.ReadingSideBySide: "H1's label over S_0.95 is apart and every L̄ lies inside (−δ, δ): two facts side by side, the losses differ at ef 40, and at recall 0.95 none reaches δ in size",
+	study.ReadingSideBySide: "H1's label over S_0.95 is apart and every L̄ lies inside (−δ, δ): two facts side by side, the losses differ at ef = 40, and at recall 0.95 none reaches δ in size",
 	study.ReadingNeither:    "H1's label over S_0.95 is equivalent: the loss does not depend on the model at either operating point, at the resolution δ",
-	study.ReadingAt95Only:   "H1's label over S_0.95 is unresolved: at recall 0.95 the losses agree within δ; at ef 40 a dependence is neither shown nor excluded",
+	study.ReadingAt95Only:   "H1's label over S_0.95 is unresolved: at recall 0.95 the losses agree within δ; at ef = 40 a dependence is neither shown nor excluded",
 }
 
 // h5Position says where the interval of φ lies against 0.5, H5's threshold.

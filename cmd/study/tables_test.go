@@ -302,3 +302,19 @@ func TestSummary(t *testing.T) {
 		t.Error("the summary or the key to the tables holds an en or em dash")
 	}
 }
+
+// TestReadingsFollowRegistration holds the readings of a supported H2 to
+// the words of Section 3, code marks aside.
+func TestReadingsFollowRegistration(t *testing.T) {
+	reg := strings.ReplaceAll(readFile(t, filepath.Join("..", "..", "docs", "PREREGISTRATION.md")), "`", "")
+	for r, s := range readings {
+		if !strings.Contains(reg, s) {
+			t.Errorf("reading %d: the registration lacks %q", r, s)
+		}
+	}
+	for r, s := range summaryReadings {
+		if _, words, _ := strings.Cut(s, ": "); !strings.Contains(reg, words) {
+			t.Errorf("summary reading %d: the registration lacks %q", r, words)
+		}
+	}
+}

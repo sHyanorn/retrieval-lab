@@ -180,7 +180,7 @@ func tables(dir, doc string, failed []string, tier1 bool) error {
 			return fmt.Errorf("failed model %q is not stored", m)
 		}
 	}
-	conf, expl, err := r.report(r.readingSets(failed, tier1))
+	sum, conf, expl, err := r.report(r.readingSets(failed, tier1))
 	if err != nil {
 		return err
 	}
@@ -189,6 +189,9 @@ func tables(dir, doc string, failed []string, tier1 bool) error {
 		return err
 	}
 	text := string(b)
+	if text, err = splice(text, "summary", sum); err != nil {
+		return err
+	}
 	if text, err = splice(text, "confirmatory", conf); err != nil {
 		return err
 	}

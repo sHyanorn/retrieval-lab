@@ -37,9 +37,9 @@ type reporter struct {
 	at40 map[string]*study.Comparison
 }
 
-func (r *results) report(s sets) (conf, expl string, err error) {
+func (r *results) report(s sets) (summary, conf, expl string, err error) {
 	if len(s.cmodels) < 2 || len(s.cdatasets) == 0 {
-		return "", "", fmt.Errorf("%d confirmatory models on %d datasets: nothing to compare", len(s.cmodels), len(s.cdatasets))
+		return "", "", "", fmt.Errorf("%d confirmatory models on %d datasets: nothing to compare", len(s.cmodels), len(s.cdatasets))
 	}
 	rp := &reporter{r: r, s: s, at40: map[string]*study.Comparison{}}
 	return rp.run()
@@ -103,24 +103,25 @@ func (rp *reporter) recallPoint(t string, closest bool) (opResult, error) {
 	return o, nil
 }
 
-func (rp *reporter) run() (conf, expl string, err error) {
+func (rp *reporter) run() (summary, conf, expl string, err error) {
 	r, s := rp.r, rp.s
 	h1, err := rp.comparison40(s.cdatasets)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	at95, err := rp.recallPoint("0.95", false)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	h4, err := rp.h4()
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	h5, err := rp.h5("rrf")
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
+	summary = rp.summary(h1, at95, h4, h5)
 	conf = rp.confirmatory(h1, at95, h4, h5)
 
 	ops := []opResult{}
@@ -129,7 +130,7 @@ func (rp *reporter) run() (conf, expl string, err error) {
 		if ef != 40 {
 			loss, err := r.loss(s.cmodels, s.cdatasets, o.point)
 			if err != nil {
-				return "", "", err
+				return "", "", "", err
 			}
 			c := study.Compare(loss)
 			o.cmp = &c
@@ -141,7 +142,7 @@ func (rp *reporter) run() (conf, expl string, err error) {
 			o := at95
 			if t != "0.95" || closest {
 				if o, err = rp.recallPoint(t, closest); err != nil {
-					return "", "", err
+					return "", "", "", err
 				}
 			}
 			ops = append(ops, o)
@@ -155,27 +156,27 @@ func (rp *reporter) run() (conf, expl string, err error) {
 	}{{atEF(40), ""}, {atRecall("0.95", false), "0.95"}} {
 		fams, err := rp.perDataset(p.pt, p.t)
 		if err != nil {
-			return "", "", err
+			return "", "", "", err
 		}
 		b.WriteString(dsTable(p.pt, fams))
 	}
 	norm, err := rp.h5("norm")
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	fmt.Fprintf(&b, "\nNormalize fusion at ef 100, as H5 reads RRF: L_D %s, L_F %s, φ %s %s.\n",
 		f4(norm.LD), f4(norm.LF), f2(norm.Phi), interval2(norm.PhiLo, norm.PhiHi))
 	builds, err := rp.buildsTable()
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	b.WriteString(builds)
 	measures, err := rp.measuresTable()
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	b.WriteString(measures)
-	return conf, b.String(), nil
+	return summary, conf, b.String(), nil
 }
 
 func (rp *reporter) h4() (study.H4Result, error) {
@@ -278,7 +279,7 @@ func (rp *reporter) perDataset(p point, t string) ([][]dsLabel, error) {
 func (rp *reporter) single(m, ds string, b build, t string, ef int) (string, error) {
 	r := rp.r
 	if _, ok := r.grid[gridKey{m, ds, b}]; !ok {
-		return "–", nil
+		return notRun, nil
 	}
 	var sel study.Selection
 	if t != "" {
@@ -364,8 +365,8 @@ func (rp *reporter) buildsTable() (string, error) {
 			rows = append(rows, row)
 		}
 	}
-	return "\nLoss L by build, averaged over queries: at ef 40, and at recall 0.95 with each build at its own ef. Seeds 1–4 is the mean of the confirmatory builds; M 16, M 8 and M 32 are seed 1 (amendment 14). † the build, or one of seeds 1–4, is not matched at 0.95; select.tsv gives its status.\n\n" +
-		table([]string{"Model", "Dataset", "ef 40: seed 0", "seeds 1–4", "M 16", "M 8", "M 32", "0.95: seed 0", "seeds 1–4", "M 16", "M 8", "M 32"}, rows), nil
+	return "\nLoss L by build, averaged over queries: at ef 40, and at recall 0.95 with each build at its own ef. Seeds 1 to 4 is the mean of the confirmatory builds; M 16, M 8 and M 32 are seed 1 (amendment 14). † the build, or one of seeds 1 to 4, is not matched at 0.95; select.tsv gives its status.\n\n" +
+		table([]string{"Model", "Dataset", "ef 40: seed 0", "seeds 1 to 4", "M 16", "M 8", "M 32", "0.95: seed 0", "seeds 1 to 4", "M 16", "M 8", "M 32"}, rows), nil
 }
 
 // measuresTable gives the means of the other measures of Section 7.
@@ -381,7 +382,7 @@ func (rp *reporter) measuresTable() (string, error) {
 			if err != nil {
 				return "", err
 			}
-			anchor := "–"
+			anchor := notRun
 			if a, err := r.ndcg(m, ds, anchorBuild.run(anchorEF)); err == nil {
 				anchor = f4(mean(a))
 			}
@@ -409,7 +410,7 @@ func (rp *reporter) measuresTable() (string, error) {
 			rows = append(rows, []string{m, ds, f4(mean(e)), anchor, f4(mean(re)), f4(ra), f4(mean(ue)), f4(ua)})
 		}
 	}
-	return "\nMeans over queries. Anchor: M 16, efConstruction 100, seed 0, ef 1000. HNSW columns average seeds 1–4.\n\n" +
+	return "\nMeans over queries. Anchor: M 16, efConstruction 100, seed 0, ef 1000. HNSW columns average seeds 1 to 4.\n\n" +
 		table([]string{"Model", "Dataset", "nDCG@10 exact", "anchor", "R@100 exact", "R@100 ef 100", "unjudged@10 exact", "unjudged@10 ef 40"}, rows), nil
 }
 

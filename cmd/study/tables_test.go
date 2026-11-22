@@ -184,7 +184,7 @@ func TestTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := filepath.Join(t.TempDir(), "STUDY.md")
-	start := "# Study\n\n<!-- confirmatory -->\nnot yet\n<!-- /confirmatory -->\n\n<!-- exploratory -->\nnot yet\n<!-- /exploratory -->\n"
+	start := "# Study\n\n<!-- summary -->\nnot yet\n<!-- /summary -->\n\n<!-- confirmatory -->\nnot yet\n<!-- /confirmatory -->\n\n<!-- exploratory -->\nnot yet\n<!-- /exploratory -->\n"
 	if err := os.WriteFile(doc, []byte(start), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -194,6 +194,8 @@ func TestTables(t *testing.T) {
 	first := readFile(t, doc)
 	for _, want := range []string{
 		"Confirmatory datasets (6): scifact, nfcorpus, arguana, scidocs, fiqa, quora.",
+		"## Summary", "- H1, at ef 40 over 6 datasets:", "- H5, fusion with BM25 by RRF at ef 100:", "## Reading the tables",
+		" minus ", "| n/a |", "| not run |", "| none |", "| not run | not run |",
 		"| H1 |", "| H2 |", "| H3 |", "| H4 |", "| H5 |",
 		"| recall 0.80, closest |", "Labels per dataset at recall 0.95", "| trec-covid |",
 		"Normalize fusion", "| bge-base-en-v1.5 | quora |",
@@ -204,6 +206,9 @@ func TestTables(t *testing.T) {
 	}
 	if strings.Contains(first, "not yet") {
 		t.Error("the markers' old content is kept")
+	}
+	if strings.ContainsAny(first, "–—") {
+		t.Error("the readings hold an en or em dash")
 	}
 	if err := tables(out, doc, nil, false); err != nil {
 		t.Fatal(err)
@@ -220,5 +225,80 @@ func TestTables(t *testing.T) {
 	err := run([]string{"tables", "-results", out, "-doc", doc, "-failed", "bge-base-en-v1.5, gte-base"})
 	if err == nil || !strings.Contains(err.Error(), "nothing to compare") {
 		t.Errorf("-failed with a space: %v; want two models left out and one left to compare", err)
+	}
+}
+
+func TestSummary(t *testing.T) {
+	pairs := func(diff ...float64) []study.Pair {
+		var ps []study.Pair
+		for i, d := range diff {
+			ps = append(ps, study.Pair{I: 0, J: i + 1, Diff: d, Reject: i < 2})
+		}
+		return ps
+	}
+	rp := &reporter{s: sets{cmodels: []string{"a", "b", "c"}, cdatasets: []string{"d1", "d2", "d3"}}}
+	h1 := &study.Comparison{Means: []float64{0.004, 0.0193, 0.01}, Pairs: pairs(-0.0153, 0.001, 0.02)}
+	at95 := func(h2 study.H2Result) opResult {
+		return opResult{
+			datasets: []string{"d1", "d2", "d3"},
+			cmp:      &study.Comparison{Means: []float64{0.0101, 0.012, 0.011}, Pairs: pairs(0.001, 0.001, 0.001), RangeBound: 0.0047},
+			h2:       &h2,
+			h3:       &study.H3Result{Verdict: study.Supported, Exact: pairs(1, 1, 1), Ordered: 3, Reversed: 1, Unordered: 2, Tau: 0.93},
+		}
+	}
+	h4 := study.H4Result{Verdict: study.NotSupported, Cells: make([]study.H4Cell, 4),
+		Ranges: []float64{0.001, 0.005, 0.0203, 0.0049}, Ranges40: []float64{0.0119, 0.001, 0.002, 0.003}}
+	h5 := study.H5Result{Verdict: study.NotSupported, LD: 0.0255, LF: 0.0193, Phi: 0.24, PhiLo: 0.16, PhiHi: 0.33}
+
+	got := rp.summary(h1, at95(study.H2Result{Verdict: study.Supported, Reading: study.ReadingRemoved}), h4, h5)
+	for _, want := range []string{
+		"- H1, at ef 40 over 3 datasets: supported. The models' averaged losses run from 0.0040 to 0.0193, and the test rejects 2 of 3 pairs, 1 of them with |Ē| above δ.",
+		"- H2, at recall 0.95 over the 3 datasets of S_0.95: supported. The test rejects 2 of 3 pairs, the upper end of R̄'s 90% interval is 0.0047, and the models' averaged losses run from 0.0101 to 0.0120. H1's label over S_0.95 is apart and some L̄ lies outside (−δ, δ): on these datasets the dependence on the model at equal ef does not survive matching the models on neighbour recall, at the resolution δ.",
+		"- H3, on the same datasets: supported. Exact search orders 3 of 3 pairs; of those, HNSW reverses 1 and leaves 2 unordered. τ-b between the two orders is 0.93.",
+		"- H4, at the recall 0.95 setting: not supported. In 2 of 4 cells with seed 1 matched, the mean nDCG@10 of the four builds spans δ or more at seed 1's ef, by up to 0.0203; at ef 40 it does in 1 of 4, by up to 0.0119. The range of four builds understates the spread of all possible builds.",
+		"- H5, fusion with BM25 by RRF at ef 100: not supported. L_D is 0.0255 and L_F 0.0193, so φ is 0.24 with a 95% interval of 0.16 to 0.33, below the 0.5 that H5 sets.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("summary lacks %q\n%s", want, got)
+		}
+	}
+	for r, want := range summaryReadings {
+		if s := rp.summary(h1, at95(study.H2Result{Verdict: study.Supported, Reading: r}), h4, h5); !strings.Contains(s, want+".") {
+			t.Errorf("reading %d: summary lacks %q", r, want)
+		}
+	}
+	if s := rp.summary(h1, at95(study.H2Result{Verdict: study.Supported, Reading: study.ReadingSideBySide, Negligible: true}), h4, h5); !strings.Contains(s, "Every model's loss is negligible, and nothing more is read.") {
+		t.Error("a negligible H2 is not said")
+	}
+	if s := rp.summary(h1, at95(study.H2Result{Verdict: study.NotSupported}), h4, h5); strings.Contains(s, "dependence") {
+		t.Error("a reading is given for an H2 that is not supported")
+	}
+
+	few := opResult{datasets: []string{"d1", "d2"}, h2: &study.H2Result{Verdict: study.NotTestable}, h3: &study.H3Result{Verdict: study.NotTestable}}
+	got = rp.summary(h1, few, study.H4Result{Verdict: study.NotTestable}, study.H5Result{Verdict: study.NotTestable})
+	for _, want := range []string{
+		"- H2, at recall 0.95: not testable, S_0.95 holds 2 datasets, fewer than three.",
+		"- H3: not testable, as for H2.",
+		"- H4: not testable, the cells with seed 1 matched cover fewer than three datasets.",
+		"and the 95% interval of L_D reaches zero.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("summary lacks %q\n%s", want, got)
+		}
+	}
+	for v, want := range map[float64]string{0.6: "above the 0.5 that H5 sets", 0.4: "below the 0.5 that H5 sets"} {
+		r := study.H5Result{Verdict: study.Supported, PhiLo: v, PhiHi: v}
+		if v < 0.5 {
+			r.Verdict = study.NotSupported
+		}
+		if got := h5Position(r); got != want {
+			t.Errorf("h5Position(%v) = %q, want %q", v, got, want)
+		}
+	}
+	if got := h5Position(study.H5Result{Verdict: study.Unresolved, PhiLo: 0.3, PhiHi: 0.7}); got != "which contains the 0.5 that H5 sets" {
+		t.Errorf("an unresolved H5: %q", got)
+	}
+	if strings.ContainsAny(got+symbols, "–—") {
+		t.Error("the summary or the key to the tables holds an en or em dash")
 	}
 }

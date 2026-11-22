@@ -34,11 +34,20 @@ func table(header []string, rows [][]string) string {
 	return b.String()
 }
 
+// Cells name the readings of a supported H2 in the words of Section 3.
+var (
+	na     = "n/a"     // the quantity does not exist: the test or reading before it does not apply
+	notRun = "not run" // the build or run of the cell does not exist
+	none   = "none"    // nothing to list
+)
+
+// readings are the readings of a supported H2 as Section 3 words them,
+// less "on these datasets" and "at the resolution δ".
 var readings = map[study.Reading]string{
-	study.ReadingRemoved:    "apart at ef 40 and some L̄ outside (−δ, δ): the dependence at equal ef does not survive matching on neighbour recall",
-	study.ReadingSideBySide: "apart at ef 40 and every L̄ inside (−δ, δ): the losses differ at ef 40, and none reaches δ at recall 0.95",
-	study.ReadingNeither:    "equivalent at ef 40: the loss does not depend on the model at either point",
-	study.ReadingAt95Only:   "unresolved at ef 40: the losses agree within δ at recall 0.95; at ef 40 a dependence is neither shown nor excluded",
+	study.ReadingRemoved:    "the dependence on the model at equal ef does not survive matching the models on neighbour recall",
+	study.ReadingSideBySide: "two facts side by side, the losses differ at ef 40, and at recall 0.95 none reaches δ in size",
+	study.ReadingNeither:    "the loss does not depend on the model at either operating point",
+	study.ReadingAt95Only:   "at recall 0.95 the losses agree within δ; at ef 40 a dependence is neither shown nor excluded",
 }
 
 func rejected(ps []study.Pair) string {
@@ -53,24 +62,18 @@ func rejected(ps []study.Pair) string {
 
 func label(c *study.Comparison, delta float64) string {
 	if c == nil {
-		return "–"
+		return na
 	}
 	return c.Label(delta).String()
 }
 
 func (rp *reporter) pairName(p study.Pair) string {
-	return rp.s.cmodels[p.I] + " – " + rp.s.cmodels[p.J]
+	return rp.s.cmodels[p.I] + " minus " + rp.s.cmodels[p.J]
 }
 
 func (rp *reporter) confirmatory(h1 *study.Comparison, at95 opResult, h4 study.H4Result, h5 study.H5Result) string {
 	s := rp.s
 	var b strings.Builder
-	fmt.Fprintf(&b, "Confirmatory models (%d): %s. Confirmatory datasets (%d): %s.", len(s.cmodels), strings.Join(s.cmodels, ", "),
-		len(s.cdatasets), strings.Join(s.cdatasets, ", "))
-	if len(s.failed) > 0 {
-		fmt.Fprintf(&b, " Left out by a failed check of Section 5: %s.", strings.Join(s.failed, ", "))
-	}
-	b.WriteString("\n\n")
 	s95 := strings.Join(at95.datasets, ", ")
 	if s95 == "" {
 		s95 = "none"
@@ -88,7 +91,7 @@ func (rp *reporter) confirmatory(h1 *study.Comparison, at95 opResult, h4 study.H
 		if h2.Verdict == study.Supported {
 			beside += "; " + readings[h2.Reading]
 			if h2.Negligible {
-				beside += "; every L̄ at 0.95 inside (−δ, δ): every model's loss is negligible there"
+				beside += "; every model's loss is negligible"
 			}
 		}
 	}
@@ -109,7 +112,7 @@ func (rp *reporter) confirmatory(h1 *study.Comparison, at95 opResult, h4 study.H
 		maxR, maxR40 = max(maxR, h4.Ranges[i]), max(maxR40, h4.Ranges40[i])
 	}
 	rows = append(rows, []string{"H4", h4.Verdict.String(), strings.Join(h4ds, ", "),
-		fmt.Sprintf("%d cells with seed 1 matched; largest range %s; at ef 40 %s; four builds understate the spread of all builds",
+		fmt.Sprintf("%d cells with seed 1 matched; largest range %s; at ef 40 %s",
 			len(h4.Cells), f4(maxR), f4(maxR40))})
 	rows = append(rows, []string{"H5", h5.Verdict.String(), strings.Join(s.cdatasets, ", "),
 		fmt.Sprintf("L_D %s %s; L_F %s; φ %s %s (95%%)", f4(h5.LD), interval4(h5.LDLo, h5.LDHi), f4(h5.LF), f2(h5.Phi), interval2(h5.PhiLo, h5.PhiHi))})
@@ -118,7 +121,7 @@ func (rp *reporter) confirmatory(h1 *study.Comparison, at95 opResult, h4 study.H
 	b.WriteString("\nAveraged losses L̄ of the confirmatory models: at ef 40 over the confirmatory datasets, at recall 0.95 over S_0.95.\n\n")
 	rows = nil
 	for m, model := range s.cmodels {
-		r := []string{model, f4(h1.Means[m]), "–", "–"}
+		r := []string{model, f4(h1.Means[m]), na, na}
 		if at95.cmp != nil {
 			r[2] = f4(at95.cmp.Means[m])
 		}
@@ -132,7 +135,7 @@ func (rp *reporter) confirmatory(h1 *study.Comparison, at95 opResult, h4 study.H
 	b.WriteString("\nPairs: Ē and the randomization test's p, Holm over the pairs at each point.\n\n")
 	rows = nil
 	for i, p := range h1.Pairs {
-		r := []string{rp.pairName(p), f4(p.Diff), p2(p.P), yes(p.Reject), "–", "–", "–"}
+		r := []string{rp.pairName(p), f4(p.Diff), p2(p.P), yes(p.Reject), na, na, na}
 		if at95.cmp != nil {
 			q := at95.cmp.Pairs[i]
 			r[4], r[5], r[6] = f4(q.Diff), p2(q.P), yes(q.Reject)
@@ -151,7 +154,7 @@ func (rp *reporter) confirmatory(h1 *study.Comparison, at95 opResult, h4 study.H
 		b.WriteString(table([]string{"Pair", "exact", "p", "ordered", "HNSW", "p", "ordered"}, rows))
 	}
 
-	b.WriteString("\nH4: range of mean nDCG@10 over seeds 1–4 at seed 1's ef for 0.95, and at ef 40, in each cell where seed 1 is matched.\n\n")
+	b.WriteString("\nH4: range of mean nDCG@10 over seeds 1 to 4 at seed 1's ef for 0.95, and at ef 40, in each cell where seed 1 is matched.\n\n")
 	rows = nil
 	for i, c := range h4.Cells {
 		rows = append(rows, []string{c.Model, c.Dataset, f4(h4.Ranges[i]), f4(h4.Ranges40[i])})
@@ -169,11 +172,12 @@ func taus(o opResult) string {
 	return strings.Join(v, ", ")
 }
 
+// shortReadings are phrases of the same bullets, for the narrow column.
 var shortReadings = map[study.Reading]string{
-	study.ReadingRemoved:    "dependence removed",
-	study.ReadingSideBySide: "side by side",
-	study.ReadingNeither:    "neither point",
-	study.ReadingAt95Only:   "agreement at the target only",
+	study.ReadingRemoved:    "does not survive matching the models on neighbour recall",
+	study.ReadingSideBySide: "two facts side by side",
+	study.ReadingNeither:    "does not depend on the model at either operating point",
+	study.ReadingAt95Only:   "neither shown nor excluded",
 }
 
 func yes(b bool) string {
@@ -196,18 +200,18 @@ func (rp *reporter) opsTable(ops []opResult) string {
 		for _, d := range deltas {
 			r = append(r, label(o.cmp, d))
 		}
-		bound, rej := "–", "–"
+		bound, rej := na, na
 		if o.cmp != nil {
 			bound, rej = f4(o.cmp.RangeBound), rejected(o.cmp.Pairs)
 		}
 		r = append(r, bound, rej)
-		h2, reading, h3, rev, tau, byDS := "–", "–", "–", "–", "–", "–"
+		h2, reading, h3, rev, tau, byDS := na, na, na, na, na, na
 		if o.h2 != nil {
 			h2, h3 = o.h2.Verdict.String(), o.h3.Verdict.String()
 			if o.h2.Verdict == study.Supported {
 				reading = shortReadings[o.h2.Reading]
 				if o.h2.Negligible {
-					reading += "; every L̄ negligible"
+					reading += "; every model's loss is negligible"
 				}
 			}
 		}
@@ -215,7 +219,11 @@ func (rp *reporter) opsTable(ops []opResult) string {
 			rev, tau, byDS = fmt.Sprintf("%d, %d", o.h3.Reversed, o.h3.Unordered), f2(o.h3.Tau), taus(o)
 		}
 		if o.at40 != nil {
-			reading = "ef 40 " + o.at40.Label(study.Delta).String() + "; " + reading
+			if reading == na {
+				reading = "ef 40 " + o.at40.Label(study.Delta).String()
+			} else {
+				reading = "ef 40 " + o.at40.Label(study.Delta).String() + "; " + reading
+			}
 		}
 		rows = append(rows, append(r, h2, reading, h3, rev, tau, byDS))
 	}
@@ -243,13 +251,13 @@ func dsTable(p point, fams [][]dsLabel) string {
 			for _, d := range deltas {
 				r = append(r, label(l.cmp, d))
 			}
-			bound, rej := "–", "–"
+			bound, rej := na, na
 			if l.cmp != nil {
 				bound, rej = f4(l.cmp.RangeBound), rejected(l.cmp.Pairs)
 			}
 			un := strings.Join(l.unmatched, ", ")
 			if un == "" {
-				un = "–"
+				un = none
 			}
 			rows = append(rows, append(r, bound, rej, un))
 		}

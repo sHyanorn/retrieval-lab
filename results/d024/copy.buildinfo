@@ -1,0 +1,25 @@
+/home/runner/work/retrieval-lab/retrieval-lab/copy/bin/dense: go1.27.3
+	path	github.com/sHyanorn/retrieval-lab/cmd/dense
+	mod	github.com/sHyanorn/retrieval-lab	v0.0.0-20261115004203-9195dc36ad39	
+	dep	github.com/gofrs/flock	v0.13.0	h1:95JolYOvGMqeH31+FC7D2+uULf6mG61mEZ/A8dRYMzw=
+	dep	github.com/gomlx/compute	v0.1.27	h1:adKfQQWD/5aZQvtrLuvj3bq2ArjbQ0BlIBtI1TsmzJU=
+	dep	github.com/gomlx/go-huggingface	v0.4.30	h1:JV2N3wyFfPbUNTaZcdmYXV1atmRTDY8NwVEjlK5uPNU=
+	dep	github.com/google/uuid	v1.6.0	h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
+	dep	github.com/pkg/errors	v0.9.1	h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
+	dep	github.com/yalue/onnxruntime_go	v1.38.0	h1:rbEIjA428hAv5QD71NpkH7TT/Sg89cAuj8bRuwt8ZxQ=
+	dep	golang.org/x/sys	v0.48.0	h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=
+	dep	golang.org/x/text	v0.37.0	h1:Cqjiwd9eSg8e0QAkyCaQTNHFIIzWtidPahFWR83rTrc=
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	CGO_ENABLED=1
+	build	CGO_CFLAGS=
+	build	CGO_CPPFLAGS=
+	build	CGO_CXXFLAGS=
+	build	CGO_LDFLAGS=
+	build	GOARCH=amd64
+	build	GOOS=linux
+	build	GOAMD64=v1
+	build	vcs=git
+	build	vcs.revision=9195dc36ad39526c1f43fb099757738e11c41b12
+	build	vcs.time=2026-11-15T00:42:03Z
+	build	vcs.modified=false

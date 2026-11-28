@@ -1,0 +1,6 @@
+a3fe4349dd245f50ba320373bba24f7d35ca61ada51821ce8637c51008b7cdd9  copy/arguana.bge-hnsw-ef120.run
+243e7b7392656e070602205dd1488e10144712d9cf5dcf3d40553fbf0f9254fe  module/arguana.bge-hnsw-ef120.run
+116800c116800
+< test-politics-oepghbrnsl-con02a Q0 test-international-aegmeppghw-con02b 100 0.807181 bge-base-en-v1.5-hnsw-ef120
+---
+> test-politics-oepghbrnsl-con02a Q0 validation-international-ehwlavpiems-con01b 100 0.807181 bge-base-en-v1.5-hnsw-ef120

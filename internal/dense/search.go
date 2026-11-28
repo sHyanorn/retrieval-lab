@@ -5,8 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/sHyanorn/vecindex/hnsw"
+
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
-	"github.com/sHyanorn/retrieval-lab/internal/hnsw"
 )
 
 // Index holds document vectors for exact search, row i for IDs[i], all

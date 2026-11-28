@@ -3,7 +3,7 @@ package dense
 import (
 	"math/rand/v2"
 
-	"github.com/sHyanorn/retrieval-lab/internal/hnsw"
+	"github.com/sHyanorn/vecindex/hnsw"
 )
 
 // OrderSeed is the first word of the PCG that draws a build's insertion

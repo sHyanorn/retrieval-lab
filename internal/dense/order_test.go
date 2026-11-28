@@ -8,8 +8,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sHyanorn/vecindex/hnsw"
+
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
-	"github.com/sHyanorn/retrieval-lab/internal/hnsw"
 )
 
 // corpus returns n random unit vectors of dimension dim with IDs d000 up.

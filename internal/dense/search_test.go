@@ -8,9 +8,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sHyanorn/vecindex/hnsw"
+
 	"github.com/sHyanorn/retrieval-lab/internal/beir"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
-	"github.com/sHyanorn/retrieval-lab/internal/hnsw"
 )
 
 // unit returns a vector of Dim values with the given leading components.

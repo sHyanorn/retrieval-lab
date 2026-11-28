@@ -4,7 +4,8 @@
 # 9195dc3) and with the vecindex module (MODULE, a tree of this repository).
 # DATA holds the datasets, trec_eval and the dense assets
 # (make data trec-eval dense-assets). MODULE's commands encode the documents
-# and the test queries once; both sides search those files, every run is
+# and the test queries once, into DATA/dense/vectors and DATA/dense/queries,
+# replacing what is there; both sides search those files, every run is
 # checked against trec_eval, and MODULE's cmd/table writes both sides' HNSW
 # tables. OUT receives the runs, timings and tables of each side, the SHA-256
 # of the runs and of the vectors, and each side's build information. Fails
@@ -13,8 +14,10 @@
 # usage: scripts/d024.sh COPY MODULE DATA OUT [NAME...]   (default: scifact nfcorpus arguana)
 set -euo pipefail
 usage='usage: scripts/d024.sh COPY MODULE DATA OUT [NAME...]'
-copy=$(cd "${1:?$usage}" && pwd) module=$(cd "${2:?$usage}" && pwd)
-data=$(cd "${3:?$usage}" && pwd) out=${4:?$usage}
+copy=$(cd "${1:?$usage}" && pwd)
+module=$(cd "${2:?$usage}" && pwd)
+data=$(cd "${3:?$usage}" && pwd)
+out=${4:?$usage}
 shift 4
 names=("$@")
 [ ${#names[@]} -gt 0 ] || names=(scifact nfcorpus arguana)

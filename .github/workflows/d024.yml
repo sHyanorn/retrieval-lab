@@ -60,8 +60,8 @@ jobs:
             ${{ runner.temp }}/d024/*.embed.json
             ${{ runner.temp }}/d024/*/*.ann.json
             ${{ runner.temp }}/d024/*-BENCHMARKS.md
-      # The runs themselves only when the comparison fails, to count the
-      # queries that changed.
+      # The runs themselves only when a step fails, to count the queries
+      # that changed if the comparison is what failed.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

@@ -31,6 +31,19 @@ func TestReadQueryVectors(t *testing.T) {
 	}
 }
 
+func TestWriteQueryVectorsReadsBack(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "queries")
+	qids := []string{"q1", "q2"}
+	byQID := map[string][]float32{"q1": {1, -0.5}, "q2": {float32(math.Pi), 1e-30}}
+	if err := writeQueryVectors(dir, qids, byQID, 2); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readQueryVectors(dir, qids, 2)
+	if err != nil || len(got) != 2 || !slices.Equal(got["q1"], byQID["q1"]) || !slices.Equal(got["q2"], byQID["q2"]) {
+		t.Fatalf("readQueryVectors = %v, %v; wrote %v", got, err, byQID)
+	}
+}
+
 // TestStudyRunCutsTiesAsTrecEval searches 40 documents on the unit circle,
 // at decreasing cosine to the query, on a graph that finds them all at ef
 // 40. The 10th and 11th are the same vector: node 2, a, and node 39, z. The
@@ -151,7 +164,7 @@ func TestWorkersWriteTheSameRun(t *testing.T) {
 	}
 	write := func(workers int) []byte {
 		out := filepath.Join(dir, fmt.Sprintf("w%d.run", workers))
-		if err := run(data, filepath.Join(dir, "docs"), filepath.Join(dir, "queries"), "", "", out, "t", 100, "", graph{workers: workers}); err != nil {
+		if err := run(data, filepath.Join(dir, "docs"), filepath.Join(dir, "queries"), "", "", "", out, "t", 100, "", graph{workers: workers}); err != nil {
 			t.Fatal(err)
 		}
 		b, err := os.ReadFile(out)

@@ -14,6 +14,10 @@
 //
 // With -workers N the exact run searches N queries at a time; the run file
 // is the same as with one.
+//
+// With -write-queries DIR it writes the query vectors it searches with to
+// DIR, in the layout -queries reads, so that other builds can search the
+// same vectors; without -run and -ann it then stops.
 package main
 
 import (
@@ -51,6 +55,7 @@ func main() {
 	efc := flag.Int("efc", dense.GraphConfig.EfConstruction, "efConstruction of the graph")
 	grid := flag.String("grid", "m3", "ef values searched: m3, the eight of M3, or study, the 65 of the study")
 	workers := flag.Int("workers", 1, "queries of the exact run searched at a time")
+	writeQueries := flag.String("write-queries", "", "also write the test query vectors to this directory, in the layout of -queries")
 	flag.Parse()
 	g := graph{seed: *seed, m: *m, efc: *efc, efs: dense.EFs, workers: max(*workers, 1)}
 	switch *grid {
@@ -61,7 +66,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "dense: unknown -grid %q\n", *grid)
 		os.Exit(2)
 	}
-	if err := run(*data, *vectors, *queryVecs, *model, *ortLib, *out, *tag, *k, *ann, g); err != nil {
+	if err := run(*data, *vectors, *queryVecs, *writeQueries, *model, *ortLib, *out, *tag, *k, *ann, g); err != nil {
 		fmt.Fprintln(os.Stderr, "dense:", err)
 		os.Exit(1)
 	}
@@ -77,9 +82,9 @@ type graph struct {
 	workers int
 }
 
-func run(data, vectors, queryVecs, model, ortLib, out, tag string, k int, ann string, gr graph) error {
-	if out == "" && ann == "" {
-		return errors.New("neither -run nor -ann given")
+func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k int, ann string, gr graph) error {
+	if out == "" && ann == "" && queryOut == "" {
+		return errors.New("none of -run, -ann and -write-queries given")
 	}
 	qrels, err := beir.Qrels(data, "test")
 	if err != nil {
@@ -98,6 +103,11 @@ func run(data, vectors, queryVecs, model, ortLib, out, tag string, k int, ann st
 	}
 	if err != nil {
 		return err
+	}
+	if queryOut != "" {
+		if err := writeQueryVectors(queryOut, qids, byQID, dim); err != nil {
+			return err
+		}
 	}
 	x := &dense.Index{IDs: ids, Vecs: vecs}
 	// RunQueries hands search each query's text; here the text is its ID.
@@ -286,6 +296,16 @@ func readQueryVectors(dir string, qids []string, dim int) (map[string][]float32,
 		out[qid] = v
 	}
 	return out, nil
+}
+
+// writeQueryVectors writes the vectors of qids, in that order, to dir in the
+// layout readQueryVectors reads.
+func writeQueryVectors(dir string, qids []string, byQID map[string][]float32, dim int) error {
+	vecs := make([]float32, 0, len(qids)*dim)
+	for _, qid := range qids {
+		vecs = append(vecs, byQID[qid]...)
+	}
+	return dense.WriteFaissFlat(dir, qids, vecs, dim)
 }
 
 // encodeQueries encodes the test queries qids with BGE-base-en-v1.5 on

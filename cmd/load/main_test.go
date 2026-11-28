@@ -53,7 +53,9 @@ func TestCapacity(t *testing.T) {
 			{40, 1}, {60, 1}, {80, 1}, {100, 1}, {120, 1}, {90, 1}, {95, 1}, {90, 1}, {90, 2}, {90, 3}, {80, 1}, {80, 2}, {80, 3},
 		}},
 		"no rate misses": {t: 1e9, reason: "no rate up to 3 times the estimate misses the SLO"},
-		"no rate meets":  {t: 1, reason: "no rate down to 0.05 times the estimate meets the SLO"},
+		"no rate meets": {t: 1, reason: "no rate down to 0.05 times the estimate meets the SLO", calls: []call{
+			{40, 1}, {60, 1}, {80, 1}, {100, 1}, {120, 1}, {20, 1}, {10, 1}, {5, 1},
+		}},
 	} {
 		var calls []call
 		got, reason := capacity(100, threshold(c.t, c.failRate, c.failRep, &calls))
@@ -103,7 +105,8 @@ func TestNearest(t *testing.T) {
 }
 
 // TestRun runs a short run against a server that answers q1 as expected,
-// q2 with other hits, q3 with a 503 and q4 too late.
+// q2 with other hits, q3 with a 503, q4 too late and q5 as expected, so
+// that three in five are answered and the median is finite.
 func TestRun(t *testing.T) {
 	hits := []serve.Hit{{ID: "a", Score: 0.5}, {ID: "b", Score: 0.25}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -122,7 +125,7 @@ func TestRun(t *testing.T) {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		case "four":
-			time.Sleep(300 * time.Millisecond)
+			time.Sleep(1300 * time.Millisecond)
 		}
 		json.NewEncoder(w).Encode(resp) //nolint:errcheck // the test fails on the client's side
 	}))
@@ -130,27 +133,31 @@ func TestRun(t *testing.T) {
 	expect := []eval.Hit{{DocID: "a", Score: 0.5}, {DocID: "b", Score: 0.25}}
 	l := load{
 		url:     srv.URL,
-		queries: []query{{id: "q1", text: "one"}, {id: "q2", text: "two"}, {id: "q3", text: "three"}, {id: "q4", text: "four"}},
+		queries: []query{{id: "q1", text: "one"}, {id: "q2", text: "two"}, {id: "q3", text: "three"}, {id: "q4", text: "four"}, {id: "q5", text: "five"}},
 		k:       10, mode: "bm25",
-		expect:    map[string][]eval.Hit{"q1": expect, "q2": expect, "q3": expect, "q4": expect},
+		expect:    map[string][]eval.Hit{"q1": expect, "q2": expect, "q3": expect, "q4": expect, "q5": expect},
 		warmup:    200 * time.Millisecond,
 		minWindow: time.Second, maxWindow: time.Second, minCount: 1,
-		timeout: 100 * time.Millisecond, conns: 4,
+		timeout: time.Second, conns: 4,
 	}
 	s, recs, err := l.run(200, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]int{}
+	mismatches := 0 // the warm-up's count too
 	for _, r := range recs {
+		if r.mismatch {
+			mismatches++
+		}
 		if !r.inWindow {
 			continue
 		}
 		want[r.query]++
 		switch r.query {
-		case "q1":
+		case "q1", "q5":
 			if r.status != 200 || r.latency < 0 || r.mismatch {
-				t.Errorf("q1: %+v", r)
+				t.Errorf("%s: %+v", r.query, r)
 			}
 		case "q2":
 			if r.status != 200 || !r.mismatch {
@@ -166,7 +173,7 @@ func TestRun(t *testing.T) {
 			}
 		}
 	}
-	if s.Requests != want["q1"]+want["q2"]+want["q3"]+want["q4"] || s.Mismatches != want["q2"] || s.Statuses["503"] != want["q3"] || s.Statuses["0"] != want["q4"] {
+	if s.Requests != want["q1"]+want["q2"]+want["q3"]+want["q4"]+want["q5"] || s.Mismatches != mismatches || mismatches <= want["q2"] || s.Statuses["503"] != want["q3"] || s.Statuses["0"] != want["q4"] {
 		t.Errorf("summary %+v for requests %v", s, want)
 	}
 	if s.P99ms != nil || s.P50ms == nil {

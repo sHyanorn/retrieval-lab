@@ -72,7 +72,7 @@ func main() {
 		}
 		var vecs map[string][]float32
 		if *vectors != "" {
-			if vecs, err = readVectors(*vectors); err != nil {
+			if vecs, err = readVectors(*vectors, queries); err != nil {
 				return err
 			}
 		}
@@ -87,6 +87,12 @@ func main() {
 		}
 		l.queries = ordered(queries, vecs, *orderSeed)
 		if *expect != "" {
+			// The top 10 of a dense search at k > ef depends on k, so the
+			// run must come from cmd/serve -run with the same -k and
+			// configuration.
+			if l.k < 10 {
+				return fmt.Errorf("-k %d: -expect compares the top 10, so -k must be at least 10", l.k)
+			}
 			if l.expect, err = readExpect(*expect); err != nil {
 				return err
 			}
@@ -117,7 +123,7 @@ func ordered(queries map[string]string, vecs map[string][]float32, seed uint64) 
 	return qs
 }
 
-func readVectors(dir string) (map[string][]float32, error) {
+func readVectors(dir string, queries map[string]string) (map[string][]float32, error) {
 	ids, vecs, dim, err := dense.ReadFaissFlat(dir)
 	if err != nil {
 		return nil, err
@@ -125,6 +131,11 @@ func readVectors(dir string) (map[string][]float32, error) {
 	out := make(map[string][]float32, len(ids))
 	for i, id := range ids {
 		out[id] = vecs[i*dim : (i+1)*dim]
+	}
+	for qid := range queries {
+		if out[qid] == nil {
+			return nil, fmt.Errorf("%s holds no vector of query %s", dir, qid)
+		}
 	}
 	return out, nil
 }

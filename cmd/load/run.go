@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"os"
 	"slices"
 	"strconv"
@@ -115,7 +116,9 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	if err := openPool(client, l.conns); err != nil {
 		return summary{}, nil, err
 	}
-	dials.Store(0)
+	if d := dials.Swap(0); d != int64(l.conns) {
+		return summary{}, nil, fmt.Errorf("the pool opened %d connections, want %d", d, l.conns)
+	}
 	s := summary{Rate: rate, Seed: seed, WindowSeconds: win.Seconds(), Statuses: map[string]int{}}
 	recs := make([]request, len(due))
 	var wg sync.WaitGroup
@@ -160,13 +163,27 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	return s, recs, nil
 }
 
-// openPool opens n keep-alive connections at once before the warm-up.
+// openPool opens n keep-alive connections before the warm-up: each of n
+// concurrent requests holds its connection until all n hold one, so no
+// request can reuse another's.
 func openPool(c serve.Client, n int) error {
-	var wg sync.WaitGroup
+	var wg, held sync.WaitGroup
+	held.Add(n)
 	errs := make([]error, n)
 	for i := range n {
 		wg.Go(func() {
-			res, err := c.HTTP.Get(c.URL + "/healthz")
+			// GotConn runs in this goroutine; a request that fails before it
+			// leaves the barrier here instead.
+			got := false
+			trace := &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { got = true; held.Done(); held.Wait() }}
+			req, err := http.NewRequestWithContext(httptrace.WithClientTrace(context.Background(), trace), http.MethodGet, c.URL+"/healthz", nil)
+			var res *http.Response
+			if err == nil {
+				res, err = c.HTTP.Do(req)
+			}
+			if !got {
+				held.Done()
+			}
 			if err == nil {
 				_, err = io.Copy(io.Discard, res.Body)
 				err = errors.Join(err, res.Body.Close())
@@ -193,8 +210,9 @@ func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
 		return
 	}
 	rec.latency = time.Since(dueAt)
-	if want, ok := l.expect[q.id]; ok {
-		rec.mismatch = !sameTop(resp.EvalHits(), want)
+	if l.expect != nil {
+		// A query the in-process run has no line for expects no hits.
+		rec.mismatch = !sameTop(resp.EvalHits(), l.expect[q.id])
 	}
 }
 
@@ -216,21 +234,28 @@ func sameTop(got, want []eval.Hit) bool {
 // summarize fills in s from the requests due within the window: exact
 // percentiles by nearest rank, a request without a response counting as
 // infinitely slow, and the conditions of an invalid run that the load
-// generator sees (BENCHMARKS.md, Serving protocol, Invalid runs).
+// generator sees (BENCHMARKS.md, Serving protocol, Invalid runs). A
+// mismatch or a 5xx other than 503 makes the run invalid in the warm-up
+// too. The achieved rate is held to the requests the schedule puts in the
+// window, since a Poisson schedule's own count varies around the rate.
 func (l *load) summarize(s *summary, recs []request, win time.Duration) {
 	var lat, lag []float64
 	sent := 0 // sent within the window, whenever due
+	errors5xx := map[int]int{}
 	for _, r := range recs {
 		if at := r.due + r.lag; at >= l.warmup && at < l.warmup+win {
 			sent++
+		}
+		if r.mismatch {
+			s.Mismatches++
+		}
+		if r.status >= 500 && r.status != http.StatusServiceUnavailable {
+			errors5xx[r.status]++
 		}
 		if !r.inWindow {
 			continue
 		}
 		s.Statuses[strconv.Itoa(r.status)]++
-		if r.mismatch {
-			s.Mismatches++
-		}
 		lag = append(lag, ms(r.lag))
 		if r.latency < 0 {
 			lat = append(lat, math.Inf(1))
@@ -251,13 +276,11 @@ func (l *load) summarize(s *summary, recs []request, win time.Duration) {
 	if s.LagP99ms > 1 {
 		s.Invalid = append(s.Invalid, fmt.Sprintf("p99 of the send lag %.3f ms, above 1 ms", s.LagP99ms))
 	}
-	if s.AchievedRate < 0.99*s.Rate {
-		s.Invalid = append(s.Invalid, fmt.Sprintf("achieved rate %.1f per second, below 99%% of %.1f", s.AchievedRate, s.Rate))
+	if float64(sent) < 0.99*float64(s.Requests) {
+		s.Invalid = append(s.Invalid, fmt.Sprintf("%d requests sent within the window, below 99%% of the %d due in it", sent, s.Requests))
 	}
-	for code, n := range s.Statuses {
-		if c, _ := strconv.Atoi(code); c >= 500 && c != http.StatusServiceUnavailable { //nolint:errcheck // the keys are Itoa's
-			s.Invalid = append(s.Invalid, fmt.Sprintf("%d responses with status %d", n, c))
-		}
+	for c, n := range errors5xx {
+		s.Invalid = append(s.Invalid, fmt.Sprintf("%d responses with status %d", n, c))
 	}
 	if s.Mismatches > 0 {
 		s.Invalid = append(s.Invalid, fmt.Sprintf("%d responses whose top 10 differs from the in-process one", s.Mismatches))

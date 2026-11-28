@@ -61,8 +61,17 @@ jobs:
         with:
           path: ${{ runner.temp }}/data/*.zip
           key: beir-${{ env.DATASETS }}-${{ hashFiles('scripts/data.sha256') }}
-      - run: make data trec-eval dense-assets DATA="$RUNNER_TEMP/data"
-      # The encoder against Anserini's reference query vectors.
+      # The ONNX models of the four serving encoders, 2.3 GB; scripts/dense.sh
+      # checks them against scripts/dense.sha256 whether restored or downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/data/dense/*.onnx
+            ${{ runner.temp }}/data/dense/*/model.onnx
+          key: onnx-${{ hashFiles('scripts/dense.sha256') }}
+      - run: make data trec-eval serve-assets DATA="$RUNNER_TEMP/data"
+      # The encoder against Anserini's reference query vectors, and the four
+      # serving encoders against sentence-transformers' (D035).
       - run: go test ./internal/dense/
         env:
           RL_MODEL_DIR: ${{ runner.temp }}/data/dense

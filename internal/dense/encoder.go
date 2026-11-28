@@ -1,12 +1,13 @@
-// Package dense embeds text with BGE-base-en-v1.5 on ONNX Runtime and ranks
-// documents by exact inner product.
+// Package dense embeds text on ONNX Runtime, with BGE-base-en-v1.5 and the
+// other query encoders of the serving stage (Models), and ranks documents by
+// exact inner product.
 package dense
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"math"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"unicode"
@@ -32,19 +33,32 @@ func Init(lib string) error {
 }
 
 // Encoder embeds text: WordPiece tokens with [CLS] and [SEP], at most
-// maxLen of them, through the model; the output is the L2-normalised
-// vector of the [CLS] position. It is safe for concurrent use; each call
-// runs on one thread.
+// maxLen of them, through the model; the output is the L2-normalised vector
+// of the [CLS] position or the mean of all positions. It is safe for
+// concurrent use; each call runs on one thread.
 type Encoder struct {
-	sess   *ort.DynamicAdvancedSession
-	tok    *hftokenizer.Tokenizer
-	sep    int
-	maxLen int
+	sess    *ort.DynamicAdvancedSession
+	tok     *hftokenizer.Tokenizer
+	sep     int
+	maxLen  int
+	dim     int
+	inputs  []string
+	pooling Pooling
 }
 
-// NewEncoder loads an ONNX model whose one input is input_ids and whose
-// output is last_hidden_state, and a Hugging Face tokenizer.json.
+// NewEncoder loads BGE-base-en-v1.5's ONNX model, whose one input is
+// input_ids and whose output is last_hidden_state, and a Hugging Face
+// tokenizer.json.
 func NewEncoder(modelPath, tokenizerPath string, maxLen int) (*Encoder, error) {
+	return newEncoder(modelPath, tokenizerPath, maxLen, Dim, []string{"input_ids"}, "last_hidden_state", CLS)
+}
+
+// Open loads model m from the directory of its files.
+func (m Model) Open(dir string) (*Encoder, error) {
+	return newEncoder(filepath.Join(dir, m.ONNX), filepath.Join(dir, m.Tokenizer), m.MaxLen, m.Dim, m.Inputs, m.Output, m.Pooling)
+}
+
+func newEncoder(modelPath, tokenizerPath string, maxLen, dim int, inputs []string, output string, pooling Pooling) (*Encoder, error) {
 	tok, err := hftokenizer.NewFromFile(&api.Config{}, tokenizerPath)
 	if err != nil {
 		return nil, err
@@ -67,12 +81,15 @@ func NewEncoder(modelPath, tokenizerPath string, maxLen int) (*Encoder, error) {
 	if err := opts.SetInterOpNumThreads(1); err != nil {
 		return nil, err
 	}
-	sess, err := ort.NewDynamicAdvancedSession(modelPath, []string{"input_ids"}, []string{"last_hidden_state"}, opts)
+	sess, err := ort.NewDynamicAdvancedSession(modelPath, inputs, []string{output}, opts)
 	if err != nil {
 		return nil, err
 	}
-	return &Encoder{sess: sess, tok: tok, sep: sep[1], maxLen: maxLen}, nil
+	return &Encoder{sess: sess, tok: tok, sep: sep[1], maxLen: maxLen, dim: dim, inputs: inputs, pooling: pooling}, nil
 }
+
+// Dim returns the size of the encoder's vectors.
+func (e *Encoder) Dim() int { return e.dim }
 
 // Close releases the model.
 func (e *Encoder) Close() error { return e.sess.Destroy() }
@@ -91,24 +108,73 @@ func (e *Encoder) Tokens(text string) []int64 {
 	return out
 }
 
-// Encode returns the normalised embedding of text.
+// Encode returns the normalised embedding of text. The attention mask is
+// all ones and the token types all zeros: one text is never padded.
 func (e *Encoder) Encode(text string) ([]float32, error) {
 	ids := e.Tokens(text)
-	in, err := ort.NewTensor(ort.NewShape(1, int64(len(ids))), ids)
-	if err != nil {
-		return nil, err
+	shape := ort.NewShape(1, int64(len(ids)))
+	in := make([]ort.Value, len(e.inputs))
+	defer func() {
+		for _, v := range in {
+			if v != nil {
+				v.Destroy() //nolint:errcheck // the run's error is the one to report
+			}
+		}
+	}()
+	for i, name := range e.inputs {
+		data := ids
+		switch name {
+		case "input_ids":
+		case "attention_mask":
+			data = fill(len(ids), 1)
+		case "token_type_ids":
+			data = fill(len(ids), 0)
+		default:
+			return nil, fmt.Errorf("model input %q is not one of input_ids, attention_mask, token_type_ids", name)
+		}
+		t, err := ort.NewTensor(shape, data)
+		if err != nil {
+			return nil, err
+		}
+		in[i] = t
 	}
-	defer in.Destroy() //nolint:errcheck // the run's error is the one to report
 	out := []ort.Value{nil}
-	if err := e.sess.Run([]ort.Value{in}, out); err != nil {
+	if err := e.sess.Run(in, out); err != nil {
 		return nil, err
 	}
 	defer out[0].Destroy() //nolint:errcheck // the data is copied out first
 	h, ok := out[0].(*ort.Tensor[float32])
-	if !ok || len(h.GetData()) != len(ids)*Dim {
-		return nil, errors.New("model output is not a float32 [1, tokens, 768] tensor")
+	if !ok || len(h.GetData()) != len(ids)*e.dim {
+		return nil, fmt.Errorf("model output is not a float32 [1, %d, %d] tensor", len(ids), e.dim)
 	}
-	return normalize(h.GetData()[:Dim]), nil
+	return normalize(e.pool(h.GetData())), nil
+}
+
+func fill(n int, v int64) []int64 {
+	s := make([]int64, n)
+	for i := range s {
+		s[i] = v
+	}
+	return s
+}
+
+// pool reduces the rows of h, one per token, to one vector: the first row,
+// or the mean of all rows summed in float32 in token order.
+func (e *Encoder) pool(h []float32) []float32 {
+	if e.pooling == CLS {
+		return h[:e.dim]
+	}
+	sum := make([]float32, e.dim)
+	for t := 0; t < len(h); t += e.dim {
+		for j, v := range h[t : t+e.dim] {
+			sum[j] += v
+		}
+	}
+	n := float32(len(h) / e.dim)
+	for j := range sum {
+		sum[j] /= n
+	}
+	return sum
 }
 
 // normalize is Anserini's DenseEncoder.normalize: v / (‖v‖ + 1e-12), with
@@ -132,13 +198,17 @@ func normalize(v []float32) []float32 {
 // Characters of Unicode category C other than tab, newline and carriage
 // return are dropped: Hugging Face's BertNormalizer drops Cc, Cf and Co
 // before Pyserini's encoder sees the text, go-huggingface only Cc (D010).
-func DocText(d beir.Doc) string {
+func DocText(d beir.Doc) string { return clean(d.Title + " " + d.Text) }
+
+// clean drops the characters of Unicode category C but tab, newline and
+// carriage return.
+func clean(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r != '\t' && r != '\n' && r != '\r' && unicode.Is(unicode.C, r) {
 			return -1
 		}
 		return r
-	}, d.Title+" "+d.Text)
+	}, s)
 }
 
 // EncodeAll embeds texts on workers goroutines and returns the vectors
@@ -146,7 +216,7 @@ func DocText(d beir.Doc) string {
 // each text with the number done. Fewer than one worker counts as one.
 func (e *Encoder) EncodeAll(texts []string, workers int, progress func(done int)) ([]float32, error) {
 	workers = max(workers, 1)
-	out := make([]float32, len(texts)*Dim)
+	out := make([]float32, len(texts)*e.dim)
 	next := make(chan int)
 	errs := make(chan error, workers)
 	var done atomic.Int64
@@ -158,7 +228,7 @@ func (e *Encoder) EncodeAll(texts []string, workers int, progress func(done int)
 					errs <- fmt.Errorf("text %d: %w", i, err)
 					return
 				}
-				copy(out[i*Dim:], v)
+				copy(out[i*e.dim:], v)
 				if n := done.Add(1); progress != nil {
 					progress(int(n))
 				}

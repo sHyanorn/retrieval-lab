@@ -5,14 +5,17 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 )
 
-// testEncoder needs the model and ONNX Runtime: RL_MODEL_DIR holds
-// bge-base-en-v1.5-optimized.onnx and tokenizer.json (make model), RL_ORT_LIB
-// is libonnxruntime.so. Without them the test is skipped, or fails when
-// RL_REQUIRE_MODEL is set.
-func testEncoder(t *testing.T) *Encoder {
+var initOnce = sync.OnceValue(func() error { return Init(os.Getenv("RL_ORT_LIB")) })
+
+// modelDir returns the directory of the models, RL_MODEL_DIR, after loading
+// ONNX Runtime from RL_ORT_LIB: the directory holds what scripts/dense.sh
+// downloads, and RL_ORT_LIB is libonnxruntime.so. Without them the test is
+// skipped, or fails when RL_REQUIRE_MODEL is set.
+func modelDir(t *testing.T) string {
 	t.Helper()
 	dir, lib := os.Getenv("RL_MODEL_DIR"), os.Getenv("RL_ORT_LIB")
 	if dir == "" || lib == "" {
@@ -21,9 +24,16 @@ func testEncoder(t *testing.T) *Encoder {
 		}
 		t.Skip("RL_MODEL_DIR or RL_ORT_LIB not set")
 	}
-	if err := Init(lib); err != nil {
+	if err := initOnce(); err != nil {
 		t.Fatal(err)
 	}
+	return dir
+}
+
+// testEncoder is BGE-base-en-v1.5's encoder of the first stage.
+func testEncoder(t *testing.T) *Encoder {
+	t.Helper()
+	dir := modelDir(t)
 	e, err := NewEncoder(filepath.Join(dir, "bge-base-en-v1.5-optimized.onnx"), filepath.Join(dir, "tokenizer.json"), 512)
 	if err != nil {
 		t.Fatal(err)

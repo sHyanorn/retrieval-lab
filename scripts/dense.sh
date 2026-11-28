@@ -4,9 +4,11 @@
 # PyPI wheel, of which only the shared library is unpacked), and, only to
 # compare vectors, Pyserini's prebuilt faiss flat index of each NAME.
 # Everything is checked against scripts/dense.sha256. With PREBUILT_ONLY=1
-# only the prebuilt indexes are downloaded. An archive counts as unpacked once
-# its .ok file exists; without it the directory is unpacked again. Owners in
-# the archives are not kept, as a network volume refuses the change.
+# only the prebuilt indexes are downloaded; with SERVING=1 also the ONNX
+# model and tokenizer.json of the other three serving encoders (D035), each
+# from its repository at the study's revision. An archive counts as unpacked
+# once its .ok file exists; without it the directory is unpacked again.
+# Owners in the archives are not kept, as a network volume refuses the change.
 # usage: scripts/dense.sh DIR [NAME...]
 set -euo pipefail
 dir=${1:?usage: scripts/dense.sh DIR [NAME...]}
@@ -23,6 +25,17 @@ whl=onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl
 get https://files.pythonhosted.org/packages/fc/0a/c887bcb84a9455b2723825381a77af38611a80f996f804e20fde5f671b63/$whl $whl
 for f in bge-base-en-v1.5-optimized.onnx tokenizer.json $whl; do check "$f"; done
 [ -f onnxruntime-1.31.1.ok ] || { rm -rf onnxruntime-1.31.1 && unzip -q $whl onnxruntime/capi/libonnxruntime.so.1.31.1 -d onnxruntime-1.31.1 && touch onnxruntime-1.31.1.ok; }
+fi
+if [ "${SERVING:-0}" = 1 ]; then
+	for m in sentence-transformers/all-MiniLM-L6-v2/resolve/8b3219a92973c328a8e22fadcfa821b5dc75636a \
+		Snowflake/snowflake-arctic-embed-m-v1.5/resolve/97eab2e17fcb7ccb8bb94d6e547898fa1a6a0f47 \
+		mixedbread-ai/mxbai-embed-large-v1/resolve/990580e27d329c7408b3741ecff85876e128e203; do
+		b=$(basename "${m%/resolve/*}")
+		mkdir -p "$b"
+		get "https://huggingface.co/$m/onnx/model.onnx" "$b/model.onnx"
+		get "https://huggingface.co/$m/tokenizer.json" "$b/tokenizer.json"
+		check "$b/model.onnx" && check "$b/tokenizer.json"
+	done
 fi
 for n in "$@"; do
 	f=prebuilt/$n.tar.gz

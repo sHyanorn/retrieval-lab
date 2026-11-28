@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"math"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -198,5 +200,26 @@ func TestWaitUntil(t *testing.T) {
 		if want := max(ahead, 0); clock.Sub(base) < want || clock.Sub(base) > want+2*time.Microsecond {
 			t.Errorf("due %v ahead: returned at %v, want %v to %v", ahead, clock.Sub(base), want, want+2*time.Microsecond)
 		}
+	}
+}
+
+// TestSendLag sends one request over a transport whose dial takes 50 ms: the
+// lag must include it, since the protocol takes the lag to the actual send.
+func TestSendLag(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"hits":[]}`)) //nolint:errcheck // the test fails on the client's side
+	}))
+	defer srv.Close()
+	const dial = 50 * time.Millisecond
+	tr := &http.Transport{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+		time.Sleep(dial)
+		return (&net.Dialer{}).DialContext(ctx, network, addr)
+	}}
+	defer tr.CloseIdleConnections()
+	l := load{k: 10, mode: "bm25", timeout: time.Second}
+	var rec request
+	l.send(serve.Client{URL: srv.URL, HTTP: &http.Client{Transport: tr}}, &rec, query{id: "q1", text: "one"}, time.Now())
+	if rec.status != http.StatusOK || rec.lag < dial || rec.latency < rec.lag {
+		t.Errorf("status %d, lag %v, latency %v: want 200 and a lag of at least the dial's %v", rec.status, rec.lag, rec.latency, dial)
 	}
 }

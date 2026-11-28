@@ -105,3 +105,24 @@ func readQrels(r io.Reader) (eval.Qrels, error) {
 	}
 	return q, sc.Err()
 }
+
+// TestQueries returns the text of each query of dir's test qrels.
+func TestQueries(dir string) (map[string]string, error) {
+	qrels, err := Qrels(dir, "test")
+	if err != nil {
+		return nil, err
+	}
+	all, err := Queries(dir)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(qrels))
+	for qid := range qrels {
+		text, ok := all[qid]
+		if !ok {
+			return nil, fmt.Errorf("query %s is in the qrels but not in queries.jsonl", qid)
+		}
+		out[qid] = text
+	}
+	return out, nil
+}

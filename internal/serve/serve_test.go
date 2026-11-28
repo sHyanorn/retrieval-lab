@@ -72,10 +72,10 @@ func testStore(t *testing.T, n int) (*store.Store, map[string]string) {
 		t.Fatal(err)
 	}
 	out := filepath.Join(t.TempDir(), "build")
-	if _, err := store.Build(data, vectors, out, []uint64{1}, hnsw.Config{M: 4, EfConstruction: 20, Workers: 1}); err != nil {
+	if _, err := store.Build(data, vectors, out, "test/model", []uint64{1}, hnsw.Config{M: 4, EfConstruction: 20, Workers: 1}); err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(out, testDim, 1)
+	st, err := store.Open(out, "test/model", testDim, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

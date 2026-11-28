@@ -5,7 +5,8 @@
 // Serving protocol, Runs), and the SHA-256 of every file. The vectors are
 // read from a faiss flat index directory, as cmd/embed and encode/encode.py
 // write them, whose rows must be the corpus's documents in order. It prints
-// each graph's build time and SHA-256 as JSON.
+// each graph's build time and SHA-256 as JSON. The directory names its model,
+// one of internal/dense's Models, and cmd/serve refuses another.
 //
 // A graph built on more than one goroutine can differ from build to build
 // (D014), and so can Bleve's index files (D029): the SHA-256 record what was
@@ -16,24 +17,32 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/sHyanorn/vecindex/hnsw"
 
+	"github.com/sHyanorn/retrieval-lab/internal/dense"
 	"github.com/sHyanorn/retrieval-lab/internal/store"
 )
 
 func main() {
 	data := flag.String("data", "", "BEIR dataset directory")
 	vectors := flag.String("vectors", "", "document vectors, a faiss flat index directory")
+	model := flag.String("model", "", "Hugging Face name of the model of the vectors, one of internal/dense's Models")
 	out := flag.String("out", "", "output directory, which must not exist")
 	seeds := flag.String("seeds", "1,2,3", "level seeds of the graphs, comma-separated")
 	m := flag.Int("m", 16, "links per node of the graphs")
 	efc := flag.Int("efc", 200, "efConstruction of the graphs")
 	workers := flag.Int("workers", 8, "goroutines inserting nodes")
 	flag.Parse()
+	if _, ok := dense.Models[*model]; !ok {
+		fmt.Fprintf(os.Stderr, "build: -model %q is not one of %v\n", *model, slices.Sorted(maps.Keys(dense.Models)))
+		os.Exit(2)
+	}
 	var ss []uint64
 	for _, s := range strings.Split(*seeds, ",") {
 		v, err := strconv.ParseUint(s, 10, 64)
@@ -43,7 +52,7 @@ func main() {
 		}
 		ss = append(ss, v)
 	}
-	res, err := store.Build(*data, *vectors, *out, ss, hnsw.Config{M: *m, EfConstruction: *efc, Workers: *workers})
+	res, err := store.Build(*data, *vectors, *out, *model, ss, hnsw.Config{M: *m, EfConstruction: *efc, Workers: *workers})
 	if err == nil {
 		err = json.NewEncoder(os.Stdout).Encode(res)
 	}

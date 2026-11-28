@@ -81,7 +81,7 @@ func run(o options) error {
 	if !ok {
 		return fmt.Errorf("-model %q is not one of %v", o.model, slices.Sorted(maps.Keys(dense.Models)))
 	}
-	st, err := store.Open(o.dir, m.Dim, o.seed)
+	st, err := store.Open(o.dir, o.model, m.Dim, o.seed)
 	if err != nil {
 		return err
 	}

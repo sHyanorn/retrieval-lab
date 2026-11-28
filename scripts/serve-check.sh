@@ -12,7 +12,7 @@ out=${3:?usage: scripts/serve-check.sh DATA DENSE OUT}
 port=${PORT:-18080}
 rm -rf "$out"
 mkdir -p "$out"
-bin/build -data "$data" -vectors "$dense/vectors/nfcorpus" -out "$out/build" -seeds 1 >"$out/build.json"
+bin/build -data "$data" -vectors "$dense/vectors/nfcorpus" -model BAAI/bge-base-en-v1.5 -out "$out/build" -seeds 1 >"$out/build.json"
 args=(-dir "$out/build" -model BAAI/bge-base-en-v1.5 -assets "$dense"
 	-ort "$dense/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1"
 	-ef 200 -dense-depth 100 -bm25-depth 1000)

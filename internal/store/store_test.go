@@ -61,6 +61,8 @@ func testData(t *testing.T, n int) (data, vectors string, ids []string, vecs []f
 
 var testCfg = hnsw.Config{M: 4, EfConstruction: 20, Workers: 1}
 
+const testModel = "test/model"
+
 // TestBuildAndOpen builds a directory and opens it as cmd/serve does: the
 // mapped vectors and IDs are the input's, each mapped graph is the graph a
 // build in memory gives, the BM25 index ranks as one built directly, and
@@ -68,7 +70,7 @@ var testCfg = hnsw.Config{M: 4, EfConstruction: 20, Workers: 1}
 func TestBuildAndOpen(t *testing.T) {
 	data, vectors, ids, vecs := testData(t, 60)
 	out := filepath.Join(t.TempDir(), "build")
-	res, err := store.Build(data, vectors, out, []uint64{1, 2}, testCfg)
+	res, err := store.Build(data, vectors, out, testModel, []uint64{1, 2}, testCfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +81,7 @@ func TestBuildAndOpen(t *testing.T) {
 	defer direct.Close() //nolint:errcheck // read-only
 	var files []string
 	for _, seed := range []uint64{1, 2} {
-		s, err := store.Open(out, testDim, seed)
+		s, err := store.Open(out, testModel, testDim, seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -168,20 +170,29 @@ func TestBuildRejects(t *testing.T) {
 	if err := dense.WriteFaissFlat(reversed, ids, vecs, testDim); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Build(data, reversed, filepath.Join(t.TempDir(), "b"), []uint64{1}, testCfg); err == nil || !strings.Contains(err.Error(), "document 0") {
+	if _, err := store.Build(data, reversed, filepath.Join(t.TempDir(), "b"), testModel, []uint64{1}, testCfg); err == nil || !strings.Contains(err.Error(), "document 0") {
 		t.Errorf("vectors in another order: got %v", err)
 	}
 	out := filepath.Join(t.TempDir(), "b")
-	if _, err := store.Build(data, vectors, out, []uint64{1}, testCfg); err != nil {
+	if _, err := store.Build(data, vectors, out, testModel, []uint64{1}, testCfg); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Build(data, vectors, out, []uint64{1}, testCfg); err == nil {
+	if _, err := store.Build(data, vectors, out, testModel, []uint64{1}, testCfg); err == nil {
 		t.Error("an existing output directory accepted")
 	}
-	if _, err := store.Open(out, testDim+1, 1); err == nil || !strings.Contains(err.Error(), "bytes, want") {
+	if _, err := store.Open(out, testModel, testDim+1, 1); err == nil || !strings.Contains(err.Error(), "bytes, want") {
 		t.Errorf("vectors of another dimension: got %v", err)
 	}
-	if _, err := store.Open(out, testDim, 2); err == nil {
+	if _, err := store.Open(out, testModel, testDim, 2); err == nil {
 		t.Error("a graph that was not built opened")
+	}
+	if _, err := store.Open(out, "other/model", testDim, 1); err == nil || !strings.Contains(err.Error(), "holds the vectors of "+testModel) {
+		t.Errorf("another model of the same dimension: got %v", err)
+	}
+	if err := os.Remove(filepath.Join(out, store.Model)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Open(out, testModel, testDim, 1); err == nil || !strings.Contains(err.Error(), "build it again") {
+		t.Errorf("a directory built before the model was recorded: got %v", err)
 	}
 }

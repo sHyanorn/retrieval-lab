@@ -1,6 +1,7 @@
 // Package store holds the files that cmd/build writes for one dataset and
 // model and that cmd/serve maps (D036): the BM25 index, the document
-// vectors and IDs, and one HNSW graph per level seed, with their SHA-256.
+// vectors and IDs, one HNSW graph per level seed, and the name of the model,
+// with their SHA-256.
 // The vectors and the graphs are mapped read-only, so the page cache holds
 // them once for every process that serves them; Bleve maps the BM25 index
 // itself. Mapping uses Linux system calls.
@@ -38,6 +39,7 @@ const (
 	Vectors = "vectors.f32" // the rows of the document vectors, little-endian float32
 	IDs     = "docid"       // one document ID per line, for each row in order
 	Sums    = "SHA256SUMS"  // the SHA-256 of every other file, as sha256sum writes them
+	Model   = "model"       // the name of the model whose vectors these are, and a newline
 )
 
 // Graph is the file of the graph built with level seed seed, as
@@ -115,6 +117,7 @@ type GraphResult struct {
 
 // Result describes a build.
 type Result struct {
+	Model       string        `json:"model"`
 	Docs        int           `json:"docs"`
 	Dim         int           `json:"dim"`
 	M           int           `json:"m"`
@@ -126,9 +129,10 @@ type Result struct {
 
 // Build writes the build directory out, which must not exist, for the BEIR
 // dataset in data and the faiss flat vectors in vectors, whose rows must be
-// the corpus's documents in order: the BM25 index, the vectors and IDs, a
-// graph for each level seed with the parameters of cfg, and Sums.
-func Build(data, vectors, out string, seeds []uint64, cfg hnsw.Config) (*Result, error) {
+// the corpus's documents in order: the model's name, the BM25 index, the
+// vectors and IDs, a graph for each level seed with the parameters of cfg,
+// and Sums.
+func Build(data, vectors, out, model string, seeds []uint64, cfg hnsw.Config) (*Result, error) {
 	ids, vecs, dim, err := dense.ReadFaissFlat(vectors)
 	if err != nil {
 		return nil, err
@@ -150,7 +154,10 @@ func Build(data, vectors, out string, seeds []uint64, cfg hnsw.Config) (*Result,
 	if err := os.Mkdir(out, 0o755); err != nil {
 		return nil, err
 	}
-	res := &Result{Docs: len(ids), Dim: dim, M: cfg.M, EfConstruct: cfg.EfConstruction, Workers: cfg.Workers}
+	if err := os.WriteFile(filepath.Join(out, Model), []byte(model+"\n"), 0o644); err != nil { //nolint:gosec // data, not secrets
+		return nil, err
+	}
+	res := &Result{Model: model, Docs: len(ids), Dim: dim, M: cfg.M, EfConstruct: cfg.EfConstruction, Workers: cfg.Workers}
 	start := time.Now()
 	x, err := bm25.Build(filepath.Join(out, BM25), func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) })
 	if err != nil {
@@ -205,15 +212,27 @@ type Store struct {
 	maps  [][]byte
 }
 
-// Open opens dir's BM25 index, maps its vectors, which must have dim
-// values each, and maps the graph of level seed seed.
-func Open(dir string, dim int, seed uint64) (s *Store, err error) {
+// Open opens dir's BM25 index, maps its vectors, which must be model's with
+// dim values each, and maps the graph of level seed seed. A directory that
+// does not name its model is refused: two models of one dimension would
+// otherwise serve each other's vectors without an error.
+func Open(dir, model string, dim int, seed uint64) (s *Store, err error) {
 	s = &Store{}
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, s.Close())
 		}
 	}()
+	got, err := os.ReadFile(filepath.Join(dir, Model))
+	if errors.Is(err, fs.ErrNotExist) {
+		return s, fmt.Errorf("%s has no %s file: it was built before the model was recorded; build it again", dir, Model)
+	}
+	if err != nil {
+		return s, err
+	}
+	if g := strings.TrimSuffix(string(got), "\n"); g != model {
+		return s, fmt.Errorf("%s holds the vectors of %s, not of %s", dir, g, model)
+	}
 	ids, err := readIDs(filepath.Join(dir, IDs))
 	if err != nil {
 		return s, err

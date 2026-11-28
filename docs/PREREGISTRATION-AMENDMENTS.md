@@ -215,3 +215,18 @@ Committed after 1ce3865, before the commit that adds the table with `cmd/table -
     - The table is computed by code, not set by hand. It is in `docs/BENCHMARKS.md`, section "The study's anchor build against Lucene's HNSW", under "HNSW run protocol", and is dated by its first sentence. `cmd/table -anchor-build` (`make anchor-build-table`) takes the mean nDCG@10 of the runs `m16-efc100-s0/ef1000` and `exact` from the per-query files `study/results/<dataset>/BAAI_bge-base-en-v1.5.tsv.gz` and sets them beside the numbers of `results/anchors-hnsw.tsv`. A test of `cmd/table`, run in CI, computes the tables again and requires them to equal the document's text.
     - Why: every number then follows from committed files, and a table that no longer matches them fails the test.
     - `cmd/table` is not part of the code of step 2 (`step6/job.py:124`), so Section 11 has no change to list. No reading of Section 9 changes, and no threshold applies to the table (amendment 24).
+
+## 2026-11-28: two descriptions of Elliott and Clark's paper
+
+Committed after the readings in `docs/STUDY.md`. It corrects two descriptions of Elliott and Clark's paper in Sections 2, 9 and 13, checked again against arXiv 2405.17813 v1, the version Section 14 names. It changes no code, no file of `study/results/` and nothing in `docs/STUDY.md`. No hypothesis, threshold, operating point, run, result or reading changes.
+
+33. Section 2, the row of Elliott and Clark, "corpora up to 523k documents", and Section 13, claim 1, "(theirs: 16 models, up to 523k)": the largest corpus in the paper's table is 547k.
+    - Table 2 of the paper, "Standard retrieval benchmark datasets used." (Section 4.2, page 4 of v1), gives a corpus size of 523k for Quora and 547k for CQADupstack.
+    - The paper does not say whether the 12 corpora of CQADupStack (Section 4) were indexed one at a time. Its table gives the single figure 547k.
+    - Both sentences are read with "up to 547k" in place of "up to 523k". Claim 1 still sets their corpora beside this study's, of up to 2.7 million documents.
+    - Why: 523k is Quora's row of Table 2, and CQADupstack's row in the same table is larger.
+34. Section 2, the row of Elliott and Clark, "one build" in both columns, and Section 9, What would undo a conclusion, "a single build is a candidate explanation": that they built each graph once is this registration's inference. The paper does not state it.
+    - The paper does not say how many times a graph was built. It describes no repeated builds, seeds or trials. Its tables give one value for each model and setting (Tables 4 to 7, pages 7 to 9 of v1).
+    - In Section 2, "one build" is read as "no repeated builds reported".
+    - The reading of Section 9 stays as registered. A single build remains a candidate explanation, on which H4 and the seed tables bear. Its premise about Elliott and Clark is an inference from what the paper leaves unsaid.
+    - Why: Section 2 lists what prior work measured, and the number of builds is not among the facts the paper reports.

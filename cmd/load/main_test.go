@@ -183,3 +183,20 @@ func TestRun(t *testing.T) {
 		t.Errorf("invalid %v: want the mismatches named", s.Invalid)
 	}
 }
+
+// TestWaitUntil runs waitUntil on a clock whose sleeps wake 999 µs late, as
+// Go's runtime can, and whose every reading takes 1 µs: it must return
+// within 2 µs of the due time, or at once when that has passed. A plain
+// sleep returns 999 µs late.
+func TestWaitUntil(t *testing.T) {
+	base := time.Unix(0, 0)
+	for _, ahead := range []time.Duration{50 * time.Millisecond, 1500 * time.Microsecond, 0, -time.Millisecond} {
+		clock := base
+		now := func() time.Time { clock = clock.Add(time.Microsecond); return clock }
+		sleep := func(d time.Duration) { clock = clock.Add(d + 999*time.Microsecond) }
+		waitUntil(base.Add(ahead), now, sleep)
+		if want := max(ahead, 0); clock.Sub(base) < want || clock.Sub(base) > want+2*time.Microsecond {
+			t.Errorf("due %v ahead: returned at %v, want %v to %v", ahead, clock.Sub(base), want, want+2*time.Microsecond)
+		}
+	}
+}

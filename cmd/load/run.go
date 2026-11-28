@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptrace"
 	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -125,28 +126,24 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	var faults int64
 	var err error
 	start := time.Now()
-	sleepUntil := func(d time.Duration) {
-		if wait := time.Until(start.Add(d)); wait > 0 {
-			time.Sleep(wait)
-		}
-	}
+	waitFor := func(d time.Duration) { waitUntil(start.Add(d), time.Now, time.Sleep) }
 	windowStarted := false
 	for i, d := range due {
 		if !windowStarted && d >= l.warmup && l.serverPID != 0 {
-			sleepUntil(l.warmup)
+			waitFor(l.warmup)
 			if faults, err = l.majorFaults(); err != nil {
 				break
 			}
 		}
 		windowStarted = windowStarted || d >= l.warmup
-		sleepUntil(d)
+		waitFor(d)
 		q := l.queries[i%len(l.queries)]
 		recs[i] = request{query: q.id, due: d, inWindow: d >= l.warmup, latency: -1}
 		wg.Go(func() { l.send(client, &recs[i], q, start) })
 	}
 	if err == nil && l.serverPID != 0 {
 		// At the end of the window, with requests still in flight.
-		sleepUntil(l.warmup + win)
+		waitFor(l.warmup + win)
 		var end, anon, file int64
 		if end, err = l.majorFaults(); err == nil {
 			anon, file, err = l.rss()
@@ -161,6 +158,22 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	s.NewConns = dials.Load()
 	l.summarize(&s, recs, win)
 	return s, recs, nil
+}
+
+// spin is how long before a due time waitUntil stops sleeping. Go's
+// runtime sleeps in epoll_wait, whose timeout is whole milliseconds
+// (runtime/netpoll_epoll.go), so time.Sleep alone wakes up to 1 ms late.
+const spin = 2 * time.Millisecond
+
+// waitUntil returns once now reaches t: it sleeps until spin before t,
+// then spins on the clock, yielding so that other goroutines on its P run.
+func waitUntil(t time.Time, now func() time.Time, sleep func(time.Duration)) {
+	if d := t.Sub(now()) - spin; d > 0 {
+		sleep(d)
+	}
+	for now().Before(t) {
+		runtime.Gosched()
+	}
 }
 
 // openPool opens n keep-alive connections before the warm-up: each of n

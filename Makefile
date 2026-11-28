@@ -9,7 +9,7 @@ VARIANTS ?= sqrt-tf avgdl idf-twice coord k1 exact-length bleve-length all-docs 
 ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 check table reproduce reference variants dense-assets serve-assets embed dense dense-table dense-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 check table reproduce reference variants dense-assets serve-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -92,6 +92,9 @@ dense-table: build ## Write the BGE tables into docs/BENCHMARKS.md from RUNS and
 
 dense-check: build ## Fail if a BGE run of RUNS is more than 0.005 from its anchor or a vector's cosine to Pyserini's is below 0.9999
 	bin/table -dense -check -anchors results/anchors-bge.tsv -data $(DATA) -runs $(RUNS) -vectors $(DENSE)/vectors -prebuilt $(DENSE)/prebuilt
+
+serve-check: build ## Serve NFCorpus with BGE-base from DENSE/vectors (after embed) and fail if a run over HTTP differs from the run in process
+	scripts/serve-check.sh $(DATA) $(DENSE) $(DATA)/serve-check
 
 ann: build ## Write the exact and HNSW runs of DENSE_DATASETS into RUNS, time the searches and check every run against trec_eval
 	for d in $(DENSE_DATASETS); do \

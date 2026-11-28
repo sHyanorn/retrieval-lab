@@ -84,6 +84,9 @@ jobs:
       - run: make embed ann dense-check DATA="$RUNNER_TEMP/data"
       # Fuse NFCorpus's BM25 and BGE runs and check them against trec_eval.
       - run: make bm25 fuse DATA="$RUNNER_TEMP/data"
+      # Serve NFCorpus with BGE-base: every run over HTTP must equal the run
+      # in process byte for byte (SPEC §7, completion criterion 5).
+      - run: make serve-check DATA="$RUNNER_TEMP/data"
 
   encode:
     runs-on: ubuntu-latest

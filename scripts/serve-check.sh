@@ -20,8 +20,9 @@ bin/serve "${args[@]}" -data "$data" -write-queries "$out/queries"
 bin/serve "${args[@]}" -addr "localhost:$port" 2>"$out/serve.log" &
 pid=$!
 trap 'kill $pid' EXIT
-for _ in $(seq 120); do
+for i in $(seq 121); do
 	curl -fs "localhost:$port/healthz" && break
+	kill -0 $pid && [ "$i" -le 120 ] || { cat "$out/serve.log"; echo "serve-check: the server is not up" >&2; exit 1; }
 	sleep 1
 done
 for run in hybrid-text hybrid-vector dense-text dense-vector bm25-text; do

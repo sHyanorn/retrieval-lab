@@ -72,7 +72,7 @@ variants: build ## Rank DATASETS on the indexes of bm25 with cmd/variants, first
 dense-assets: ## Download the BGE model, tokenizer, ONNX Runtime and Pyserini's indexes of DENSE_DATASETS into DENSE
 	scripts/dense.sh $(DENSE) $(DENSE_DATASETS)
 
-serve-assets: ## Download what dense-assets does and the ONNX models and tokenizers of the other three serving encoders (D035) into DENSE
+serve-assets: ## Download what dense-assets does and the ONNX models and tokenizers of the other three serving encoders (D030) into DENSE
 	SERVING=1 scripts/dense.sh $(DENSE) $(DENSE_DATASETS)
 
 embed: build dense-assets ## Encode the corpora of DENSE_DATASETS into DENSE/vectors (9 minutes to 4.4 hours each on four cores; resumes an interrupted run)

@@ -1,5 +1,5 @@
 // Package serve answers retrieval requests over one build directory, one
-// model and one configuration (D022, D037), in process and over HTTP with
+// model and one configuration (D022, D032), in process and over HTTP with
 // JSON, through the same Searcher.
 package serve
 

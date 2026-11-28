@@ -3,7 +3,7 @@
 Each test query of a BEIR dataset, and with --extra a few texts that test the
 tokenizer's edges, is encoded as encode.py encodes queries, with the model's
 prompt, and tokenized as the model's tokenizer tokenizes it. The serving
-encoders of internal/dense are checked against the output (D035).
+encoders of internal/dense are checked against the output (D030).
 
 usage: python queryref.py --model ID --data DIR [--limit N] [--extra] > OUT.json
 """

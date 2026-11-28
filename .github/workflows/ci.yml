@@ -71,7 +71,7 @@ jobs:
           key: onnx-${{ hashFiles('scripts/dense.sha256') }}
       - run: make data trec-eval serve-assets DATA="$RUNNER_TEMP/data"
       # The encoder against Anserini's reference query vectors, and the four
-      # serving encoders against sentence-transformers' (D035).
+      # serving encoders against sentence-transformers' (D030).
       - run: go test ./internal/dense/
         env:
           RL_MODEL_DIR: ${{ runner.temp }}/data/dense

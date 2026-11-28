@@ -5,7 +5,7 @@
 # compare vectors, Pyserini's prebuilt faiss flat index of each NAME.
 # Everything is checked against scripts/dense.sha256. With PREBUILT_ONLY=1
 # only the prebuilt indexes are downloaded; with SERVING=1 also the ONNX
-# model and tokenizer.json of the other three serving encoders (D035), each
+# model and tokenizer.json of the other three serving encoders (D030), each
 # from its repository at the study's revision. An archive counts as unpacked
 # once its .ok file exists; without it the directory is unpacked again.
 # Owners in the archives are not kept, as a network volume refuses the change.

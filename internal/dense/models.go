@@ -8,7 +8,7 @@ const (
 	Mean                // the mean of every token's vector
 )
 
-// Model is a query encoder of the serving stage (D025, D035): the files of
+// Model is a query encoder of the serving stage (D025, D030): the files of
 // its ONNX model and tokenizer under the assets directory (scripts/dense.sh),
 // the model's input and output names, and the settings of encode/encode.py's
 // MODELS, which the study encoded with.
@@ -48,5 +48,5 @@ var Models = map[string]Model{
 // prefix, then q without the characters of Unicode category C but tab,
 // newline and carriage return, which Hugging Face's BertNormalizer drops
 // before the study's encoder sees the text and go-huggingface does not
-// (D010, D035).
+// (D010, D030).
 func (m Model) Query(q string) string { return m.Prefix + clean(q) }

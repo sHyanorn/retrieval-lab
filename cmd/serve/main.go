@@ -1,5 +1,5 @@
 // Command serve serves one build directory of cmd/build with one model and
-// one configuration (D022, D037): POST /search and GET /healthz on -addr,
+// one configuration (D022, D032): POST /search and GET /healthz on -addr,
 // and, with -pprof, Go's profiles on a second address. ONNX Runtime, BM25
 // and HNSW share as many slots as GOMAXPROCS.
 //

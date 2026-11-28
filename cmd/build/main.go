@@ -1,5 +1,5 @@
 // Command build writes the files that cmd/serve serves for one BEIR dataset
-// and one model (D036): the BM25 index of the corpus, the document vectors
+// and one model (D031): the BM25 index of the corpus, the document vectors
 // and their IDs, and an HNSW graph for each level seed, built over the
 // documents in corpus order on -workers inserting goroutines (BENCHMARKS.md,
 // Serving protocol, Runs), and the SHA-256 of every file. The vectors are

@@ -1,5 +1,5 @@
 // Package store holds the files that cmd/build writes for one dataset and
-// model and that cmd/serve maps (D036): the BM25 index, the document
+// model and that cmd/serve maps (D031): the BM25 index, the document
 // vectors and IDs, one HNSW graph per level seed, and the name of the model,
 // with their SHA-256.
 // The vectors and the graphs are mapped read-only, so the page cache holds

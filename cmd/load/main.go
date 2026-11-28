@@ -1,5 +1,5 @@
 // Command load drives cmd/serve with open-loop load as the serving protocol
-// sets it (D026, D038; BENCHMARKS.md, Serving protocol, Load and Runs).
+// sets it (D026, D033; BENCHMARKS.md, Serving protocol, Load and Runs).
 //
 // A run opens -conns keep-alive connections, then sends the test queries of
 // -data, in an order drawn from -order-seed and repeated, at Poisson

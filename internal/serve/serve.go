@@ -88,6 +88,9 @@ func bad(format string, a ...any) error { return errBad{fmt.Errorf(format, a...)
 // follows the encoder; a request with a vector skips the encoder.
 func (s *Searcher) Search(r Request) ([]eval.Hit, Stages, error) {
 	var st Stages
+	if r.Mode != "hybrid" && r.Mode != "dense" && r.Mode != "bm25" {
+		return nil, st, bad("mode %q, want hybrid, dense or bm25", r.Mode)
+	}
 	if r.K < 1 || r.K > MaxK {
 		return nil, st, bad("k %d, want 1 to %d", r.K, MaxK)
 	}
@@ -132,7 +135,7 @@ func (s *Searcher) Search(r Request) ([]eval.Hit, Stages, error) {
 		st.Fuse = time.Since(start)
 		return fused, st, nil
 	}
-	return nil, st, bad("mode %q, want hybrid, dense or bm25", r.Mode)
+	panic("serve: mode " + r.Mode + " passed the check above")
 }
 
 // run holds a slot while fn runs and records its time in d.

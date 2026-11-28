@@ -6,7 +6,7 @@ require (
 	github.com/blevesearch/bleve/v2 v2.6.3
 	github.com/blevesearch/bleve_index_api v1.4.1
 	github.com/gomlx/go-huggingface v0.4.30
-	github.com/sHyanorn/vecindex v0.1.1
+	github.com/sHyanorn/vecindex v0.1.2-0.20261128112501-d0280e257eff
 	github.com/yalue/onnxruntime_go v1.38.0
 )
 

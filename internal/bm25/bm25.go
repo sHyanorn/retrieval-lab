@@ -267,9 +267,10 @@ func singleSegment(idx bleve.Index) error {
 	return s.ForceMerge(context.Background(), &mergeplan.SingleSegmentMergePlanOptions)
 }
 
-// Open opens an index made by Build.
+// Open opens an index made by Build, read-only: its files stay as Build
+// wrote them, and several processes can open it at once.
 func Open(path string) (*Index, error) {
-	idx, err := bleve.Open(path)
+	idx, err := bleve.OpenUsing(path, map[string]any{"read_only": true})
 	if err != nil {
 		return nil, err
 	}

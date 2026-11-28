@@ -31,9 +31,9 @@ Check off each item when it is done. All tests must pass at the end of every mil
 - [ ] Cross-encoder reranking on ONNX Runtime, with intervals (M9)
 
 ## M6 Serving: protocol, BM25, HNSW module, server
-- [ ] SPEC §7, the serving protocol in BENCHMARKS.md and D021 to D028, committed before any serving result
+- [x] SPEC §7, the serving protocol in BENCHMARKS.md and D021 to D028, committed before any serving result
 - [ ] BM25 with an array accumulator and a top-k heap, then MaxScore; run files byte-identical on the six datasets and on NQ
-- [ ] HNSW and vector kernels in a module of their own, from recserve at 35a47a2, with hashes of builds and searches; the M3 tables compared as D024 sets
+- [x] HNSW and vector kernels in a module of their own, from recserve at 35a47a2, with hashes of builds and searches; the M3 tables compared as D024 sets
 - [ ] `cmd/build`, `cmd/serve` and `cmd/load`; query encoders of the four models; vectors and graphs mapped from files; NFCorpus over HTTP byte-identical to the in-process run; the protocol rehearsed on FiQA
 - [ ] Calibration round R0 on a CPU pod; the protocol confirmed or amended before R1
 - [ ] NQ vectors of the four models, their hashes compared with the study's; the serving encoders' cosines

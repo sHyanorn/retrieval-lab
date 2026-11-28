@@ -1,0 +1,326 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"math/rand/v2"
+	"net"
+	"net/http"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/sHyanorn/retrieval-lab/internal/eval"
+	"github.com/sHyanorn/retrieval-lab/internal/serve"
+)
+
+// load is what every run of an invocation shares.
+type load struct {
+	url       string
+	queries   []query // in the order drawn from the order seed
+	k         int
+	mode      string
+	expect    map[string][]eval.Hit // the in-process top 10 per query; nil: not checked
+	warmup    time.Duration
+	minWindow time.Duration
+	maxWindow time.Duration
+	minCount  int           // requests the window holds at least, within maxWindow
+	timeout   time.Duration // after the due time
+	conns     int
+	serverPID int // 0: none
+}
+
+type query struct {
+	id, text string
+	vector   []float32
+}
+
+// schedule returns the due times of a run at rate per second with seed:
+// Poisson arrivals, the gaps exponential, over warmup and the window.
+func schedule(rate float64, seed uint64, total time.Duration) []time.Duration {
+	r := rand.New(rand.NewPCG(seed, 0))
+	var due []time.Duration
+	t := 0.0
+	for {
+		t += r.ExpFloat64() / rate
+		d := time.Duration(t * float64(time.Second))
+		if d >= total {
+			return due
+		}
+		due = append(due, d)
+	}
+}
+
+// window is the length of the measured window at rate: the longer of
+// minWindow and the time minCount requests take, at most maxWindow.
+func (l *load) window(rate float64) time.Duration {
+	need := time.Duration(float64(l.minCount) / rate * float64(time.Second))
+	return min(max(l.minWindow, need), l.maxWindow)
+}
+
+// request is the record of one request. Latency is -1 for a request
+// without a response, one that timed out or got another status than 200.
+type request struct {
+	query    string
+	due, lag time.Duration
+	latency  time.Duration
+	status   int  // 0 when no response came
+	inWindow bool // due within the window
+	mismatch bool // its top 10 differs from the in-process one
+}
+
+// summary is the outcome of one run.
+type summary struct {
+	Rate          float64        `json:"rate"`
+	Seed          uint64         `json:"seed"`
+	WindowSeconds float64        `json:"window_s"`
+	Requests      int            `json:"requests"` // due within the window
+	AchievedRate  float64        `json:"achieved_rate"`
+	P50ms         *float64       `json:"p50_ms"` // null: infinite
+	P99ms         *float64       `json:"p99_ms"`
+	P999ms        *float64       `json:"p999_ms,omitempty"` // only from 10,000 requests or more
+	LagP99ms      float64        `json:"lag_p99_ms"`
+	Statuses      map[string]int `json:"statuses"` // "0" for no response
+	Mismatches    int            `json:"mismatches"`
+	NewConns      int64          `json:"new_conns"`
+	MajorFaults   *int64         `json:"major_faults,omitempty"`
+	AnonKB        *int64         `json:"anon_kb,omitempty"`
+	FileKB        *int64         `json:"file_kb,omitempty"`
+	Invalid       []string       `json:"invalid"`
+}
+
+// run sends one run at rate with seed and returns its summary and the
+// record of every request, due time order.
+func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
+	win := l.window(rate)
+	due := schedule(rate, seed, l.warmup+win)
+	var dials atomic.Int64
+	tr := &http.Transport{
+		MaxIdleConnsPerHost: l.conns,
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			dials.Add(1)
+			return (&net.Dialer{}).DialContext(ctx, network, addr)
+		},
+	}
+	defer tr.CloseIdleConnections()
+	client := serve.Client{URL: l.url, HTTP: &http.Client{Transport: tr}}
+	if err := openPool(client, l.conns); err != nil {
+		return summary{}, nil, err
+	}
+	dials.Store(0)
+	s := summary{Rate: rate, Seed: seed, WindowSeconds: win.Seconds(), Statuses: map[string]int{}}
+	recs := make([]request, len(due))
+	var wg sync.WaitGroup
+	var faults int64
+	var err error
+	start := time.Now()
+	sleepUntil := func(d time.Duration) {
+		if wait := time.Until(start.Add(d)); wait > 0 {
+			time.Sleep(wait)
+		}
+	}
+	windowStarted := false
+	for i, d := range due {
+		if !windowStarted && d >= l.warmup && l.serverPID != 0 {
+			sleepUntil(l.warmup)
+			if faults, err = l.majorFaults(); err != nil {
+				break
+			}
+		}
+		windowStarted = windowStarted || d >= l.warmup
+		sleepUntil(d)
+		q := l.queries[i%len(l.queries)]
+		recs[i] = request{query: q.id, due: d, inWindow: d >= l.warmup, latency: -1}
+		wg.Go(func() { l.send(client, &recs[i], q, start) })
+	}
+	if err == nil && l.serverPID != 0 {
+		// At the end of the window, with requests still in flight.
+		sleepUntil(l.warmup + win)
+		var end, anon, file int64
+		if end, err = l.majorFaults(); err == nil {
+			anon, file, err = l.rss()
+		}
+		f := end - faults
+		s.MajorFaults, s.AnonKB, s.FileKB = &f, &anon, &file
+	}
+	wg.Wait()
+	if err != nil {
+		return s, recs, err
+	}
+	s.NewConns = dials.Load()
+	l.summarize(&s, recs, win)
+	return s, recs, nil
+}
+
+// openPool opens n keep-alive connections at once before the warm-up.
+func openPool(c serve.Client, n int) error {
+	var wg sync.WaitGroup
+	errs := make([]error, n)
+	for i := range n {
+		wg.Go(func() {
+			res, err := c.HTTP.Get(c.URL + "/healthz")
+			if err == nil {
+				_, err = io.Copy(io.Discard, res.Body)
+				err = errors.Join(err, res.Body.Close())
+				if res.StatusCode != http.StatusOK {
+					err = fmt.Errorf("healthz: status %d", res.StatusCode)
+				}
+			}
+			errs[i] = err
+		})
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+// send sends q and fills in rec; the deadline is timeout after the due time.
+func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
+	dueAt := start.Add(rec.due)
+	ctx, cancel := context.WithDeadline(context.Background(), dueAt.Add(l.timeout))
+	defer cancel()
+	rec.lag = time.Since(dueAt)
+	resp, status, err := c.SearchContext(ctx, serve.Request{Query: q.text, Vector: q.vector, K: l.k, Mode: l.mode})
+	rec.status = status
+	if err != nil || status != http.StatusOK {
+		return
+	}
+	rec.latency = time.Since(dueAt)
+	if want, ok := l.expect[q.id]; ok {
+		rec.mismatch = !sameTop(resp.EvalHits(), want)
+	}
+}
+
+// sameTop reports whether the first 10 hits equal the in-process ones, by
+// document and by score as a run file prints it.
+func sameTop(got, want []eval.Hit) bool {
+	got = got[:min(10, len(got))]
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i].DocID != want[i].DocID || eval.Printed(got[i].Score) != want[i].Score {
+			return false
+		}
+	}
+	return true
+}
+
+// summarize fills in s from the requests due within the window: exact
+// percentiles by nearest rank, a request without a response counting as
+// infinitely slow, and the conditions of an invalid run that the load
+// generator sees (BENCHMARKS.md, Serving protocol, Invalid runs).
+func (l *load) summarize(s *summary, recs []request, win time.Duration) {
+	var lat, lag []float64
+	sent := 0 // sent within the window, whenever due
+	for _, r := range recs {
+		if at := r.due + r.lag; at >= l.warmup && at < l.warmup+win {
+			sent++
+		}
+		if !r.inWindow {
+			continue
+		}
+		s.Statuses[strconv.Itoa(r.status)]++
+		if r.mismatch {
+			s.Mismatches++
+		}
+		lag = append(lag, ms(r.lag))
+		if r.latency < 0 {
+			lat = append(lat, math.Inf(1))
+		} else {
+			lat = append(lat, ms(r.latency))
+		}
+	}
+	s.Requests = len(lat)
+	s.AchievedRate = float64(sent) / win.Seconds()
+	s.P50ms, s.P99ms = nearest(lat, 0.5), nearest(lat, 0.99)
+	if len(lat) >= 10000 {
+		s.P999ms = nearest(lat, 0.999)
+	}
+	if p := nearest(lag, 0.99); p != nil {
+		s.LagP99ms = *p
+	}
+	s.Invalid = []string{}
+	if s.LagP99ms > 1 {
+		s.Invalid = append(s.Invalid, fmt.Sprintf("p99 of the send lag %.3f ms, above 1 ms", s.LagP99ms))
+	}
+	if s.AchievedRate < 0.99*s.Rate {
+		s.Invalid = append(s.Invalid, fmt.Sprintf("achieved rate %.1f per second, below 99%% of %.1f", s.AchievedRate, s.Rate))
+	}
+	for code, n := range s.Statuses {
+		if c, _ := strconv.Atoi(code); c >= 500 && c != http.StatusServiceUnavailable { //nolint:errcheck // the keys are Itoa's
+			s.Invalid = append(s.Invalid, fmt.Sprintf("%d responses with status %d", n, c))
+		}
+	}
+	if s.Mismatches > 0 {
+		s.Invalid = append(s.Invalid, fmt.Sprintf("%d responses whose top 10 differs from the in-process one", s.Mismatches))
+	}
+	if s.MajorFaults != nil && *s.MajorFaults > 0 {
+		s.Invalid = append(s.Invalid, fmt.Sprintf("%d major page faults of the server in the window", *s.MajorFaults))
+	}
+	slices.Sort(s.Invalid)
+}
+
+func ms(d time.Duration) float64 { return float64(d.Nanoseconds()) / 1e6 }
+
+// nearest is the p-quantile by nearest rank, the ⌈p·n⌉-th of the sorted
+// values; nil when it is infinite or there are no values.
+func nearest(v []float64, p float64) *float64 {
+	if len(v) == 0 {
+		return nil
+	}
+	s := slices.Sorted(slices.Values(v))
+	x := s[int(math.Ceil(p*float64(len(s))))-1]
+	if math.IsInf(x, 1) {
+		return nil
+	}
+	return &x
+}
+
+// majorFaults reads the server's major page faults, field 12 of
+// /proc/PID/stat.
+func (l *load) majorFaults() (int64, error) {
+	raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", l.serverPID))
+	if err != nil {
+		return 0, err
+	}
+	// The command name, field 2, is in parentheses and may hold spaces.
+	f := strings.Fields(string(raw[strings.LastIndexByte(string(raw), ')')+1:]))
+	return strconv.ParseInt(f[9], 10, 64)
+}
+
+// rss reads the server's anonymous and other resident memory from
+// /proc/PID/smaps_rollup, in kB.
+func (l *load) rss() (anon, file int64, err error) {
+	f, err := os.Open(fmt.Sprintf("/proc/%d/smaps_rollup", l.serverPID))
+	if err != nil {
+		return 0, 0, err
+	}
+	defer f.Close() //nolint:errcheck // read-only
+	var total int64
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		fields := strings.Fields(sc.Text())
+		if len(fields) != 3 {
+			continue
+		}
+		v, err := strconv.ParseInt(fields[1], 10, 64)
+		if err != nil {
+			return 0, 0, err
+		}
+		switch fields[0] {
+		case "Rss:":
+			total = v
+		case "Anonymous:":
+			anon = v
+		}
+	}
+	return anon, total - anon, sc.Err()
+}

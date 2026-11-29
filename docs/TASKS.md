@@ -46,6 +46,7 @@ Check off each item when it is done. All tests must pass at the end of every mil
 
 ## M8 Measurement
 - [ ] R1: this system on NQ
+- [ ] The exact score with vec.Dot where it rounds as the sequential sum (dfbf832, reverted in d1aa07b), on a machine with the vectors: every step-5 dense hash of the six datasets and NQ unchanged
 - [ ] R2: Lucene, faiss and Qdrant, beside the configurations of this system they are compared with
 - [ ] Every serving table written from committed result files; invalid runs listed
 - [ ] README: a Serving section with the headline table and its limits

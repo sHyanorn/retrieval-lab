@@ -32,7 +32,7 @@ Check off each item when it is done. All tests must pass at the end of every mil
 
 ## M6 Serving: protocol, BM25, HNSW module, server
 - [x] SPEC §7, the serving protocol in BENCHMARKS.md and D021 to D028, committed before any serving result
-- [ ] BM25 with an array accumulator and a top-k heap, then MaxScore; run files byte-identical on the six datasets and on NQ
+- [x] BM25 with an array accumulator and a top-k heap, then MaxScore; run files byte-identical on the six datasets and on NQ (D035)
 - [x] HNSW and vector kernels in a module of their own, from recserve at 35a47a2, with hashes of builds and searches; the M3 tables compared as D024 sets
 - [x] `cmd/build`, `cmd/serve` and `cmd/load`; query encoders of the four models; vectors and graphs mapped from files; NFCorpus over HTTP byte-identical to the in-process run; the protocol rehearsed on FiQA
 - [ ] D021's selection of configurations; the probes, steal time, the cgroup's throttling, pinning to vCPUs and the checks of CPU model, restarts and swap; the rule for a configuration whose p99 in process exceeds its SLO and the groups' common rates; a driver that runs a round's configurations interleaved, with the capacity search in it or hooks in cmd/load; the working-set run; rehearsed on FiQA before R0

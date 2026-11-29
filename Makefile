@@ -41,7 +41,8 @@ bm25: build ## Index DATASETS afresh into DATA/index and write their BM25 runs i
 		bin/bm25 -data $(DATA)/$$d -index $(DATA)/index/$$d -run $(RUNS)/$$d.exhaustive.run -exhaustive >/dev/null || exit 1; \
 	done
 
-bm25-step5: build ## Index STEP5_BM25 afresh, write their BM25 runs with both evaluations and check them against step 5's in results/step5/runs.sha256
+bm25-step5: build ## Download STEP5_BM25 into DATA, index them afresh, write their BM25 runs with both evaluations and check them against step 5's in results/step5/runs.sha256
+	scripts/data.sh $(DATA) $(STEP5_BM25)
 	mkdir -p $(RUNS)
 	for d in $(STEP5_BM25); do \
 		rm -rf $(DATA)/index/$$d && \

@@ -2,6 +2,7 @@ GO       ?= go
 DATA     ?= ../retrieval-lab-data
 RUNS     ?= $(DATA)/runs
 DATASETS ?= scifact nfcorpus arguana scidocs fiqa trec-covid
+STEP5_BM25 ?= quora nq
 TREC_EVAL = $(DATA)/trec_eval/trec_eval
 DENSE    ?= $(DATA)/dense
 DENSE_DATASETS ?= scifact nfcorpus arguana
@@ -9,7 +10,7 @@ VARIANTS ?= sqrt-tf avgdl idf-twice coord k1 exact-length bleve-length all-docs 
 ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 check table reproduce reference variants dense-assets serve-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check table reproduce reference variants dense-assets serve-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -32,16 +33,28 @@ data: ## Download, verify and unpack DATASETS into DATA
 trec-eval: ## Build trec_eval v10.0 into DATA/trec_eval, used only to check cmd/eval
 	scripts/trec_eval.sh $(DATA)/trec_eval
 
-bm25: build ## Index DATASETS afresh into DATA/index and write their BM25 runs and index statistics into RUNS
+bm25: build ## Index DATASETS afresh into DATA/index and write their BM25 runs into RUNS, with MaxScore and with the array accumulator (D023), and their index statistics
 	mkdir -p $(RUNS)
 	for d in $(DATASETS); do \
 		rm -rf $(DATA)/index/$$d && \
-		bin/bm25 -data $(DATA)/$$d -index $(DATA)/index/$$d -run $(RUNS)/$$d.run >$(RUNS)/$$d.stats.json || exit 1; \
+		bin/bm25 -data $(DATA)/$$d -index $(DATA)/index/$$d -run $(RUNS)/$$d.run >$(RUNS)/$$d.stats.json && \
+		bin/bm25 -data $(DATA)/$$d -index $(DATA)/index/$$d -run $(RUNS)/$$d.exhaustive.run -exhaustive >/dev/null || exit 1; \
 	done
 
-check: build trec-eval ## Check each run of DATASETS: its SHA-256 against results/bm25-flat.sha256, its metrics against trec_eval
+bm25-step5: build ## Index STEP5_BM25 afresh, write their BM25 runs with both evaluations and check them against step 5's in results/step5/runs.sha256
+	mkdir -p $(RUNS)
+	for d in $(STEP5_BM25); do \
+		rm -rf $(DATA)/index/$$d && \
+		bin/bm25 -data $(DATA)/$$d -index $(DATA)/index/$$d -run $(RUNS)/$$d.run >$(RUNS)/$$d.stats.json && \
+		bin/bm25 -data $(DATA)/$$d -index $(DATA)/index/$$d -run $(RUNS)/$$d.exhaustive.run -exhaustive >/dev/null && \
+		grep " runs/bm25/$$d.run$$" results/step5/runs.sha256 | sed 's| runs/bm25/| |' | (cd $(RUNS) && sha256sum -c -) && \
+		grep " runs/bm25/$$d.run$$" results/step5/runs.sha256 | sed 's| runs/bm25/\(.*\)\.run$$| \1.exhaustive.run|' | (cd $(RUNS) && sha256sum -c -) || exit 1; \
+	done
+
+check: build trec-eval ## Check each run of DATASETS: the SHA-256 of both evaluations' runs against results/bm25-flat.sha256, the metrics against trec_eval
 	for d in $(DATASETS); do \
 		grep " $$d.run$$" results/bm25-flat.sha256 | (cd $(RUNS) && sha256sum -c -) && \
+		grep " $$d.run$$" results/bm25-flat.sha256 | sed 's/\.run$$/.exhaustive.run/' | (cd $(RUNS) && sha256sum -c -) && \
 		scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $(RUNS)/$$d.run || exit 1; \
 	done
 

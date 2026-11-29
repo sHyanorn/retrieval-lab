@@ -95,32 +95,43 @@ func TestSearchScoresByHand(t *testing.T) {
 		score float64
 	}{{"a", score(2, 3)}, {"b", score(1, 2)}, {"e", score(1, 2)}, {"f", score(1, 50)}}
 
-	hits, err := build(t).Search("cat cat", 10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(hits) != len(want) {
-		t.Fatalf("got %d hits, want %d: %v", len(hits), len(want), hits)
-	}
-	for i, w := range want {
-		// Scores come rounded to four decimals.
-		if hits[i].DocID != w.id || math.Abs(hits[i].Score-w.score) > 1e-4 {
-			t.Fatalf("hit %d = %v, want %s with %.6f; all: %v", i, hits[i], w.id, w.score, hits)
+	x := build(t)
+	for name, search := range evaluations(x) {
+		hits, err := search("cat cat", 10)
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	// b and e tie; e follows b by document ID and sits just below it.
-	if hits[2].Score >= hits[1].Score {
-		t.Fatalf("tied hits not separated: %v", hits)
+		if len(hits) != len(want) {
+			t.Fatalf("%s: got %d hits, want %d: %v", name, len(hits), len(want), hits)
+		}
+		for i, w := range want {
+			// Scores come rounded to four decimals.
+			if hits[i].DocID != w.id || math.Abs(hits[i].Score-w.score) > 1e-4 {
+				t.Fatalf("%s: hit %d = %v, want %s with %.6f; all: %v", name, i, hits[i], w.id, w.score, hits)
+			}
+		}
+		// b and e tie; e follows b by document ID and sits just below it.
+		if hits[2].Score >= hits[1].Score {
+			t.Fatalf("%s: tied hits not separated: %v", name, hits)
+		}
 	}
 }
 
+// evaluations are the two evaluations of a query that x offers, by name.
+func evaluations(x *Index) map[string]func(string, int) ([]eval.Hit, error) {
+	return map[string]func(string, int) ([]eval.Hit, error){"MaxScore": x.Search, "exhaustive": x.SearchExhaustive}
+}
+
 func TestSearchCutsTiesByDocID(t *testing.T) {
-	hits, err := build(t).Search("fish", 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(hits) != 1 || hits[0].DocID != "b" {
-		t.Fatalf("hits = %v, want b alone", hits)
+	x := build(t)
+	for name, search := range evaluations(x) {
+		hits, err := search("fish", 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(hits) != 1 || hits[0].DocID != "b" {
+			t.Fatalf("%s: hits = %v, want b alone", name, hits)
+		}
 	}
 }
 
@@ -175,7 +186,9 @@ func randomCorpus(r *rand.Rand, n int) []beir.Doc {
 }
 
 // ranked is what Search must return: every document query matches, sorted
-// by score and then ID, the first k, ties adjusted.
+// by score and then ID, the first k, ties adjusted. It scores with idf and
+// product, as both evaluations do, so it checks which documents they keep
+// and in what order; TestSearchScoresByHand checks the scores themselves.
 func ranked(x *Index, query string, k int) ([]eval.Hit, error) {
 	acc := &accumulator{sum: make([]float64, x.stats.Docs), seen: make([]bool, x.stats.Docs)}
 	counts := x.terms(query)

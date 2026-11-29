@@ -1,7 +1,9 @@
 // Command bm25 indexes a BEIR dataset (once) and writes the BM25 flat run
 // for its test queries: the top 1000 per query, in TREC format. It prints
-// the index statistics as JSON. With -bleve-scoring it ranks with Bleve's
-// own BM25 instead, for the reference row of the alignment table.
+// the index statistics as JSON. It evaluates the queries with MaxScore, or
+// with -exhaustive with the array accumulator; both write the same run file
+// (D023). With -bleve-scoring it ranks with Bleve's own BM25 instead, for
+// the reference row of the alignment table.
 package main
 
 import (
@@ -24,15 +26,20 @@ func main() {
 	indexPath := flag.String("index", "", "index directory; built from -data if it does not exist")
 	out := flag.String("run", "", "output run file")
 	k := flag.Int("k", 1000, "hits per query")
+	exhaustive := flag.Bool("exhaustive", false, "evaluate with the array accumulator instead of MaxScore")
 	bleveScoring := flag.Bool("bleve-scoring", false, "rank with Bleve's BM25 (reference only)")
 	flag.Parse()
-	if err := run(*data, *indexPath, *out, *k, *bleveScoring); err != nil {
+	if *exhaustive && *bleveScoring {
+		fmt.Fprintln(os.Stderr, "bm25: -exhaustive and -bleve-scoring exclude each other")
+		os.Exit(2)
+	}
+	if err := run(*data, *indexPath, *out, *k, *exhaustive, *bleveScoring); err != nil {
 		fmt.Fprintln(os.Stderr, "bm25:", err)
 		os.Exit(1)
 	}
 }
 
-func run(data, indexPath, out string, k int, bleveScoring bool) error {
+func run(data, indexPath, out string, k int, exhaustive, bleveScoring bool) error {
 	qrels, err := beir.Qrels(data, "test")
 	if err != nil {
 		return err
@@ -66,6 +73,9 @@ func run(data, indexPath, out string, k int, bleveScoring bool) error {
 		return err
 	}
 	searchFn, tag := x.Search, "bm25-flat"
+	if exhaustive {
+		searchFn = x.SearchExhaustive
+	}
 	if bleveScoring {
 		// Bleve's BM25 parameters are package variables; use Anserini's.
 		search.BM25_k1, search.BM25_b = 0.9, 0.4

@@ -79,8 +79,8 @@ func Printed(score float64) float64 {
 
 // RunQueries runs search on every query in ID order and writes the top k
 // hits of each as a TREC run. A hit whose document ID equals the query ID
-// is left out after retrieval, as Pyserini's --remove-query does, so such a
-// query gets k−1 lines.
+// is left out after retrieval, as Pyserini's --remove-query does, so a query
+// whose own document is among its top k gets k−1 lines.
 func RunQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) error {
 	for _, qid := range slices.Sorted(maps.Keys(queries)) {
 		hits, err := search(queries[qid], k)

@@ -1,11 +1,13 @@
 // Command build writes the files that cmd/serve serves for one BEIR dataset
 // and one model (D031): the BM25 index of the corpus, the document vectors
-// and their IDs, and an HNSW graph for each level seed, built over the
-// documents in corpus order on -workers inserting goroutines (BENCHMARKS.md,
-// Serving protocol, Runs), and the SHA-256 of every file. The vectors are
-// read from a faiss flat index directory, as cmd/embed and encode/encode.py
-// write them, whose rows must be the corpus's documents in order. It prints
-// each graph's build time and SHA-256 as JSON. The directory names its model,
+// and their IDs, their int8 and binary codes (D036, D037), and an HNSW graph
+// for each level seed, built over the documents in corpus order on -workers
+// inserting goroutines (BENCHMARKS.md, Serving protocol, Runs), and the
+// SHA-256 of every file. The vectors are read from a faiss flat index
+// directory, as cmd/embed and encode/encode.py write them, whose rows must be
+// the corpus's documents in order. It prints, as JSON, the build's settings
+// and times, each graph's SHA-256 and the number of binary bits that are the
+// same in every row. The directory names its model,
 // one of internal/dense's Models, and cmd/serve refuses another.
 //
 // A graph built on more than one goroutine can differ from build to build

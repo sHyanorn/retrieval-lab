@@ -283,9 +283,10 @@ func TestGridAllEqualsExact(t *testing.T) {
 // approximate encodes the codes after BuildGraph has arranged the rows in the
 // build's order. With a non-zero seed the order is not the corpus's, and
 // codes encoded before the build would belong to other rows: the search at
-// ef 40 would then find the top 10 about as often as chance, 0.04
-// (internal/dense's TestCodedSearchFindsNeighboursAtSmallEf measures it on
-// rows of the same kind). The bounds are that test's.
+// ef 40 would then find the top 10 about as often as chance, 40 in 1,000
+// (internal/dense's TestCodedSearchFindsNeighboursAtSmallEf requires such
+// codes to fall below its bounds on rows of the same kind). The bounds are
+// that test's.
 func TestCodedRunsAtSeed3(t *testing.T) {
 	const n, dim = 1000, 64
 	r := rand.New(rand.NewPCG(14, 14))

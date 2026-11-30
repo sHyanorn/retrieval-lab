@@ -4,14 +4,16 @@
 # onnx/model_quantized.onnx from their repositories at the study's revisions,
 # and MiniLM's and BGE-base's float32 models quantized by encode/quantize.py
 # with PYTHON, a Python with encode/quantize-requirements.txt. Every file is
-# checked against scripts/int8.sha256.
+# checked against scripts/int8.sha256: a file with no line there, or with
+# another SHA-256, fails the check and stays in DIR, so delete it before the
+# next run fetches or quantizes it again.
 # usage: PYTHON=python scripts/int8.sh DIR
 set -euo pipefail
 dir=${1:?usage: PYTHON=python scripts/int8.sh DIR}
 here=$(cd "$(dirname "$0")" && pwd)
 sums=$here/int8.sha256
 get() { [ -f "$2" ] || { curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --max-time 1800 -o "$2.part" "$1" && mv "$2.part" "$2"; }; }
-check() { grep " $1\$" "$sums" | sha256sum -c -; }
+check() { local l; l=$(grep " $1\$" "$sums") || { echo "int8.sh: $sums has no SHA-256 for $1" >&2; return 1; }; sha256sum -c - <<<"$l"; }
 quantize() { [ -f "$2" ] || { "${PYTHON:?set PYTHON}" "$here/../encode/quantize.py" "$1" "$2.part.onnx" && mv "$2.part.onnx" "$2"; }; }
 cd "$dir"
 get https://huggingface.co/Snowflake/snowflake-arctic-embed-m-v1.5/resolve/97eab2e17fcb7ccb8bb94d6e547898fa1a6a0f47/onnx/model_int8.onnx snowflake-arctic-embed-m-v1.5/model_int8.onnx

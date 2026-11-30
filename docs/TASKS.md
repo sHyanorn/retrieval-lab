@@ -40,13 +40,13 @@ Check off each item when it is done. All tests must pass at the end of every mil
 - [ ] NQ vectors of the four models, their hashes compared with the study's; the serving encoders' cosines
 
 ## M7 Codes and kernels
-- [ ] int8 and binary codes over the float32 graph, rescored in float32; the exact top k at ef equal to the number of documents
+- [x] int8 and binary codes over the float32 graph, rescored in float32; the exact top k at ef equal to the number of documents
 - [ ] int8 query encoders
-- [ ] AVX-512, VNNI and prefetch kernels where a profile on NQ calls for them, each equal to its Go reference
 
 ## M8 Measurement
 - [ ] R1: this system on NQ
 - [ ] The exact score with vec.Dot where it rounds as the sequential sum (dfbf832, reverted in d1aa07b), on a machine with the vectors: every step-5 dense hash of the six datasets and NQ unchanged
+- [ ] AVX-512, VNNI and prefetch kernels where a profile on NQ calls for them, each equal to its Go reference
 - [ ] R2: Lucene, faiss and Qdrant, beside the configurations of this system they are compared with
 - [ ] Every serving table written from committed result files; invalid runs listed
 - [ ] README: a Serving section with the headline table and its limits

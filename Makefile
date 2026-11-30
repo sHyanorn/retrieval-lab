@@ -8,9 +8,10 @@ DENSE    ?= $(DATA)/dense
 DENSE_DATASETS ?= scifact nfcorpus arguana
 VARIANTS ?= sqrt-tf avgdl idf-twice coord k1 exact-length bleve-length all-docs all
 ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1
+PYTHON   ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check table reproduce reference variants dense-assets serve-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -88,6 +89,9 @@ dense-assets: ## Download the BGE model, tokenizer, ONNX Runtime and Pyserini's 
 
 serve-assets: ## Download what dense-assets does and the ONNX models and tokenizers of the other three serving encoders (D030) into DENSE
 	SERVING=1 scripts/dense.sh $(DENSE) $(DENSE_DATASETS)
+
+int8-assets: serve-assets ## Put the int8 serving encoders (D039) into DENSE: two downloaded, two quantized with PYTHON, a Python with encode/quantize-requirements.txt
+	PYTHON=$(PYTHON) scripts/int8.sh $(DENSE)
 
 embed: build dense-assets ## Encode the corpora of DENSE_DATASETS into DENSE/vectors (9 minutes to 4.4 hours each on four cores; resumes an interrupted run)
 	mkdir -p $(RUNS)

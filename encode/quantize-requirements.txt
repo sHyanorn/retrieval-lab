@@ -1,0 +1,10 @@
+# Python 3.13. encode/quantize.py's environment (D039); the onnxruntime
+# wheel is the one scripts/dense.sh downloads and checks.
+flatbuffers==25.12.19
+ml-dtypes==0.7.0
+numpy==2.5.4
+onnx==1.23.2
+onnxruntime==1.31.1
+packaging==26.4
+protobuf==7.36.2
+typing_extensions==4.16.0

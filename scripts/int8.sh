@@ -4,9 +4,11 @@
 # onnx/model_quantized.onnx from their repositories at the study's revisions,
 # and MiniLM's and BGE-base's float32 models quantized by encode/quantize.py
 # with PYTHON, a Python with encode/quantize-requirements.txt. Every file is
-# checked against scripts/int8.sha256: a file with no line there, or with
-# another SHA-256, fails the check and stays in DIR, so delete it before the
-# next run fetches or quantizes it again.
+# checked against scripts/int8.sha256, in the order above, and the script
+# stops at the first that has no line there or another SHA-256. A file that
+# fails stays in DIR, and the next run checks it again without fetching or
+# quantizing it: delete a file with another SHA-256 to have it made anew, and
+# add the line of a file that has none.
 # usage: PYTHON=python scripts/int8.sh DIR
 set -euo pipefail
 dir=${1:?usage: PYTHON=python scripts/int8.sh DIR}

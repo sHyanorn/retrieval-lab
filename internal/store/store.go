@@ -1,10 +1,10 @@
 // Package store holds the files that cmd/build writes for one dataset and
 // model and that cmd/serve maps (D031): the BM25 index, the document
-// vectors and IDs, one HNSW graph per level seed, and the name of the model,
-// with their SHA-256.
-// The vectors and the graphs are mapped read-only, so the page cache holds
-// them once for every process that serves them; Bleve maps the BM25 index
-// itself. Mapping uses Linux system calls.
+// vectors and IDs, one HNSW graph per level seed, the int8 and binary codes
+// of the vectors, and the name of the model, with their SHA-256.
+// The vectors, the graphs and the codes are mapped read-only, so the page
+// cache holds them once for every process that serves them; Bleve maps the
+// BM25 index itself. Mapping uses Linux system calls.
 package store
 
 import (
@@ -27,6 +27,7 @@ import (
 	"unsafe"
 
 	"github.com/sHyanorn/vecindex/hnsw"
+	"github.com/sHyanorn/vecindex/vec"
 
 	"github.com/sHyanorn/retrieval-lab/internal/beir"
 	"github.com/sHyanorn/retrieval-lab/internal/bm25"
@@ -40,6 +41,10 @@ const (
 	IDs     = "docid"       // one document ID per line, for each row in order
 	Sums    = "SHA256SUMS"  // the SHA-256 of every other file, as sha256sum writes them
 	Model   = "model"       // the name of the model whose vectors these are, and a newline
+
+	Int8Codes   = "int8.codes"   // each row's int8 code (D036), one byte per value
+	Int8Range   = "int8.range"   // the range of the int8 codes: every dimension's minimum, then every maximum, little-endian float32
+	BinaryCodes = "binary.codes" // each row's binary code (D037), little-endian uint64 words
 )
 
 // Graph is the file of the graph built with level seed seed, as
@@ -125,13 +130,16 @@ type Result struct {
 	Workers     int           `json:"workers"`
 	BM25Seconds float64       `json:"bm25_seconds"`
 	Graphs      []GraphResult `json:"graphs"`
+	// ConstantBits counts the dimensions whose binary bit is the same in
+	// every row and so tells no row from another.
+	ConstantBits int `json:"constant_bits"`
 }
 
 // Build writes the build directory out, which must not exist, for the BEIR
 // dataset in data and the faiss flat vectors in vectors, whose rows must be
 // the corpus's documents in order: the model's name, the BM25 index, the
-// vectors and IDs, a graph for each level seed with the parameters of cfg,
-// and Sums.
+// vectors and IDs, their int8 and binary codes, a graph for each level seed
+// with the parameters of cfg, and Sums.
 func Build(data, vectors, out, model string, seeds []uint64, cfg hnsw.Config) (*Result, error) {
 	ids, vecs, dim, err := dense.ReadFaissFlat(vectors)
 	if err != nil {
@@ -170,6 +178,9 @@ func Build(data, vectors, out, model string, seeds []uint64, cfg hnsw.Config) (*
 	if err := WriteVectors(out, ids, vecs); err != nil {
 		return nil, err
 	}
+	if res.ConstantBits, err = writeCodes(out, vecs, dim); err != nil {
+		return nil, err
+	}
 	for _, seed := range seeds {
 		g, err := buildGraph(filepath.Join(out, Graph(seed)), vecs, dim, cfg, seed)
 		if err != nil {
@@ -204,19 +215,64 @@ func buildGraph(path string, vecs []float32, dim int, cfg hnsw.Config, seed uint
 	return GraphResult{Seed: seed, Seconds: secs}, errors.Join(err, f.Close())
 }
 
-// Store is a build directory opened for serving with one of its graphs.
+// writeCodes codes the rows of vecs, dim values each, as int8 and binary,
+// the int8 range fitted on these rows, and writes the codes and the range.
+// It returns the number of dimensions whose bit is constant over the rows.
+func writeCodes(out string, vecs []float32, dim int) (int, error) {
+	c, err := dense.Encode(vecs, dim)
+	if err != nil {
+		return 0, err
+	}
+	var rng []byte
+	for _, v := range append(slices.Clone(c.Range.Min), c.Range.Max...) {
+		rng = binary.LittleEndian.AppendUint32(rng, math.Float32bits(v))
+	}
+	bits := make([]byte, 0, 8*len(c.Bits))
+	for _, w := range c.Bits {
+		bits = binary.LittleEndian.AppendUint64(bits, w)
+	}
+	for name, b := range map[string][]byte{
+		Int8Codes:   unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(c.Int8))), len(c.Int8)),
+		Int8Range:   rng,
+		BinaryCodes: bits,
+	} {
+		if err := os.WriteFile(filepath.Join(out, name), b, 0o644); err != nil { //nolint:gosec // data, not secrets
+			return 0, err
+		}
+	}
+	w := vec.Words(dim)
+	constant := 0
+	for j := range dim {
+		word, bit := j/64, uint64(1)<<(j%64)
+		first := c.Bits[word] & bit
+		same := true
+		for i := w; i < len(c.Bits) && same; i += w {
+			same = c.Bits[i+word]&bit == first
+		}
+		if same {
+			constant++
+		}
+	}
+	return constant, nil
+}
+
+// Store is a build directory opened for serving with one of its graphs and
+// one code.
 type Store struct {
 	BM25  *bm25.Index
 	Dense *dense.Index // IDs in memory, vectors mapped
 	Graph *hnsw.Index  // mapped
+	Code  dense.Code
+	Codes *dense.Codes // the codes of Code, mapped, and the int8 range; nil for float32
 	maps  [][]byte
 }
 
 // Open opens dir's BM25 index, maps its vectors, which must be model's with
-// dim values each, and maps the graph of level seed seed. A directory that
-// does not name its model is refused: two models of one dimension would
-// otherwise serve each other's vectors without an error.
-func Open(dir, model string, dim int, seed uint64) (s *Store, err error) {
+// dim values each, maps the graph of level seed seed and, for an int8 or
+// binary code, that code's file. A directory that does not name its model
+// is refused: two models of one dimension would otherwise serve each
+// other's vectors without an error.
+func Open(dir, model string, dim int, seed uint64, code dense.Code) (s *Store, err error) {
 	s = &Store{}
 	defer func() {
 		if err != nil {
@@ -255,8 +311,53 @@ func Open(dir, model string, dim int, seed uint64) (s *Store, err error) {
 	if s.Graph, err = hnsw.View(g, vecs, dim); err != nil {
 		return s, fmt.Errorf("%s: %w", Graph(seed), err)
 	}
+	s.Code = code
+	if code != dense.Float32 {
+		if s.Codes, err = s.openCodes(dir, code, len(ids), dim); err != nil {
+			return s, err
+		}
+	}
 	s.BM25, err = bm25.Open(filepath.Join(dir, BM25))
 	return s, err
+}
+
+// openCodes reads the int8 range and maps the file of code, for n rows of
+// dim values.
+func (s *Store) openCodes(dir string, code dense.Code, n, dim int) (*dense.Codes, error) {
+	rng, err := os.ReadFile(filepath.Join(dir, Int8Range))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%s has no %s: it was built before the codes; build it again", dir, Int8Range)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(rng) != 8*dim {
+		return nil, fmt.Errorf("%s: %d bytes, want %d for %d dimensions", Int8Range, len(rng), 8*dim, dim)
+	}
+	c := &dense.Codes{}
+	for j := range dim {
+		c.Range.Min = append(c.Range.Min, math.Float32frombits(binary.LittleEndian.Uint32(rng[4*j:])))
+		c.Range.Max = append(c.Range.Max, math.Float32frombits(binary.LittleEndian.Uint32(rng[4*(dim+j):])))
+	}
+	name, size := Int8Codes, n*dim
+	if code == dense.Binary {
+		name, size = BinaryCodes, 8*n*vec.Words(dim)
+	}
+	raw, err := s.mapFile(filepath.Join(dir, name))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) != size {
+		return nil, fmt.Errorf("%s: %d bytes, want %d for %d rows of %d", name, len(raw), size, n, dim)
+	}
+	// The mapping starts on a page boundary, so the words are aligned, and
+	// the file is little-endian, as the CPUs this runs on.
+	if code == dense.Binary {
+		c.Bits = unsafe.Slice((*uint64)(unsafe.Pointer(&raw[0])), len(raw)/8)
+	} else {
+		c.Int8 = unsafe.Slice((*int8)(unsafe.Pointer(&raw[0])), len(raw))
+	}
+	return c, nil
 }
 
 // mapFile maps the file at path read-only and shared.

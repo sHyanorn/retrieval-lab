@@ -9,8 +9,10 @@
 // query -passes times, pass after pass, and writes each query's time and
 // its stages' as JSON lines, pass 0 being the warm-up that the serving
 // protocol discards; -write-queries writes the serving encoder's query
-// vectors in the layout -queries reads. With -queries every request carries
-// its vector and skips the encoder.
+// vectors in the layout -queries reads, and needs no -dir when it runs alone.
+// With -queries every request carries its vector and skips the encoder.
+// -code picks the code of the graph search and -encoder the query encoder,
+// float32 or int8.
 package main
 
 import (
@@ -39,6 +41,7 @@ type options struct {
 	dir, model, assets, ortLib string
 	seed                       uint64
 	cfg                        serve.Config
+	code, encoder              string
 	noEncoder                  bool
 	addr, pprof                string
 
@@ -58,6 +61,8 @@ func main() {
 	flag.IntVar(&o.cfg.EF, "ef", 100, "ef of the graph search")
 	flag.IntVar(&o.cfg.DenseDepth, "dense-depth", 100, "hits of the graph search that hybrid fuses")
 	flag.IntVar(&o.cfg.BM25Depth, "bm25-depth", 1000, "hits of BM25 that hybrid fuses")
+	flag.StringVar(&o.code, "code", "float32", "code of the graph search: float32, or int8 or binary rescored in float32")
+	flag.StringVar(&o.encoder, "encoder", "float32", "query encoder: float32, or int8 (D039)")
 	flag.StringVar(&o.addr, "addr", "localhost:8080", "address to serve on")
 	flag.StringVar(&o.pprof, "pprof", "", "address of the profiles; none if empty")
 	flag.StringVar(&o.data, "data", "", "BEIR dataset directory of the test queries, in process")
@@ -81,11 +86,18 @@ func run(o options) error {
 	if !ok {
 		return fmt.Errorf("-model %q is not one of %v", o.model, slices.Sorted(maps.Keys(dense.Models)))
 	}
-	st, err := store.Open(o.dir, o.model, m.Dim, o.seed)
+	switch o.encoder {
+	case "float32":
+	case "int8":
+		m = m.Int8()
+	default:
+		return fmt.Errorf("-encoder %q, want float32 or int8", o.encoder)
+	}
+	code, err := dense.ParseCode(o.code)
 	if err != nil {
 		return err
 	}
-	defer st.Close() //nolint:errcheck // read-only
+	o.cfg.Code = code
 	var enc serve.Encoder
 	if !o.noEncoder {
 		if err := dense.Init(o.ortLib); err != nil {
@@ -98,18 +110,14 @@ func run(o options) error {
 		defer e.Close() //nolint:errcheck // the process ends
 		enc = func(q string) ([]float32, error) { return e.Encode(m.Query(q)) }
 	}
-	s, err := serve.NewSearcher(st, enc, o.cfg, runtime.GOMAXPROCS(0))
-	if err != nil {
-		return err
+	var queries map[string]string
+	var qids []string
+	if o.run != "" || o.times != "" || o.writeQueries != "" {
+		if queries, err = beir.TestQueries(o.data); err != nil {
+			return err
+		}
+		qids = slices.Sorted(maps.Keys(queries))
 	}
-	if o.run == "" && o.times == "" && o.writeQueries == "" {
-		return listen(o, s)
-	}
-	queries, err := beir.TestQueries(o.data)
-	if err != nil {
-		return err
-	}
-	qids := slices.Sorted(maps.Keys(queries))
 	if o.writeQueries != "" {
 		if enc == nil {
 			return errors.New("-write-queries needs the encoder")
@@ -125,6 +133,21 @@ func run(o options) error {
 		if err := dense.WriteFaissFlat(o.writeQueries, qids, vecs, m.Dim); err != nil {
 			return err
 		}
+		if o.dir == "" && o.run == "" && o.times == "" {
+			return nil // the query vectors alone need no build directory
+		}
+	}
+	st, err := store.Open(o.dir, o.model, m.Dim, o.seed, code)
+	if err != nil {
+		return err
+	}
+	defer st.Close() //nolint:errcheck // read-only
+	s, err := serve.NewSearcher(st, enc, o.cfg, runtime.GOMAXPROCS(0))
+	if err != nil {
+		return err
+	}
+	if o.run == "" && o.times == "" && o.writeQueries == "" {
+		return listen(o, s)
 	}
 	var vectors map[string][]float32
 	if o.queries != "" {

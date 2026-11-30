@@ -81,7 +81,7 @@ func TestBuildAndOpen(t *testing.T) {
 	defer direct.Close() //nolint:errcheck // read-only
 	var files []string
 	for _, seed := range []uint64{1, 2} {
-		s, err := store.Open(out, testModel, testDim, seed)
+		s, err := store.Open(out, testModel, testDim, seed, dense.Float32)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -180,19 +180,76 @@ func TestBuildRejects(t *testing.T) {
 	if _, err := store.Build(data, vectors, out, testModel, []uint64{1}, testCfg); err == nil {
 		t.Error("an existing output directory accepted")
 	}
-	if _, err := store.Open(out, testModel, testDim+1, 1); err == nil || !strings.Contains(err.Error(), "bytes, want") {
+	if _, err := store.Open(out, testModel, testDim+1, 1, dense.Float32); err == nil || !strings.Contains(err.Error(), "bytes, want") {
 		t.Errorf("vectors of another dimension: got %v", err)
 	}
-	if _, err := store.Open(out, testModel, testDim, 2); err == nil {
+	if _, err := store.Open(out, testModel, testDim, 2, dense.Float32); err == nil {
 		t.Error("a graph that was not built opened")
 	}
-	if _, err := store.Open(out, "other/model", testDim, 1); err == nil || !strings.Contains(err.Error(), "holds the vectors of "+testModel) {
+	if _, err := store.Open(out, "other/model", testDim, 1, dense.Float32); err == nil || !strings.Contains(err.Error(), "holds the vectors of "+testModel) {
 		t.Errorf("another model of the same dimension: got %v", err)
 	}
 	if err := os.Remove(filepath.Join(out, store.Model)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Open(out, testModel, testDim, 1); err == nil || !strings.Contains(err.Error(), "build it again") {
+	if _, err := store.Open(out, testModel, testDim, 1, dense.Float32); err == nil || !strings.Contains(err.Error(), "build it again") {
 		t.Errorf("a directory built before the model was recorded: got %v", err)
+	}
+}
+
+// TestCodesAreMapped opens a build with each code: the mapped codes and the
+// range read back are those dense.Encode gives for the vectors. A
+// directory without the range, or with a code file of the wrong length, is
+// refused.
+func TestCodesAreMapped(t *testing.T) {
+	data, vectors, _, vecs := testData(t, 60)
+	out := filepath.Join(t.TempDir(), "build")
+	res, err := store.Build(data, vectors, out, testModel, []uint64{1}, testCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := dense.Encode(vecs, testDim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []dense.Code{dense.Int8, dense.Binary} {
+		s, err := store.Open(out, testModel, testDim, 1, code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := s.Codes
+		if !slices.Equal(c.Range.Min, want.Range.Min) || !slices.Equal(c.Range.Max, want.Range.Max) {
+			t.Errorf("%s: the range read back differs", code)
+		}
+		if code == dense.Int8 && (!slices.Equal(c.Int8, want.Int8) || c.Bits != nil) || code == dense.Binary && (!slices.Equal(c.Bits, want.Bits) || c.Int8 != nil) {
+			t.Errorf("%s: the mapped codes differ from dense.Encode's", code)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if res.ConstantBits < 0 || res.ConstantBits > testDim {
+		t.Errorf("constant bits %d of %d", res.ConstantBits, testDim)
+	}
+	b, err := os.ReadFile(filepath.Join(out, store.BinaryCodes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, store.BinaryCodes), b[:len(b)-8], 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Open(out, testModel, testDim, 1, dense.Binary); err == nil || !strings.Contains(err.Error(), "bytes, want") {
+		t.Errorf("binary codes one row short: got %v", err)
+	}
+	if err := os.Remove(filepath.Join(out, store.Int8Range)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Open(out, testModel, testDim, 1, dense.Int8); err == nil || !strings.Contains(err.Error(), "build it again") {
+		t.Errorf("a directory without the range: got %v", err)
+	}
+	if s, err := store.Open(out, testModel, testDim, 1, dense.Float32); err != nil || s.Codes != nil {
+		t.Errorf("float32 needs no codes: %v", err)
+	} else {
+		s.Close() //nolint:errcheck // test
 	}
 }

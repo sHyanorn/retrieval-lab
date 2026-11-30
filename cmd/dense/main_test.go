@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"slices"
@@ -86,7 +87,7 @@ func TestStudyRunCutsTiesAsTrecEval(t *testing.T) {
 
 	measure := func(study bool) eval.Query {
 		prefix := filepath.Join(t.TempDir(), "hnsw")
-		if _, err := approximate(x, q, 1000, prefix, "t", graph{seed: 0, m: 16, efc: 200, efs: []int{ef}, study: study}, false); err != nil {
+		if _, err := approximate(x, q, 1000, prefix, "t", graph{seed: 0, m: 16, efc: 200, efs: []int{ef}, study: study, code: dense.Float32}, false); err != nil {
 			t.Fatal(err)
 		}
 		f, err := os.Open(fmt.Sprintf("%s-ef%d.run", prefix, ef))
@@ -226,4 +227,127 @@ func TestFusedRunsOfTheSameDocumentsAgree(t *testing.T) {
 			t.Errorf("%s: by their lines the two runs fuse alike, %v", c.name, e)
 		}
 	}
+}
+
+// TestGridAllEqualsExact runs the grid all with int8 and binary on rows
+// whose inner products tie exactly, with one query whose ID is a document's:
+// each run equals the exact run byte for byte, on a graph strongly connected
+// on layer 0 (SPEC §7, criterion 3).
+func TestGridAllEqualsExact(t *testing.T) {
+	const n, dim = 300, 16
+	r := rand.New(rand.NewPCG(11, 11))
+	x := &dense.Index{}
+	for i := range n {
+		for range dim {
+			x.Vecs = append(x.Vecs, float32(r.IntN(9)-4)/16)
+		}
+		x.IDs = append(x.IDs, fmt.Sprintf("d%03d", n-1-i))
+	}
+	q := map[string][]float32{}
+	for i := range 12 {
+		v := make([]float32, dim)
+		for j := range v {
+			v[j] = float32(r.IntN(9)-4) / 16
+		}
+		q[fmt.Sprintf("q%02d", i)] = v
+	}
+	q["d299"] = slices.Clone(x.Vecs[:dim]) // the query of row 0's own document
+	queries := map[string]string{}
+	for qid := range q {
+		queries[qid] = qid
+	}
+	var exact bytes.Buffer
+	search := func(qid string, k int) ([]eval.Hit, error) { return x.Search(q[qid], k), nil }
+	if err := eval.RunQueries(&exact, search, queries, 50, "t"); err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []dense.Code{dense.Int8, dense.Binary} {
+		prefix := filepath.Join(t.TempDir(), "hnsw")
+		out, err := approximate(x, q, 50, prefix, "t", graph{seed: 0, m: 16, efc: 200, all: true, code: code}, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !out.(map[string]any)["strongly_connected"].(bool) {
+			t.Fatalf("%s: precondition: the graph is not strongly connected", code)
+		}
+		got, err := os.ReadFile(fmt.Sprintf("%s-ef%d.run", prefix, n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, exact.Bytes()) {
+			t.Errorf("%s: the run at ef = n differs from the exact run", code)
+		}
+	}
+}
+
+// approximate encodes the codes after BuildGraph has arranged the rows in the
+// build's order. With a non-zero seed the order is not the corpus's, and
+// codes encoded before the build would belong to other rows: the search at
+// ef 40 would then find the top 10 about as often as chance, 0.04
+// (internal/dense's TestCodedSearchFindsNeighboursAtSmallEf measures it on
+// rows of the same kind). The bounds are that test's.
+func TestCodedRunsAtSeed3(t *testing.T) {
+	const n, dim = 1000, 64
+	r := rand.New(rand.NewPCG(14, 14))
+	var rows []float32
+	for range n {
+		rows = append(rows, unitFrom(r, dim)...)
+	}
+	q := map[string][]float32{}
+	for i := range 50 {
+		q[fmt.Sprintf("q%02d", i)] = unitFrom(r, dim)
+	}
+	for _, c := range []struct {
+		code  dense.Code
+		bound float64
+	}{{dense.Int8, 0.8}, {dense.Binary, 0.25}} {
+		code, bound := c.code, c.bound
+		x := &dense.Index{Vecs: slices.Clone(rows)}
+		for i := range n {
+			x.IDs = append(x.IDs, fmt.Sprintf("d%04d", i))
+		}
+		prefix := filepath.Join(t.TempDir(), "hnsw")
+		if _, err := approximate(x, q, 10, prefix, "t", graph{seed: 3, m: 16, efc: 200, efs: []int{40}, code: code}, false); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(prefix + "-ef40.run")
+		if err != nil {
+			t.Fatal(err)
+		}
+		run, err := eval.ReadRun(bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := 0
+		for qid, v := range q {
+			want := map[string]bool{}
+			for _, h := range x.Search(v, 10) {
+				want[h.DocID] = true
+			}
+			for _, h := range run[qid] {
+				if want[h.DocID] {
+					found++
+				}
+			}
+		}
+		if got := float64(found) / float64(10*len(q)); got < bound {
+			t.Errorf("%s, seed 3, ef 40: recall@10 %.3f, below %v", code, got, bound)
+		} else {
+			t.Logf("%s, seed 3, ef 40: recall@10 %.3f", code, got)
+		}
+	}
+}
+
+// unitFrom is a Gaussian draw of dim values from r, scaled to length 1.
+func unitFrom(r *rand.Rand, dim int) []float32 {
+	v := make([]float32, dim)
+	var s float64
+	for j := range v {
+		v[j] = float32(r.NormFloat64())
+		s += float64(v[j]) * float64(v[j])
+	}
+	for j := range v {
+		v[j] = float32(float64(v[j]) / math.Sqrt(s))
+	}
+	return v
 }

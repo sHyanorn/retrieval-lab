@@ -87,3 +87,82 @@ func TestServingEncoders(t *testing.T) {
 		})
 	}
 }
+
+// int8Floor is the lowest cosine TestInt8Encoders accepts between a model's
+// int8 and float32 encoders: a guard against regressions, such as a wrong
+// file or a wrong pooling, not a bound on the int8 encoders' error, which
+// D039 reports as measured. It is the lowest cosine measured on the test
+// queries of seven datasets, rounded down to two decimals: 0.9726, Arctic's
+// on ArguAna. BGE's and mxbai's are still to be measured.
+const int8Floor = 0.97
+
+// TestInt8Encoders encodes the queries of each model's reference file with
+// its int8 and float32 encoders and requires a cosine of at least int8Floor
+// between them. A model whose int8 file is not in RL_MODEL_DIR is skipped,
+// unless RL_REQUIRE_INT8 is set: CI downloads no int8 model and quantizes
+// none (D039), so there the test is skipped; `make int8-assets` writes the
+// files for a local run. MiniLM's int8 encoder pooled by [CLS] instead of
+// the mean must fail the floor.
+func TestInt8Encoders(t *testing.T) {
+	dir := modelDir(t)
+	for name, m := range Models {
+		t.Run(path.Base(name), func(t *testing.T) {
+			if _, err := os.Stat(filepath.Join(dir, m.ONNXInt8)); err != nil {
+				if os.Getenv("RL_REQUIRE_INT8") != "" {
+					t.Fatal(err)
+				}
+				t.Skipf("%v: CI has no int8 models (D039); make int8-assets writes them", err)
+			}
+			f32, err := m.Open(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f32.Close() //nolint:errcheck // test cleanup
+			q := m.Int8()
+			if m.Pooling == Mean {
+				q.Pooling = CLS
+				if lowest := lowestCosine(t, dir, name, q, f32); lowest >= int8Floor {
+					t.Errorf("int8 pooled by [CLS]: lowest cosine %.6f passes the floor", lowest)
+				}
+				q.Pooling = Mean
+			}
+			if lowest := lowestCosine(t, dir, name, q, f32); lowest < int8Floor {
+				t.Errorf("lowest cosine %.6f, below %v", lowest, int8Floor)
+			} else {
+				t.Logf("lowest cosine %.6f", lowest)
+			}
+		})
+	}
+}
+
+// lowestCosine encodes the queries of name's reference file with model q and
+// with the float32 encoder f32 and returns their lowest cosine.
+func lowestCosine(t *testing.T, dir, name string, q Model, f32 *Encoder) float64 {
+	t.Helper()
+	e, err := q.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close() //nolint:errcheck // test cleanup
+	raw, err := os.ReadFile(refFiles(t, name)[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ref struct{ Examples []struct{ Text string } }
+	if err := json.Unmarshal(raw, &ref); err != nil {
+		t.Fatal(err)
+	}
+	lowest := 1.0
+	for _, ex := range ref.Examples {
+		a, err := e.Encode(q.Query(ex.Text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := f32.Encode(q.Query(ex.Text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lowest = min(lowest, cosine(a, b))
+	}
+	return lowest
+}

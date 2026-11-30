@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/sHyanorn/retrieval-lab/internal/dense"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 	"github.com/sHyanorn/retrieval-lab/internal/fusion"
 	"github.com/sHyanorn/retrieval-lab/internal/store"
@@ -30,9 +31,11 @@ const rrfK = 60
 type Encoder func(query string) ([]float32, error)
 
 // Config is a configuration of SPEC §7's grid that the dense and hybrid
-// modes search with: ef, and the depths that hybrid fuses.
+// modes search with: ef, the depths that hybrid fuses, and the code the
+// graph search runs on, which must be the store's.
 type Config struct {
 	EF, DenseDepth, BM25Depth int
+	Code                      dense.Code
 }
 
 // Searcher runs requests on a store. ONNX Runtime calls, BM25 and HNSW
@@ -55,6 +58,8 @@ func NewSearcher(st *store.Store, enc Encoder, cfg Config, slots int) (*Searcher
 		return nil, fmt.Errorf("%d slots, want at least 1", slots)
 	case cfg.EF < cfg.DenseDepth || cfg.DenseDepth < 1 || cfg.BM25Depth < 1:
 		return nil, fmt.Errorf("ef %d, dense depth %d, BM25 depth %d: want ef at least the dense depth and depths of at least 1", cfg.EF, cfg.DenseDepth, cfg.BM25Depth)
+	case cfg.Code != st.Code:
+		return nil, fmt.Errorf("code %q, but the store holds %q", cfg.Code, st.Code)
 	}
 	return &Searcher{st: st, enc: enc, dim: len(st.Dense.Vecs) / len(st.Dense.IDs), cfg: cfg, slots: make(chan struct{}, slots), wait: MaxWaiting}, nil
 }
@@ -160,7 +165,13 @@ func (s *Searcher) dense(r Request, k int, st *Stages) (hits []eval.Hit, err err
 			return nil, err
 		}
 	}
-	s.run(&st.Dense, func() { hits = s.st.Dense.SearchGraph(s.st.Graph, q, k, s.cfg.EF, "") })
+	s.run(&st.Dense, func() {
+		if s.cfg.Code == dense.Float32 {
+			hits = s.st.Dense.SearchGraph(s.st.Graph, q, k, s.cfg.EF, "")
+		} else {
+			hits = s.st.Dense.SearchCoded(s.st.Graph, s.st.Codes, s.cfg.Code, q, k, s.cfg.EF, "")
+		}
+	})
 	return hits, nil
 }
 

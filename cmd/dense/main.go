@@ -53,7 +53,8 @@ func main() {
 	seed := flag.Uint64("seed", 0, "build seed of the graph: 0 inserts in corpus order")
 	m := flag.Int("m", dense.GraphConfig.M, "links per node of the graph")
 	efc := flag.Int("efc", dense.GraphConfig.EfConstruction, "efConstruction of the graph")
-	grid := flag.String("grid", "m3", "ef values searched: m3, the eight of M3, or study, the 65 of the study")
+	grid := flag.String("grid", "m3", "ef values searched: m3, the eight of M3; study, the 65 of the study; or all, ef equal to the number of documents and -k hits, with -code int8 or binary")
+	code := flag.String("code", "float32", "code of the graph search: float32, or int8 or binary rescored in float32 (D038)")
 	workers := flag.Int("workers", 1, "queries of the exact run searched at a time")
 	writeQueries := flag.String("write-queries", "", "also write the test query vectors to this directory, in the layout of -queries")
 	flag.Parse()
@@ -62,8 +63,21 @@ func main() {
 	case "m3":
 	case "study":
 		g.efs, g.study = dense.StudyEFs, true
+	case "all":
+		g.all = true
 	default:
 		fmt.Fprintf(os.Stderr, "dense: unknown -grid %q\n", *grid)
+		os.Exit(2)
+	}
+	var err error
+	if g.code, err = dense.ParseCode(*code); err != nil {
+		fmt.Fprintln(os.Stderr, "dense:", err)
+		os.Exit(2)
+	}
+	if g.all && g.code == dense.Float32 {
+		// The float32 graph search keeps the graph's top k by vec.Dot32, which
+		// need not be the exact top k, and the run would carry the exact tag.
+		fmt.Fprintln(os.Stderr, "dense: -grid all needs -code int8 or binary")
 		os.Exit(2)
 	}
 	if err := run(*data, *vectors, *queryVecs, *writeQueries, *model, *ortLib, *out, *tag, *k, *ann, g); err != nil {
@@ -78,6 +92,8 @@ type graph struct {
 	m, efc int
 	efs    []int
 	study  bool // the study's grid: runs cut as trec_eval ranks them
+	all    bool // one ef, the number of documents, and runs k deep
+	code   dense.Code
 	// workers is the number of queries of the exact run searched at a time.
 	workers int
 }
@@ -184,10 +200,19 @@ type efTimes struct {
 }
 
 // approximate builds the graph of gr over x and writes one run per ef of
-// gr.efs, dense.GraphDepth(ef) hits deep. A query's own document is
-// skipped inside the search, so each query gets that many lines. On the
+// gr.efs, dense.GraphDepth(ef) hits deep, the graph searched in gr.code. A
+// query's own document is skipped inside the search, so each query gets
+// that many lines. On the grid all, the one ef is the number of documents,
+// the run is k deep and the query's own document is removed after the
+// search, as in the exact run, whose tag the run takes: where every
+// document is reachable from where the layer-0 search starts, an int8 or
+// binary run then equals the exact run byte for byte (SPEC §7, criterion
+// 3); the output says whether the graph is strongly connected on layer 0.
+// The grid all is for int8 and binary only (main rejects float32). On the
 // study's grid a run holds the top of all ef documents the search found, as
-// cut cuts them; on M3's, the top of the graph's order. It returns the time
+// cut cuts them; on M3's, for float32 the top of the graph's order, for int8
+// and binary the top by score of the max(ef, depth) nodes the search found
+// (D038). It returns the time
 // per query on one goroutine of the graph search at each ef and, with
 // timeExact, of exact search at depth k. On the study's grid that time
 // includes scoring all ef documents, not GraphDepth(ef) as on M3's.
@@ -199,26 +224,60 @@ func approximate(x *dense.Index, qvecs map[string][]float32, k int, prefix, tag 
 		return nil, err
 	}
 	build := time.Since(start).Seconds()
-	out := map[string]any{"build_seconds": build}
+	out := map[string]any{"build_seconds": build, "code": gr.code, "strongly_connected": g.StronglyConnected()}
+	// BuildGraph arranges the rows in the build's order, so the codes come after it.
+	var codes *dense.Codes
+	if gr.code != dense.Float32 {
+		if codes, err = dense.Encode(x.Vecs, len(x.Vecs)/len(x.IDs)); err != nil {
+			return nil, err
+		}
+	}
+	search := func(q []float32, k, ef int, skip string) []eval.Hit {
+		if codes == nil {
+			return x.SearchGraph(g, q, k, ef, skip)
+		}
+		return x.SearchCoded(g, codes, gr.code, q, k, ef, skip)
+	}
+	efs := gr.efs
+	if gr.all {
+		efs = []int{len(x.IDs)}
+	}
 	if timeExact {
 		out["exact"] = timed(qids, func(qid string) { x.Search(qvecs[qid], k) })
 	}
 	var graph []efTimes
-	for _, ef := range gr.efs {
-		k := dense.GraphDepth(ef)
-		found := k
+	for _, ef := range efs {
+		depth := dense.GraphDepth(ef)
+		if gr.all {
+			depth = k
+		}
+		found := depth
 		if gr.study {
 			found = ef // every document of layer 0's search, ef >= k on the grid
 		}
 		hits := make(map[string][]eval.Hit, len(qids))
-		t := timed(qids, func(qid string) { hits[qid] = x.SearchGraph(g, qvecs[qid], found, ef, qid) })
+		t := timed(qids, func(qid string) {
+			if gr.all {
+				// As the exact run: the query's own document removed after the search.
+				hits[qid] = slices.DeleteFunc(search(qvecs[qid], found, ef, ""), func(h eval.Hit) bool { return h.DocID == qid })
+				return
+			}
+			hits[qid] = search(qvecs[qid], found, ef, qid)
+		})
 		if gr.study {
 			for qid, h := range hits {
-				hits[qid] = cut(h, k)
+				hits[qid] = cut(h, depth)
 			}
 		}
-		graph = append(graph, efTimes{ef, k, t})
-		if err := writeRun(fmt.Sprintf("%s-ef%d.run", prefix, ef), qids, hits, fmt.Sprintf("%s-hnsw-ef%d", tag, ef)); err != nil {
+		graph = append(graph, efTimes{ef, depth, t})
+		runTag := fmt.Sprintf("%s-hnsw-ef%d", tag, ef)
+		if gr.code != dense.Float32 {
+			runTag = fmt.Sprintf("%s-hnsw-%s-ef%d", tag, gr.code, ef)
+		}
+		if gr.all {
+			runTag = tag // the exact run's, so that the two files can be compared byte for byte
+		}
+		if err := writeRun(fmt.Sprintf("%s-ef%d.run", prefix, ef), qids, hits, runTag); err != nil {
 			return nil, err
 		}
 	}

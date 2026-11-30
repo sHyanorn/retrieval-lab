@@ -44,7 +44,7 @@ func fakeEncoder(text string) ([]float32, error) {
 
 // testStore builds and opens a store of n documents of random words and
 // vectors, and returns queries of random words.
-func testStore(t *testing.T, n int) (*store.Store, map[string]string) {
+func testStore(t *testing.T, n int, code dense.Code) (*store.Store, map[string]string) {
 	t.Helper()
 	r := rand.New(rand.NewPCG(3, 4))
 	data, vectors := t.TempDir(), t.TempDir()
@@ -75,7 +75,7 @@ func testStore(t *testing.T, n int) (*store.Store, map[string]string) {
 	if _, err := store.Build(data, vectors, out, "test/model", []uint64{1}, hnsw.Config{M: 4, EfConstruction: 20, Workers: 1}); err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(out, "test/model", testDim, 1)
+	st, err := store.Open(out, "test/model", testDim, 1, code)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,11 +88,17 @@ func testStore(t *testing.T, n int) (*store.Store, map[string]string) {
 }
 
 // TestHTTPEqualsInProcess sends every query over HTTP in each mode, from
-// the text and with the vector, and requires the hits, scores to the bit,
+// the text and with the vector, with each code, and requires the hits, scores to the bit,
 // and the run file to equal those of the in-process searcher.
 func TestHTTPEqualsInProcess(t *testing.T) {
-	st, queries := testStore(t, 120)
-	s, err := NewSearcher(st, fakeEncoder, Config{EF: 40, DenseDepth: 20, BM25Depth: 30}, 4)
+	for _, code := range []dense.Code{dense.Float32, dense.Int8, dense.Binary} {
+		t.Run(string(code), func(t *testing.T) { httpEqualsInProcess(t, code) })
+	}
+}
+
+func httpEqualsInProcess(t *testing.T, code dense.Code) {
+	st, queries := testStore(t, 120, code)
+	s, err := NewSearcher(st, fakeEncoder, Config{EF: 40, DenseDepth: 20, BM25Depth: 30, Code: code}, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,8 +145,20 @@ func TestHTTPEqualsInProcess(t *testing.T) {
 
 // TestModes checks each mode against the functions it is made of.
 func TestModes(t *testing.T) {
-	st, queries := testStore(t, 120)
-	cfg := Config{EF: 40, DenseDepth: 20, BM25Depth: 30}
+	for _, code := range []dense.Code{dense.Float32, dense.Int8, dense.Binary} {
+		t.Run(string(code), func(t *testing.T) { modes(t, code) })
+	}
+}
+
+func modes(t *testing.T, code dense.Code) {
+	st, queries := testStore(t, 120, code)
+	cfg := Config{EF: 40, DenseDepth: 20, BM25Depth: 30, Code: code}
+	graph := func(v []float32, k int) []eval.Hit {
+		if code == dense.Float32 {
+			return st.Dense.SearchGraph(st.Graph, v, k, cfg.EF, "")
+		}
+		return st.Dense.SearchCoded(st.Graph, st.Codes, code, v, k, cfg.EF, "")
+	}
 	s, err := NewSearcher(st, fakeEncoder, cfg, 2)
 	if err != nil {
 		t.Fatal(err)
@@ -154,7 +172,7 @@ func TestModes(t *testing.T) {
 		if got, _, err := s.Search(Request{Query: q, K: 10, Mode: "bm25"}); err != nil || !slices.Equal(got, bm) {
 			t.Errorf("bm25 %q: %v, want %v (%v)", q, got, bm, err)
 		}
-		dn := st.Dense.SearchGraph(st.Graph, v, 10, cfg.EF, "")
+		dn := graph(v, 10)
 		if got, stages, err := s.Search(Request{Query: q, K: 10, Mode: "dense"}); err != nil || !slices.Equal(got, dn) || stages.Encode == 0 {
 			t.Errorf("dense %q: %v, want %v (%v, %+v)", q, got, dn, err, stages)
 		}
@@ -165,7 +183,7 @@ func TestModes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		dnDeep := st.Dense.SearchGraph(st.Graph, v, cfg.DenseDepth, cfg.EF, "")
+		dnDeep := graph(v, cfg.DenseDepth)
 		var want []eval.Hit
 		scores := map[string]float64{}
 		for _, run := range [][]eval.Hit{bmDeep, dnDeep} {
@@ -194,7 +212,10 @@ func TestModes(t *testing.T) {
 // TestRejects sends requests that are wrong, and one beyond the waiting
 // limit while the only slot is held.
 func TestRejects(t *testing.T) {
-	st, _ := testStore(t, 40)
+	st, _ := testStore(t, 40, dense.Float32)
+	if _, err := NewSearcher(st, fakeEncoder, Config{EF: 20, DenseDepth: 10, BM25Depth: 10, Code: dense.Int8}, 1); err == nil {
+		t.Error("a searcher with int8 on a float32 store")
+	}
 	release := make(chan struct{})
 	entered := make(chan struct{}, 1)
 	blocking := func(q string) ([]float32, error) {
@@ -202,7 +223,7 @@ func TestRejects(t *testing.T) {
 		<-release
 		return fakeEncoder(q)
 	}
-	s, err := NewSearcher(st, blocking, Config{EF: 20, DenseDepth: 10, BM25Depth: 10}, 1)
+	s, err := NewSearcher(st, blocking, Config{EF: 20, DenseDepth: 10, BM25Depth: 10, Code: dense.Float32}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

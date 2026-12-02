@@ -41,7 +41,7 @@ Check off each item when it is done. All tests must pass at the end of every mil
 
 ## M7 Codes and kernels
 - [x] int8 and binary codes over the float32 graph, rescored in float32; the exact top k at ef equal to the number of documents
-- [ ] int8 query encoders
+- [x] int8 query encoders
 
 ## M8 Measurement
 - [ ] R1: this system on NQ

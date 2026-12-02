@@ -92,8 +92,8 @@ func TestServingEncoders(t *testing.T) {
 // int8 and float32 encoders: a guard against regressions, such as a wrong
 // file or a wrong pooling, not a bound on the int8 encoders' error, which
 // D039 reports as measured. It is the lowest cosine measured on the test
-// queries of seven datasets for the four models, rounded down to two
-// decimals: 0.9627, BGE-base's on SCIDOCS.
+// queries of seven datasets for the four models, 0.9627, BGE-base's on
+// SCIDOCS, rounded down to two decimals.
 const int8Floor = 0.96
 
 // TestInt8Encoders encodes the queries of each model's reference file with

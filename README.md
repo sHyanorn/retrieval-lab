@@ -2,7 +2,26 @@
 
 [![CI](https://github.com/sHyanorn/retrieval-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sHyanorn/retrieval-lab/actions/workflows/ci.yml?query=branch%3Amain)
 
-Hybrid retrieval in Go: BM25, dense vectors with exact and HNSW search, and fusion, on six BEIR test sets. BM25, exact dense search and fusion are each accepted against a number that Pyserini publishes and anyone can reproduce with public commands and data; HNSW is measured against exact search. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the four decimals published on all six datasets, and exact dense search with BGE-base-en-v1.5 is within 0.0006 in nDCG@10. A pre-registered study of eight embedding models then measures how much nDCG@10 each model loses under HNSW. The study covers one HNSW implementation and reports no latency.
+Hybrid retrieval in Go: BM25, dense vectors with exact and HNSW search, and their fusion, evaluated on six BEIR datasets.
+
+- **BM25 equals Pyserini's published numbers.** nDCG@10 and Recall@100 match Pyserini's BM25 flat results to all four published decimals on all six datasets, and CI reproduces the six run files byte for byte on every push.
+- **Dense search within 0.0006, fusion within 0.005** of Pyserini's nDCG@10 on all six datasets, with BGE-base-en-v1.5 and exact search.
+- **At equal ef, HNSW's nDCG@10 loss differs by model; at recall 0.95, the test separates no pair.** In a pre-registered study of eight embedding models on seven BEIR datasets, the loss at ef 40, averaged over the datasets, runs from 0.0040 to 0.0193 by model. At the setting that finds 0.95 of the exact top 10, averaged over six of the seven datasets, it runs from 0.0101 to 0.0120.
+
+```mermaid
+flowchart LR
+    data[("BEIR corpus<br>and queries")]
+    bm25["BM25<br>Bleve index, Lucene scoring"]
+    enc["BGE-base-en-v1.5<br>on ONNX Runtime"]
+    exact["exact search"]
+    hnsw["HNSW search<br>vecindex"]
+    fuse["fusion<br>RRF, min-max"]
+    eval["nDCG@10, Recall@100<br>trec_eval rules"]
+    data --> bm25 --> fuse
+    data --> enc --> exact --> fuse
+    enc --> hnsw
+    bm25 & exact & hnsw & fuse --> eval
+```
 
 ## Results
 

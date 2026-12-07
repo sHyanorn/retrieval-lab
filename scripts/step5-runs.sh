@@ -19,6 +19,7 @@ rm -f asset.sha256
 curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 "$url" |
 	tee >(sha256sum >asset.sha256.part && mv asset.sha256.part asset.sha256) |
 	{ tar -xzf - "${members[@]}"; cat >/dev/null; }
-until [ -s asset.sha256 ]; do sleep 1; done
+# The hash's subshell may finish after tar; it gets a minute.
+for _ in $(seq 60); do [ -s asset.sha256 ] && break; sleep 1; done
 [ "$(cut -d' ' -f1 asset.sha256)" = "$want" ] || { echo "step5-runs: asset SHA-256 $(cat asset.sha256), want $want" >&2; exit 1; }
 for f in "${members[@]}"; do grep " $f\$" "$sums"; done | sha256sum -c -

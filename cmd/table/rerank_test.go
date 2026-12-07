@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,6 +75,8 @@ const rerankDoc = `x
 <!-- /rerank-cost -->
 `
 
+// writeStage writes dir/name.tsv and a manifest that names it, as
+// cmd/rerank does.
 func writeStage(t *testing.T, dir, name string, qs ...eval.StageQuery) {
 	t.Helper()
 	var b bytes.Buffer
@@ -80,6 +84,11 @@ func writeStage(t *testing.T, dir, name string, qs ...eval.StageQuery) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, name+".tsv"), b.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h := sha256.Sum256(b.Bytes())
+	line := hex.EncodeToString(h[:]) + "  " + name + ".tsv\n"
+	if err := os.WriteFile(filepath.Join(dir, name+".sha256"), []byte(line), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -141,5 +150,45 @@ func TestRerankTablesRefuseOtherQueries(t *testing.T) {
 	writeStage(t, dir, "scifact.hybrid.minilm-k20", eval.StageQuery{QID: "q1", NDCG10: 1})
 	if _, err := rerankTables(rerankDoc, beirAnchors, mfAnchors, dir, bge); err == nil || !strings.Contains(err.Error(), "different queries") {
 		t.Fatalf("a reranked run of other queries: %v", err)
+	}
+}
+
+func TestRerankTablesRefuseFilesNotInManifests(t *testing.T) {
+	for _, tc := range []struct{ name, manifest string }{
+		{"changed", "scifact.hybrid.sha256"},
+		{"unlisted", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir, beirAnchors, mfAnchors, bge := rerankFixture(t)
+			path := filepath.Join(dir, "scifact.hybrid.tsv")
+			if tc.manifest == "" {
+				if err := os.Remove(filepath.Join(dir, "scifact.hybrid.sha256")); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				raw, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, bytes.Replace(raw, []byte("0.7"), []byte("0.8"), 1), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := rerankTables(rerankDoc, beirAnchors, mfAnchors, dir, bge); err == nil || !strings.Contains(err.Error(), "manifest") {
+				t.Fatalf("a per-query file its manifest does not name: %v", err)
+			}
+		})
+	}
+}
+
+func TestReadManifestsRefusesTwoSums(t *testing.T) {
+	dir := t.TempDir()
+	for name, h := range map[string]string{"a.sha256": strings.Repeat("0", 64), "b.sha256": strings.Repeat("1", 64)} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(h+"  x.tsv\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := readManifests(dir); err == nil || !strings.Contains(err.Error(), "another manifest") {
+		t.Fatalf("one file with two SHA-256s: %v", err)
 	}
 }

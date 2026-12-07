@@ -105,7 +105,7 @@ hybrid: build trec-eval ## Fuse each of RERANK_DATASETS' BM25 flat run in RUNS (
 rerank-assets: ## Download the two rerankers' ONNX models and tokenizers and ONNX Runtime into RERANK, checked against scripts/rerank.sha256
 	scripts/rerank.sh $(RERANK)
 
-rerank-minilm: build trec-eval ## Rerank with MiniLM the top 100 of each of RERANK_DATASETS' BM25 multifield run and hybrid in RUNS, and of the keep-self run of those in KEEP_SELF; THREADS pairs at a time, resumable, stopping when the file STOP exists; runs into RUNS, per-query files into PERQUERY
+rerank-minilm: build trec-eval rerank-assets ## Rerank with MiniLM the top 100 of each of RERANK_DATASETS' BM25 multifield run and hybrid in RUNS, and of the keep-self run of those in KEEP_SELF; THREADS pairs at a time, resumable, stopping when the file STOP exists; runs into RUNS, per-query files into PERQUERY
 	for d in $(RERANK_DATASETS); do \
 		ks=; case " $(KEEP_SELF) " in *" $$d "*) ks="-first $(RUNS)/$$d.multifield-keepself.run@100";; esac; \
 		bin/rerank -model cross-encoder/ms-marco-MiniLM-L6-v2 -assets $(RERANK) -ort $(RERANK_ORT) -data $(DATA)/$$d \
@@ -115,7 +115,7 @@ rerank-minilm: build trec-eval ## Rerank with MiniLM the top 100 of each of RERA
 		for r in $(RUNS)/$$d.*.minilm-k*.run; do scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $$r || exit 1; done; \
 	done
 
-rerank-gte: build trec-eval ## Rerank with gte the top 20 of each of RERANK_DATASETS' hybrid in RUNS, as rerank-minilm does
+rerank-gte: build trec-eval rerank-assets ## Rerank with gte the top 20 of each of RERANK_DATASETS' hybrid in RUNS, as rerank-minilm does
 	for d in $(RERANK_DATASETS); do \
 		bin/rerank -model Alibaba-NLP/gte-reranker-modernbert-base -assets $(RERANK) -ort $(RERANK_ORT) -data $(DATA)/$$d \
 			-sums results/rerank/hybrid.sha256 -first $(RUNS)/$$d.hybrid.run@20 \

@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -26,30 +29,62 @@ var hybridDepths = []int{10, 20, 50, 100}
 // stage is one run's per-query measures, by query ID; nil if not run.
 type stage map[string]eval.StageQuery
 
+// readManifests reads the files <score file>.sha256 that cmd/rerank writes
+// into dir: each file's name to its SHA-256. A name with two SHA-256s, as
+// from first stages that changed between two rerankers' runs, is an error.
+func readManifests(dir string) (map[string]string, error) {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.sha256"))
+	if err != nil {
+		return nil, err
+	}
+	sums := map[string]string{}
+	for _, path := range paths {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		for line := range strings.Lines(string(raw)) {
+			h, name, ok := strings.Cut(strings.TrimSuffix(line, "\n"), "  ")
+			if !ok || len(h) != 64 {
+				return nil, fmt.Errorf("%s: line %q is not \"SHA-256  NAME\"", path, line)
+			}
+			if old, ok := sums[name]; ok && old != h {
+				return nil, fmt.Errorf("%s: %s has SHA-256 %s, another manifest %s", path, name, h, old)
+			}
+			sums[name] = h
+		}
+	}
+	return sums, nil
+}
+
 // readStage reads dir/name.tsv as cmd/rerank writes it, nil if the file
-// does not exist.
-func readStage(dir, name string) (stage, error) {
-	f, err := os.Open(filepath.Join(dir, name+".tsv"))
+// does not exist. Its SHA-256 must be the one in sums.
+func readStage(dir, name string, sums map[string]string) (stage, error) {
+	path := filepath.Join(dir, name+".tsv")
+	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close() //nolint:errcheck // read-only
-	qs, err := eval.ReadStageQueries(f)
+	h := sha256.Sum256(raw)
+	if want, ok := sums[name+".tsv"]; !ok || want != hex.EncodeToString(h[:]) {
+		return nil, fmt.Errorf("%s: not the file its manifest in %s names", path, dir)
+	}
+	qs, err := eval.ReadStageQueries(bytes.NewReader(raw))
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", f.Name(), err)
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	s := make(stage, len(qs))
 	for _, q := range qs {
 		if _, ok := s[q.QID]; ok {
-			return nil, fmt.Errorf("%s: query %s twice", f.Name(), q.QID)
+			return nil, fmt.Errorf("%s: query %s twice", path, q.QID)
 		}
 		s[q.QID] = q
 	}
 	if len(s) == 0 {
-		return nil, fmt.Errorf("%s: no query", f.Name())
+		return nil, fmt.Errorf("%s: no query", path)
 	}
 	return s, nil
 }
@@ -173,6 +208,10 @@ func rerankTables(text, anchorsPath, mfAnchorsPath, dir, bge string) (string, er
 	if err != nil {
 		return "", err
 	}
+	sums, err := readManifests(dir)
+	if err != nil {
+		return "", err
+	}
 	runs := map[string]map[string]stage{} // by dataset and name
 	for _, f := range slices.Concat(beirRows, mfRows) {
 		d := f[0]
@@ -181,7 +220,7 @@ func rerankTables(text, anchorsPath, mfAnchorsPath, dir, bge string) (string, er
 		}
 		runs[d] = map[string]stage{}
 		for _, name := range stageNames(d) {
-			if runs[d][name], err = readStage(dir, d+"."+name); err != nil {
+			if runs[d][name], err = readStage(dir, d+"."+name, sums); err != nil {
 				return "", err
 			}
 		}
@@ -309,17 +348,16 @@ func rerankTables(text, anchorsPath, mfAnchorsPath, dir, bge string) (string, er
 				continue
 			}
 			tokens := make([]int64, 0, len(s))
-			var sum int64
-			var flops float64
-			for _, q := range s {
-				tokens = append(tokens, q.Tokens)
-				sum += q.Tokens
-				flops += float64(q.FLOPs)
+			var sum, flops int64
+			for _, qid := range slices.Sorted(maps.Keys(s)) {
+				tokens = append(tokens, s[qid].Tokens)
+				sum += s[qid].Tokens
+				flops += s[qid].FLOPs
 			}
 			slices.Sort(tokens)
 			n := len(tokens)
 			fmt.Fprintf(&co, "| %s | %s | %d | %s | %d | %.1f | %d | %d | %.2f |\n", c.reranker, label, c.k, d, n,
-				float64(sum)/float64(n), nearestRank(tokens, 50), nearestRank(tokens, 99), flops/float64(n)/1e9)
+				float64(sum)/float64(n), nearestRank(tokens, 50), nearestRank(tokens, 99), float64(flops)/float64(n)/1e9)
 		}
 	}
 

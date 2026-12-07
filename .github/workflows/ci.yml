@@ -114,11 +114,12 @@ jobs:
       - run: TOKENIZER_ONLY=gte-reranker-modernbert-base scripts/rerank.sh "$RUNNER_TEMP/data/rerank"
       # On the edge pairs and TREC-COVID's reference pairs: MiniLM's tokens
       # and logits, gte's tokens, and the breaks each must fail (SPEC §4,
-      # Reranking, items 3 and 13).
+      # Reranking, items 3 and 13); and cmd/rerank's depths from deeper
+      # scores with MiniLM's logits.
       - run: |
           mkdir -p "$RUNNER_TEMP/beir"
           ln -s "$RUNNER_TEMP/data/trec-covid" "$RUNNER_TEMP/beir/trec-covid"
-          go test ./internal/rerank/ -run 'TestReference|TestBreaks'
+          go test ./internal/rerank/ ./cmd/rerank/ -run 'TestReference|TestBreaks|TestDepthFromDeeperScores'
         env:
           RL_MODEL_DIR: ${{ runner.temp }}/data/rerank
           RL_ORT_LIB: ${{ runner.temp }}/data/rerank/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1

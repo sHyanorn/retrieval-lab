@@ -16,9 +16,11 @@
 // Once every pair is scored it writes into -out, for each first stage and
 // depth k, the reranked run <first>.<model>-k<k>.run: the candidates by
 // logit, descending, ties by document ID descending, the logit printed so
-// that it reads back to the same float32. With -perquery it writes there
-// each query's measures of each first stage, <first>.tsv, and of each
-// reranked run, with its tokens and FLOPs.
+// that it reads back to the same float32. With -perquery it writes into
+// that directory each query's measures of each first stage, <first>.tsv,
+// before scoring, and of each reranked run, with its tokens and FLOPs, and
+// at the end <score file>.sha256, the SHA-256 of every first-stage run,
+// the score file and every file written (SPEC §4, Reranking, item 13).
 package main
 
 import (
@@ -121,11 +123,12 @@ func openModel(c config) (scorer, error) {
 }
 
 // first is a first-stage run: its name, the file name without .run, its
-// depths, and its hits per query as SPEC §5 ranks them.
+// SHA-256, its depths, and its hits per query as SPEC §5 ranks them, as
+// many as the greatest depth and the recall depths need.
 type first struct {
-	path, name string
-	depths     []int
-	run        eval.Run
+	path, name, sha string
+	depths          []int
+	run             eval.Run
 }
 
 type pair struct{ q, d string }
@@ -149,13 +152,30 @@ func run(c config, stdout io.Writer, open func(config) (scorer, error)) error {
 	if err != nil {
 		return err
 	}
+	qrels, err := beir.Qrels(c.data, "test")
+	if err != nil {
+		return err
+	}
+	if c.perQuery != "" {
+		if err := os.MkdirAll(c.perQuery, 0o755); err != nil {
+			return err
+		}
+	}
+	files := map[string]string{} // file name to SHA-256, for the manifest
 	var firsts []first
 	for _, arg := range c.firsts {
 		f, err := parseFirst(arg)
 		if err != nil {
 			return err
 		}
+		if slices.ContainsFunc(firsts, func(g first) bool { return g.name == f.name }) {
+			return fmt.Errorf("-first %s: another first stage has the name %s", arg, f.name)
+		}
 		if err := f.read(sums, queries); err != nil {
+			return err
+		}
+		files[filepath.Base(f.path)] = f.sha
+		if err := writeMeasures(c.perQuery, f.name, eval.StageQueries(qrels, f.run, nil), files); err != nil {
 			return err
 		}
 		firsts = append(firsts, f)
@@ -176,18 +196,18 @@ func run(c config, stdout io.Writer, open func(config) (scorer, error)) error {
 	if err := score(c, pairs, text, s); err != nil {
 		return err
 	}
-	scored, sum, err := readScores(c.scores, pairs)
+	scored, scoresSHA, err := readScores(c.scores, pairs)
 	if err != nil {
 		return err
 	}
-	qrels, err := beir.Qrels(c.data, "test")
-	if err != nil {
+	files[filepath.Base(c.scores)] = scoresSHA
+	if err := writeRuns(c, firsts, scored, model.FLOPs, qrels, files); err != nil {
 		return err
 	}
-	if err := writeRuns(c, firsts, scored, model.FLOPs, qrels); err != nil {
+	if err := writeManifest(c, files); err != nil {
 		return err
 	}
-	return json.NewEncoder(stdout).Encode(map[string]any{"pairs": len(pairs), "scores_sha256": sum})
+	return json.NewEncoder(stdout).Encode(map[string]any{"pairs": len(pairs), "scores_sha256": scoresSHA})
 }
 
 // parseFirst reads PATH@K[,K...].
@@ -233,8 +253,8 @@ func readSums(files []string) ([]sum, error) {
 }
 
 // checkSum requires raw, the file at path, to have the SHA-256 of the one
-// entry of sums whose name ends the path.
-func checkSum(path string, raw []byte, sums []sum) error {
+// entry of sums whose name ends the path, and returns it.
+func checkSum(path string, raw []byte, sums []sum) (string, error) {
 	slashed := "/" + filepath.ToSlash(filepath.Clean(path))
 	var want []sum
 	for _, s := range sums {
@@ -243,13 +263,13 @@ func checkSum(path string, raw []byte, sums []sum) error {
 		}
 	}
 	if len(want) != 1 {
-		return fmt.Errorf("first stage %s: %d entries of the sums files name it, want 1", path, len(want))
+		return "", fmt.Errorf("first stage %s: %d entries of the sums files name it, want 1", path, len(want))
 	}
-	h := sha256.Sum256(raw)
-	if got := hex.EncodeToString(h[:]); got != want[0].hex {
-		return fmt.Errorf("first stage %s: SHA-256 %s, want %s (%s)", path, got, want[0].hex, want[0].file)
+	got := digest(raw)
+	if got != want[0].hex {
+		return "", fmt.Errorf("first stage %s: SHA-256 %s, want %s (%s)", path, got, want[0].hex, want[0].file)
 	}
-	return nil
+	return got, nil
 }
 
 // read reads the run once, checks its SHA-256 against sums, ranks each
@@ -259,18 +279,20 @@ func (f *first) read(sums []sum, queries map[string]string) error {
 	if err != nil {
 		return err
 	}
-	if err := checkSum(f.path, raw, sums); err != nil {
+	if f.sha, err = checkSum(f.path, raw, sums); err != nil {
 		return err
 	}
 	r, err := eval.ReadRun(bytes.NewReader(raw))
 	if err != nil {
 		return fmt.Errorf("%s: %w", f.path, err)
 	}
+	keep := max(f.depths[len(f.depths)-1], eval.RecallDepths[len(eval.RecallDepths)-1])
 	for qid, hits := range r {
 		if _, ok := queries[qid]; !ok {
 			return fmt.Errorf("%s: query %s is not a test query", f.path, qid)
 		}
-		r[qid] = eval.Ranked(hits)
+		h := eval.Ranked(hits)
+		r[qid] = h[:min(len(h), keep)]
 	}
 	f.run = r
 	return nil
@@ -307,19 +329,22 @@ func readDocs(dir string, pairs []pair) (map[string]string, error) {
 	for _, p := range pairs {
 		docs[p.d] = ""
 	}
-	found := 0
+	found := map[string]bool{}
 	err := beir.Corpus(dir, func(d beir.Doc) error {
 		if _, ok := docs[d.ID]; ok {
+			if found[d.ID] {
+				return fmt.Errorf("document %s is twice in the corpus", d.ID)
+			}
 			docs[d.ID] = rerank.DocText(d)
-			found++
+			found[d.ID] = true
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	if found != len(docs) {
-		return nil, fmt.Errorf("%d of the %d candidate documents are not in the corpus", len(docs)-found, len(docs))
+	if len(found) != len(docs) {
+		return nil, fmt.Errorf("%d of the %d candidate documents are not in the corpus", len(docs)-len(found), len(docs))
 	}
 	return docs, nil
 }
@@ -335,11 +360,21 @@ type result struct {
 // time, and appends them in order, each line written as soon as every
 // earlier pair's is.
 func score(c config, pairs []pair, text func(pair) (string, string), s scorer) error {
-	f, done, err := openScores(c.scores, pairs)
+	f, held, err := openScores(c.scores, pairs)
 	if err != nil {
 		return err
 	}
 	defer f.Close() //nolint:errcheck // every line is flushed and the Sync's error reported
+	// A score file of another model holds other token counts.
+	done := len(held)
+	for _, i := range []int{0, done - 1} {
+		if done == 0 {
+			break
+		}
+		if ids, _ := s.Pair(text(pairs[i])); len(ids) != held[i].tokens {
+			return fmt.Errorf("%s line %d: %d tokens, this model makes %d; the file belongs to another model", c.scores, i+1, held[i].tokens, len(ids))
+		}
+	}
 	stop := make(chan struct{})
 	var stopOnce sync.Once
 	halt := func() { stopOnce.Do(func() { close(stop) }) }
@@ -412,34 +447,35 @@ func score(c config, pairs []pair, text func(pair) (string, string), s scorer) e
 // openScores opens the score file for appending after its last whole line,
 // cutting any part of a line after it, and returns how many pairs it
 // holds. Its lines must be those of the first pairs, in order.
-func openScores(path string, pairs []pair) (*os.File, int, error) {
+func openScores(path string, pairs []pair) (*os.File, []scored, error) {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644) //nolint:gosec // a result file
 	if err != nil {
-		return nil, 0, err
+		return nil, nil, err
 	}
 	raw, err := io.ReadAll(f)
 	if err != nil {
 		f.Close() //nolint:errcheck // the read error is the one to report
-		return nil, 0, err
+		return nil, nil, err
 	}
 	whole := bytes.LastIndexByte(raw, '\n') + 1
-	n := 0
+	var held []scored
 	for line := range strings.Lines(string(raw[:whole])) {
-		if _, err := parseScore(line, pairs, n); err != nil {
+		v, err := parseScore(line, pairs, len(held))
+		if err != nil {
 			f.Close() //nolint:errcheck // the parse error is the one to report
-			return nil, 0, fmt.Errorf("%s line %d: %w", path, n+1, err)
+			return nil, nil, fmt.Errorf("%s line %d: %w", path, len(held)+1, err)
 		}
-		n++
+		held = append(held, v)
 	}
 	if err := f.Truncate(int64(whole)); err != nil {
 		f.Close() //nolint:errcheck // the truncate error is the one to report
-		return nil, 0, err
+		return nil, nil, err
 	}
 	if _, err := f.Seek(int64(whole), io.SeekStart); err != nil {
 		f.Close() //nolint:errcheck // the seek error is the one to report
-		return nil, 0, err
+		return nil, nil, err
 	}
-	return f, n, nil
+	return f, held, nil
 }
 
 // scored is a pair's tokens and logit.
@@ -489,8 +525,7 @@ func readScores(path string, pairs []pair) (map[pair]scored, string, error) {
 	if i != len(pairs) {
 		return nil, "", fmt.Errorf("%s holds %d pairs, want %d", path, i, len(pairs))
 	}
-	h := sha256.Sum256(raw)
-	return out, hex.EncodeToString(h[:]), nil
+	return out, digest(raw), nil
 }
 
 // reorder orders a query's candidates by logit, descending, ties by
@@ -507,19 +542,11 @@ func reorder(hits []eval.Hit, tiesAscending bool) {
 
 // writeRuns writes each first stage's reranked run at each depth and, with
 // -perquery, the per-query measures.
-func writeRuns(c config, firsts []first, scores map[pair]scored, flops func(int) int64, qrels eval.Qrels) error {
+func writeRuns(c config, firsts []first, scores map[pair]scored, flops func(int) int64, qrels eval.Qrels, files map[string]string) error {
 	if err := os.MkdirAll(c.out, 0o755); err != nil {
 		return err
 	}
-	if c.perQuery != "" {
-		if err := os.MkdirAll(c.perQuery, 0o755); err != nil {
-			return err
-		}
-	}
 	for _, f := range firsts {
-		if err := writeMeasures(c.perQuery, f.name, eval.StageQueries(qrels, f.run, nil)); err != nil {
-			return err
-		}
 		for _, k := range f.depths {
 			name := fmt.Sprintf("%s.%s-k%d", f.name, tags[c.model], k)
 			cost := map[string][2]int64{}
@@ -527,7 +554,7 @@ func writeRuns(c config, firsts []first, scores map[pair]scored, flops func(int)
 			for _, qid := range slices.Sorted(maps.Keys(f.run)) {
 				cands := f.candidates(qid, k)
 				hits := make([]eval.Hit, len(cands))
-				var tokens, total int64
+				var tokens, ops int64 // and FLOPs
 				for i, h := range cands {
 					s, ok := scores[pair{qid, h.DocID}]
 					if !ok {
@@ -535,9 +562,9 @@ func writeRuns(c config, firsts []first, scores map[pair]scored, flops func(int)
 					}
 					hits[i] = eval.Hit{DocID: h.DocID, Score: float64(s.logit)}
 					tokens += int64(s.tokens)
-					total += flops(s.tokens)
+					ops += flops(s.tokens)
 				}
-				cost[qid] = [2]int64{tokens, total}
+				cost[qid] = [2]int64{tokens, ops}
 				reorder(hits, false)
 				for i, h := range hits {
 					fmt.Fprintf(&buf, "%s Q0 %s %d %s %s-k%d\n", qid, h.DocID, i+1, strconv.FormatFloat(h.Score, 'g', -1, 32), tags[c.model], k)
@@ -547,13 +574,14 @@ func writeRuns(c config, firsts []first, scores map[pair]scored, flops func(int)
 			if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil { //nolint:gosec // a run file
 				return err
 			}
+			files[name+".run"] = digest(buf.Bytes())
 			// The measures are those of the file as trec_eval reads it.
 			r, err := eval.ReadRun(&buf)
 			if err != nil {
 				return fmt.Errorf("%s: %w", path, err)
 			}
 			qs := eval.StageQueries(qrels, r, func(qid string) (int64, int64) { return cost[qid][0], cost[qid][1] })
-			if err := writeMeasures(c.perQuery, name, qs); err != nil {
+			if err := writeMeasures(c.perQuery, name, qs, files); err != nil {
 				return err
 			}
 		}
@@ -561,7 +589,9 @@ func writeRuns(c config, firsts []first, scores map[pair]scored, flops func(int)
 	return nil
 }
 
-func writeMeasures(dir, name string, qs []eval.StageQuery) error {
+// writeMeasures writes dir/name.tsv and records its SHA-256 in files;
+// nothing without a directory.
+func writeMeasures(dir, name string, qs []eval.StageQuery, files map[string]string) error {
 	if dir == "" {
 		return nil
 	}
@@ -569,5 +599,24 @@ func writeMeasures(dir, name string, qs []eval.StageQuery) error {
 	if err := eval.WriteStageQueries(&buf, qs); err != nil {
 		return err
 	}
+	files[name+".tsv"] = digest(buf.Bytes())
 	return os.WriteFile(filepath.Join(dir, name+".tsv"), buf.Bytes(), 0o644) //nolint:gosec // a result file
+}
+
+// writeManifest writes into -perquery, as <score file>.sha256 in
+// sha256sum's format, the SHA-256 of every file in files.
+func writeManifest(c config, files map[string]string) error {
+	if c.perQuery == "" {
+		return nil
+	}
+	var buf bytes.Buffer
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		fmt.Fprintf(&buf, "%s  %s\n", files[name], name)
+	}
+	return os.WriteFile(filepath.Join(c.perQuery, filepath.Base(c.scores)+".sha256"), buf.Bytes(), 0o644) //nolint:gosec // a result file
+}
+
+func digest(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
 }

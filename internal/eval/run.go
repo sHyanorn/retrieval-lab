@@ -82,12 +82,24 @@ func Printed(score float64) float64 {
 // is left out after retrieval, as Pyserini's --remove-query does, so a query
 // whose own document is among its top k gets k−1 lines.
 func RunQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) error {
+	return runQueries(w, search, queries, k, tag, false)
+}
+
+// RunQueriesKeepingSelf is RunQueries without leaving out the query's own
+// document, as Pyserini runs without --remove-query.
+func RunQueriesKeepingSelf(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) error {
+	return runQueries(w, search, queries, k, tag, true)
+}
+
+func runQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string, keepSelf bool) error {
 	for _, qid := range slices.Sorted(maps.Keys(queries)) {
 		hits, err := search(queries[qid], k)
 		if err != nil {
 			return fmt.Errorf("query %s: %w", qid, err)
 		}
-		hits = slices.DeleteFunc(hits, func(h Hit) bool { return h.DocID == qid })
+		if !keepSelf {
+			hits = slices.DeleteFunc(hits, func(h Hit) bool { return h.DocID == qid })
+		}
 		if err := WriteRun(w, qid, hits, tag); err != nil {
 			return err
 		}

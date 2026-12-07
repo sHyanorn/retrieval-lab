@@ -149,6 +149,16 @@ func TestRunLeavesOutTheQueryDocument(t *testing.T) {
 	}
 }
 
+func TestRunKeepingSelf(t *testing.T) {
+	var buf bytes.Buffer
+	if err := eval.RunQueriesKeepingSelf(&buf, build(t).Search, map[string]string{"a": "cat"}, 2, "t"); err != nil {
+		t.Fatal(err)
+	}
+	if lines := strings.Split(strings.TrimSpace(buf.String()), "\n"); len(lines) != 2 || !strings.HasPrefix(lines[0], "a Q0 a 1 ") {
+		t.Fatalf("run = %q, want document a at rank 1 and one more", buf.String())
+	}
+}
+
 func TestRunAdjustsTiesBeforeLeavingOutTheQueryDocument(t *testing.T) {
 	// b and e tie for "fish"; Pyserini adjusts the 1000 hits, b first, and
 	// then drops the hit equal to the query ID, so e keeps its lowered score.

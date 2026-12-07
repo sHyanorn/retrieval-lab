@@ -49,10 +49,10 @@ var stopWords = []any{
 	"they", "this", "to", "was", "will", "with",
 }
 
-// newMapping indexes one field, contents, with the chain of Anserini's
+// newMapping indexes the fields named, each with the chain of Anserini's
 // DefaultEnglishAnalyzer: a UAX#29 tokenizer, the English possessive filter,
 // lowercasing, Lucene's English stop words and the Porter stemmer.
-func newMapping() (*mapping.IndexMappingImpl, error) {
+func newMapping(fields ...string) (*mapping.IndexMappingImpl, error) {
 	m := bleve.NewIndexMapping()
 	if err := m.AddCustomTokenMap("lucene_english_stop", map[string]any{
 		"type": tokenmap.Name, "tokens": stopWords,
@@ -71,14 +71,16 @@ func newMapping() (*mapping.IndexMappingImpl, error) {
 	}); err != nil {
 		return nil, err
 	}
-	f := bleve.NewTextFieldMapping()
-	f.Analyzer = analyzer
-	f.Store = false
-	f.IncludeInAll = false
-	f.IncludeTermVectors = false
-	f.DocValues = false
 	doc := bleve.NewDocumentStaticMapping()
-	doc.AddFieldMappingsAt(field, f)
+	for _, name := range fields {
+		f := bleve.NewTextFieldMapping()
+		f.Analyzer = analyzer
+		f.Store = false
+		f.IncludeInAll = false
+		f.IncludeTermVectors = false
+		f.DocValues = false
+		doc.AddFieldMappingsAt(name, f)
+	}
 	m.DefaultMapping = doc
 	m.DefaultAnalyzer = analyzer
 	// Only the reference ranking of cmd/bm25 -bleve-scoring reads this.
@@ -118,7 +120,29 @@ func Build(path string, corpus func(func(beir.Doc) error) error) (*Index, error)
 // the documents of a batch in random order and the batches in sequence, so
 // a batch of one numbers the documents in the order corpus yields them.
 func buildBatched(path string, corpus func(func(beir.Doc) error) error, perBatch int) (*Index, error) {
-	m, err := newMapping()
+	var st Stats
+	idx, err := buildIndex(path, []string{field}, corpus, perBatch,
+		func(d beir.Doc) []string { return []string{Contents(d)} },
+		statsKey, func(s []Stats, _ int64) any { st = s[0]; return st })
+	if err != nil {
+		return nil, err
+	}
+	if err := storeBounds(idx, st); err != nil {
+		idx.Close() //nolint:errcheck // the bounds error is the one to report
+		return nil, err
+	}
+	return open(idx)
+}
+
+// buildIndex indexes the documents of corpus into a new index at path,
+// perBatch to a batch: texts gives a document's text for each of fields, in
+// their order, or nil to leave the document out. It counts each field's
+// statistics from the analyzer's output, stores record's value of them and
+// of the documents left out as JSON under key, and returns the index merged
+// into one segment, open.
+func buildIndex(path string, fields []string, corpus func(func(beir.Doc) error) error, perBatch int,
+	texts func(beir.Doc) []string, key string, record func(st []Stats, left int64) any) (bleve.Index, error) {
+	m, err := newMapping(fields...)
 	if err != nil {
 		return nil, err
 	}
@@ -127,17 +151,26 @@ func buildBatched(path string, corpus func(func(beir.Doc) error) error, perBatch
 		return nil, err
 	}
 	an := m.AnalyzerNamed(analyzer)
-	var st Stats
+	st := make([]Stats, len(fields))
+	var left int64
 	batch := idx.NewBatch()
 	err = corpus(func(d beir.Doc) error {
-		text := Contents(d)
-		n := int64(len(an.Analyze([]byte(text))))
-		st.Docs++
-		st.Tokens += n
-		if n > 0 {
-			st.NonEmpty++
+		ts := texts(d)
+		if ts == nil {
+			left++
+			return nil
 		}
-		if err := batch.Index(d.ID, map[string]any{field: text}); err != nil {
+		doc := make(map[string]any, len(fields))
+		for i, text := range ts {
+			n := int64(len(an.Analyze([]byte(text))))
+			st[i].Docs++
+			st[i].Tokens += n
+			if n > 0 {
+				st[i].NonEmpty++
+			}
+			doc[fields[i]] = text
+		}
+		if err := batch.Index(d.ID, doc); err != nil {
 			return err
 		}
 		if batch.Size() < perBatch {
@@ -152,8 +185,8 @@ func buildBatched(path string, corpus func(func(beir.Doc) error) error, perBatch
 	}
 	if err == nil {
 		var buf []byte
-		if buf, err = json.Marshal(st); err == nil {
-			err = idx.SetInternal([]byte(statsKey), buf)
+		if buf, err = json.Marshal(record(st, left)); err == nil {
+			err = idx.SetInternal([]byte(key), buf)
 		}
 	}
 	if err != nil {
@@ -171,11 +204,7 @@ func buildBatched(path string, corpus func(func(beir.Doc) error) error, perBatch
 		idx.Close() //nolint:errcheck // the merge error is the one to report
 		return nil, err
 	}
-	if err := storeBounds(idx, st); err != nil {
-		idx.Close() //nolint:errcheck // the bounds error is the one to report
-		return nil, err
-	}
-	return open(idx)
+	return idx, nil
 }
 
 // avgdl is BM25Similarity.avgFieldLength.
@@ -284,6 +313,9 @@ func open(idx bleve.Index) (*Index, error) {
 		if err != nil {
 			return err
 		}
+		if buf == nil {
+			return fmt.Errorf("no BM25 flat statistics: not an index of Build")
+		}
 		if err := json.Unmarshal(buf, &x.stats); err != nil {
 			return fmt.Errorf("index statistics: %w", err)
 		}
@@ -312,9 +344,7 @@ func open(idx bleve.Index) (*Index, error) {
 		return nil, err
 	}
 	x.norms = normCache(x.stats.avgdl())
-	x.accs.New = func() any {
-		return &accumulator{sum: make([]float64, x.stats.Docs), seen: make([]bool, x.stats.Docs)}
-	}
+	x.accs.New = func() any { return newAccumulator(x.stats.Docs) }
 	return x, nil
 }
 
@@ -329,9 +359,11 @@ func (x *Index) Close() error {
 
 // terms analyzes a query as Anserini's BagOfWordsQueryGenerator does: one
 // clause per distinct term, boosted by the number of times it occurs.
-func (x *Index) terms(query string) map[string]int {
+func (x *Index) terms(query string) map[string]int { return countTerms(x.an, query) }
+
+func countTerms(an analysis.Analyzer, query string) map[string]int {
 	counts := map[string]int{}
-	for _, t := range x.an.Analyze([]byte(query)) {
+	for _, t := range an.Analyze([]byte(query)) {
 		counts[string(t.Term)]++
 	}
 	return counts
@@ -353,12 +385,13 @@ func (x *Index) SearchExhaustive(query string, k int) ([]eval.Hit, error) {
 
 // mutation breaks the evaluation on purpose, for tests that must catch it.
 type mutation struct {
-	strictCut bool // drop the documents tied with the k-th score
-	shortHeap bool // take the cut from a heap of k − 1 scores
-	byDocNum  bool // order tied scores by Bleve's document number, not by ID
-	stale     bool // leave the sums of the last query in the accumulator
-	lowBound  bool // halve MaxScore's bounds
-	pruneTies bool // let MaxScore skip a document whose bound equals the cut
+	onlyField string // score a multifield query against this field alone
+	strictCut bool   // drop the documents tied with the k-th score
+	shortHeap bool   // take the cut from a heap of k − 1 scores
+	byDocNum  bool   // order tied scores by Bleve's document number, not by ID
+	stale     bool   // leave the sums of the last query in the accumulator
+	lowBound  bool   // halve MaxScore's bounds
+	pruneTies bool   // let MaxScore skip a document whose bound equals the cut
 }
 
 // cand is a document that may be in the top k.
@@ -373,14 +406,20 @@ func (x *Index) exhaustive(query string, k int, mut mutation) ([]eval.Hit, error
 		return nil, fmt.Errorf("k = %d, want at least 1", k)
 	}
 	acc := x.accs.Get().(*accumulator)
-	defer x.release(acc, mut)
+	defer release(&x.accs, acc, mut)
 	counts := x.terms(query)
 	for _, t := range slices.Sorted(maps.Keys(counts)) {
 		if err := x.addTerm(acc, t, float32(counts[t])); err != nil {
 			return nil, err
 		}
 	}
-	// Lucene sums the clause scores in double and returns a float.
+	return topOf(x.r, acc, k, mut)
+}
+
+// topOf ranks the documents acc holds by their sums rounded to float32, as
+// Lucene sums the clause scores in double and returns a float, and keeps the
+// top k.
+func topOf(r index.IndexReader, acc *accumulator, k int, mut mutation) ([]eval.Hit, error) {
 	top := newTopK(k, mut)
 	for _, d := range acc.touched {
 		top.push(float32(acc.sum[d]))
@@ -392,18 +431,18 @@ func (x *Index) exhaustive(query string, k int, mut mutation) ([]eval.Hit, error
 			cs = append(cs, cand{doc: d, score: s})
 		}
 	}
-	return x.rank(cs, cut, k, mut)
+	return rank(r, cs, cut, k, mut)
 }
 
 // rank orders the candidates scoring at least cut by score and then ID,
 // keeps the first k and adjusts their ties.
-func (x *Index) rank(cs []cand, cut float32, k int, mut mutation) ([]eval.Hit, error) {
+func rank(r index.IndexReader, cs []cand, cut float32, k int, mut mutation) ([]eval.Hit, error) {
 	var kept []cand
 	for _, c := range cs {
 		if c.score < cut || mut.strictCut && c.score == cut {
 			continue
 		}
-		id, err := x.r.ExternalID(index.NewIndexInternalID(nil, c.doc))
+		id, err := r.ExternalID(index.NewIndexInternalID(nil, c.doc))
 		if err != nil {
 			return nil, err
 		}
@@ -491,19 +530,38 @@ type accumulator struct {
 	touched []uint64 // the documents seen, in the order first matched
 }
 
-func (x *Index) release(acc *accumulator, mut mutation) {
+func newAccumulator(docs int64) *accumulator {
+	return &accumulator{sum: make([]float64, docs), seen: make([]bool, docs)}
+}
+
+// release clears acc and returns it to pool.
+func release(pool *sync.Pool, acc *accumulator, mut mutation) {
 	if !mut.stale {
 		for _, d := range acc.touched {
 			acc.sum[d], acc.seen[d] = 0, false
 		}
 	}
 	acc.touched = acc.touched[:0]
-	x.accs.Put(acc)
+	pool.Put(acc)
+}
+
+// scoredField is what scoring a field needs: its name, its number of
+// documents with a token (Lucene's docCount) and its norm table.
+type scoredField struct {
+	name     string
+	docCount int64
+	norms    *[256]float32
 }
 
 // addTerm adds one clause's BM25 score to every document holding term.
 func (x *Index) addTerm(acc *accumulator, term string, boost float32) error {
-	tfr, err := x.r.TermFieldReader(context.Background(), []byte(term), field, true, true, false)
+	return addPostings(x.r, acc, scoredField{field, x.stats.NonEmpty, &x.norms}, term, boost)
+}
+
+// addPostings adds the BM25 score of the clause of term in field f to every
+// document holding it.
+func addPostings(r index.IndexReader, acc *accumulator, f scoredField, term string, boost float32) error {
+	tfr, err := r.TermFieldReader(context.Background(), []byte(term), f.name, true, true, false)
 	if err != nil {
 		return err
 	}
@@ -512,7 +570,7 @@ func (x *Index) addTerm(acc *accumulator, term string, boost float32) error {
 	if df == 0 {
 		return nil
 	}
-	weight := float32(boost * idf(df, x.stats.NonEmpty))
+	weight := float32(boost * idf(df, f.docCount))
 	var d index.TermFieldDoc
 	for {
 		p, err := tfr.Next(&d)
@@ -530,15 +588,18 @@ func (x *Index) addTerm(acc *accumulator, term string, boost float32) error {
 			acc.seen[doc] = true
 			acc.touched = append(acc.touched, doc)
 		}
-		acc.sum[doc] += float64(scoreOf(weight, x.product(p)))
+		acc.sum[doc] += float64(scoreOf(weight, product(p, f.norms)))
 	}
 }
 
 // product is freq · normInverse of a posting, rounded to float32.
-func (x *Index) product(p *index.TermFieldDoc) float32 {
-	// Bleve stores the exact length; its posting returns 1/sqrt(length).
+func (x *Index) product(p *index.TermFieldDoc) float32 { return product(p, &x.norms) }
+
+func product(p *index.TermFieldDoc, norms *[256]float32) float32 {
+	// Bleve stores the exact length of the field; its posting returns
+	// 1/sqrt(length).
 	length := int(math.Round(1 / (p.Norm * p.Norm)))
-	return float32(float32(p.Freq) * x.norms[intToByte4(length)])
+	return float32(float32(p.Freq) * norms[intToByte4(length)])
 }
 
 // clause is one query term's postings in MaxScore's evaluation.
@@ -689,7 +750,7 @@ docs:
 			ne++
 		}
 	}
-	return x.rank(cs, top.cut(), k, mut)
+	return rank(x.r, cs, top.cut(), k, mut)
 }
 
 // SearchBleve ranks with Bleve's own BM25 instead of Lucene's, for the

@@ -3,7 +3,9 @@
 // the index statistics as JSON. It evaluates the queries with MaxScore, or
 // with -exhaustive with the array accumulator; both write the same run file
 // (D023). With -bleve-scoring it ranks with Bleve's own BM25 instead, for
-// the reference row of the alignment table.
+// the reference row of the alignment table. With -multifield it indexes and
+// ranks as BM25 multifield (D042) instead. -keep-self keeps the hit whose
+// document ID is the query's, which the runs leave out by default.
 package main
 
 import (
@@ -28,61 +30,77 @@ func main() {
 	k := flag.Int("k", 1000, "hits per query")
 	exhaustive := flag.Bool("exhaustive", false, "evaluate with the array accumulator instead of MaxScore")
 	bleveScoring := flag.Bool("bleve-scoring", false, "rank with Bleve's BM25 (reference only)")
+	multifield := flag.Bool("multifield", false, "index and rank as BM25 multifield, title and text as two fields")
+	keepSelf := flag.Bool("keep-self", false, "keep the query's own document in its hits")
 	flag.Parse()
-	if *exhaustive && *bleveScoring {
-		fmt.Fprintln(os.Stderr, "bm25: -exhaustive and -bleve-scoring exclude each other")
+	if *exhaustive && *bleveScoring || *multifield && (*exhaustive || *bleveScoring) {
+		fmt.Fprintln(os.Stderr, "bm25: -exhaustive, -bleve-scoring and -multifield exclude each other")
 		os.Exit(2)
 	}
-	if err := run(*data, *indexPath, *out, *k, *exhaustive, *bleveScoring); err != nil {
+	if err := run(*data, *indexPath, *out, *k, *exhaustive, *bleveScoring, *multifield, *keepSelf); err != nil {
 		fmt.Fprintln(os.Stderr, "bm25:", err)
 		os.Exit(1)
 	}
 }
 
-func run(data, indexPath, out string, k int, exhaustive, bleveScoring bool) error {
-	qrels, err := beir.Qrels(data, "test")
+func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifield, keepSelf bool) error {
+	queries, err := beir.TestQueries(data)
 	if err != nil {
 		return err
 	}
-	all, err := beir.Queries(data)
-	if err != nil {
-		return err
-	}
-	queries := make(map[string]string, len(qrels))
-	for qid := range qrels {
-		text, ok := all[qid]
-		if !ok {
-			return fmt.Errorf("query %s is in the qrels but not in queries.jsonl", qid)
-		}
-		queries[qid] = text
-	}
+	corpus := func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) }
+	_, err = os.Stat(indexPath)
+	build := errors.Is(err, os.ErrNotExist)
 
-	var x *bm25.Index
-	if _, err := os.Stat(indexPath); errors.Is(err, os.ErrNotExist) {
-		x, err = bm25.Build(indexPath, func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) })
+	var (
+		searchFn func(string, int) ([]eval.Hit, error)
+		tag      string
+		stats    any
+	)
+	if multifield {
+		var x *bm25.Multifield
+		if build {
+			x, err = bm25.BuildMultifield(indexPath, corpus)
+		} else {
+			x, err = bm25.OpenMultifield(indexPath)
+		}
 		if err != nil {
 			return err
 		}
-	} else if x, err = bm25.Open(indexPath); err != nil {
-		return err
+		defer x.Close() //nolint:errcheck // read-only after the build
+		searchFn, tag, stats = x.Search, "bm25-multifield", x.Stats()
+	} else {
+		var x *bm25.Index
+		if build {
+			x, err = bm25.Build(indexPath, corpus)
+		} else {
+			x, err = bm25.Open(indexPath)
+		}
+		if err != nil {
+			return err
+		}
+		defer x.Close() //nolint:errcheck // read-only after the build
+		searchFn, tag, stats = x.Search, "bm25-flat", x.Stats()
+		if exhaustive {
+			searchFn = x.SearchExhaustive
+		}
+		if bleveScoring {
+			// Bleve's BM25 parameters are package variables; use Anserini's.
+			search.BM25_k1, search.BM25_b = 0.9, 0.4
+			searchFn, tag = x.SearchBleve, "bleve-bm25"
+		}
 	}
-	defer x.Close() //nolint:errcheck // read-only after the build
 
 	f, err := os.Create(out)
 	if err != nil {
 		return err
 	}
-	searchFn, tag := x.Search, "bm25-flat"
-	if exhaustive {
-		searchFn = x.SearchExhaustive
-	}
-	if bleveScoring {
-		// Bleve's BM25 parameters are package variables; use Anserini's.
-		search.BM25_k1, search.BM25_b = 0.9, 0.4
-		searchFn, tag = x.SearchBleve, "bleve-bm25"
+	runQueries := eval.RunQueries
+	if keepSelf {
+		runQueries = eval.RunQueriesKeepingSelf
 	}
 	w := bufio.NewWriter(f)
-	err = eval.RunQueries(w, searchFn, queries, k, tag)
+	err = runQueries(w, searchFn, queries, k, tag)
 	if err == nil {
 		err = w.Flush()
 	}
@@ -92,5 +110,5 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring bool) erro
 	if err != nil {
 		return err
 	}
-	return json.NewEncoder(os.Stdout).Encode(x.Stats())
+	return json.NewEncoder(os.Stdout).Encode(stats)
 }

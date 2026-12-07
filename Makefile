@@ -3,6 +3,7 @@ DATA     ?= ../retrieval-lab-data
 RUNS     ?= $(DATA)/runs
 DATASETS ?= scifact nfcorpus arguana scidocs fiqa trec-covid
 STEP5_BM25 ?= quora nq
+KEEP_SELF ?= arguana
 TREC_EVAL = $(DATA)/trec_eval/trec_eval
 DENSE    ?= $(DATA)/dense
 DENSE_DATASETS ?= scifact nfcorpus arguana
@@ -11,7 +12,7 @@ ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.
 PYTHON   ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -60,10 +61,33 @@ check: build trec-eval ## Check each run of DATASETS: the SHA-256 of both evalua
 		scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $(RUNS)/$$d.run || exit 1; \
 	done
 
+multifield: build ## Index DATASETS afresh as BM25 multifield into DATA/index-multifield and write their runs into RUNS (<dataset>.multifield.run) and index statistics; for those also in KEEP_SELF, also the run that keeps each query's own document (<dataset>.multifield-keepself.run)
+	mkdir -p $(RUNS)
+	for d in $(DATASETS); do \
+		rm -rf $(DATA)/index-multifield/$$d && \
+		bin/bm25 -multifield -data $(DATA)/$$d -index $(DATA)/index-multifield/$$d -run $(RUNS)/$$d.multifield.run >$(RUNS)/$$d.multifield.stats.json || exit 1; \
+		case " $(KEEP_SELF) " in *" $$d "*) \
+			bin/bm25 -multifield -keep-self -data $(DATA)/$$d -index $(DATA)/index-multifield/$$d -run $(RUNS)/$$d.multifield-keepself.run >/dev/null || exit 1;; \
+		esac; \
+	done
+
+multifield-check: build trec-eval ## Check each multifield run of DATASETS, and each keep-self run of those in KEEP_SELF: the SHA-256 against results/bm25-multifield.sha256, the metrics against trec_eval
+	for d in $(DATASETS); do \
+		runs=$$d.multifield.run; \
+		case " $(KEEP_SELF) " in *" $$d "*) runs="$$runs $$d.multifield-keepself.run";; esac; \
+		for r in $$runs; do \
+			grep " $$r$$" results/bm25-multifield.sha256 | (cd $(RUNS) && sha256sum -c -) && \
+			scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $(RUNS)/$$r || exit 1; \
+		done; \
+	done
+
+multifield-nq: build trec-eval ## Download NQ into DATA, index it afresh as BM25 multifield, write its run and check it against results/bm25-multifield.sha256 and trec_eval (about 16 CPU minutes and 1 GB of memory)
+	$(MAKE) data multifield multifield-check DATASETS=nq KEEP_SELF=
+
 table: build ## Write the BM25 and index statistics tables into docs/BENCHMARKS.md from the runs of all six datasets
 	bin/table -data $(DATA) -runs $(RUNS)
 
-reproduce: data bm25 check table ## Download, index, rank, check and tabulate all six; fails if a table differs from the committed one
+reproduce: data bm25 check multifield multifield-check table ## Download, index, rank, check and tabulate all six, BM25 flat and multifield; fails if a table differs from the committed one
 	git diff --exit-code docs/BENCHMARKS.md
 
 reference: build ## Rank DATASETS with Bleve's own BM25 on two fresh builds each and write the reference table

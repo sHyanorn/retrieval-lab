@@ -51,6 +51,40 @@ func modelDir(t testing.TB) string {
 	return dir
 }
 
+// tokensOnly reports whether RL_TOKENS_ONLY, a comma-separated list, names
+// model name's base name: its tokens are checked from its tokenizer.json
+// alone and its logits not, as CI checks gte (SPEC §4, Reranking, item 13).
+func tokensOnly(name string) bool {
+	return slices.Contains(strings.Split(os.Getenv("RL_TOKENS_ONLY"), ","), path.Base(name))
+}
+
+// TestFLOPs checks each model's closed form against the count of
+// BENCHMARKS.md, Reranking protocol, Cost, summed position by position.
+func TestFLOPs(t *testing.T) {
+	count := func(n, layers, width, ffn, window int, global func(layer int) bool, ffnMaps, head int) int64 {
+		var f int64
+		for l := range layers {
+			for i := range n {
+				f += int64(2 * (4*width*width + ffnMaps*width*ffn))
+				for j := range n {
+					if global(l) || max(i-j, j-i) <= window {
+						f += int64(4 * width)
+					}
+				}
+			}
+		}
+		return f + int64(2*(head*head+head))
+	}
+	for _, n := range []int{1, 2, 64, 65, 66, 130, 383, 512} {
+		if got, want := miniLMFLOPs(n), count(n, 6, 384, 1536, 0, func(int) bool { return true }, 2, 384); got != want {
+			t.Errorf("MiniLM, %d tokens: %d FLOPs, counted %d", n, got, want)
+		}
+		if got, want := gteFLOPs(n), count(n, 22, 768, 1152, 64, func(l int) bool { return l%3 == 0 }, 3, 768); got != want {
+			t.Errorf("gte, %d tokens: %d FLOPs, counted %d", n, got, want)
+		}
+	}
+}
+
 func TestLongestFirst(t *testing.T) {
 	for _, c := range []struct{ n1, n2, limit, w1, w2 int }{
 		{10, 20, 509, 10, 20},     // both fit
@@ -369,9 +403,18 @@ func open(t testing.TB, name string) *Scorer {
 	if s, ok := scorers[name]; ok {
 		return s
 	}
-	s, err := Models[name].Open(dir)
-	if err != nil {
-		t.Fatal(err)
+	var s *Scorer
+	if tokensOnly(name) {
+		tok, err := Models[name].OpenTokenizer(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s = &Scorer{Tokenizer: *tok}
+	} else {
+		var err error
+		if s, err = Models[name].Open(dir); err != nil {
+			t.Fatal(err)
+		}
 	}
 	scorers[name] = s
 	return s
@@ -384,8 +427,13 @@ func TestReference(t *testing.T) {
 	for name := range Models {
 		t.Run(path.Base(name), func(t *testing.T) {
 			s := open(t, name)
+			logit := s.Logit
+			if tokensOnly(name) {
+				logit = nil
+				t.Log("RL_TOKENS_ONLY: tokens only")
+			}
 			for _, ref := range references(t, name) {
-				o := compare(t, []reference{ref}, s.Pair, s.Logit)
+				o := compare(t, []reference{ref}, s.Pair, logit)
 				if o.tokenDiffs > 0 || o.worst > tolerance {
 					t.Errorf("%s: %d of %d pairs with other tokens; largest logit difference %.3g over %d; first: %s", ref.File, o.tokenDiffs, o.pairs, o.worst, o.scored, o.first)
 				}
@@ -465,6 +513,9 @@ func TestBreaks(t *testing.T) {
 	} {
 		for _, name := range c.models {
 			t.Run(path.Base(name)+"/"+c.name, func(t *testing.T) {
+				if !c.tokens && tokensOnly(name) {
+					t.Skip("RL_TOKENS_ONLY: no logits")
+				}
 				pair, logit := c.broken(t, open(t, name))
 				if c.tokens {
 					logit = nil // a broken pair can exceed the model's 512 positions
@@ -496,6 +547,9 @@ func TestBreaks(t *testing.T) {
 func BenchmarkScore(b *testing.B) {
 	for name := range Models {
 		b.Run(path.Base(name), func(b *testing.B) {
+			if tokensOnly(name) {
+				b.Skip("RL_TOKENS_ONLY: no logits")
+			}
 			s := open(b, name)
 			var pairs [][2]string
 			for _, ref := range references(b, name) {

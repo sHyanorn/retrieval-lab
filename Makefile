@@ -4,6 +4,8 @@ RUNS     ?= $(DATA)/runs
 DATASETS ?= scifact nfcorpus arguana scidocs fiqa trec-covid
 STEP5_BM25 ?= quora nq
 KEEP_SELF ?= arguana
+STEP5    ?= $(DATA)/step5
+RERANK_DATASETS ?= scifact nfcorpus arguana scidocs fiqa trec-covid nq
 TREC_EVAL = $(DATA)/trec_eval/trec_eval
 DENSE    ?= $(DATA)/dense
 DENSE_DATASETS ?= scifact nfcorpus arguana
@@ -12,7 +14,7 @@ ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.
 PYTHON   ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check step5-runs hybrid table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -83,6 +85,17 @@ multifield-check: build trec-eval ## Check each multifield run of DATASETS, and 
 
 multifield-nq: build trec-eval ## Download NQ into DATA, index it afresh as BM25 multifield, write its run and check it against results/bm25-multifield.sha256 and trec_eval (about 16 CPU minutes and 1 GB of memory)
 	$(MAKE) data multifield multifield-check DATASETS=nq KEEP_SELF=
+
+step5-runs: ## Stream the study's step-5 runs (1.66 GB) and keep BGE-base's seven exact runs and NQ's BM25 run in STEP5, checked against results/step5/runs.sha256
+	scripts/step5-runs.sh $(STEP5)
+
+hybrid: build trec-eval ## Fuse each of RERANK_DATASETS' BM25 flat run in RUNS (NQ's from STEP5) with its exact BGE-base run in STEP5 by RRF into RUNS/<dataset>.hybrid.run (D041), and check it against results/rerank/hybrid.sha256 and trec_eval
+	for d in $(RERANK_DATASETS); do \
+		bm=$(RUNS)/$$d.run; [ $$d != nq ] || bm=$(STEP5)/runs/bm25/nq.run; \
+		bin/fuse -bm25 $$bm -bge $(STEP5)/runs/BAAI_bge-base-en-v1.5/$$d.run -rrf $(RUNS)/$$d.hybrid.run -norm $(RUNS)/$$d.hybrid-normalize.run && \
+		grep " $$d.hybrid.run$$" results/rerank/hybrid.sha256 | (cd $(RUNS) && sha256sum -c -) && \
+		scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $(RUNS)/$$d.hybrid.run || exit 1; \
+	done
 
 table: build ## Write the BM25 and index statistics tables into docs/BENCHMARKS.md from the runs of all six datasets
 	bin/table -data $(DATA) -runs $(RUNS)

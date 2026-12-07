@@ -23,13 +23,14 @@ import (
 
 // Model is a cross-encoder: its ONNX model and tokenizer.json under the
 // assets directory, the model's inputs, whether a text loses its characters
-// of Unicode category C before it is tokenized, and the most tokens a pair
-// keeps, special tokens included.
+// of Unicode category C before it is tokenized, the most tokens a pair
+// keeps, special tokens included, and its FLOPs for a pair of n tokens.
 type Model struct {
 	ONNX, Tokenizer string
 	Inputs          []string
 	Clean           bool
 	MaxLen          int
+	FLOPs           func(n int) int64
 }
 
 // Models are the two rerankers of D043 and D044, by their Hugging Face names.
@@ -39,12 +40,33 @@ type Model struct {
 var Models = map[string]Model{
 	"cross-encoder/ms-marco-MiniLM-L6-v2": {
 		"ms-marco-MiniLM-L6-v2/model.onnx", "ms-marco-MiniLM-L6-v2/tokenizer.json",
-		[]string{"input_ids", "attention_mask", "token_type_ids"}, true, 512,
+		[]string{"input_ids", "attention_mask", "token_type_ids"}, true, 512, miniLMFLOPs,
 	},
 	"Alibaba-NLP/gte-reranker-modernbert-base": {
 		"gte-reranker-modernbert-base/model.onnx", "gte-reranker-modernbert-base/tokenizer.json",
-		[]string{"input_ids", "attention_mask"}, false, 512,
+		[]string{"input_ids", "attention_mask"}, false, 512, gteFLOPs,
 	},
+}
+
+// miniLMFLOPs is MiniLM's model FLOPs for a pair of n tokens, as
+// BENCHMARKS.md, Reranking protocol, Cost, counts them: 6 layers of width
+// 384 and feed-forward 1,536, every layer attending to all n tokens, and the
+// pooler and classifier once.
+func miniLMFLOPs(n int) int64 {
+	x := int64(n)
+	return 21_233_664*x + 9_216*x*x + 295_680
+}
+
+// gteFLOPs is gte's, counted alike: 22 layers of width 768 and gated
+// feed-forward 1,152; 8 global layers attend to all n tokens and 14 local
+// ones to the positions within 64 on either side, W(n) ordered pairs in all.
+func gteFLOPs(n int) int64 {
+	x := int64(n)
+	w := x * x
+	if n > 65 {
+		w = 129*x - 4_160
+	}
+	return 220_594_176*x + 24_576*x*x + 43_008*w + 1_181_184
 }
 
 // DocText is the text a reranker reads for d: title, a space and text,
@@ -64,50 +86,65 @@ type piece struct {
 	typ int64
 }
 
-// Scorer scores pairs with one model. It is safe for concurrent use; each
-// call runs on one thread.
-type Scorer struct {
-	sess     *ort.DynamicAdvancedSession
+// Tokenizer builds a model's pairs. It is safe for concurrent use.
+type Tokenizer struct {
 	tok      interface{ Encode(string) []int }
-	inputs   []string
 	clean    bool
 	maxLen   int
 	template []piece
 	special  int
 }
 
-// Open loads model m from the directory of its files. ONNX Runtime must be
-// loaded first (dense.Init). A byte-level tokenizer is byteLevel, any other
-// go-huggingface's.
-func (m Model) Open(dir string) (*Scorer, error) {
+// Scorer scores pairs with one model. It is safe for concurrent use; each
+// call runs on one thread.
+type Scorer struct {
+	Tokenizer
+	sess   *ort.DynamicAdvancedSession
+	inputs []string
+}
+
+// OpenTokenizer reads model m's tokenizer.json from the directory of its
+// files. A byte-level tokenizer is byteLevel, any other go-huggingface's.
+func (m Model) OpenTokenizer(dir string) (*Tokenizer, error) {
 	path := filepath.Join(dir, m.Tokenizer)
 	template, preTokenizer, err := readTokenizer(path)
 	if err != nil {
 		return nil, err
 	}
-	s := &Scorer{inputs: m.Inputs, clean: m.Clean, maxLen: m.MaxLen, template: template}
+	t := &Tokenizer{clean: m.Clean, maxLen: m.MaxLen, template: template}
 	for _, p := range template {
-		s.special += len(p.ids)
+		t.special += len(p.ids)
 	}
 	if preTokenizer == "ByteLevel" {
-		if s.tok, err = newByteLevel(path); err != nil {
+		if t.tok, err = newByteLevel(path); err != nil {
 			return nil, err
 		}
-	} else {
-		tok, err := hftokenizer.NewFromFile(&api.Config{}, path)
-		if err != nil {
-			return nil, err
-		}
-		if err := tok.With(api.EncodeOptions{AddSpecialTokens: false}); err != nil {
-			return nil, err
-		}
-		s.tok = tok
+		return t, nil
 	}
+	tok, err := hftokenizer.NewFromFile(&api.Config{}, path)
+	if err != nil {
+		return nil, err
+	}
+	if err := tok.With(api.EncodeOptions{AddSpecialTokens: false}); err != nil {
+		return nil, err
+	}
+	t.tok = tok
+	return t, nil
+}
+
+// Open loads model m from the directory of its files. ONNX Runtime must be
+// loaded first (dense.Init).
+func (m Model) Open(dir string) (*Scorer, error) {
 	for _, name := range m.Inputs {
 		if name != "input_ids" && name != "attention_mask" && name != "token_type_ids" {
 			return nil, fmt.Errorf("model input %q is not one of input_ids, attention_mask, token_type_ids", name)
 		}
 	}
+	t, err := m.OpenTokenizer(dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &Scorer{Tokenizer: *t, inputs: m.Inputs}
 	opts, err := ort.NewSessionOptions()
 	if err != nil {
 		return nil, err
@@ -185,11 +222,11 @@ func (s *Scorer) Close() error { return s.sess.Destroy() }
 
 // Pair returns the model input for the query and the document: their token
 // IDs and token types.
-func (s *Scorer) Pair(query, doc string) (ids, types []int64) {
+func (s *Tokenizer) Pair(query, doc string) (ids, types []int64) {
 	return s.pair(query, doc, longestFirst)
 }
 
-func (s *Scorer) pair(query, doc string, cut func(n1, n2, limit int) (int, int)) (ids, types []int64) {
+func (s *Tokenizer) pair(query, doc string, cut func(n1, n2, limit int) (int, int)) (ids, types []int64) {
 	side := [2][]int{s.encode(query), s.encode(doc)}
 	n1, n2 := cut(len(side[0]), len(side[1]), s.maxLen-s.special)
 	side[0], side[1] = side[0][:min(n1, len(side[0]))], side[1][:min(n2, len(side[1]))]
@@ -207,7 +244,7 @@ func (s *Scorer) pair(query, doc string, cut func(n1, n2, limit int) (int, int))
 	return ids, types
 }
 
-func (s *Scorer) encode(text string) []int {
+func (s *Tokenizer) encode(text string) []int {
 	if s.clean {
 		text = dense.Clean(text)
 	}

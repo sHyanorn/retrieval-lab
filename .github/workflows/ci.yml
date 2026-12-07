@@ -88,6 +88,51 @@ jobs:
       # in process byte for byte (SPEC §7, completion criterion 5).
       - run: make serve-check DATA="$RUNNER_TEMP/data"
 
+  rerank-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATASETS: trec-covid
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      # TREC-COVID's zip, checked by scripts/data.sh as above.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/data/*.zip
+          key: beir-${{ env.DATASETS }}-${{ hashFiles('scripts/data.sha256') }}
+      # MiniLM's ONNX model, 91 MB; scripts/rerank.sh checks it against
+      # scripts/rerank.sha256 whether restored or downloaded. gte's tokenizer
+      # alone is downloaded, not its model.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/data/rerank/ms-marco-MiniLM-L6-v2/model.onnx
+          key: minilm-${{ hashFiles('scripts/rerank.sha256') }}
+      - run: make data trec-eval DATA="$RUNNER_TEMP/data"
+      - run: TOKENIZER_ONLY=gte-reranker-modernbert-base scripts/rerank.sh "$RUNNER_TEMP/data/rerank"
+      # On the edge pairs and TREC-COVID's reference pairs: MiniLM's tokens
+      # and logits, gte's tokens, and the breaks each must fail (SPEC §4,
+      # Reranking, items 3 and 13).
+      - run: |
+          mkdir -p "$RUNNER_TEMP/beir"
+          ln -s "$RUNNER_TEMP/data/trec-covid" "$RUNNER_TEMP/beir/trec-covid"
+          go test ./internal/rerank/ -run 'TestReference|TestBreaks'
+        env:
+          RL_MODEL_DIR: ${{ runner.temp }}/data/rerank
+          RL_ORT_LIB: ${{ runner.temp }}/data/rerank/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1
+          RL_BEIR_DATA: ${{ runner.temp }}/beir
+          RL_TOKENS_ONLY: gte-reranker-modernbert-base
+          RL_REQUIRE_MODEL: "1"
+      # TREC-COVID's BM25 multifield run, checked against its SHA-256.
+      - run: make multifield multifield-check DATA="$RUNNER_TEMP/data" KEEP_SELF=
+      # MiniLM over its top 100: nDCG@10 within 0.005 of the committed value
+      # (D012's form; ONNX Runtime's kernels differ by CPU). The committed
+      # value comes with the reranking runs.
+      - if: hashFiles('results/rerank/perquery/trec-covid.multifield.minilm-k100.tsv') != ''
+        run: make rerank-check DATA="$RUNNER_TEMP/data" THREADS=4
+
   encode:
     runs-on: ubuntu-latest
     timeout-minutes: 45

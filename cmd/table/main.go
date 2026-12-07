@@ -51,14 +51,24 @@ func main() {
 	vectors := flag.String("vectors", "", "with -dense: directory of this project's document vectors, one per dataset")
 	prebuilt := flag.String("prebuilt", "", "with -dense: directory of Pyserini's flat indexes, one per dataset")
 	check := flag.Bool("check", false, "with -dense: write nothing; exit 1 if a result falls short of the tolerance or a vector of the agreement threshold")
+	rerankMode := flag.Bool("rerank", false, "write the BM25 multifield and reranking tables from the per-query files in -runs (with -anchors results/anchors-rerank.tsv)")
+	mfAnchors := flag.String("multifield-anchors", "results/anchors-multifield.tsv", "with -rerank: Pyserini's BM25 multifield anchors")
+	bge := flag.String("bge", "results/step5/perquery/study/BAAI_bge-base-en-v1.5", "with -rerank: directory of BGE-base's per-query files, <dataset>/exact.tsv")
 	flag.Parse()
-	if err := run(*anchorsPath, *data, *runs, *doc, *results, *reference, *variants, *denseMode, *annMode, *fusionMode, *anchorBuild, *check, *vectors, *prebuilt); err != nil {
+	r := rerankFiles{*rerankMode, *mfAnchors, *bge}
+	if err := run(*anchorsPath, *data, *runs, *doc, *results, *reference, *variants, *denseMode, *annMode, *fusionMode, *anchorBuild, *check, *vectors, *prebuilt, r); err != nil {
 		fmt.Fprintln(os.Stderr, "table:", err)
 		os.Exit(1)
 	}
 }
 
-func run(anchorsPath, data, runs, doc, results string, reference, variants, denseMode, annMode, fusionMode, anchorBuild, check bool, vectors, prebuilt string) error {
+// rerankFiles are the options of -rerank.
+type rerankFiles struct {
+	on             bool
+	mfAnchors, bge string
+}
+
+func run(anchorsPath, data, runs, doc, results string, reference, variants, denseMode, annMode, fusionMode, anchorBuild, check bool, vectors, prebuilt string, rr rerankFiles) error {
 	buf, err := os.ReadFile(doc)
 	if err != nil {
 		return err
@@ -69,6 +79,8 @@ func run(anchorsPath, data, runs, doc, results string, reference, variants, dens
 	}
 	var short []string
 	switch {
+	case rr.on:
+		text, err = rerankTables(text, anchorsPath, rr.mfAnchors, runs, rr.bge)
 	case annMode:
 		text, err = annTables(text, anchorsPath, data, runs)
 	case fusionMode:

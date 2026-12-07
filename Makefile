@@ -6,6 +6,11 @@ STEP5_BM25 ?= quora nq
 KEEP_SELF ?= arguana
 STEP5    ?= $(DATA)/step5
 RERANK_DATASETS ?= scifact nfcorpus arguana scidocs fiqa trec-covid nq
+RERANK   ?= $(DATA)/rerank
+RERANK_ORT = $(RERANK)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1
+PERQUERY ?= results/rerank/perquery
+THREADS  ?= 2
+STOP     ?=
 TREC_EVAL = $(DATA)/trec_eval/trec_eval
 DENSE    ?= $(DATA)/dense
 DENSE_DATASETS ?= scifact nfcorpus arguana
@@ -14,7 +19,7 @@ ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.
 PYTHON   ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check step5-runs hybrid table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check step5-runs hybrid rerank-assets rerank-minilm rerank-gte rerank-check rerank-table table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -96,6 +101,38 @@ hybrid: build trec-eval ## Fuse each of RERANK_DATASETS' BM25 flat run in RUNS (
 		grep " $$d.hybrid.run$$" results/rerank/hybrid.sha256 | (cd $(RUNS) && sha256sum -c -) && \
 		scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $(RUNS)/$$d.hybrid.run || exit 1; \
 	done
+
+rerank-assets: ## Download the two rerankers' ONNX models and tokenizers and ONNX Runtime into RERANK, checked against scripts/rerank.sha256
+	scripts/rerank.sh $(RERANK)
+
+rerank-minilm: build trec-eval ## Rerank with MiniLM the top 100 of each of RERANK_DATASETS' BM25 multifield run and hybrid in RUNS, and of the keep-self run of those in KEEP_SELF; THREADS pairs at a time, resumable, stopping when the file STOP exists; runs into RUNS, per-query files into PERQUERY
+	for d in $(RERANK_DATASETS); do \
+		ks=; case " $(KEEP_SELF) " in *" $$d "*) ks="-first $(RUNS)/$$d.multifield-keepself.run@100";; esac; \
+		bin/rerank -model cross-encoder/ms-marco-MiniLM-L6-v2 -assets $(RERANK) -ort $(RERANK_ORT) -data $(DATA)/$$d \
+			-sums results/bm25-multifield.sha256 -sums results/rerank/hybrid.sha256 \
+			-first $(RUNS)/$$d.multifield.run@100 -first $(RUNS)/$$d.hybrid.run@10,20,50,100 $$ks \
+			-scores $(RERANK)/$$d.minilm.scores -out $(RUNS) -perquery $(PERQUERY) -threads $(THREADS) -stop "$(STOP)" || exit $$?; \
+		for r in $(RUNS)/$$d.*.minilm-k*.run; do scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $$r || exit 1; done; \
+	done
+
+rerank-gte: build trec-eval ## Rerank with gte the top 20 of each of RERANK_DATASETS' hybrid in RUNS, as rerank-minilm does
+	for d in $(RERANK_DATASETS); do \
+		bin/rerank -model Alibaba-NLP/gte-reranker-modernbert-base -assets $(RERANK) -ort $(RERANK_ORT) -data $(DATA)/$$d \
+			-sums results/rerank/hybrid.sha256 -first $(RUNS)/$$d.hybrid.run@20 \
+			-scores $(RERANK)/$$d.gte.scores -out $(RUNS) -perquery $(PERQUERY) -threads $(THREADS) -stop "$(STOP)" || exit $$?; \
+		scripts/check-eval.sh $(TREC_EVAL) bin/eval $(DATA)/$$d $(RUNS)/$$d.hybrid.gte-k20.run || exit 1; \
+	done
+
+rerank-check: build ## Rerank with MiniLM the top 100 of TREC-COVID's BM25 multifield run in RUNS afresh; fails if its nDCG@10 is more than 0.005 from the one in PERQUERY (SPEC §4, Reranking, item 13)
+	rm -rf $(RERANK)/check
+	bin/rerank -model cross-encoder/ms-marco-MiniLM-L6-v2 -assets $(RERANK) -ort $(RERANK_ORT) -data $(DATA)/trec-covid \
+		-sums results/bm25-multifield.sha256 -first $(RUNS)/trec-covid.multifield.run@100 \
+		-scores $(RERANK)/check/trec-covid.minilm.scores -out $(RERANK)/check -perquery $(RERANK)/check -threads $(THREADS)
+	awk -F'\t' 'FNR == 1 { f++; next } { s[f] += $$2; n[f]++ } END { d = s[1] / n[1] - s[2] / n[2]; printf "nDCG@10 %.4f, committed %.4f\n", s[1] / n[1], s[2] / n[2]; exit (d > 0.005 || d < -0.005) }' \
+		$(RERANK)/check/trec-covid.multifield.minilm-k100.tsv $(PERQUERY)/trec-covid.multifield.minilm-k100.tsv
+
+rerank-table: build ## Write the BM25 multifield and reranking tables into docs/BENCHMARKS.md from the per-query files in PERQUERY
+	bin/table -rerank -anchors results/anchors-rerank.tsv -runs $(PERQUERY)
 
 table: build ## Write the BM25 and index statistics tables into docs/BENCHMARKS.md from the runs of all six datasets
 	bin/table -data $(DATA) -runs $(RUNS)

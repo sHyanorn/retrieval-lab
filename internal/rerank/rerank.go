@@ -224,15 +224,12 @@ func longestFirst(n1, n2, limit int) (int, int) {
 	if n1+n2 <= limit {
 		return n1, n2
 	}
+	// n1 becomes the shorter side; the longer side's length is not needed.
 	swap := n1 > n2
 	if swap {
-		n1, n2 = n2, n1
+		n1 = n2
 	}
-	if n1 > limit {
-		n2 = n1
-	} else {
-		n2 = max(n1, limit-n1)
-	}
+	n2 = max(n1, limit-n1)
 	if n1+n2 > limit {
 		n1 = limit / 2
 		n2 = n1 + limit%2

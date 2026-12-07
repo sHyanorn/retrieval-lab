@@ -108,7 +108,7 @@ func TestDocText(t *testing.T) {
 		{"Title", "", "Title"},
 		{"", "", ""},
 		{"\x1c　 Title", "Text   \n\x1f", "Title Text"},
-		{"​Title", "Text​", "​Title Text​"}, // U+200B is not white space
+		{"\u200bTitle", "Text\u200b", "\u200bTitle Text\u200b"}, // U+200B is not white space
 	} {
 		if got := DocText(beir.Doc{Title: c.title, Text: c.text}); got != c.want {
 			t.Errorf("DocText(%q, %q) = %q, want %q", c.title, c.text, got, c.want)
@@ -243,14 +243,14 @@ func readReference(t testing.TB, name, file string) reference {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck // read-only
 	var r io.Reader = f
 	if strings.HasSuffix(file, ".gz") {
 		z, err := gzip.NewReader(f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer z.Close()
+		defer z.Close() //nolint:errcheck // read-only; Read reports a bad checksum
 		r = z
 	}
 	ref := reference{File: file}

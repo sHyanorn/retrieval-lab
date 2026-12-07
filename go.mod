@@ -8,6 +8,7 @@ require (
 	github.com/gomlx/go-huggingface v0.4.30
 	github.com/sHyanorn/vecindex v0.3.0
 	github.com/yalue/onnxruntime_go v1.38.0
+	golang.org/x/text v0.37.0
 )
 
 require (
@@ -39,6 +40,5 @@ require (
 	github.com/pkg/errors v0.9.1 // indirect
 	go.etcd.io/bbolt v1.4.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.37.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 )

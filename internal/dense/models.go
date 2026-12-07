@@ -62,4 +62,4 @@ func (m Model) Int8() Model {
 // newline and carriage return, which Hugging Face's BertNormalizer drops
 // before the study's encoder sees the text and go-huggingface does not
 // (D010, D030).
-func (m Model) Query(q string) string { return m.Prefix + clean(q) }
+func (m Model) Query(q string) string { return m.Prefix + Clean(q) }

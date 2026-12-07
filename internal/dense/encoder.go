@@ -198,11 +198,11 @@ func normalize(v []float32) []float32 {
 // Characters of Unicode category C other than tab, newline and carriage
 // return are dropped: Hugging Face's BertNormalizer drops Cc, Cf and Co
 // before Pyserini's encoder sees the text, go-huggingface only Cc (D010).
-func DocText(d beir.Doc) string { return clean(d.Title + " " + d.Text) }
+func DocText(d beir.Doc) string { return Clean(d.Title + " " + d.Text) }
 
-// clean drops the characters of Unicode category C but tab, newline and
+// Clean drops the characters of Unicode category C but tab, newline and
 // carriage return.
-func clean(s string) string {
+func Clean(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r != '\t' && r != '\n' && r != '\r' && unicode.Is(unicode.C, r) {
 			return -1

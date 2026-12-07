@@ -1,8 +1,8 @@
 # Benchmarks
 
-This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. The serving protocol has no results yet: its tables are empty.
+This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. The serving, BM25 multifield and reranking protocols have no results yet: their tables are empty.
 
-The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion and serving protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
+The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion, serving, BM25 multifield and reranking protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
 
 ## Inputs
 
@@ -293,6 +293,133 @@ nDCG@10 of each fused run minus that of each of its inputs, with the 95% interva
 ### Method
 
 `cmd/fuse` fuses each dataset's BM25 flat run and BGE run as SPEC §4 (Fusion, item 1) sets out (D015): RRF with k = 60, and Normalize, the sum of the min-max normalised scores. `cmd/table -fusion` computes the tables above; the interval of the second is SPEC §4 (Fusion, item 3). The anchors, in `results/anchors-fusion.tsv`, are from `docs/experiments-beir-fusion.md` of Pyserini at commit d1b77315499a601c1bf9c2d88a2baa72019244ee and of Anserini at commit 6390709ad7a637ec974b69d8a8556e9607652edc.
+
+## BM25 multifield
+
+### Results
+
+#### BM25 multifield against Pyserini
+
+Δ is this project's value, to four decimals, minus Pyserini's; the agreement column applies SPEC §4 (BM25 multifield).
+
+<!-- multifield -->
+| Dataset | nDCG@10 Pyserini | here | Δ | Recall@100 Pyserini | here | Δ | agreement |
+|---|---|---|---|---|---|---|---|
+<!-- /multifield -->
+
+### Method
+
+SPEC §4 (BM25 multifield) sets the criteria and D042 gives the reasons. The anchors, in `results/anchors-multifield.tsv`, are the nDCG@10 and Recall@100 of the condition `bm25-multifield` in `pyserini/2cr/beir.yaml` at commit d1b77315499a601c1bf9c2d88a2baa72019244ee. The page produces each run with `python -m pyserini.search.lucene --index beir-v1.0.0-<dataset>.multifield --topics beir-v1.0.0-<dataset>-test --output-format trec --hits 1000 --bm25 --remove-query --fields contents=1.0 title=1.0`. In that index, built from Anserini's `BeirMultifieldCollection`, the field `contents` holds a document's text and the field `title` its title. Anserini's `DefaultLuceneDocumentGenerator.createDocument` skips a document whose `contents` is empty after `trim()` (`src/main/java/io/anserini/index/generator/DefaultLuceneDocumentGenerator.java` at the same commit), so a document with a title and no text is not in the index: Anserini's index statistics (`src/main/resources/reproduce/from-document-collection/configs/beir-v1.0.0-<dataset>.multifield.yaml`) give 129,192 documents for TREC-COVID against 171,331 in the flat index, 25,313 for SCIDOCS against 25,657 and 2,680,961 for NQ against 2,681,468, and the same number for both on the other four datasets. For several fields, Anserini's `BagOfWordsQueryGenerator` builds one clause per field, each the field's own query of one clause per distinct term boosted by its count, and boosts it by the field's weight (`src/main/java/io/anserini/search/query/BagOfWordsQueryGenerator.java` at commit 6390709ad7a637ec974b69d8a8556e9607652edc).
+
+## Reranking protocol
+
+SPEC §4 (Reranking) sets the criteria; D041 to D044 give the reasons. This protocol and its empty tables were committed before any reranked or multifield result; the reference files below already held logits of 20 queries per dataset, from which no measure was computed.
+
+### Models
+
+| Model | Revision | Scored file | Bytes | SHA-256 | Reference weights | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| cross-encoder/ms-marco-MiniLM-L6-v2 | 233902d25c440f23af6f7d6e94d2946bac0bee0a | `onnx/model.onnx` | 91,011,230 | 5d3e70fd0c9ff14b9b5169a51e957b7a9c74897afd0a35ce4bd318150c1d4d4a | `pytorch_model.bin` | 90,903,017 | 3ae17b87eda3d184502a821fddff43d82feb7c206f665a851c491ec715b497ed |
+| Alibaba-NLP/gte-reranker-modernbert-base | f7481e6055501a30fb19d090657df9ec1f79ab2c | `onnx/model.onnx` | 598,803,940 | c6d3226502addbcd4d2cf273802957ebf8a2a6bf94037dcb9b1d95bfc01e5d93 | `model.safetensors` | 598,436,708 | 13c533d902d6a48fa97375c6856c3e60854f9228ea760e3fc18ebde057e0cf31 |
+
+The tokenizers are each revision's `tokenizer.json`: MiniLM's has 711,396 bytes and SHA-256 d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66, the same file as BGE-base-en-v1.5's in `scripts/dense.sha256`; gte's has 3,583,499 bytes and SHA-256 2aea6ff4701d063e7e029b6be695a1659f2caaa2ae4fb0e8b18285818271becd. When it loads a model, sentence-transformers also reads three small files of its revision; their sizes and SHA-256 as downloaded are below, and `encode/rerankref.py` checks the SHA-256 of the weights only:
+
+| Model | File | Bytes | SHA-256 |
+|---|---|---|---|
+| MiniLM | `config.json` | 794 | 380e02c93f431831be65d99a4e7e5f67c133985bf2e77d9d4eba46847190bacc |
+| MiniLM | `tokenizer_config.json` | 1,330 | a5c2e5a7b1a29a0702cd28c08a399b5ecc110c263009d17f7e3b415f25905fd8 |
+| MiniLM | `special_tokens_map.json` | 132 | 3c3507f36dff57bce437223db3b3081d1e2b52ec3e56ee55438193ecb2c94dd6 |
+| gte | `config.json` | 1,333 | c9316ff715158502dad782f35454eee18de984160618dc30afe7508feb46b7ce |
+| gte | `tokenizer_config.json` | 21,031 | 626c86908d7c711f93b0feffd8657b782cc2727b391f9be190240e8cafb626d5 |
+| gte | `special_tokens_map.json` | 694 | ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049 |
+
+### Pairs
+
+- MiniLM: BERT's WordPiece with `BertNormalizer`, which lowercases and, with `strip_accents` unset, strips accents as it lowercases. Each side has every character of Unicode category C removed but tab, newline and carriage return, as `BertNormalizer` removes them (D010), and is then encoded by go-huggingface v0.4.30. The pair is `[CLS] query [SEP] document [SEP]`, with token types 0 up to the first `[SEP]` and 1 after it. Inputs `input_ids`, `attention_mask` and `token_type_ids`.
+- gte: NFC, then a byte-level BPE with GPT-2's split pattern and the file's 116 added tokens, encoded by `internal/rerank`'s own tokenizer (D043). The pair is `[CLS] query [SEP] document [SEP]`, without token types. Inputs `input_ids` and `attention_mask`.
+- Truncation, as `longest_first` in tokenizers v0.23.3 (`tokenizers/src/utils/truncation.rs`): when the two sides together hold more than 509 tokens (512 less the three of the template), tokens are cut from their ends. If the shorter side holds at most 254 tokens it is kept and the longer is cut to 509 minus its length; otherwise the shorter is cut to 254 and the longer to 255, and of two sides of equal length the query is cut to 254.
+- The attention mask is all ones; each pair is scored alone, without padding. The output is `logits`, one value per pair.
+
+### Reference
+
+`encode/rerankref.py` loads a model with sentence-transformers 6.3.0's `CrossEncoder` (transformers 5.22.2, torch 2.15.0 on the CPU, as `encode/requirements.txt` pins them) from its reference weights, after checking that file's SHA-256, with `max_length` 512 and the identity as activation, and writes for each pair the token IDs and, for MiniLM, the token types, as `CrossEncoder.preprocess` gives them, and for the pairs it scores the logit of `CrossEncoder.predict`. With `--hash`, or `--hash-file` applied to such a file, a pair of a dataset keeps instead of its tokens their number and the SHA-256, in hexadecimal, of their serialisation as ASCII text: the token IDs in decimal separated by single spaces and, for MiniLM, a newline and the token types in the same way (`token_hash`; `tokenHash` in the Go test). Token IDs would let the part of a document that fits beside the query be read back, exactly from gte's and lowercased without accents from MiniLM's, and the datasets' licences do not all allow it to be passed on. The committed files therefore hold no text of a dataset and no token of one:
+
+- edge pairs, written by the script itself, in `internal/rerank/testdata/<model>.json`: ten pairs with format characters, texts of 600 words on either side or both, runs of whitespace with `\n\n`, `\r\n`, U+00A0 and U+3000, accents and NFC, CJK and emoji, `[SEP]`, `[CLS]` and `[MASK]` written as text, an empty query, contractions, numbers, `|||IP_ADDRESS|||` and a word of 121 characters; every pair scored;
+- dataset pairs, in `results/rerank/reference/<model>.<dataset>.json.gz`, hashed by `--hash-file` from the full files, which gives what `--hash` gives, and compressed with `gzip -9 -n`; each pair holds the query ID, the document ID, its number of tokens, their SHA-256 and, if scored, its logit: on each of the six datasets, the 20 test queries that come first by the SHA-256 of their ID, each with the first 100 documents of its BM25 flat run in the run's order, or all of them where the run holds fewer. On NFCorpus one of the 20 has no document in the run and eight have fewer than 100, so its files hold 19 queries and 1,236 pairs; the other five hold 2,000 pairs each. NQ's 20 are added with the first stages. MiniLM scores each query's first 20 documents and gte its first 5, which kept each reference job under 6 CPU minutes at two threads.
+
+The full tokens of the dataset pairs are kept only outside the repository; `encode/rerankref.py` without `--hash` writes them again. The test of `internal/rerank` requires every pair's tokens to equal the reference's, as sequences on the edge pairs and by number and SHA-256 on the dataset pairs, and every scored pair's logit to be within 1e-3 of it. Each break below must fail it on the edge pairs; the token breaks are also run on the dataset pairs whose datasets are present, and the two that change every pair, MiniLM's token types all 0 and the last `[SEP]` dropped, must fail every dataset pair through its hash:
+
+- tokens: the document alone truncated to fit; MiniLM's token types all 0; the last `[SEP]` dropped; gte's text cleaned of category C as MiniLM's is; MiniLM's text left with it; gte encoded by go-huggingface v0.4.30's tokenizer;
+- logits: query and document swapped; 256 tokens instead of 512; a sigmoid on the logit.
+
+### First stages and candidates
+
+- BM25 multifield: SPEC §4 (BM25 multifield); on ArguAna also the keep-self run, the same run with each query's own document kept.
+- The hybrid: `cmd/fuse` with its defaults (D015) over the BM25 flat run and the exact BGE-base-en-v1.5 run of the study's step 5 (`runs/BAAI_bge-base-en-v1.5/<dataset>.run` in `results/step5/runs.sha256`), the RRF output kept. The BM25 flat runs are those `make bm25` writes and `make check` holds to `results/bm25-flat.sha256`, and for NQ step 5's BM25 run, which `make bm25-step5` holds to `results/step5/runs.sha256`.
+- Every first-stage run is identified by its SHA-256 in a committed file, and the reranker checks it before scoring.
+- A query's candidates at depth k are its first k documents as SPEC §5 ranks the run. MiniLM scores the union of the top 100 of both first stages, and on ArguAna of the keep-self run, each pair once; gte scores the top 20 of the hybrid.
+
+### Scores and runs
+
+- Score file, one per reranker and dataset: one line per pair, holding the query ID, the document ID, the number of tokens and the logit, appended as pairs are scored. A stopped run resumes after the last whole line, and the finished file is the same as from one uninterrupted run, as D013's encoding resumes.
+- Reranked runs: MiniLM over BM25 multifield at k = 100, and over ArguAna's keep-self run at k = 100; MiniLM over the hybrid at k = 10, 20, 50 and 100; gte over the hybrid at k = 20. Each holds the candidates by logit, descending, ties by document ID descending, the logit written so that it reads back to the same float32 value.
+- Per-query files: for each reranked and first-stage run, each query's nDCG@10, and each first stage's Recall@k at k = 10, 20, 50 and 100; for each reranked run, each query's tokens. The tables are computed from them.
+
+### Cost
+
+A pair's tokens are its token count after truncation, special tokens included; a query's are the sum over its k candidates. Model FLOPs count 2 per multiply-add: every layer's linear maps for every token, and the products of the queries with the keys and of the attention weights with the values over the keys each token attends to, and the classification head once per pair. Embeddings, normalisations, activations, softmax, biases and pooling are not counted. These are the model's operations, not those of a given implementation. For a pair of n tokens:
+
+- MiniLM (6 layers, width 384, feed-forward 1,536, every layer global): 21,233,664 n + 9,216 n² + 295,680 FLOPs. Per layer and token, 2 × (4 × 384² + 2 × 384 × 1,536) for the linear maps and 4 × 384 × n for attention; the head is the pooler and the classifier, 2 × (384² + 384).
+- gte (22 layers, width 768, gated feed-forward of 1,152; layers 0, 3, …, 21 global, the other 14 local with a window of 64 positions either side): 220,594,176 n + 24,576 n² + 43,008 W(n) + 1,181,184 FLOPs, where W(n) is the number of ordered pairs (i, j) of positions with |i − j| ≤ 64, i = j included: n² for n ≤ 65 and 129 n − 4,160 above. Per layer and token, 2 × (4 × 768² + 3 × 768 × 1,152) for the linear maps; 4 × 768 × n for a global layer's attention, and 4 × 768 times the positions within 64 for a local one; the head is a dense layer and the classifier, 2 × (768² + 768).
+
+At 383 tokens, MiniLM's mean on SciFact's reference pairs, MiniLM needs 24.8 MFLOP a token and gte 235. A query's GFLOP is the sum over its k candidates, divided by 10⁹. Seconds per query are measured in the serving rounds (SPEC §7, question 5).
+
+### Results
+
+Filled from committed files by a command, as the tables above are.
+
+#### BM25+CE against BEIR
+
+MiniLM over the top 100 of BM25 multifield. BEIR's values are Table 2 of arXiv:2104.08663v4, to three decimals; Δ is this project's value minus BEIR's. The agreement column applies SPEC §4 (Reranking, item 7); "not applied" marks a first stage outside 0.005 of BEIR's BM25.
+
+<!-- rerank-beir -->
+| Dataset | First stage | BM25 BEIR | here | Δ | Recall@100 here | BM25+CE BEIR | here | Δ | agreement |
+|---|---|---|---|---|---|---|---|---|---|
+<!-- /rerank-beir -->
+
+#### Reranking the hybrid
+
+nDCG@10; the recalls are the hybrid's.
+
+<!-- rerank-hybrid -->
+| Dataset | BGE-base exact | Hybrid | Recall@10 | Recall@20 | Recall@50 | Recall@100 | MiniLM k 10 | k 20 | k 50 | k 100 | gte k 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+<!-- /rerank-hybrid -->
+
+#### Gains
+
+Differences in nDCG@10 with the 95% interval of a paired bootstrap over the queries (SPEC §4, Reranking, item 8).
+
+<!-- rerank-gain -->
+| Dataset | MiniLM k 100 − BM25 multifield | MiniLM k 20 − hybrid | MiniLM k 100 − hybrid | gte k 20 − hybrid | MiniLM k 20 − BGE | MiniLM k 100 − BGE | gte k 20 − BGE | gte k 20 − MiniLM k 20 |
+|---|---|---|---|---|---|---|---|---|
+<!-- /rerank-gain -->
+
+#### Expected before any result
+
+SPEC §4 (Reranking, item 9).
+
+<!-- rerank-expected -->
+| Expectation | Difference [95%] | Outcome |
+|---|---|---|
+<!-- /rerank-expected -->
+
+#### Cost
+
+<!-- rerank-cost -->
+| Reranker | First stage | k | Dataset | Queries | Tokens per query, mean | p50 | p99 | GFLOP per query, mean |
+|---|---|---|---|---|---|---|---|---|
+<!-- /rerank-cost -->
 
 ## Serving protocol
 

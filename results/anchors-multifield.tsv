@@ -1,0 +1,8 @@
+dataset	ndcg_cut_10	recall_100
+trec-covid	0.6559	0.1141
+nfcorpus	0.3254	0.2500
+fiqa	0.2361	0.5395
+arguana	0.4142	0.9431
+scidocs	0.1581	0.3561
+scifact	0.6647	0.9076
+nq	0.3285	0.7597

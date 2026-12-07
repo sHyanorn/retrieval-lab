@@ -1,0 +1,8 @@
+dataset	bm25	bm25_ce
+trec-covid	0.656	0.757
+nfcorpus	0.325	0.350
+fiqa	0.236	0.347
+arguana	0.315	0.311
+scidocs	0.158	0.166
+scifact	0.665	0.688
+nq	0.329	0.533

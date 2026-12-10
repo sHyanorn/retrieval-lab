@@ -1,6 +1,6 @@
 # Benchmarks
 
-This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. The serving, BM25 multifield and reranking protocols have no results yet: their tables are empty.
+This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. BM25 multifield is within 0.0001 of Pyserini's nDCG@10 on the six datasets and NQ, and ms-marco-MiniLM-L6-v2 over its top 100 within 0.0005 of BEIR's BM25+CE on every first stage within 0.005 of BEIR's BM25. The serving protocol has no results yet: its tables are empty.
 
 The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion, serving, BM25 multifield and reranking protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
 
@@ -314,6 +314,8 @@ nDCG@10 of each fused run minus that of each of its inputs, with the 95% interva
 | nq | 0.3285 | 0.3285 | 0.0000 | 0.7597 | 0.7597 | 0.0000 | all four decimals |
 <!-- /multifield -->
 
+All seven datasets pass SPEC §4 (BM25 multifield, item 2): |nDCG@10 of this project − anchor| ≤ 0.005 on each, with Δ 0.0000 on six and +0.0001 on NFCorpus.
+
 ### Method
 
 SPEC §4 (BM25 multifield) sets the criteria and D042 gives the reasons. The anchors, in `results/anchors-multifield.tsv`, are the nDCG@10 and Recall@100 of the condition `bm25-multifield` in `pyserini/2cr/beir.yaml` at commit d1b77315499a601c1bf9c2d88a2baa72019244ee. The page produces each run with `python -m pyserini.search.lucene --index beir-v1.0.0-<dataset>.multifield --topics beir-v1.0.0-<dataset>-test --output-format trec --hits 1000 --bm25 --remove-query --fields contents=1.0 title=1.0`. In that index, built from Anserini's `BeirMultifieldCollection`, the field `contents` holds a document's text and the field `title` its title. Anserini's `DefaultLuceneDocumentGenerator.createDocument` skips a document whose `contents` is empty after `trim()` (`src/main/java/io/anserini/index/generator/DefaultLuceneDocumentGenerator.java` at the same commit), so a document with a title and no text is not in the index: Anserini's index statistics (`src/main/resources/reproduce/from-document-collection/configs/beir-v1.0.0-<dataset>.multifield.yaml`) give 129,192 documents for TREC-COVID against 171,331 in the flat index, 25,313 for SCIDOCS against 25,657 and 2,680,961 for NQ against 2,681,468, and the same number for both on the other four datasets. For several fields, Anserini's `BagOfWordsQueryGenerator` builds one clause per field, each the field's own query of one clause per distinct term boosted by its count, and boosts it by the field's weight (`src/main/java/io/anserini/search/query/BagOfWordsQueryGenerator.java` at commit 6390709ad7a637ec974b69d8a8556e9607652edc).
@@ -402,6 +404,8 @@ MiniLM over the top 100 of BM25 multifield. BEIR's values are Table 2 of arXiv:2
 | nq | BM25 multifield | 0.329 | 0.3285 | -0.0005 | 0.7597 | 0.533 | 0.5333 | +0.0003 | passes |
 <!-- /rerank-beir -->
 
+Seven first stages are within 0.005 of BEIR's BM25 (SPEC §4, Reranking, item 7): the BM25 multifield runs of TREC-COVID, NFCorpus, FiQA, SCIDOCS, SciFact and NQ, and ArguAna's keep-self run. MiniLM over each passes, |its nDCG@10 − BEIR's BM25+CE| ≤ 0.005, the largest difference −0.0005 on SciFact. ArguAna's standard run, at 0.4142 against BEIR's 0.315, is reported beside the anchor without the tolerance. The keep-self run, at 0.3154, supports D041's inference that BEIR kept each query's own document on ArguAna; it cannot prove it.
+
 #### Reranking the hybrid
 
 nDCG@10; the recalls are the hybrid's.
@@ -445,6 +449,8 @@ SPEC §4 (Reranking, item 9).
 | (b) MiniLM k 100 over the hybrid loses to the hybrid on ArguAna | -0.1514 [-0.1702, -0.1325] | confirmed |
 | (c) gte k 20 gains more over the hybrid than MiniLM k 20 on NQ: gte k 20 − MiniLM k 20 | +0.0200 [+0.0131, +0.0272] | confirmed |
 <!-- /rerank-expected -->
+
+All three are confirmed: each interval lies wholly on its side of 0.
 
 #### Cost
 

@@ -4,6 +4,7 @@ docs/PREREGISTRATION.md -text
 docs/PREREGISTRATION-AMENDMENTS.md -text
 study/results/** -text
 results/step5/perquery/** -text
+results/rerank/perquery/** -text
 results/step6/** -text
 results/export/** -text
 results/d024/** -text

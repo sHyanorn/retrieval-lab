@@ -28,7 +28,8 @@ Check off each item when it is done. All tests must pass at the end of every mil
 - [x] RRF and convex combination over run files, with intervals
 
 ## M5 Reranking
-- [ ] Cross-encoder reranking on ONNX Runtime, with intervals (M9)
+- [x] BM25 multifield, title and text as two fields, against Pyserini's BM25 multifield on the six datasets and NQ (D042)
+- [x] Cross-encoder reranking on ONNX Runtime, with intervals: MiniLM against BEIR's BM25+CE, MiniLM and gte over the hybrid, the cost in tokens and model FLOPs per query; the time per query in M9
 
 ## M6 Serving: protocol, BM25, HNSW module, server
 - [x] SPEC §7, the serving protocol in BENCHMARKS.md and D021 to D028, committed before any serving result

@@ -305,6 +305,13 @@ nDCG@10 of each fused run minus that of each of its inputs, with the 95% interva
 <!-- multifield -->
 | Dataset | nDCG@10 Pyserini | here | Δ | Recall@100 Pyserini | here | Δ | agreement |
 |---|---|---|---|---|---|---|---|
+| trec-covid | 0.6559 | 0.6559 | 0.0000 | 0.1141 | 0.1141 | 0.0000 | all four decimals |
+| nfcorpus | 0.3254 | 0.3255 | +0.0001 | 0.2500 | 0.2500 | 0.0000 | three printed decimals |
+| fiqa | 0.2361 | 0.2361 | 0.0000 | 0.5395 | 0.5395 | 0.0000 | all four decimals |
+| arguana | 0.4142 | 0.4142 | 0.0000 | 0.9431 | 0.9431 | 0.0000 | all four decimals |
+| scidocs | 0.1581 | 0.1581 | 0.0000 | 0.3561 | 0.3561 | 0.0000 | all four decimals |
+| scifact | 0.6647 | 0.6647 | 0.0000 | 0.9076 | 0.9076 | 0.0000 | all four decimals |
+| nq | 0.3285 | 0.3285 | 0.0000 | 0.7597 | 0.7597 | 0.0000 | all four decimals |
 <!-- /multifield -->
 
 ### Method
@@ -385,6 +392,14 @@ MiniLM over the top 100 of BM25 multifield. BEIR's values are Table 2 of arXiv:2
 <!-- rerank-beir -->
 | Dataset | First stage | BM25 BEIR | here | Δ | Recall@100 here | BM25+CE BEIR | here | Δ | agreement |
 |---|---|---|---|---|---|---|---|---|---|
+| trec-covid | BM25 multifield | 0.656 | 0.6559 | -0.0001 | 0.1141 | 0.757 | 0.7572 | +0.0002 | passes |
+| nfcorpus | BM25 multifield | 0.325 | 0.3255 | +0.0005 | 0.2500 | 0.350 | 0.3504 | +0.0004 | passes |
+| fiqa | BM25 multifield | 0.236 | 0.2361 | +0.0001 | 0.5395 | 0.347 | 0.3474 | +0.0004 | passes |
+| arguana | BM25 multifield | 0.315 | 0.4142 | +0.0992 | 0.9431 | 0.311 | 0.4172 | +0.1062 | not applied |
+| arguana | BM25 multifield, keep-self | 0.315 | 0.3154 | +0.0004 | 0.9424 | 0.311 | 0.3112 | +0.0002 | passes |
+| scidocs | BM25 multifield | 0.158 | 0.1581 | +0.0001 | 0.3561 | 0.166 | 0.1659 | -0.0001 | passes |
+| scifact | BM25 multifield | 0.665 | 0.6647 | -0.0003 | 0.9076 | 0.688 | 0.6875 | -0.0005 | passes |
+| nq | BM25 multifield | 0.329 | 0.3285 | -0.0005 | 0.7597 | 0.533 | 0.5333 | +0.0003 | passes |
 <!-- /rerank-beir -->
 
 #### Reranking the hybrid
@@ -394,6 +409,13 @@ nDCG@10; the recalls are the hybrid's.
 <!-- rerank-hybrid -->
 | Dataset | BGE-base exact | Hybrid | Recall@10 | Recall@20 | Recall@50 | Recall@100 | MiniLM k 10 | k 20 | k 50 | k 100 | gte k 20 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| trec-covid | 0.7809 | 0.8045 | 0.0218 | 0.0407 | 0.0867 | 0.1466 | 0.7945 | 0.8032 | 0.7720 | 0.7565 | 0.8433 |
+| nfcorpus | 0.3735 | 0.3724 | 0.1804 | 0.2151 | 0.2803 | 0.3396 | 0.3715 | 0.3630 | 0.3565 | 0.3550 | 0.3727 |
+| fiqa | 0.4062 | 0.3676 | 0.4547 | 0.5461 | 0.6394 | 0.7158 | 0.3745 | 0.3805 | 0.3737 | 0.3703 | 0.4610 |
+| arguana | 0.6375 | 0.5622 | 0.8421 | 0.9303 | 0.9787 | 0.9886 | 0.4896 | 0.4512 | 0.4210 | 0.4108 | 0.6695 |
+| scidocs | 0.2172 | 0.1950 | 0.2040 | 0.2720 | 0.3950 | 0.4757 | 0.1884 | 0.1770 | 0.1711 | 0.1688 | 0.2036 |
+| scifact | 0.7404 | 0.7420 | 0.8734 | 0.9152 | 0.9543 | 0.9767 | 0.7191 | 0.7037 | 0.6950 | 0.6866 | 0.7686 |
+| nq | 0.5412 | 0.4829 | 0.7024 | 0.8132 | 0.9037 | 0.9415 | 0.5466 | 0.5752 | 0.5828 | 0.5803 | 0.5952 |
 <!-- /rerank-hybrid -->
 
 #### Gains
@@ -403,6 +425,13 @@ Differences in nDCG@10 with the 95% interval of a paired bootstrap over the quer
 <!-- rerank-gain -->
 | Dataset | MiniLM k 100 − BM25 multifield | MiniLM k 20 − hybrid | MiniLM k 100 − hybrid | gte k 20 − hybrid | MiniLM k 20 − BGE | MiniLM k 100 − BGE | gte k 20 − BGE | gte k 20 − MiniLM k 20 |
 |---|---|---|---|---|---|---|---|---|
+| trec-covid | +0.1014 [+0.0501, +0.1527] | -0.0012 [-0.0316, +0.0287] | -0.0479 [-0.0963, -0.0013] | +0.0388 [+0.0052, +0.0739] | +0.0223 [-0.0175, +0.0641] | -0.0244 [-0.0759, +0.0265] | +0.0624 [+0.0247, +0.1033] | +0.0401 [+0.0154, +0.0663] |
+| nfcorpus | +0.0249 [+0.0127, +0.0376] | -0.0094 [-0.0223, +0.0027] | -0.0173 [-0.0323, -0.0035] | +0.0003 [-0.0115, +0.0122] | -0.0105 [-0.0264, +0.0045] | -0.0185 [-0.0360, -0.0020] | -0.0009 [-0.0157, +0.0140] | +0.0097 [-0.0018, +0.0213] |
+| fiqa | +0.1114 [+0.0927, +0.1302] | +0.0130 [-0.0028, +0.0289] | +0.0028 [-0.0142, +0.0196] | +0.0934 [+0.0761, +0.1115] | -0.0257 [-0.0429, -0.0083] | -0.0359 [-0.0539, -0.0179] | +0.0548 [+0.0371, +0.0734] | +0.0805 [+0.0642, +0.0968] |
+| arguana | +0.0030 [-0.0156, +0.0220] | -0.1110 [-0.1283, -0.0935] | -0.1514 [-0.1702, -0.1325] | +0.1072 [+0.0911, +0.1234] | -0.1863 [-0.2043, -0.1679] | -0.2266 [-0.2458, -0.2071] | +0.0320 [+0.0155, +0.0480] | +0.2183 [+0.2010, +0.2356] |
+| scidocs | +0.0078 [+0.0006, +0.0153] | -0.0181 [-0.0245, -0.0117] | -0.0262 [-0.0336, -0.0191] | +0.0086 [+0.0019, +0.0155] | -0.0403 [-0.0489, -0.0315] | -0.0484 [-0.0578, -0.0389] | -0.0136 [-0.0221, -0.0051] | +0.0267 [+0.0200, +0.0335] |
+| scifact | +0.0228 [-0.0070, +0.0522] | -0.0383 [-0.0649, -0.0128] | -0.0554 [-0.0851, -0.0270] | +0.0266 [+0.0008, +0.0532] | -0.0367 [-0.0666, -0.0081] | -0.0538 [-0.0849, -0.0237] | +0.0282 [+0.0002, +0.0573] | +0.0649 [+0.0388, +0.0926] |
+| nq | +0.2048 [+0.1930, +0.2169] | +0.0923 [+0.0829, +0.1019] | +0.0974 [+0.0870, +0.1078] | +0.1123 [+0.1025, +0.1222] | +0.0340 [+0.0237, +0.0440] | +0.0391 [+0.0287, +0.0494] | +0.0540 [+0.0434, +0.0645] | +0.0200 [+0.0131, +0.0272] |
 <!-- /rerank-gain -->
 
 #### Expected before any result
@@ -412,6 +441,9 @@ SPEC §4 (Reranking, item 9).
 <!-- rerank-expected -->
 | Expectation | Difference [95%] | Outcome |
 |---|---|---|
+| (a) MiniLM k 100 over the hybrid gains over the hybrid on NQ | +0.0974 [+0.0870, +0.1078] | confirmed |
+| (b) MiniLM k 100 over the hybrid loses to the hybrid on ArguAna | -0.1514 [-0.1702, -0.1325] | confirmed |
+| (c) gte k 20 gains more over the hybrid than MiniLM k 20 on NQ: gte k 20 − MiniLM k 20 | +0.0200 [+0.0131, +0.0272] | confirmed |
 <!-- /rerank-expected -->
 
 #### Cost
@@ -419,6 +451,49 @@ SPEC §4 (Reranking, item 9).
 <!-- rerank-cost -->
 | Reranker | First stage | k | Dataset | Queries | Tokens per query, mean | p50 | p99 | GFLOP per query, mean |
 |---|---|---|---|---|---|---|---|---|
+| MiniLM | BM25 multifield | 100 | trec-covid | 50 | 34876.2 | 34851 | 40843 | 864.43 |
+| MiniLM | BM25 multifield | 100 | nfcorpus | 323 | 24739.2 | 34838 | 40567 | 614.62 |
+| MiniLM | BM25 multifield | 100 | fiqa | 648 | 32815.4 | 32990 | 42414 | 815.62 |
+| MiniLM | BM25 multifield | 100 | arguana | 1406 | 45622.7 | 46714 | 51200 | 1166.39 |
+| MiniLM | BM25 multifield | 100 | scidocs | 1000 | 25499.6 | 25469 | 30867 | 608.90 |
+| MiniLM | BM25 multifield | 100 | scifact | 300 | 37351.7 | 36983 | 44921 | 931.27 |
+| MiniLM | BM25 multifield | 100 | nq | 3452 | 15669.2 | 15492 | 22599 | 362.01 |
+| MiniLM | BM25 multifield, keep-self | 100 | arguana | 1406 | 45583.1 | 46643 | 51200 | 1165.27 |
+| MiniLM | hybrid | 10 | trec-covid | 50 | 3302.4 | 3291 | 4427 | 81.41 |
+| MiniLM | hybrid | 10 | nfcorpus | 323 | 3686.4 | 3685 | 4567 | 91.73 |
+| MiniLM | hybrid | 10 | fiqa | 648 | 2972.1 | 2977 | 4303 | 73.20 |
+| MiniLM | hybrid | 10 | arguana | 1406 | 4241.8 | 4362 | 5120 | 107.43 |
+| MiniLM | hybrid | 10 | scidocs | 1000 | 2529.6 | 2505 | 3411 | 60.34 |
+| MiniLM | hybrid | 10 | scifact | 300 | 3768.2 | 3706 | 4954 | 94.02 |
+| MiniLM | hybrid | 10 | nq | 3452 | 1480.2 | 1449 | 2520 | 34.02 |
+| MiniLM | hybrid | 20 | trec-covid | 50 | 6604.6 | 6438 | 8983 | 162.91 |
+| MiniLM | hybrid | 20 | nfcorpus | 323 | 7414.3 | 7456 | 8733 | 184.62 |
+| MiniLM | hybrid | 20 | fiqa | 648 | 5912.5 | 5942 | 7985 | 145.62 |
+| MiniLM | hybrid | 20 | arguana | 1406 | 8508.8 | 8705 | 10240 | 215.58 |
+| MiniLM | hybrid | 20 | scidocs | 1000 | 5068.7 | 5020 | 6549 | 120.93 |
+| MiniLM | hybrid | 20 | scifact | 300 | 7568.1 | 7430 | 9475 | 188.93 |
+| MiniLM | hybrid | 20 | nq | 3452 | 2993.8 | 2957 | 4698 | 68.92 |
+| MiniLM | hybrid | 50 | trec-covid | 50 | 16140.0 | 16028 | 22260 | 398.24 |
+| MiniLM | hybrid | 50 | nfcorpus | 323 | 18659.3 | 18705 | 21057 | 464.93 |
+| MiniLM | hybrid | 50 | fiqa | 648 | 14445.6 | 14568 | 18437 | 355.42 |
+| MiniLM | hybrid | 50 | arguana | 1406 | 21513.0 | 21898 | 25600 | 545.92 |
+| MiniLM | hybrid | 50 | scidocs | 1000 | 12708.0 | 12617 | 15720 | 303.40 |
+| MiniLM | hybrid | 50 | scifact | 300 | 18916.4 | 18621 | 23444 | 472.17 |
+| MiniLM | hybrid | 50 | nq | 3452 | 7637.9 | 7597 | 11386 | 176.22 |
+| MiniLM | hybrid | 100 | trec-covid | 50 | 32041.7 | 31652 | 41963 | 790.77 |
+| MiniLM | hybrid | 100 | nfcorpus | 323 | 37516.4 | 37620 | 41738 | 935.19 |
+| MiniLM | hybrid | 100 | fiqa | 648 | 28457.0 | 28511 | 35720 | 699.56 |
+| MiniLM | hybrid | 100 | arguana | 1406 | 43163.7 | 43680 | 51200 | 1095.87 |
+| MiniLM | hybrid | 100 | scidocs | 1000 | 25425.1 | 25305 | 31052 | 607.20 |
+| MiniLM | hybrid | 100 | scifact | 300 | 37878.3 | 37344 | 46862 | 945.62 |
+| MiniLM | hybrid | 100 | nq | 3452 | 15494.6 | 15409 | 22075 | 357.91 |
+| gte | hybrid | 20 | trec-covid | 50 | 6172.2 | 6033 | 8368 | 1445.46 |
+| gte | hybrid | 20 | nfcorpus | 323 | 7007.5 | 7019 | 8324 | 1646.18 |
+| gte | hybrid | 20 | fiqa | 648 | 5858.2 | 5893 | 7904 | 1373.95 |
+| gte | hybrid | 20 | arguana | 1406 | 8575.5 | 8776 | 10240 | 2030.10 |
+| gte | hybrid | 20 | scidocs | 1000 | 4981.1 | 4932 | 6357 | 1157.13 |
+| gte | hybrid | 20 | scifact | 300 | 6943.5 | 6748 | 9146 | 1630.95 |
+| gte | hybrid | 20 | nq | 3452 | 3032.3 | 2994 | 4777 | 696.78 |
 <!-- /rerank-cost -->
 
 ## Serving protocol

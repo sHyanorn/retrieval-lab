@@ -8,11 +8,22 @@ Needs Go 1.27, git, make, curl, unzip and a C compiler (for trec_eval). Data, in
 make reproduce
 ```
 
-This downloads the six BEIR datasets and checks them against `scripts/data.sha256`, builds an index per dataset, writes the BM25 run files, checks each against `results/bm25-flat.sha256` and its per-query metrics against trec_eval v10.0 built from source, and regenerates the tables in `docs/BENCHMARKS.md`; it fails if anything differs from the committed files. CI runs it on every push; it takes a few minutes on four cores.
+This downloads the six BEIR datasets and checks them against `scripts/data.sha256`, builds two indexes per dataset, writes the BM25 run files, flat and multifield, checks each against its SHA-256 in `results/` and its per-query metrics against trec_eval v10.0 built from source, and regenerates the tables in `docs/BENCHMARKS.md`; it fails if anything differs from the committed files. CI runs it on every push; it takes a few minutes on four cores.
 
 The dense runs need ONNX Runtime and the model, which `make dense-assets` downloads with Pyserini's indexes for the vector comparison; `make embed dense dense-table` then encodes the corpora of `DENSE_DATASETS` (from 9 minutes for NFCorpus to 4.4 hours for TREC-COVID on four cores; an interrupted encoding resumes when rerun), writes and checks the runs and the tables. Their exact values depend on the CPU (D012). The dense steps download and load ONNX Runtime's linux-x64 build only.
 
 `make ann ann-table` builds the HNSW graphs over the vectors of `DENSE_DATASETS`, writes and checks their runs and times the searches, and writes the HNSW tables. `make fuse fusion-table` fuses the BM25 and BGE runs of `DENSE_DATASETS`, checks the fused runs and writes the fusion tables.
+
+BM25 multifield and reranking cover the six datasets and NQ and fill `DATA` with about 7.5 GB:
+
+```bash
+make reproduce
+make multifield-nq step5-runs hybrid
+make rerank-minilm rerank-gte
+make rerank-table rerank-check
+```
+
+`make reproduce` writes the BM25 flat runs that the hybrid fuses and the BM25 multifield runs, ArguAna's keep-self run included (`KEEP_SELF`). `make multifield-nq` downloads NQ, indexes it as BM25 multifield and checks its run against `results/bm25-multifield.sha256` and trec_eval, in about 16 CPU minutes and 1 GB of memory. `make step5-runs` streams the study's step-5 runs (1.66 GB) and keeps BGE-base's seven exact runs and NQ's BM25 run, checked against `results/step5/runs.sha256`; `make hybrid` fuses each dataset's BM25 and BGE-base runs by RRF and checks the seven hybrids against `results/rerank/hybrid.sha256` and trec_eval. `make rerank-minilm` and `make rerank-gte` download the two rerankers and ONNX Runtime (`make rerank-assets`, about 690 MB, checked against `scripts/rerank.sha256`), check each first-stage run against its SHA-256, and score 1,068,233 pairs with MiniLM and 143,580 with gte, about 24 thread-hours each on the machine these results come from. They score `THREADS` pairs at a time (default 2). When the file named by `STOP` exists, a rerank stops at a whole line of its score file with exit status 3, and running it again resumes from there. They write the reranked runs into `RUNS`, check each against trec_eval, and write the per-query files with their manifests into `results/rerank/perquery`. `make rerank-table` writes the BM25 multifield and reranking tables into `docs/BENCHMARKS.md` from those files alone, and refuses a file that its manifest does not name. Logits differ in their last bits from one CPU to another (D043), so a rerun on another machine can change the per-query files slightly; `make rerank-check` reranks TREC-COVID's BM25 multifield top 100 again and fails if its nDCG@10 is more than 0.005 from the committed one.
 
 `encode/encode.py` encodes a BEIR dataset with one of the eight models of the study in [`docs/PREREGISTRATION.md`](PREREGISTRATION.md), on sentence-transformers and PyTorch at the versions of `encode/requirements.txt` (torch first, from PyTorch's CPU or CUDA index): `python encode/encode.py --model ID --data DIR --out DIR [--limit N] [--device cuda]`. It writes the layout of `cmd/embed`, with the test queries' vectors under `queries`; an interrupted encoding resumes when rerun with the same settings.
 

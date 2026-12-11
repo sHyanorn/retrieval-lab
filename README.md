@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/sHyanorn/retrieval-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sHyanorn/retrieval-lab/actions/workflows/ci.yml?query=branch%3Amain)
 
-Hybrid retrieval in Go: BM25, dense vectors with exact and HNSW search, and their fusion, evaluated on six BEIR datasets.
+Hybrid retrieval in Go: BM25, dense vectors with exact and HNSW search, their fusion and cross-encoder reranking, evaluated on six BEIR datasets and NQ.
 
+- **Reranking the hybrid's top 20, gte gains nDCG@10 on six of seven datasets, up to +0.1123 on NQ, for 697 to 2,030 model GFLOP a query.** A gain counts where its 95% interval lies above 0. MiniLM over the hybrid's top 100 gains on NQ alone and loses on five; over BM25 multifield's top 100 it gains on five, up to +0.2048 on NQ.
 - **BM25 equals Pyserini's published numbers.** nDCG@10 and Recall@100 match Pyserini's BM25 flat results to all four published decimals on all six datasets, and CI reproduces the six run files byte for byte on every push.
 - **Dense search within 0.0006, fusion within 0.005** of Pyserini's nDCG@10 on all six datasets, with BGE-base-en-v1.5 and exact search.
 - **At equal ef, HNSW's nDCG@10 loss differs by model; at recall 0.95, the test separates no pair.** In a pre-registered study of eight embedding models on seven BEIR datasets, the loss at ef 40, averaged over the datasets, runs from 0.0040 to 0.0193 by model. At the setting that finds 0.95 of the exact top 10, averaged over six of the seven datasets, it runs from 0.0101 to 0.0120.
@@ -27,7 +28,7 @@ flowchart LR
 
 ## Results
 
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every table, including each fused run's difference from its two inputs with bootstrap intervals.
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every table and bootstrap interval.
 
 | Component | Accepted against | Result |
 |---|---|---|
@@ -38,8 +39,8 @@ flowchart LR
 | HNSW over the same vectors | exact search, no pass threshold | from ef 200 up, on average at least 0.99 of a query's exact top 10 on every dataset and nDCG@10 within 0.0037 of exact search; at ef 800, on average at least 0.996 of the exact top 100 |
 | Fusion of BM25 and BGE, by RRF and by the sum of min-max normalised scores | Pyserini's BEIR fusion page | nDCG@10 within 0.005 on all six datasets ([D015](docs/DECISIONS.md)) |
 | BM25 multifield, title and text as two fields | Pyserini's BM25 multifield numbers | nDCG@10 within 0.0001 and Recall@100 equal to four decimals on the six datasets and NQ |
-| ms-marco-MiniLM-L6-v2 reranking BM25 multifield's top 100 | BEIR's BM25+CE | nDCG@10 within 0.0005 on the six datasets and NQ; on ArguAna the first stage keeps each query's own document ([D041](docs/DECISIONS.md)) |
-| Reranking the hybrid, RRF of BM25 and BGE-base | the hybrid, no pass threshold | gte-reranker-modernbert-base, top 20: nDCG@10 gain with its 95% interval above 0 on six of the seven datasets, largest on NQ, +0.1123 [+0.1025, +0.1222], for 697 to 2,030 GFLOP a query; MiniLM, top 100: above 0 on NQ alone, +0.0974 [+0.0870, +0.1078], below 0 on five, for 358 to 1,096 GFLOP |
+| ms-marco-MiniLM-L6-v2 reranking BM25 multifield's top 100 | BEIR's BM25+CE | nDCG@10 within 0.0005 on the six datasets and NQ; on ArguAna the first stage keeps each query's own document ([D041](docs/DECISIONS.md)); with the standard first stage, ArguAna gives 0.4172 against BEIR's 0.311 |
+| Reranking the hybrid, RRF of BM25 and BGE-base | the hybrid, no pass threshold | gte-reranker-modernbert-base, top 20: nDCG@10 gain with its 95% interval above 0 on six of seven datasets, up to +0.1123 on NQ, for 697 to 2,030 GFLOP a query; MiniLM, top 100: above 0 on NQ alone (+0.0974), below 0 on five, for 358 to 1,096 GFLOP |
 
 ### Study
 
@@ -57,7 +58,7 @@ The readings, with every table, are in [docs/STUDY.md](docs/STUDY.md). The regis
 
 ## How it works
 
-The evaluation harness computes nDCG@10 and Recall@100. BM25 uses Bleve for analysis and the inverted index, and Lucene's BM25 scoring, ported to Go. Dense retrieval encodes with BGE-base-en-v1.5 on ONNX Runtime and searches exactly. Approximate search uses recserve's HNSW graph from the module [vecindex](https://github.com/sHyanorn/vecindex) v0.3.0 ([D040](docs/DECISIONS.md)); a rerun of the study keeps the copy at 9195dc3 ([D024](docs/DECISIONS.md)). Fusion follows Pyserini. The anchors are the numbers on Pyserini's BEIR reproducibility page and, for fusion, on its BEIR fusion page. Cross-encoder reranking (M5) is measured for quality over BM25 multifield and the hybrid, on ONNX Runtime after a tokenizer in Go; M1 to M5 are done.
+The evaluation harness computes nDCG@10 and Recall@100. BM25 uses Bleve for analysis and the inverted index, and Lucene's BM25 scoring, ported to Go. Dense retrieval encodes with BGE-base-en-v1.5 on ONNX Runtime and searches exactly. Approximate search uses recserve's HNSW graph from the module [vecindex](https://github.com/sHyanorn/vecindex) v0.3.0 ([D040](docs/DECISIONS.md)); a rerun of the study keeps the copy at 9195dc3 ([D024](docs/DECISIONS.md)). Fusion follows Pyserini. The anchors are the numbers on Pyserini's BEIR reproducibility page, its BEIR fusion page for fusion and BEIR's Table 2 for reranking. The cross-encoders run on ONNX Runtime after tokenizers in Go; M1 to M5 are done.
 
 `docs/STUDY.md` is written by `go run ./cmd/study tables` from the files in `study/results/` alone. The release [study-files](https://github.com/sHyanorn/retrieval-lab/releases/tag/study-files) holds files of the study's network volume that the repository keeps only as checksums: the per-query files of 28,088 HNSW runs and 640 fused runs, and the run files of the exact and BM25 runs. The specification is [docs/SPEC.md](docs/SPEC.md); decisions are in [docs/DECISIONS.md](docs/DECISIONS.md) and progress in [docs/TASKS.md](docs/TASKS.md).
 
@@ -71,13 +72,13 @@ make reproduce
 
 This downloads the six BEIR datasets and checks them against `scripts/data.sha256`, builds two indexes per dataset, writes the BM25 run files, flat and multifield, and checks each against its SHA-256 in `results/` and its per-query metrics against trec_eval v10.0 built from source. It then regenerates the tables in `docs/BENCHMARKS.md` and fails if anything differs from the committed files. CI runs it on every push; it takes a few minutes on four cores.
 
-`make dense-assets`, then `make embed dense dense-table`, encode the corpora and write and check the dense runs. TREC-COVID took about 4.4 hours to encode on four cores, in three runs that `cmd/embed` resumed ([D013](docs/DECISIONS.md)). `make ann ann-table` and `make fuse fusion-table` do the same for HNSW and fusion. [docs/RERUN.md](docs/RERUN.md) has every step, the study's encoder and its collection of per-query files.
+`make dense-assets`, then `make embed dense dense-table`, encode the corpora and write and check the dense runs. `make ann ann-table` and `make fuse fusion-table` do the same for HNSW and fusion. [docs/RERUN.md](docs/RERUN.md) has every step, the study's encoder and its collection of per-query files.
 
 ## Limits
 
 - The run checksums hold on amd64; other architectures are not checked.
 - The exact dense values and the rerankers' logits depend on the CPU ([D012](docs/DECISIONS.md), [D043](docs/DECISIONS.md)). The dense steps download and load ONNX Runtime's linux-x64 build only.
-- Reranking is measured on a CPU, its cost in tokens and model FLOPs, not time (M9). Pairs are cut to 512 tokens, below gte's 8,192.
+- Reranking's cost is counted in tokens and model FLOPs, not timed (M9); pairs are cut to 512 tokens, below gte's 8,192.
 - Pyserini's own run files were not compared line by line. The comparison covers the published metrics, the query sets and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.08%.
 - The reference rankings with Bleve's own BM25 are not deterministic across index builds ([D008](docs/DECISIONS.md)).
 - The study covers one HNSW implementation, corpora of up to 2.7 million documents, English text and these eight models.

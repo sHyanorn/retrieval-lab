@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-A hybrid retrieval system in Go: BM25, dense vectors, fusion and cross-encoder reranking (M5; M9 measures its time per query). BM25, BM25 multifield, exact dense retrieval and fusion are each accepted against a published number that a third party can reproduce with public commands and data; approximate search is measured against exact search, and reranking is accepted against BEIR's BM25+CE and measured over the hybrid with intervals over queries. A pre-registered study built on the system follows as a second stage and is out of scope here. A third stage measures what it costs to serve the system (§7).
+A hybrid retrieval system in Go: BM25, dense vectors, fusion and cross-encoder reranking (M5; M9 measures its time and dollars per query). BM25, BM25 multifield, exact dense retrieval and fusion are each accepted against a published number that a third party can reproduce with public commands and data; approximate search is measured against exact search, and reranking is accepted against BEIR's BM25+CE and measured over the hybrid with intervals over queries. A pre-registered study built on the system follows as a second stage and is out of scope here. A third stage measures what it costs to serve the system (§7).
 
 ## 2. Data, anchors and measures
 
@@ -125,7 +125,7 @@ The third stage measures what it costs to serve the hybrid retrieval of §3 at t
 2. BM25 query evaluation: the time per query on one thread, for the top 1000 and the top 100, of the array accumulator, of MaxScore and of Lucene 10.5, and for the top 1000 of the evaluation at commit 9195dc3, all three of this system writing the same run files. The evaluation at 9195dc3 scores every matching document and sorts them all before it keeps the top k, so k changes only how many it keeps. Bleve's and Lucene's postings differ, so the comparison with Lucene is of engine and algorithm together.
 3. The dense index at equal quality, with the query vector given: for each model and each code (float32; int8 and binary, with the candidates rescored in float32), the configuration of equal quality selected by D021, with its time per query on one thread, its capacity under load, its memory and its build time; beside it faiss, Lucene and Qdrant on BGE-base's vectors.
 4. Serving from the query text: for each model, the highest arrival rate per vCPU at which p99 latency stays within 100 ms; p50, p99 and p99.9 at fixed rates; memory; dollars per million queries. With the query vector given, BGE-base's hybrid configuration is served beside Qdrant's hybrid retrieval over the same dense vectors and BM25 as sparse vectors.
-5. Reranking (M9): the time per query of a cross-encoder over the hybrid top k. The nDCG@10 it gains, with paired bootstrap intervals, and its tokens and model FLOPs per query are measured in §4 (Reranking). It changes the quality served, so it stays out of the tables of equal quality.
+5. Reranking (M9): the time and dollars per query of a cross-encoder over the hybrid top k. The nDCG@10 it gains, with paired bootstrap intervals, and its tokens and model FLOPs per query are measured in §4 (Reranking). It changes the quality served, so it stays out of the tables of equal quality.
 
 Expected before any serving result: for every model but MiniLM, the float32 encoder's mean time per query is at least ten times that of the HNSW search in the model's end-to-end configuration.
 

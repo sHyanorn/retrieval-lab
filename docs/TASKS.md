@@ -29,7 +29,7 @@ Check off each item when it is done. All tests must pass at the end of every mil
 
 ## M5 Reranking
 - [x] BM25 multifield, title and text as two fields, against Pyserini's BM25 multifield on the six datasets and NQ (D042)
-- [x] Cross-encoder reranking on ONNX Runtime, with intervals: MiniLM against BEIR's BM25+CE, MiniLM and gte over the hybrid, the cost in tokens and model FLOPs per query; the time per query in M9
+- [x] Cross-encoder reranking on ONNX Runtime, with intervals: MiniLM against BEIR's BM25+CE, MiniLM and gte over the hybrid, the cost in tokens and model FLOPs per query; the time and dollars per query in M9
 
 ## M6 Serving: protocol, BM25, HNSW module, server
 - [x] SPEC §7, the serving protocol in BENCHMARKS.md and D021 to D028, committed before any serving result
@@ -53,4 +53,4 @@ Check off each item when it is done. All tests must pass at the end of every mil
 - [ ] README: a Serving section with the headline table and its limits
 
 ## M9 Reranking, served
-- [ ] A cross-encoder on ONNX Runtime over the hybrid top k on NQ: the nDCG@10 gained, with paired bootstrap intervals and BEIR's BM25 + CE figure beside it, and the cost per query; its protocol committed before any result
+- [ ] The time and dollars per query of a cross-encoder on ONNX Runtime over the hybrid top k on NQ (SPEC §7, question 5); its protocol committed before any result

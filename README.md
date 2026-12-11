@@ -64,7 +64,7 @@ The evaluation harness computes nDCG@10 and Recall@100. BM25 uses Bleve for anal
 
 ## Run it
 
-Needs Go 1.27, git, make, curl, unzip and a C compiler (for trec_eval). Data, indexes and run files go to `DATA` (default `../retrieval-lab-data`, about 1.2 GB), outside the repository.
+Needs Go 1.27, git, make, curl, unzip and a C compiler (for trec_eval). Data, indexes and run files go to `DATA` (default `../retrieval-lab-data`, about 2.1 GB), outside the repository.
 
 ```bash
 make reproduce

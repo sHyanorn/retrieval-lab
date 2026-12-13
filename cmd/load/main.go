@@ -62,7 +62,7 @@ func main() {
 	flag.DurationVar(&l.maxWindow, "max-window", 180*time.Second, "longest window")
 	flag.IntVar(&l.minCount, "min-count", 10000, "requests the window holds, if it can within -max-window")
 	flag.DurationVar(&l.timeout, "timeout", 2*time.Second, "time after its due time a request has to be answered")
-	flag.IntVar(&l.conns, "conns", 64, "keep-alive connections opened before the warm-up")
+	flag.IntVar(&l.conns, "conns", 512, "keep-alive connections opened before the warm-up and kept idle between requests")
 	flag.IntVar(&l.serverPID, "server-pid", 0, "the server's process, whose page faults and memory are read")
 	flag.Parse()
 	err := func() error {

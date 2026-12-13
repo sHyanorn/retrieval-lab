@@ -37,7 +37,11 @@
 //   query's own document left out of BM25's hits. The first --discard passes
 //   are left out of the times. Per ef (or for BM25 once), the run of the last
 //   pass and the times of the others; summary.json holds the JVM, its heap
-//   and collector, and the process's CPU affinity.
+//   and collector, and the process's CPU affinity. Per ef, KEY.jsonl also
+//   holds every pass's times in the records of cmd/serve -times
+//   (internal/serve.TimeRecord): passes counted from 0, the discarded ones
+//   included, config --config (default lucene-KEY), seed --seed (default 0),
+//   the whole time as total_ns and the stages 0.
 // exact --index DIR --queries DIR [--qids FILE] [--k 10] --run FILE
 //   Scores every stored vector of the index for each query with the field's
 //   similarity, for the check of D060 against this system's exact search.
@@ -477,6 +481,26 @@ public class Harness {
         try (BufferedWriter w = Files.newBufferedWriter(out.resolve(e.getKey() + ".anserini.run"))) {
           for (int j = 0; j < qids.size(); j++) {
             writeRun(w, qids.get(j), last.get(j), tag, true, qids.get(j));
+          }
+        }
+      }
+      String config = a.getOrDefault("config", "lucene-" + e.getKey());
+      long seed = Long.parseLong(a.getOrDefault("seed", "0"));
+      try (BufferedWriter w = Files.newBufferedWriter(out.resolve(e.getKey() + ".jsonl"))) {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        for (int p = 0; p < passes; p++) {
+          for (int j = 0; j < qids.size(); j++) {
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("config", config);
+            r.put("seed", seed);
+            r.put("pass", p);
+            r.put("query", qids.get(j));
+            r.put("total_ns", ns[p][j]);
+            r.put("encode_ns", 0);
+            r.put("bm25_ns", 0);
+            r.put("dense_ns", 0);
+            r.put("fuse_ns", 0);
+            w.write(json.writeValueAsString(r) + "\n");
           }
         }
       }

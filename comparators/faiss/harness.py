@@ -17,7 +17,11 @@ and times each call with perf_counter_ns: from the query vector in memory to
 the 10 document IDs, the binary code's rescoring and the mapping of rows to
 IDs included. The first --discard passes are left out of the times file. It
 writes, per ef, the run of the last pass and the times of the others, and a
-JSON summary with the process's CPU affinity as it ran. The quantized kinds
+JSON summary with the process's CPU affinity as it ran. Per ef, efEF.jsonl
+also holds every pass's times in the records of cmd/serve -times
+(internal/serve.TimeRecord): passes counted from 0, the discarded ones
+included, config --config (default faiss-KIND-efEF), seed --seed, the whole
+time as total_ns and the stages 0. The quantized kinds
 rescore ef candidates in float32: sq8 through IndexRefineFlat with k_factor
 ef / k over the HNSW search at efSearch ef; binary by the harness, over the
 ef candidates of the HNSW search at efSearch ef.
@@ -218,6 +222,12 @@ def cmd_search(a):
             for p in range(a.discard, a.passes):
                 for j, q in enumerate(qids):
                     f.write(f"{q}\t{p - a.discard + 1}\t{times[p, j]}\n")
+        config = a.config or f"faiss-{a.kind}-ef{ef}"
+        with open(os.path.join(a.out, f"ef{ef}.jsonl"), "w", encoding="utf-8") as f:
+            for p in range(a.passes):
+                for j, q in enumerate(qids):
+                    f.write(json.dumps({"config": config, "seed": a.seed, "pass": p, "query": q, "total_ns": int(times[p, j]),
+                                        "encode_ns": 0, "bm25_ns": 0, "dense_ns": 0, "fuse_ns": 0}) + "\n")
         kept = times[a.discard:]
         summary["ef"][str(ef)] = {"mean_ms_per_pass": [float(t.mean()) / 1e6 for t in kept]}
     summary["affinity_end"] = affinity()
@@ -260,6 +270,8 @@ def main(argv=None):
     s.add_argument("--qids", help="the queries, one ID a line, in the order searched")
     s.add_argument("--ef", required=True, type=lambda v: [int(e) for e in v.split(",")], help="comma-separated")
     s.add_argument("--k", type=int, default=10)
+    s.add_argument("--config", help="config of the times' records (default faiss-KIND-efEF)")
+    s.add_argument("--seed", type=int, default=0, help="seed of the times' records, the build's")
     s.add_argument("--passes", type=int, default=5)
     s.add_argument("--discard", type=int, default=1)
     s.add_argument("--out", required=True, help="output directory, which must not exist")

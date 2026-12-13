@@ -55,6 +55,10 @@ def data(tmp_path_factory):
     return {"dir": d, "build": str(build), "queries": str(d / "queries"), "want": want, "s": s, "ids": ids, "qids": qids}
 
 
+# internal/serve.TimeRecord's fields, in its order.
+TIME_FIELDS = ["config", "seed", "pass", "query", "total_ns", "encode_ns", "bm25_ns", "dense_ns", "fuse_ns"]
+
+
 def read_run(path):
     run = {}
     for line in open(path, encoding="utf-8"):
@@ -91,9 +95,24 @@ def test_search_at_full_ef_is_exact(data, float_index):
             assert abs(score - (1 + data["s"][j, row[doc]]) / 2) < 1e-6  # Lucene's DOT_PRODUCT score
     times = (out / f"ef{N}.times.tsv").read_text().splitlines()
     assert times[0] == "qid\tpass\tns" and len(times) == 1 + 2 * NQ
+    # cmd/serve -times's records, every pass, the discarded one included.
+    recs = [json.loads(line) for line in (out / f"ef{N}.jsonl").read_text().splitlines()]
+    assert len(recs) == 3 * NQ
+    assert all(list(r) == TIME_FIELDS for r in recs)
+    assert {r["pass"] for r in recs} == {0, 1, 2} and {r["config"] for r in recs} == {f"lucene-ef{N}"}
+    assert all(r["seed"] == 0 and r["total_ns"] > 0 and r["dense_ns"] == 0 for r in recs)
+    assert [r["query"] for r in recs[:NQ]] == data["qids"]
     s = json.load(open(out / "summary.json"))
     assert len(s["searches"][f"ef{N}"]["mean_ms_per_pass"]) == 2
     assert s["affinity_start"]["cpus_allowed_list"]
+
+
+def test_times_config_and_seed(data, float_index):
+    out = data["dir"] / "search-cfg"
+    harness("search-hnsw", "--index", float_index, "--queries", data["queries"], "--ef", "10", "--passes", "1",
+            "--discard", "0", "--config", "c1", "--seed", "1", "--out", str(out))
+    recs = [json.loads(line) for line in (out / "ef10.jsonl").read_text().splitlines()]
+    assert len(recs) == NQ and {(r["config"], r["seed"]) for r in recs} == {("c1", 1)}
 
 
 def test_exact(data, float_index):

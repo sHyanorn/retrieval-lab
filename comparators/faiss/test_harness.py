@@ -15,6 +15,10 @@ import harness  # noqa: E402
 N, DIM, NQ = 600, 32, 25
 
 
+# internal/serve.TimeRecord's fields, in its order.
+TIME_FIELDS = ["config", "seed", "pass", "query", "total_ns", "encode_ns", "bm25_ns", "dense_ns", "fuse_ns"]
+
+
 @pytest.fixture(scope="module")
 def data(tmp_path_factory):
     d = tmp_path_factory.mktemp("data")
@@ -79,6 +83,17 @@ def test_search_at_full_ef_is_exact(data, kind):
     assert len(times) == 1 + 2 * NQ
     assert {line.split("\t")[1] for line in times[1:]} == {"1", "2"}
     assert all(int(line.split("\t")[2]) > 0 for line in times[1:])
+    # cmd/serve -times's records, every pass, the discarded one included.
+    recs = [json.loads(line) for line in (out / f"ef{N}.jsonl").read_text().splitlines()]
+    assert len(recs) == 3 * NQ
+    assert all(list(r) == TIME_FIELDS for r in recs)
+    assert {r["pass"] for r in recs} == {0, 1, 2} and {r["config"] for r in recs} == {f"faiss-{kind}-ef{N}"}
+    assert all(r["seed"] == 0 and r["total_ns"] > 0 and r["encode_ns"] == 0 for r in recs)
+    assert [r["query"] for r in recs[:NQ]] == data["qids"]
+    harness.main(["search", "--build", data["build"], "--kind", kind, "--index", idx, "--queries", data["queries"],
+                  "--ef", "10", "--passes", "1", "--discard", "0", "--config", "c1", "--seed", "1", "--out", str(d / f"{kind}-cfg")])
+    recs = [json.loads(line) for line in (d / f"{kind}-cfg" / "ef10.jsonl").read_text().splitlines()]
+    assert {(r["config"], r["seed"]) for r in recs} == {("c1", 1)}
     s = json.load(open(out / "summary.json"))
     assert s["omp_threads"] == 1 and set(s["ef"]) == {"10", str(N)}
     assert len(s["ef"][str(N)]["mean_ms_per_pass"]) == 2

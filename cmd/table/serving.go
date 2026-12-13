@@ -683,10 +683,23 @@ func headlineTable(rounds []*round, r1 *round) (string, error) {
 	if r1 == nil {
 		return t.String(), nil
 	}
-	// R2's held blocks, by served name.
+	// R1's lower common rate of each headline configuration: R2's p99 is
+	// taken at that rate, whichever group of R2's plan runs it.
+	lower := map[string]float64{}
+	for _, o := range r1.outcomes {
+		lower[o.Served] = o.Common[0]
+	}
+	// R2's held blocks, by served name; a pod on another CPU model than
+	// R1's is left out (Machine), and a block given twice is an error.
 	figs := map[string][]blockFigure{}
+	var notes []string
+	seenBlock := map[int]string{}
 	for _, r := range rounds {
 		if !strings.HasPrefix(r.name, "R2") || r.blocks == nil || r.blocks.Kind != "served" {
+			continue
+		}
+		if m, m1 := r.machine.Machine.CPUModel, r1.machine.Machine.CPUModel; m != m1 {
+			notes = append(notes, fmt.Sprintf("%s ran on %s, not R1's %s: its blocks are left out of this table.", r.name, m, m1))
 			continue
 		}
 		vcpus := float64(len(r.machine.Assignment.Server))
@@ -694,16 +707,26 @@ func headlineTable(rounds []*round, r1 *round) (string, error) {
 			if !b.Held {
 				continue
 			}
+			if prev, ok := seenBlock[b.Number]; ok {
+				return "", fmt.Errorf("block %d held in both %s and %s", b.Number, prev, r.name)
+			}
+			seenBlock[b.Number] = r.name
+			inBlock := map[string]bool{}
 			for _, o := range b.Outcomes {
 				if !headline(o.Served) {
 					continue
 				}
+				if inBlock[o.Served] {
+					return "", fmt.Errorf("%s block %d: %s twice", r.name, b.Number, o.Served)
+				}
+				inBlock[o.Served] = true
 				f := blockFigure{pod: r.name, thr: math.NaN(), p99: math.NaN()}
 				if o.Capacity > 0 && !o.AtLeast && !o.Flagged {
 					f.thr = o.Capacity / vcpus
 				}
+				rate, ok := lower[o.Served]
 				for _, c := range o.Common {
-					if c.Group == o.CommonGroup && c.Index == 1 {
+					if ok && math.Abs(c.Rate-rate) <= 1e-9*rate {
 						if c.Valid && !c.Flagged && c.P99ms != nil {
 							f.p99 = *c.P99ms
 						}
@@ -769,6 +792,9 @@ func headlineTable(rounds []*round, r1 *round) (string, error) {
 			return "", err
 		}
 		fmt.Fprintf(&t, "| %s | %s | %s | %s; %s |\n", o.Served, cell1, cell2, d1, d2)
+	}
+	for _, n := range notes {
+		fmt.Fprintf(&t, "\n%s\n", n)
 	}
 	return t.String(), nil
 }

@@ -110,23 +110,36 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 	pods := []struct {
 		name    string
 		numbers []int
-	}{{"R2a", []int{1, 2, 3, 4}}, {"R2b", []int{5, 6, 7}}, {"R2c", []int{8, 9, 10, 11}}}
+	}{{"R2a", []int{1, 2, 3, 4}}, {"R2b", []int{5, 6, 7}}, {"R2c", []int{8, 9, 10, 11}}, {"R2d", []int{12}}}
 	var rounds []roundDir
 	rounds = append(rounds, roundDir{"R1", r1})
 	for _, p := range pods {
 		dir := filepath.Join(root, p.name)
 		machine(t, dir, p.name, "boot-"+p.name)
+		if p.name == "R2d" {
+			// Another CPU model than R1's: left out of the headline table.
+			var m map[string]any
+			b, err := os.ReadFile(filepath.Join(dir, "machine.json"))
+			if err != nil || json.Unmarshal(b, &m) != nil {
+				t.Fatal(err)
+			}
+			m["machine"].(map[string]any)["cpu_model"] = "Other CPU"
+			writeJSONFile(t, filepath.Join(dir, "machine.json"), m)
+		}
 		var blocks []map[string]any
 		for _, n := range p.numbers {
 			held := n != 10
 			i := n - 1
-			if n == 11 {
+			if n >= 11 {
 				i = 9
 			}
 			c := driver.BlockOutcome{Outcome: driver.Outcome{Name: "C", Served: e2eMx, CommonGroup: "g", Capacity: capC[i]},
-				Common: []driver.CommonRun{{Group: "g", Index: 1, Valid: true, P99ms: f64(6 + float64(i%3))}, {Group: "g", Index: 2, Valid: true, P99ms: f64(50)}}}
+				// Another group's lower rate first: the p99 is taken at R1's
+				// lower rate, 400/s, whichever group runs it.
+				Common: []driver.CommonRun{{Group: "q", Index: 1, Rate: 300, Valid: true, P99ms: f64(2)},
+					{Group: "g", Index: 1, Rate: 400, Valid: true, P99ms: f64(6 + float64(i%3))}, {Group: "g", Index: 2, Rate: 600, Valid: true, P99ms: f64(50)}}}
 			b := driver.BlockOutcome{Outcome: driver.Outcome{Name: "B", Served: e2eBGE, CommonGroup: "g", Capacity: 800},
-				Common: []driver.CommonRun{{Group: "g", Index: 1, Valid: true, P99ms: f64(16)}}}
+				Common: []driver.CommonRun{{Group: "g", Index: 1, Rate: 400, Valid: true, P99ms: f64(16)}}}
 			if n == 2 {
 				b.Capacity, b.Reason = 0, driver.MissesAtCalibration
 			}
@@ -260,6 +273,9 @@ func TestServingTables(t *testing.T) {
 	// give its p99, so the difference is resolved: 16 − 16 = 0.
 	check("headline B", row(t, head, "| "+e2eBGE), e2eBGE, "no capacity: "+driver.MissesAtCalibration+"; 16.00 [15.00, 17.00] ms",
 		"100.0 [pods 100.0 to 100.0], 9 blocks, 1 without; 16.00 ms [pods 16.00 to 16.00], 10 blocks", "R1 has no capacity; 0.00 [0.00, 0.00]")
+	if !strings.Contains(head, "R2d ran on Other CPU, not R1's Test CPU: its blocks are left out of this table.") {
+		t.Errorf("headline: no note of R2d's CPU model\n%s", head)
+	}
 	check("headline A", row(t, head, "| "+denseBGE), denseBGE, "100.0; 3.00 [2.00, 4.00] ms", "–; –", "–; –")
 
 	inv := section(t, text, "serving-invalid")
@@ -294,5 +310,19 @@ func TestSameHost(t *testing.T) {
 	}
 	if got := environmentTable(rs, nil); !strings.Contains(got, "No identifier of the host shows that a and b ran on different hosts.") {
 		t.Fatalf("%s", got)
+	}
+}
+
+// TestBlockTwice: a block held in two rounds' files is an error, not two
+// blocks.
+func TestBlockTwice(t *testing.T) {
+	sf, doc := servingFixture(t)
+	sf.rounds = append(sf.rounds, roundDir{"R2a-again", sf.rounds[1].dir})
+	b, err := os.ReadFile(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := servingTables(string(b), sf); err == nil || !strings.Contains(err.Error(), "held in both R2a and R2a-again") {
+		t.Fatalf("%v", err)
 	}
 }

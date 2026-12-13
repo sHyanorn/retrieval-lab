@@ -10,8 +10,11 @@
 // the drain wait, the probes before and after, the stall probe during, and
 // the rules of invalid and flagged runs, but for the working-set run, which
 // runs once and is exempt from the page-fault and restart rules. No rate
-// goes above the plan's ceiling. It records the SHA-256 of its binaries and
-// refuses to run with GOGC or GOMEMLIMIT set. Before any server starts it runs
+// goes above the plan's ceiling. It records the SHA-256 of its binaries, the
+// repository commit they were built from, read from the build information
+// Go writes into each, and the container image the plan names, and it
+// refuses binaries built from different commits or from a tree with
+// uncommitted changes, and to run with GOGC or GOMEMLIMIT set. Before any server starts it runs
 // the plan's single-thread timings one at a time, each on one server vCPU
 // with GOMAXPROCS=1 set, and records with each the vCPUs its threads were
 // allowed, sampled each second. drive itself should run pinned to
@@ -26,16 +29,19 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/sha256"
+	"debug/buildinfo"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"syscall"
@@ -64,15 +70,18 @@ type Config struct {
 
 // Plan is a round's plan.
 type Plan struct {
-	Round    string   `json:"round"`
-	Out      string   `json:"out"`
-	Probe    string   `json:"probe"` // the cmd/probe binary
-	ServeBin string   `json:"serve_bin"`
-	LoadBin  string   `json:"load_bin"`
-	Server   int      `json:"server_cpus"` // 8 on a pod
-	LoadN    int      `json:"load_cpus"`   // 8 on a pod
-	Ceiling  float64  `json:"ceiling"`     // the round's ceiling, 0 for none
-	Configs  []Config `json:"configs"`
+	Round    string  `json:"round"`
+	Out      string  `json:"out"`
+	Probe    string  `json:"probe"` // the cmd/probe binary
+	ServeBin string  `json:"serve_bin"`
+	LoadBin  string  `json:"load_bin"`
+	Server   int     `json:"server_cpus"` // 8 on a pod
+	LoadN    int     `json:"load_cpus"`   // 8 on a pod
+	Ceiling  float64 `json:"ceiling"`     // the round's ceiling, 0 for none
+	// Image is the container image the pod runs, its name and, where the
+	// pod's API shows it, its digest, as the pod script read them.
+	Image   string   `json:"image"`
+	Configs []Config `json:"configs"`
 	// Timings are cmd/serve -times runs on one thread (D045), run one at a
 	// time before any server starts.
 	Timings []Timing `json:"timings"`
@@ -349,12 +358,27 @@ func run(planPath string) error {
 		return err
 	}
 	sums := map[string]string{}
+	infos := map[string]*debug.BuildInfo{}
 	for _, bin := range []string{self, plan.Probe, plan.ServeBin, plan.LoadBin} {
 		if sums[bin], err = sha256File(bin); err != nil {
 			return err
 		}
+		if infos[bin], err = buildinfo.ReadFile(bin); err != nil {
+			return fmt.Errorf("%s: %w", bin, err)
+		}
 	}
-	if err := write(filepath.Join(plan.Out, "machine.json"), map[string]any{"machine": m, "assignment": p.assign, "binaries_sha256": sums}); err != nil {
+	builds, commit, err := commitOf(infos)
+	if err != nil {
+		return err
+	}
+	pod := map[string]string{}
+	for _, v := range []string{"RUNPOD_POD_ID", "RUNPOD_DC_ID", "RUNPOD_POD_HOSTNAME"} {
+		if s, ok := os.LookupEnv(v); ok {
+			pod[v] = s
+		}
+	}
+	if err := write(filepath.Join(plan.Out, "machine.json"), map[string]any{"machine": m, "assignment": p.assign,
+		"binaries_sha256": sums, "builds": builds, "commit": commit, "image": plan.Image, "pod": pod}); err != nil {
 		return err
 	}
 	ref, cpu3, mem3, steady, err := driver.Reference(p)
@@ -508,8 +532,8 @@ func run(planPath string) error {
 // validate refuses a plan with a field left out that would give a silent
 // wrong outcome.
 func validate(plan Plan) error {
-	if plan.Out == "" || plan.Probe == "" || plan.ServeBin == "" || plan.LoadBin == "" || plan.Server < 1 || plan.LoadN < 1 || plan.Ceiling < 0 {
-		return errors.New("the plan needs out, probe, serve_bin, load_bin, server_cpus and load_cpus, and no negative ceiling")
+	if plan.Out == "" || plan.Probe == "" || plan.ServeBin == "" || plan.LoadBin == "" || plan.Image == "" || plan.Server < 1 || plan.LoadN < 1 || plan.Ceiling < 0 {
+		return errors.New("the plan needs out, probe, serve_bin, load_bin, image, server_cpus and load_cpus, and no negative ceiling")
 	}
 	names := map[string]bool{}
 	for _, c := range plan.Configs {
@@ -529,6 +553,47 @@ func validate(plan Plan) error {
 		}
 	}
 	return nil
+}
+
+// Build is what machine.json records of how a binary was built.
+type Build struct {
+	Go       string `json:"go"`
+	Revision string `json:"vcs_revision"`
+	Time     string `json:"vcs_time"`
+	Modified string `json:"vcs_modified"`
+}
+
+// commitOf returns each binary's build and the one commit they were all
+// built from. It refuses binaries without a revision (built outside a git
+// checkout or with -buildvcs=false), from a tree with uncommitted changes,
+// or from different commits: the commit would not describe the code.
+func commitOf(infos map[string]*debug.BuildInfo) (map[string]Build, string, error) {
+	builds := map[string]Build{}
+	commit := ""
+	for _, bin := range slices.Sorted(maps.Keys(infos)) {
+		b := Build{Go: infos[bin].GoVersion}
+		for _, s := range infos[bin].Settings {
+			switch s.Key {
+			case "vcs.revision":
+				b.Revision = s.Value
+			case "vcs.time":
+				b.Time = s.Value
+			case "vcs.modified":
+				b.Modified = s.Value
+			}
+		}
+		switch {
+		case b.Revision == "":
+			return nil, "", fmt.Errorf("%s records no commit: build it with go build in a git checkout", bin)
+		case b.Modified != "false":
+			return nil, "", fmt.Errorf("%s was built from a tree with uncommitted changes", bin)
+		case commit != "" && b.Revision != commit:
+			return nil, "", fmt.Errorf("%s was built from %s, another binary from %s", bin, b.Revision, commit)
+		}
+		commit = b.Revision
+		builds[bin] = b
+	}
+	return builds, commit, nil
 }
 
 func sha256File(path string) (string, error) {

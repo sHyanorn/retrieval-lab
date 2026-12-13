@@ -47,12 +47,17 @@ func Reference(env Env) (ref References, cpu3 []time.Duration, mem3 []float64, s
 	return References{time.Duration(rc), rm}, cpu3, mem3, sc && sm, nil
 }
 
-// ServerCPUs is the server's vCPUs, by which C_est divides.
+// ServerCPUs is the server's vCPUs, by which C_inproc and C_est divide.
 const ServerCPUs = 8
 
-// CEst is the estimate the capacity search starts from: vcpus over the
-// mean time per query in process.
-func CEst(vcpus int, mean time.Duration) float64 { return float64(vcpus) / mean.Seconds() }
+// CInProc is vcpus over the mean time per query in process (D050).
+func CInProc(vcpus int, mean time.Duration) float64 { return float64(vcpus) / mean.Seconds() }
+
+// CEst is the estimate the capacity search starts from (D050): vcpus over
+// the server's CPU time per response in the calibration run's window.
+func CEst(vcpus int, cpuSeconds float64, responses int) float64 {
+	return float64(vcpus) / (cpuSeconds / float64(responses))
+}
 
 // InProcessRates are the rates, as factors of C_est, at which a
 // configuration whose p99 in process exceeds its SLO runs once each,
@@ -61,7 +66,7 @@ var InProcessRates = []float64{0.4, 0.6, 0.8, 1.0}
 
 // CommonRates are a group's two common rates: 0.5 and 0.8 times the lowest
 // capacity among its configurations that have one, or times the lowest
-// C_est if none has.
+// C_est if none has, among those that have one.
 func CommonRates(capacities, cests []float64) ([2]float64, error) {
 	if len(capacities) != len(cests) || len(cests) == 0 {
 		return [2]float64{}, errors.New("driver: one capacity and one C_est per configuration")
@@ -73,7 +78,15 @@ func CommonRates(capacities, cests []float64) ([2]float64, error) {
 		}
 	}
 	if base == 0 {
-		base = slices.Min(cests)
+		// The lowest C_est, of those there are (D050, Limits).
+		for _, c := range cests {
+			if c > 0 && (base == 0 || c < base) {
+				base = c
+			}
+		}
+		if base == 0 {
+			return [2]float64{}, errors.New("driver: no configuration of the group has a capacity or a C_est")
+		}
 	}
 	return [2]float64{0.5 * base, 0.8 * base}, nil
 }
@@ -120,4 +133,21 @@ func Block(cfgs []string, seed uint64, b int, fn func(cfg string, try int) error
 		}
 	}
 	return false, Attempts, nil
+}
+
+// Tries runs block b's try function, try 1 and, while a try returns
+// ErrVoid, again, at most Attempts tries in all (D046). It returns whether
+// the block held, the tries run and the reason each void try gave.
+func Tries(b int, try func(t int) error) (held bool, tries int, voids []string, err error) {
+	for t := 1; t <= Attempts; t++ {
+		err := try(t)
+		switch {
+		case err == nil:
+			return true, t, voids, nil
+		case !errors.Is(err, ErrVoid):
+			return false, t, voids, fmt.Errorf("block %d: %w", b, err)
+		}
+		voids = append(voids, err.Error())
+	}
+	return false, Attempts, voids, nil
 }

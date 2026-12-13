@@ -21,7 +21,8 @@ type Blocks struct {
 	Numbers []int  `json:"numbers"`
 	// First: the first of Numbers is the first block of the first pod,
 	// whose capacities give the common rates of the groups Common leaves
-	// out; while it is void three times, the next block takes its place.
+	// out; if it is void three times, the next block takes its place as
+	// the first block.
 	First  bool                  `json:"first,omitempty"`
 	Common map[string][2]float64 `json:"common,omitempty"`
 	// InProcess are the comparisons in process, each run as a timing.

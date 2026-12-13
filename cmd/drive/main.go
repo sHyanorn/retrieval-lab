@@ -296,7 +296,7 @@ func (p *pod) stop(c *Config) error {
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		return err
 	}
-	_ = cmd.Wait() // a signalled server exits with an error
+	_ = cmd.Wait() //nolint:errcheck // a signalled server exits with an error
 	return nil
 }
 

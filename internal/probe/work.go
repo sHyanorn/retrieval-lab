@@ -159,7 +159,7 @@ func Chase(cpu int, bytes int, d time.Duration) (float64, error) {
 	for i := range n {
 		mem[i*line] = uint64(perm[i]) * line
 	}
-	perm = nil
+	perm = nil //nolint:ineffassign // lets the collector free it before the timed loop
 	var steps int64
 	p := uint64(0)
 	t := time.Now()

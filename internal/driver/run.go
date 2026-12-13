@@ -176,8 +176,11 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 		r.Invalid = append(r.Invalid, fmt.Sprintf("the server restarted: process %d started at %d, not %d started at %d", s1.PID, s1.Start, f.PID, f.Start))
 	}
 	if r.Throttle = c0.Throttle.Known && c1.Throttle.Known; r.Throttle {
-		r.Throttled, _ = probe.Throttled(c0, c1)
-		if r.Throttled {
+		throttled, err := probe.Throttled(c0, c1)
+		if err != nil {
+			return r, err
+		}
+		if r.Throttled = throttled; r.Throttled {
 			r.Invalid = append(r.Invalid, fmt.Sprintf("the cgroup was throttled %d times", c1.Throttle.Throttled-c0.Throttle.Throttled))
 		}
 	}

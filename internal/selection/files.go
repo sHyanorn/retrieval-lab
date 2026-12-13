@@ -55,18 +55,20 @@ func formatFloat(v float64) string { return strconv.FormatFloat(v, 'g', -1, 64) 
 // strconv writes a float64 that reads back to the same value. The fields
 // are separated by tabs.
 func WriteGrid(w io.Writer, qids []string, configs []Config, values [][]float64) error {
-	bw := bufio.NewWriter(w)
-	fmt.Fprintf(bw, "config\t%s\n", strings.Join(qids, "\t"))
 	for i, c := range configs {
 		if len(values[i]) != len(qids) {
 			return fmt.Errorf("%v: %d values for %d queries", c, len(values[i]), len(qids))
 		}
-		bw.WriteString(c.String())
+	}
+	// A bufio.Writer keeps its first error and returns it from Flush.
+	bw := bufio.NewWriter(w)
+	_, _ = fmt.Fprintf(bw, "config\t%s\n", strings.Join(qids, "\t")) //nolint:errcheck // Flush reports it
+	for i, c := range configs {
+		_, _ = bw.WriteString(c.String()) //nolint:errcheck // Flush reports it
 		for _, v := range values[i] {
-			bw.WriteByte('\t')
-			bw.WriteString(formatFloat(v))
+			_, _ = bw.WriteString("\t" + formatFloat(v)) //nolint:errcheck // Flush reports it
 		}
-		bw.WriteByte('\n')
+		_ = bw.WriteByte('\n') //nolint:errcheck // Flush reports it
 	}
 	return bw.Flush()
 }
@@ -141,9 +143,9 @@ func Points(grids [Builds]map[Config]map[string]float64, keep func(Config) bool)
 // then the query, the exact dense run's and the exact hybrid's, by tabs.
 func WriteReference(w io.Writer, qids []string, dense, hybrid Reference) error {
 	bw := bufio.NewWriter(w)
-	bw.WriteString("query\tdense\thybrid\n")
+	_, _ = bw.WriteString("query\tdense\thybrid\n") //nolint:errcheck // Flush reports it
 	for _, q := range qids {
-		fmt.Fprintf(bw, "%s\t%s\t%s\n", q, formatFloat(dense[q]), formatFloat(hybrid[q]))
+		_, _ = fmt.Fprintf(bw, "%s\t%s\t%s\n", q, formatFloat(dense[q]), formatFloat(hybrid[q])) //nolint:errcheck // Flush reports it
 	}
 	return bw.Flush()
 }

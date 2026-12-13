@@ -239,19 +239,19 @@ func TestLists(t *testing.T) {
 }
 
 func TestNoise(t *testing.T) {
-	if ref, _ := Reference([]float64{3, 1, 2}); ref != 2 {
+	if ref, err := Reference([]float64{3, 1, 2}); err != nil || ref != 2 {
 		t.Errorf("reference %v", ref)
 	}
 	if !Flagged(111, 100, CPUThreshold) || Flagged(110, 100, CPUThreshold) {
 		t.Error("CPU flag at 10%")
 	}
-	if ok, _ := Steady([]float64{100, 105, 96}, CPUThreshold); !ok {
+	if ok, err := Steady([]float64{100, 105, 96}, CPUThreshold); err != nil || !ok {
 		t.Error("runs within 5% not steady")
 	}
-	if ok, _ := Steady([]float64{100, 105.5, 100}, CPUThreshold); ok {
+	if ok, err := Steady([]float64{100, 105.5, 100}, CPUThreshold); err != nil || ok {
 		t.Error("a run 5.5% above steady")
 	}
-	if ok, _ := Steady([]float64{100, 107, 93}, MemoryThreshold); !ok {
+	if ok, err := Steady([]float64{100, 107, 93}, MemoryThreshold); err != nil || !ok {
 		t.Error("runs within 7.5% not steady for memory")
 	}
 }
@@ -297,7 +297,10 @@ func TestLive(t *testing.T) {
 		if err := SetAffinity(aff[:1]); err != nil {
 			t.Error(err)
 		}
-		got, _ := Affinity(0)
+		got, err := Affinity(0)
+		if err != nil {
+			t.Error(err)
+		}
 		done <- got
 	}()
 	if got := <-done; !slices.Equal(got, aff[:1]) {

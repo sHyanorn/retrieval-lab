@@ -221,7 +221,7 @@ func run(o options) error {
 	fin := selection.Finalists(ratings)
 	res := Result{Model: o.model, Tier: o.tier, Code: o.code, QueriesA: len(a), QueriesB: len(b), Finalists: []Finalist{}}
 	for _, r := range fin {
-		res.Finalists = append(res.Finalists, Finalist{Config: r.Config.String(), LossA: r.Loss})
+		res.Finalists = append(res.Finalists, Finalist{Config: r.String(), LossA: r.Loss})
 	}
 	if o.finalistsOnly || len(fin) == 0 {
 		res.None = len(fin) == 0
@@ -238,7 +238,7 @@ func run(o options) error {
 		if o.tier == "e2e" {
 			timing = selection.Searches
 		}
-		if cands[i].Time, err = median(filepath.Join(o.times, r.Config.String()+".jsonl"), r.Config, a, false, timing); err != nil {
+		if cands[i].Time, err = median(filepath.Join(o.times, r.String()+".jsonl"), r.Config, a, false, timing); err != nil {
 			return err
 		}
 		if cands[i].Bytes, err = bytesOf(o, r.Config); err != nil {
@@ -268,7 +268,7 @@ func run(o options) error {
 	if err != nil {
 		return err
 	}
-	sel := Finalist{Config: win.Config.String(), LossA: win.Loss, Bytes: win.Bytes}
+	sel := Finalist{Config: win.String(), LossA: win.Loss, Bytes: win.Bytes}
 	if o.tier == "e2e" {
 		res.WholeNS = win.Time
 		for _, f := range res.Finalists {

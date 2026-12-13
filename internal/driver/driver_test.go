@@ -26,7 +26,7 @@ type fake struct {
 	throttle  uint64
 	swap      int64
 	model     string
-	cpu, mem  func(run int) (time.Duration, float64)
+	cpu       func(run int) (time.Duration, float64) // the CPU and memory probes' figures
 	loadDirs  []string
 	cpuTicks  uint64
 	throttles bool // the cgroup counts throttling
@@ -67,7 +67,10 @@ func (f *fake) Machine() (probe.Machine, error) {
 func (f *fake) Idle() (time.Duration, bool, error) { return time.Second, true, nil }
 
 func newDriver(f *fake) *Driver {
-	m, _ := f.Machine()
+	m, err := f.Machine()
+	if err != nil {
+		f.t.Fatal(err)
+	}
 	return &Driver{Env: f, Ref: References{100 * time.Millisecond, 100}, SLO: 10 * time.Millisecond, Machine: m}
 }
 
@@ -206,7 +209,7 @@ func TestRound(t *testing.T) {
 	if r, err := CommonRates([]float64{0, 400, 300}, []float64{100, 500, 450}); err != nil || r != [2]float64{150, 240} {
 		t.Errorf("common rates %v %v", r, err)
 	}
-	if r, _ := CommonRates([]float64{0, 0}, []float64{100, 80}); r != [2]float64{40, 64} {
+	if r, err := CommonRates([]float64{0, 0}, []float64{100, 80}); err != nil || r != [2]float64{40, 64} {
 		t.Errorf("common rates without capacities %v", r)
 	}
 	if got := Interleaved([]string{"A", "B", "C"}); strings.Join(got, "") != "ABCABCABC" {
@@ -232,7 +235,7 @@ func TestRound(t *testing.T) {
 	if !ok || n != 3 || err != nil || tries[1] != 3 || tries[3] != 5 {
 		t.Errorf("block: %v %d %v %v", ok, n, err, tries)
 	}
-	if ok, _, _ := Block(cfgs, 9, 1, func(string, int) error { return ErrVoid }); ok {
+	if ok, _, err := Block(cfgs, 9, 1, func(string, int) error { return ErrVoid }); err != nil || ok {
 		t.Error("a block void three times held")
 	}
 }

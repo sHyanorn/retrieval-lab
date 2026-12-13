@@ -28,10 +28,22 @@ func Reference(env Env) (ref References, cpu3 []time.Duration, mem3 []float64, s
 		cpu3, mem3 = append(cpu3, ct), append(mem3, mt)
 		c, m = append(c, float64(ct)), append(m, mt)
 	}
-	rc, _ := probe.Reference(c)
-	rm, _ := probe.Reference(m)
-	sc, _ := probe.Steady(c, probe.CPUThreshold)
-	sm, _ := probe.Steady(m, probe.MemoryThreshold)
+	rc, err := probe.Reference(c)
+	if err != nil {
+		return ref, nil, nil, false, err
+	}
+	rm, err := probe.Reference(m)
+	if err != nil {
+		return ref, nil, nil, false, err
+	}
+	sc, err := probe.Steady(c, probe.CPUThreshold)
+	if err != nil {
+		return ref, nil, nil, false, err
+	}
+	sm, err := probe.Steady(m, probe.MemoryThreshold)
+	if err != nil {
+		return ref, nil, nil, false, err
+	}
 	return References{time.Duration(rc), rm}, cpu3, mem3, sc && sm, nil
 }
 

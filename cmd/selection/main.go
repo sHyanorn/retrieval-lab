@@ -13,16 +13,21 @@
 // the hybrid tier the time is the request's whole time; end to end, within
 // each encoder, the sum of the medians of the BM25, HNSW and fusion stages,
 // and each encoder's winner is then timed whole from
-// <times>/<config>.text.jsonl, timed from the query text, which
-// it asks for by name once it knows the winners. Times with the vector
+// <times>/<config>.text.jsonl, timed from the query text. When times it
+// needs are missing it prints one line "need <config> vector" or "need
+// <config> text" for each, writes nothing and exits with status 3: first
+// the finalists' times with the vector given, then, end to end, both
+// winners' times from the text, then the selected configuration's own
+// (the dense tier's, with -times). Timed on half A into the files above,
+// it is run again until it exits 0. Times with the vector
 // given must have no encoding stage, and times from the text one; every
 // record must name the finalist's configuration and graph 1. The dense tier has one family, so its finalist
 // is selected without times. Ties go to the configuration serving fewer
 // bytes (store.Bytes of build 1 and, end to end, the encoder's model file),
 // then to the lower ef, dense depth and BM25 depth.
 //
-// It writes -out as JSON: the finalists, the selected configuration and
-// its loss on half B with the 95% interval of the paired bootstrap, and
+// It writes -out as JSON: the finalists, the selected configuration, its
+// whole time per query on A, mean and p99 (D050), and its loss on half B with the 95% interval of the paired bootstrap, and
 // build 1's loss on B.
 package main
 
@@ -31,8 +36,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/sHyanorn/retrieval-lab/internal/dense"
 	"github.com/sHyanorn/retrieval-lab/internal/selection"
@@ -64,8 +71,14 @@ type Result struct {
 	Finalists []Finalist `json:"finalists"`
 	Selected  *Finalist  `json:"selected,omitempty"`
 	WholeNS   int64      `json:"whole_ns,omitempty"` // end to end: the selected configuration's whole time on A
-	B         *BReport   `json:"b,omitempty"`
-	None      bool       `json:"none,omitempty"` // no configuration reaches δ on A
+	// MeanNS and P99NS are the selected configuration's whole time per
+	// query in process on A, the median of the four passes' means and of
+	// their p99s: with the vector given in the dense and hybrid tiers, from
+	// the text end to end (D050). Absent in the dense tier without -times.
+	MeanNS int64    `json:"mean_ns,omitempty"`
+	P99NS  int64    `json:"p99_ns,omitempty"`
+	B      *BReport `json:"b,omitempty"`
+	None   bool     `json:"none,omitempty"` // no configuration reaches δ on A
 }
 
 // BReport is the selected configuration's loss on half B.
@@ -92,6 +105,11 @@ func main() {
 	flag.BoolVar(&o.finalistsOnly, "finalists", false, "write the finalists and stop")
 	flag.Parse()
 	if err := run(o); err != nil {
+		var need errNeed
+		if errors.As(err, &need) {
+			fmt.Println(need.Error())
+			os.Exit(3)
+		}
 		fmt.Fprintln(os.Stderr, "selection:", err)
 		os.Exit(1)
 	}
@@ -227,7 +245,18 @@ func run(o options) error {
 		res.None = len(fin) == 0
 		return write(o.out, res)
 	}
-	// The selection: half A's ratings and times, nothing of B.
+	// The selection: half A's ratings and times, nothing of B. A times
+	// file that does not exist yet is listed as needed: every finalist's
+	// first, and only when they are all there, end to end, the two
+	// encoders' winners' from the text.
+	var need []string
+	missing := func(err error, c selection.Config, text bool) bool {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return false
+		}
+		need = append(need, fmt.Sprintf("need %s %s", c, map[bool]string{false: "vector", true: "text"}[text]))
+		return true
+	}
 	cands := make([]selection.Candidate, len(fin))
 	for i, r := range fin {
 		cands[i].Rating = r
@@ -239,12 +268,18 @@ func run(o options) error {
 			timing = selection.Searches
 		}
 		if cands[i].Time, err = median(filepath.Join(o.times, r.String()+".jsonl"), r.Config, a, false, timing); err != nil {
+			if missing(err, r.Config, false) {
+				continue
+			}
 			return err
 		}
 		if cands[i].Bytes, err = bytesOf(o, r.Config); err != nil {
 			return err
 		}
 		res.Finalists[i].TimeNS, res.Finalists[i].Bytes = cands[i].Time, cands[i].Bytes
+	}
+	if len(need) > 0 {
+		return needed(need)
 	}
 	var win selection.Candidate
 	switch o.tier {
@@ -259,11 +294,18 @@ func run(o options) error {
 		win, err = selection.EndToEnd(cands, func(c selection.Config) (int64, int64, error) {
 			ns, err := median(filepath.Join(o.times, c.String()+".text.jsonl"), c, a, true, total)
 			if err != nil {
+				if missing(err, c, true) {
+					return 0, 0, nil
+				}
 				return 0, 0, err
 			}
 			n, err := bytesOf(o, c)
 			return ns, n, err
 		})
+		if len(need) > 0 {
+			// The winners' times stand in as 0, so the pick means nothing.
+			return needed(need)
+		}
 	}
 	if err != nil {
 		return err
@@ -279,6 +321,23 @@ func run(o options) error {
 	} else {
 		sel.TimeNS = win.Time
 	}
+	// The selected configuration's whole time in process, from which the
+	// driver takes C_inproc and the p99 in process (D050): with the vector
+	// given in the dense and hybrid tiers, from the text end to end. The
+	// dense tier is timed only when -times is given.
+	if o.tier != "dense" || o.times != "" {
+		text := o.tier == "e2e"
+		path := filepath.Join(o.times, win.String()+map[bool]string{false: ".jsonl", true: ".text.jsonl"}[text])
+		if res.MeanNS, err = median(path, win.Config, a, text, total); err != nil {
+			if missing(err, win.Config, text) {
+				return needed(need)
+			}
+			return err
+		}
+		if res.P99NS, err = median(path, win.Config, a, text, p99); err != nil {
+			return err
+		}
+	}
 	res.Selected = &sel
 	// Half B, for the configuration selected.
 	p, err := selection.Find(points, win.Config)
@@ -292,6 +351,19 @@ func run(o options) error {
 	res.B = &BReport{rep.Loss, rep.Low, rep.High, rep.Build1, rep.Above, studySeed, studyDraws}
 	return write(o.out, res)
 }
+
+// p99 is the p99 of the request's whole time, by MedianP99.
+func p99(recs []serve.TimeRecord, a []string) (int64, error) {
+	return selection.MedianP99(recs, a, selection.Total)
+}
+
+// errNeed is run's error when times are missing; main exits with status
+// 3 after printing what is needed.
+type errNeed []string
+
+func (e errNeed) Error() string { return strings.Join(e, "\n") }
+
+func needed(need []string) error { return errNeed(need) }
 
 // total is the request's whole time, by Median.
 func total(recs []serve.TimeRecord, a []string) (int64, error) {

@@ -371,3 +371,26 @@ func Find(points []Point, c Config) (*Point, error) {
 	}
 	return found, nil
 }
+
+// MedianP99 is the p99 in process of one configuration from its records,
+// in nanoseconds: for each of passes 1 to 4 the p99 over the queries a of
+// stage by nearest rank (the ⌈0.99·n⌉-th of the n sorted times), and of
+// those four the median, the mean of the second and third, rounded to the
+// nanosecond. The records are checked as Median checks them.
+func MedianP99(recs []serve.TimeRecord, a []string, stage Stage) (int64, error) {
+	if _, err := Median(recs, a, stage); err != nil {
+		return 0, err
+	}
+	var times [Passes][]int64
+	for _, r := range recs {
+		times[r.Pass] = append(times[r.Pass], stage(r))
+	}
+	p99s := make([]float64, 0, Passes-1)
+	for p := 1; p < Passes; p++ {
+		slices.Sort(times[p])
+		n := len(times[p])
+		p99s = append(p99s, float64(times[p][int(math.Ceil(0.99*float64(n)))-1]))
+	}
+	slices.Sort(p99s)
+	return int64(math.Round((p99s[1] + p99s[2]) / 2)), nil
+}

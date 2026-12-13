@@ -135,7 +135,7 @@ func TestRun(t *testing.T) {
 	expect := []eval.Hit{{DocID: "a", Score: 0.5}, {DocID: "b", Score: 0.25}}
 	l := load{
 		url:     srv.URL,
-		queries: []query{{id: "q1", text: "one"}, {id: "q2", text: "two"}, {id: "q3", text: "three"}, {id: "q4", text: "four"}, {id: "q5", text: "five"}},
+		queries: queriesOf(t, 10, "bm25", "q1", "one", "q2", "two", "q3", "three", "q4", "four", "q5", "five"),
 		k:       10, mode: "bm25",
 		expect:    map[string][]eval.Hit{"q1": expect, "q2": expect, "q3": expect, "q4": expect, "q5": expect},
 		warmup:    200 * time.Millisecond,
@@ -218,8 +218,23 @@ func TestSendLag(t *testing.T) {
 	defer tr.CloseIdleConnections()
 	l := load{k: 10, mode: "bm25", timeout: time.Second}
 	var rec request
-	l.send(serve.Client{URL: srv.URL, HTTP: &http.Client{Transport: tr}}, &rec, query{id: "q1", text: "one"}, time.Now())
+	l.send(serve.Client{URL: srv.URL, HTTP: &http.Client{Transport: tr}}, &rec, queriesOf(t, 10, "bm25", "q1", "one")[0], time.Now())
 	if rec.status != http.StatusOK || rec.lag < dial || rec.latency < rec.lag {
 		t.Errorf("status %d, lag %v, latency %v: want 200 and a lag of at least the dial's %v", rec.status, rec.lag, rec.latency, dial)
 	}
+}
+
+// queriesOf returns queries of pairs of ID and text, each request encoded
+// for k hits in mode.
+func queriesOf(t *testing.T, k int, mode string, pairs ...string) []query {
+	t.Helper()
+	var qs []query
+	for i := 0; i < len(pairs); i += 2 {
+		q, err := newQuery(pairs[i], pairs[i+1], nil, k, mode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		qs = append(qs, q)
+	}
+	return qs
 }

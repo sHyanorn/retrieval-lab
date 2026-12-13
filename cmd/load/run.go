@@ -43,6 +43,7 @@ type load struct {
 type query struct {
 	id, text string
 	vector   []float32
+	body     []byte // the request, encoded before the run
 }
 
 // schedule returns the due times of a run at rate per second with seed:
@@ -212,9 +213,9 @@ func openPool(c serve.Client, n int) error {
 }
 
 // send sends q and fills in rec; the deadline is timeout after the due time.
-// The lag runs to the moment the request, encoded, has its connection, just
-// before it is written; a request that never gets one keeps the lag to the
-// start of its goroutine.
+// The lag runs to the moment the request, encoded before the run, has its
+// connection, just before it is written; a request that never gets one
+// keeps the lag to the start of its goroutine.
 func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
 	dueAt := start.Add(rec.due)
 	ctx, cancel := context.WithDeadline(context.Background(), dueAt.Add(l.timeout))
@@ -222,7 +223,7 @@ func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
 	rec.lag = time.Since(dueAt)
 	// GotConn runs in this goroutine, within SearchContext.
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { rec.lag = time.Since(dueAt) }})
-	resp, status, err := c.SearchContext(ctx, serve.Request{Query: q.text, Vector: q.vector, K: l.k, Mode: l.mode})
+	resp, status, err := c.SearchBody(ctx, q.body)
 	rec.status = status
 	if err != nil || status != http.StatusOK {
 		return

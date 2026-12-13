@@ -29,11 +29,17 @@ func (c Client) Search(r Request) (Response, error) {
 // status, 0 when none came; a status other than 200 is an error that holds
 // the status and the body.
 func (c Client) SearchContext(ctx context.Context, r Request) (Response, int, error) {
-	var resp Response
 	body, err := json.Marshal(r)
 	if err != nil {
-		return resp, 0, err
+		return Response{}, 0, err
 	}
+	return c.SearchBody(ctx, body)
+}
+
+// SearchBody sends body, a request already encoded as JSON, under ctx and
+// returns what SearchContext returns.
+func (c Client) SearchBody(ctx context.Context, body []byte) (Response, int, error) {
+	var resp Response
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL+"/search", bytes.NewReader(body))
 	if err != nil {
 		return resp, 0, err

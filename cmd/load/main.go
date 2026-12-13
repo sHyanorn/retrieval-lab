@@ -85,7 +85,9 @@ func main() {
 				})
 			})
 		}
-		l.queries = ordered(queries, vecs, *orderSeed)
+		if l.queries, err = ordered(queries, vecs, *orderSeed, l.k, l.mode); err != nil {
+			return err
+		}
 		if *expect != "" {
 			// The top 10 of a dense search at k > ef depends on k, so the
 			// run must come from cmd/serve -run with the same -k and
@@ -112,15 +114,26 @@ func main() {
 	}
 }
 
-// ordered returns the queries in ID order shuffled with seed.
-func ordered(queries map[string]string, vecs map[string][]float32, seed uint64) []query {
+// ordered returns the queries in ID order shuffled with seed, each with its
+// request for k hits in mode encoded, so that a run spends no time on it.
+func ordered(queries map[string]string, vecs map[string][]float32, seed uint64, k int, mode string) ([]query, error) {
 	var qs []query
 	for _, id := range slices.Sorted(maps.Keys(queries)) {
-		qs = append(qs, query{id, queries[id], vecs[id]})
+		q, err := newQuery(id, queries[id], vecs[id], k, mode)
+		if err != nil {
+			return nil, err
+		}
+		qs = append(qs, q)
 	}
 	r := rand.New(rand.NewPCG(seed, 1))
 	r.Shuffle(len(qs), func(i, j int) { qs[i], qs[j] = qs[j], qs[i] })
-	return qs
+	return qs, nil
+}
+
+// newQuery returns the query with its request for k hits in mode encoded.
+func newQuery(id, text string, vec []float32, k int, mode string) (query, error) {
+	body, err := json.Marshal(serve.Request{Query: text, Vector: vec, K: k, Mode: mode})
+	return query{id, text, vec, body}, err
 }
 
 func readVectors(dir string, queries map[string]string) (map[string][]float32, error) {

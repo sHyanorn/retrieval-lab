@@ -89,6 +89,9 @@ func upload(args []string) error {
 	if *name == "" || *build == "" {
 		return fmt.Errorf("upload needs -collection and -build")
 	}
+	if *batch < 1 || *uploaders < 1 || *threads < 1 {
+		return fmt.Errorf("-batch, -uploaders and -threads must be at least 1")
+	}
 	ids, vecs, dim, err := store.ReadRows(*build)
 	if err != nil {
 		return err

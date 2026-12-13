@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -26,6 +27,8 @@ type fake struct {
 	throttle  uint64
 	swap      int64
 	model     string
+	cpus      []int                                  // the machine's vCPUs
+	siblings  map[int]string                         // their SMT siblings
 	cpu       func(run int) (time.Duration, float64) // the CPU and memory probes' figures
 	loadDirs  []string
 	cpuTicks  uint64
@@ -62,7 +65,11 @@ func (f *fake) Server() (probe.Proc, error) {
 	return probe.Proc{PID: 7, Start: f.start, VmSwapKB: f.vmSwap}, nil
 }
 func (f *fake) Machine() (probe.Machine, error) {
-	return probe.Machine{CPUModel: f.model, CPUs: []int{0}}, nil
+	cpus := f.cpus
+	if cpus == nil {
+		cpus = []int{0}
+	}
+	return probe.Machine{CPUModel: f.model, CPUs: cpus, Siblings: f.siblings}, nil
 }
 func (f *fake) Idle() (time.Duration, bool, error) { return time.Second, true, nil }
 
@@ -87,6 +94,8 @@ func TestOnce(t *testing.T) {
 		"host swap":           {set: func(f *fake) { f.swap = 4 }, meets: true},
 		"swap":                {set: func(f *fake) { f.vmSwap = 4 }, invalid: "swap"},
 		"topology":            {set: func(f *fake) { f.model = "N" }, invalid: "topology"},
+		"vcpus":               {set: func(f *fake) { f.cpus = []int{1} }, invalid: "topology"},
+		"siblings":            {set: func(f *fake) { f.siblings = map[int]string{0: "0,1"} }, invalid: "topology"},
 		"steal":               {set: func(f *fake) { f.steal = 11 }, flag: "steal 1.10%", meets: true},
 		"no steal flag at 1%": {set: func(f *fake) { f.steal = 10 }, meets: true},
 		"cpu": {set: func(f *fake) {
@@ -104,9 +113,6 @@ func TestOnce(t *testing.T) {
 		f := newFake(t)
 		d := newDriver(f)
 		tc.set(f)
-		if name == "topology" {
-			d.Machine.CPUModel = "M"
-		}
 		r, err := d.Once("A", t.TempDir(), 100, 1, 1)
 		if err != nil {
 			t.Fatal(err)
@@ -241,25 +247,62 @@ func TestRound(t *testing.T) {
 }
 
 func TestReference(t *testing.T) {
-	f := newFake(t)
-	n := 0
-	f.cpu = func(int) (time.Duration, float64) {
-		n++
-		return time.Duration(100+n) * time.Millisecond, 100 + float64(n)
-	}
-	ref, cpu3, _, steady, err := Reference(f)
-	if err != nil || len(cpu3) != 3 || !steady {
-		t.Fatalf("%+v %v %v", ref, steady, err)
+	// Reference calls CPU, then Memory, three times: the fake's n-th call
+	// returns the n-th pair, of which CPU keeps the first and Memory the
+	// second. The medians differ from the first, the last and the mean.
+	for name, tc := range map[string]struct {
+		cpu     []time.Duration
+		mem     []float64
+		ref     References
+		steady  bool
+		comment string
+	}{
+		"steady":   {[]time.Duration{104, 100, 101}, []float64{90, 96, 93}, References{101, 93}, true, ""},
+		"cpu off":  {[]time.Duration{130, 100, 110}, []float64{90, 96, 93}, References{110, 93}, false, "a run 18% above"},
+		"mem off":  {[]time.Duration{104, 100, 101}, []float64{80, 96, 93}, References{101, 93}, false, "a run 14% below"},
+		"mem 7.5%": {[]time.Duration{104, 100, 101}, []float64{86.1, 99.9, 93}, References{101, 93}, true, "memory's half threshold"},
+	} {
+		f := newFake(t)
+		n := 0
+		f.cpu = func(int) (time.Duration, float64) {
+			i := n / 2
+			n++
+			return tc.cpu[i] * time.Millisecond, tc.mem[i]
+		}
+		ref, cpu3, mem3, steady, err := Reference(f)
+		want := References{tc.ref.CPU * time.Millisecond, tc.ref.Memory}
+		if err != nil || ref != want || steady != tc.steady || len(cpu3) != 3 || len(mem3) != 3 || cpu3[0] != tc.cpu[0]*time.Millisecond || mem3[2] != tc.mem[2] {
+			t.Errorf("%s (%s): %+v %v %v %v, want %+v %v", name, tc.comment, ref, cpu3, steady, err, want, tc.steady)
+		}
 	}
 }
 
 func TestWorkingSet(t *testing.T) {
+	// fadvise drops nothing on tmpfs: there the files go under the
+	// package's directory, on the disk.
 	dir := t.TempDir()
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(dir, &st); err != nil {
+		t.Fatal(err)
+	}
+	if st.Type == 0x01021994 { // TMPFS_MAGIC
+		var err error
+		if dir, err = os.MkdirTemp(".", "workingset"); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.RemoveAll(dir) }) //nolint:errcheck // a test's scratch
+	}
 	if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{"a", "sub/b"} {
-		if err := os.WriteFile(filepath.Join(dir, p), make([]byte, 3*os.Getpagesize()+1), 0o644); err != nil {
+		// Written and synced, so the pages are clean and can be dropped.
+		f, err := os.Create(filepath.Join(dir, p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = f.Write(make([]byte, 3*os.Getpagesize()+1))
+		if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -274,16 +317,22 @@ func TestWorkingSet(t *testing.T) {
 	if _, err := Files(t.TempDir()); err == nil {
 		t.Fatal("an empty root gave no error")
 	}
+	res, total, err := Resident(files)
+	if err != nil || total != 8 || res != 8 {
+		t.Fatalf("before the drop: resident %d of %d (%v)", res, total, err)
+	}
 	if err := DropCache(files); err != nil {
 		t.Fatal(err)
+	}
+	if res, total, err = Resident(files); err != nil || total != 8 || res != 0 {
+		t.Fatalf("after the drop: resident %d of %d (%v)", res, total, err)
 	}
 	for _, p := range files {
 		if _, err := os.ReadFile(p); err != nil {
 			t.Fatal(err)
 		}
 	}
-	res, total, err := Resident(files)
-	if err != nil || total != 8 || res != 8 {
-		t.Fatalf("resident %d of %d (%v)", res, total, err)
+	if res, total, err = Resident(files); err != nil || total != 8 || res != 8 {
+		t.Fatalf("after reading: resident %d of %d (%v)", res, total, err)
 	}
 }

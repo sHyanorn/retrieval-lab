@@ -479,7 +479,7 @@ func run(planPath string) error {
 					outcomes[name].Common = rates
 				}
 				seen[name]++
-				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%d", ri+1))
+				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%s-%d", g, ri+1))
 				r, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name]))
 				if err != nil {
 					return err

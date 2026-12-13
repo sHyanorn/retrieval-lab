@@ -10,10 +10,13 @@
 // -out and stops: these are the configurations to time.
 //
 // Otherwise it reads each finalist's times from <times>/<config>.jsonl. In
-// the hybrid tier the time is the request's whole time; end to end, the
-// sum of the BM25, HNSW and fusion stages within each encoder, and each
-// encoder's winner is then timed whole from <times>/<config>.text.jsonl,
-// timed from the query text. The dense tier has one family, so its finalist
+// the hybrid tier the time is the request's whole time; end to end, within
+// each encoder, the sum of the medians of the BM25, HNSW and fusion stages,
+// and each encoder's winner is then timed whole from
+// <times>/<config>.text.jsonl, timed from the query text, which
+// it asks for by name once it knows the winners. Times with the vector
+// given must have no encoding stage, and times from the text one; every
+// record must name the finalist's configuration and graph 1. The dense tier has one family, so its finalist
 // is selected without times. Ties go to the configuration serving fewer
 // bytes (store.Bytes of build 1 and, end to end, the encoder's model file),
 // then to the lower ef, dense depth and BM25 depth.
@@ -156,7 +159,10 @@ func load(o options) (qids []string, ref selection.Reference, points []selection
 	return qids, ref, points, nil
 }
 
-func median(path string, a []string, stage selection.Stage) (int64, error) {
+// median reads the times at path and returns time(records, a). Times from
+// the query text must each have an encoder's stage and times with the
+// vector given must have none.
+func median(path string, c selection.Config, a []string, text bool, time func([]serve.TimeRecord, []string) (int64, error)) (int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return 0, err
@@ -166,7 +172,15 @@ func median(path string, a []string, stage selection.Stage) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", path, err)
 	}
-	ns, err := selection.Median(recs, a, stage)
+	for _, r := range recs {
+		if r.Config != c.String() || r.Seed != 1 {
+			return 0, fmt.Errorf("%s: query %s of pass %d timed %s on graph %d, want %v on graph 1", path, r.Query, r.Pass, r.Config, r.Seed, c)
+		}
+		if (r.Encode > 0) != text {
+			return 0, fmt.Errorf("%s: query %s of pass %d has an encoding time of %d ns, want it %s", path, r.Query, r.Pass, r.Encode, map[bool]string{true: "above 0, timed from the text", false: "0, the vector given"}[text])
+		}
+	}
+	ns, err := time(recs, a)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", path, err)
 	}
@@ -220,11 +234,11 @@ func run(o options) error {
 		if o.tier == "dense" {
 			continue
 		}
-		stage := selection.Total
+		timing := total
 		if o.tier == "e2e" {
-			stage = selection.Searches
+			timing = selection.Searches
 		}
-		if cands[i].Time, err = median(filepath.Join(o.times, r.Config.String()+".jsonl"), a, stage); err != nil {
+		if cands[i].Time, err = median(filepath.Join(o.times, r.Config.String()+".jsonl"), r.Config, a, false, timing); err != nil {
 			return err
 		}
 		if cands[i].Bytes, err = bytesOf(o, r.Config); err != nil {
@@ -243,7 +257,7 @@ func run(o options) error {
 		win, err = selection.Pick(cands)
 	case "e2e":
 		win, err = selection.EndToEnd(cands, func(c selection.Config) (int64, int64, error) {
-			ns, err := median(filepath.Join(o.times, c.String()+".text.jsonl"), a, selection.Total)
+			ns, err := median(filepath.Join(o.times, c.String()+".text.jsonl"), c, a, true, total)
 			if err != nil {
 				return 0, 0, err
 			}
@@ -277,6 +291,11 @@ func run(o options) error {
 	}
 	res.B = &BReport{rep.Loss, rep.Low, rep.High, rep.Build1, rep.Above, studySeed, studyDraws}
 	return write(o.out, res)
+}
+
+// total is the request's whole time, by Median.
+func total(recs []serve.TimeRecord, a []string) (int64, error) {
+	return selection.Median(recs, a, selection.Total)
 }
 
 func write(path string, res Result) error {

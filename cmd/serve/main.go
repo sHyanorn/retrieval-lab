@@ -65,7 +65,7 @@ func main() {
 	flag.IntVar(&o.cfg.DenseDepth, "dense-depth", 100, "hits of the graph search that hybrid fuses")
 	flag.IntVar(&o.cfg.BM25Depth, "bm25-depth", 1000, "hits of BM25 that hybrid fuses")
 	flag.StringVar(&o.code, "code", "float32", "code of the graph search: float32, or int8 or binary rescored in float32")
-	flag.StringVar(&o.encoder, "encoder", "float32", "query encoder: float32, or int8 (D039)")
+	flag.StringVar(&o.encoder, "encoder", "float32", "query encoder: float32, or int8 (D039); with -queries, the encoder of its vectors, as -times records it")
 	flag.StringVar(&o.addr, "addr", "localhost:8080", "address to serve on")
 	flag.StringVar(&o.pprof, "pprof", "", "address of the profiles; none if empty")
 	flag.StringVar(&o.data, "data", "", "BEIR dataset directory of the test queries, in process")
@@ -196,6 +196,16 @@ func readVectors(dir string, qids []string) (map[string][]float32, error) {
 	return out, nil
 }
 
+// label names the configuration timed: with -no-encoder and -queries,
+// -encoder must still name the encoder whose vectors -queries holds.
+func label(o options) string {
+	c := selection.Config{Encoder: o.encoder, Code: o.code, EF: o.cfg.EF, DenseDepth: o.cfg.DenseDepth, BM25Depth: o.cfg.BM25Depth}
+	if o.mode == "dense" {
+		c.DenseDepth, c.BM25Depth = 0, 0
+	}
+	return c.String()
+}
+
 // half returns the IDs of qids in half A or half B of selection.Split, in
 // ID order, or all of them for "".
 func half(qids []string, h string) ([]string, error) {
@@ -224,7 +234,7 @@ func passes(w io.Writer, s *serve.Searcher, queries map[string]string, qids []st
 			if err != nil {
 				return fmt.Errorf("query %s: %w", qid, err)
 			}
-			r := serve.TimeRecord{Pass: p, Query: qid, Total: total.Nanoseconds(), Encode: st.Encode.Nanoseconds(), BM25: st.BM25.Nanoseconds(), Dense: st.Dense.Nanoseconds(), Fuse: st.Fuse.Nanoseconds()}
+			r := serve.TimeRecord{Config: label(o), Seed: o.seed, Pass: p, Query: qid, Total: total.Nanoseconds(), Encode: st.Encode.Nanoseconds(), BM25: st.BM25.Nanoseconds(), Dense: st.Dense.Nanoseconds(), Fuse: st.Fuse.Nanoseconds()}
 			if err := enc.Encode(r); err != nil {
 				return err
 			}

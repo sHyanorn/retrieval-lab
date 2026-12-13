@@ -13,7 +13,10 @@
 // for it: the graph's top 10 in the dense tier; in the hybrid, the graph's
 // top hits to the dense depth and BM25's to its depth, fused by
 // serve.Fuse, keeping 1000 as the reference keeps them. BM25's hits are
-// computed once per query and depth. nDCG@10 is trec_eval's.
+// computed once per query and depth. nDCG@10 is trec_eval's on the run
+// file the hits would print as: fusion ranks the hits in the order the
+// searches return them, as it ranks a run file's lines, and scores that
+// print alike tie.
 package main
 
 import (
@@ -166,8 +169,15 @@ func each(n, workers int, fn func(i int) error) error {
 	return errors.Join(errs...)
 }
 
+// ndcg is trec_eval's nDCG@10 of hits as a run file holds them: each score
+// as eval.WriteRun prints it, so that scores that print alike tie and go
+// by document ID descending.
 func ndcg(judged map[string]int, hits []eval.Hit) float64 {
-	return eval.NDCG(judged, eval.Ranked(hits), 10)
+	printed := make([]eval.Hit, len(hits))
+	for i, h := range hits {
+		printed[i] = eval.Hit{DocID: h.DocID, Score: eval.Printed(h.Score)}
+	}
+	return eval.NDCG(judged, eval.Ranked(printed), 10)
 }
 
 func writeTo(path string, write func(*os.File) error) error {
@@ -179,6 +189,9 @@ func writeTo(path string, write func(*os.File) error) error {
 }
 
 func run(o options) error {
+	if o.workers < 1 {
+		return fmt.Errorf("-workers %d, want at least 1", o.workers)
+	}
 	if o.encoder != "float32" && o.encoder != "int8" {
 		return fmt.Errorf("-encoder %q, want float32 or int8", o.encoder)
 	}

@@ -212,7 +212,7 @@ func TestGridEqualsSearcher(t *testing.T) {
 						if err != nil {
 							t.Fatal(err)
 						}
-						if got, want := grid[c][q], eval.NDCG(qrels[q], eval.Ranked(hits), 10); got != want {
+						if got, want := grid[c][q], ndcg(qrels[q], hits); got != want {
 							t.Fatalf("%v, build %d, query %s: grid %v, searcher %v", c, seed, q, got, want)
 						}
 						checked++
@@ -232,10 +232,10 @@ func TestGridEqualsSearcher(t *testing.T) {
 					exact[q] = st.Dense.Search(refVecs[q], serve.MaxK)
 				}
 				hybrid := fusion.RRF([]eval.Run{bm, exact}, []int{1000, 1000}, 60, 1000)
-				dr, hr := eval.Evaluate(qrels, exact), eval.Evaluate(qrels, hybrid)
 				for _, q := range qids {
-					if denseRef[q] != dr[q].NDCG10 || hybridRef[q] != hr[q].NDCG10 {
-						t.Fatalf("reference of %s: %v %v, want %v %v", q, denseRef[q], hybridRef[q], dr[q].NDCG10, hr[q].NDCG10)
+					dr, hr := ndcg(qrels[q], exact[q]), ndcg(qrels[q], hybrid[q])
+					if denseRef[q] != dr || hybridRef[q] != hr {
+						t.Fatalf("reference of %s: %v %v, want %v %v", q, denseRef[q], hybridRef[q], dr, hr)
 					}
 				}
 			}
@@ -260,13 +260,16 @@ func TestGridEqualsSearcher(t *testing.T) {
 }
 
 func TestRunRejects(t *testing.T) {
-	o := options{encoder: "int8"}
+	o := options{encoder: "int8", workers: 1}
 	if err := run(o); err == nil || !strings.Contains(err.Error(), "-queries") {
 		t.Fatalf("int8 without its vectors: %v", err)
 	}
 	o.encoder = "bf16"
 	if err := run(o); err == nil {
 		t.Fatal("an unknown encoder ran")
+	}
+	if err := run(options{encoder: "float32", workers: 0}); err == nil || !strings.Contains(err.Error(), "-workers") {
+		t.Fatalf("no workers: %v", err)
 	}
 	if err := parseLists(&options{}, "float32", "1", "20,10"); err == nil {
 		t.Fatal("descending -efs accepted")

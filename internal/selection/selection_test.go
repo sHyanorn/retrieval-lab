@@ -181,7 +181,7 @@ func (f *fixture) candidates(t *testing.T, points []Point, times map[Config]map[
 	}
 	var out []Candidate
 	for _, r := range Finalists(ratings) {
-		ns, err := Median(records(times[r.Config], f.a), f.a, Searches)
+		ns, err := Searches(records(times[r.Config], f.a), f.a)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -367,7 +367,7 @@ func TestWrongMethodsSelectOtherwise(t *testing.T) {
 	var all []Candidate
 	for _, r := range ratings {
 		if r.Loss <= Delta {
-			ns, err := Median(records(f.times[r.Config], f.a), f.a, Searches)
+			ns, err := Searches(records(f.times[r.Config], f.a), f.a)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -388,7 +388,7 @@ func TestWrongMethodsSelectOtherwise(t *testing.T) {
 	}
 	var cands []Candidate
 	for _, r := range Finalists(build1) {
-		ns, err := Median(records(f.times[r.Config], f.a), f.a, Searches)
+		ns, err := Searches(records(f.times[r.Config], f.a), f.a)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -410,7 +410,7 @@ func TestWrongMethodsSelectOtherwise(t *testing.T) {
 	both := slices.Concat(f.a, f.b)
 	cands = cands[:0]
 	for _, r := range Finalists(ratings) {
-		ns, err := Median(records(slow[r.Config], both), both, Searches)
+		ns, err := Searches(records(slow[r.Config], both), both)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -434,7 +434,7 @@ func TestWrongMethodsSelectOtherwise(t *testing.T) {
 		t.Errorf("the B fallback selected %v (%v), want Q/20", got.Config, err)
 	}
 	// Times of B's queries in the records of half A are refused.
-	if _, err := Median(records(f.times[p10], both), f.a, Searches); err == nil || !strings.Contains(err.Error(), "not in half A") {
+	if _, err := Searches(records(f.times[p10], both), f.a); err == nil || !strings.Contains(err.Error(), "not in half A") {
 		t.Errorf("Median took B's queries: %v", err)
 	}
 }
@@ -519,9 +519,7 @@ func TestMedian(t *testing.T) {
 	if got, err := Median(recs, ids, Total); err != nil || got != 26 {
 		t.Fatalf("Median by Total = %d (%v), want 26", got, err)
 	}
-	if got, err := Median(recs, ids, Searches); err != nil || got != 26 {
-		t.Fatalf("Median by Searches = %d (%v), want 26 (encoding left out)", got, err)
-	}
+
 	for name, bad := range map[string][]serve.TimeRecord{
 		"a pass short":  recs[:len(recs)-1],
 		"a query twice": append(slices.Clone(recs), recs[2]),
@@ -530,6 +528,20 @@ func TestMedian(t *testing.T) {
 		if _, err := Median(bad, ids, Total); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+// TestSearches sums the stages' medians: BM25's passes 10, 20, 40, 1000
+// and HNSW's 1000, 40, 20, 10 have medians 30 and 30, so 60 with fusion's
+// 0; the median of the per-pass sums, 1010, 60, 60, 1010, would be 535.
+// The encoder's stage is left out.
+func TestSearches(t *testing.T) {
+	var recs []serve.TimeRecord
+	for p, v := range [][2]int64{{5, 5}, {10, 1000}, {20, 40}, {40, 20}, {1000, 10}} {
+		recs = append(recs, serve.TimeRecord{Pass: p, Query: "x", BM25: v[0], Dense: v[1], Encode: 7e6, Total: 8e6})
+	}
+	if got, err := Searches(recs, []string{"x"}); err != nil || got != 60 {
+		t.Fatalf("Searches = %d (%v), want 60", got, err)
 	}
 }
 
@@ -626,5 +638,76 @@ func TestCompareBlocks(t *testing.T) {
 	}
 	if _, err := CompareBlocks([]float64{1}, nil); err == nil {
 		t.Error("unpaired blocks compared")
+	}
+}
+
+// independent95 draws the bootstrap of the mean of d as study.Bootstrap
+// does, resample by resample and value by value from a fresh PCG of
+// study.Seed, and returns the 250th and 9,750th of the 10,000 sorted
+// means, counted from 1.
+func independent95(d []float64) (float64, float64) {
+	r := rand.New(rand.NewPCG(study.Seed, 0))
+	means := make([]float64, study.Resamples)
+	for i := range means {
+		var s float64
+		for range d {
+			s += d[r.IntN(len(d))]
+		}
+		means[i] = s / float64(len(d))
+	}
+	slices.Sort(means)
+	return means[249], means[9749]
+}
+
+// TestIntervalPositions uses differences with many distinct resample
+// means, where the 90% and 95% intervals differ.
+func TestIntervalPositions(t *testing.T) {
+	var x, y, diffs []float64
+	for i := range 12 {
+		v := float64(i*i) / 7
+		x, y, diffs = append(x, v+1), append(y, 1), append(diffs, v)
+	}
+	lo, hi := independent95(diffs)
+	c, err := CompareBlocks(x, y)
+	if err != nil || c.Low != lo || c.High != hi {
+		t.Fatalf("blocks: [%v, %v] (%v), want [%v, %v]", c.Low, c.High, err, lo, hi)
+	}
+	if l90, h90 := study.Interval90(study.Bootstrap(study.Strata{func() [][]float64 {
+		var p [][]float64
+		for _, d := range diffs {
+			p = append(p, []float64{d})
+		}
+		return p
+	}()}, study.Resamples, func(m []float64) float64 { return m[0] })); l90 == lo || h90 == hi {
+		t.Fatal("the 90% and 95% intervals coincide: the test cannot tell them apart")
+	}
+	// ReportB over twelve queries of B whose differences are diffs.
+	var b []string
+	ref, one := Reference{}, map[string]float64{}
+	for i, d := range diffs {
+		id := fmt.Sprintf("q%02d", i)
+		b = append(b, id)
+		ref[id], one[id] = 1, 1-d
+	}
+	rep, err := ReportB(Point{p10, [Builds]map[string]float64{one, one, one}}, ref, b)
+	if err != nil || !near(rep.Low, lo) || !near(rep.High, hi) {
+		t.Fatalf("B: [%v, %v] (%v), want [%v, %v]", rep.Low, rep.High, err, lo, hi)
+	}
+}
+
+// TestIntervalAtZero: nine blocks tie and one differs by 1, so the lower
+// end is exactly 0 (P(no draw of that block) = 0.349) and the upper 0.3
+// (P(k ≥ 4) = 0.0128, P(k ≥ 3) = 0.0702): an interval ending at 0 does not
+// exclude it.
+func TestIntervalAtZero(t *testing.T) {
+	x := []float64{5, 5, 5, 5, 5, 5, 5, 5, 5, 6}
+	y := []float64{5, 5, 5, 5, 5, 5, 5, 5, 5, 5}
+	c, err := CompareBlocks(x, y)
+	if err != nil || c.Low != 0 || !near(c.High, 0.3) || c.Differ || !c.Resolved {
+		t.Fatalf("%+v (%v)", c, err)
+	}
+	c, err = CompareBlocks(y, x)
+	if err != nil || c.High != 0 || !near(c.Low, -0.3) || c.Differ {
+		t.Fatalf("reversed: %+v (%v)", c, err)
 	}
 }

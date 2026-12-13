@@ -89,6 +89,12 @@ func writeGrids(t *testing.T, dir, enc string) {
 // pass alike: whole times total and searches the stages without the
 // encoder.
 func writeTimes(t *testing.T, path string, dNS, cNS, encodeNS int64) {
+	writeTimesOver(t, path, dNS, cNS, encodeNS, 0)
+}
+
+// writeTimesOver adds overhead to each request's whole time beyond its
+// stages.
+func writeTimesOver(t *testing.T, path string, dNS, cNS, encodeNS, overhead int64) {
 	t.Helper()
 	f, err := os.Create(path)
 	if err != nil {
@@ -97,7 +103,8 @@ func writeTimes(t *testing.T, path string, dNS, cNS, encodeNS int64) {
 	enc := json.NewEncoder(f)
 	for p := range selection.Passes {
 		for q, ns := range map[string]int64{"d": dNS, "c": cNS} {
-			if err := enc.Encode(serve.TimeRecord{Pass: p, Query: q, Total: ns + encodeNS, Encode: encodeNS, BM25: ns - 1, Fuse: 1}); err != nil {
+			name := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(path), ".jsonl"), ".text")
+			if err := enc.Encode(serve.TimeRecord{Config: name, Seed: 1, Pass: p, Query: q, Total: ns + encodeNS + overhead, Encode: encodeNS, BM25: ns - 1, Fuse: 1}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -187,6 +194,9 @@ func TestSelection(t *testing.T) {
 	// End to end: within each encoder by the searches, P/10 for both; whole,
 	// the int8 encoder's is faster.
 	o.tier = "e2e"
+	// Whole times of the float32 encoder's finalists rank the other way,
+	// which must not matter within the encoder.
+	writeTimesOver(t, filepath.Join(times, "float32-float32-ef10-d10-b100.jsonl"), 4000, 6000, 0, 3000)
 	writeTimes(t, filepath.Join(times, "int8-float32-ef10-d10-b100.jsonl"), 4000, 6000, 0)
 	writeTimes(t, filepath.Join(times, "int8-int8-ef20-d10-b100.jsonl"), 2000, 10000, 0)
 	writeTimes(t, filepath.Join(times, "float32-float32-ef10-d10-b100.text.jsonl"), 4000, 6000, 9000)
@@ -210,13 +220,38 @@ func TestSelection(t *testing.T) {
 		t.Fatalf("binary, which misses everything: %+v", r)
 	}
 
-	// A times file of both halves is refused.
+	// Times with the vector given that hold an encoding stage are refused.
 	o.tier, o.times = "hybrid", times
+	writeTimes(t, filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"), 2000, 10000, 5)
+	if err := run(o); err == nil || !strings.Contains(err.Error(), "encoding time") {
+		t.Fatalf("encoded times with the vector given: %v", err)
+	}
+	writeTimes(t, filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"), 2000, 10000, 0)
+
+	// A file timed with another configuration or graph is refused.
+	b, err := os.ReadFile(filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		strings.ReplaceAll(string(b), `"seed":1`, `"seed":2`),
+		strings.ReplaceAll(string(b), `ef20`, `ef100`),
+	} {
+		if err := os.WriteFile(filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"), []byte(bad), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := run(o); err == nil || !strings.Contains(err.Error(), "want float32-int8-ef20-d10-b100 on graph 1") {
+			t.Fatalf("times of another configuration: %v", err)
+		}
+	}
+	writeTimes(t, filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"), 2000, 10000, 0)
+
+	// A times file of both halves is refused.
 	f, err := os.OpenFile(filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"), os.O_APPEND|os.O_WRONLY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	json.NewEncoder(f).Encode(serve.TimeRecord{Pass: 1, Query: "a", Total: 1}) //nolint:errcheck // checked below
+	json.NewEncoder(f).Encode(serve.TimeRecord{Config: "float32-int8-ef20-d10-b100", Seed: 1, Pass: 1, Query: "a", Total: 1}) //nolint:errcheck // checked below
 	f.Close()                                                                  //nolint:errcheck // written
 	if err := run(o); err == nil || !strings.Contains(err.Error(), "not in half A") {
 		t.Fatalf("B's query in the times: %v", err)

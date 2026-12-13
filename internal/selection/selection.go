@@ -185,9 +185,26 @@ type Stage func(serve.TimeRecord) int64
 // Total is the request's whole time in process.
 func Total(r serve.TimeRecord) int64 { return r.Total }
 
-// Searches is the sum of the BM25, HNSW and fusion stages, the encoder's
-// left out: D045's ranking within one query encoder.
-func Searches(r serve.TimeRecord) int64 { return r.BM25 + r.Dense + r.Fuse }
+// BM25, Dense and Fuse are the stages that D045 ranks by within one query
+// encoder.
+func BM25(r serve.TimeRecord) int64  { return r.BM25 }
+func Dense(r serve.TimeRecord) int64 { return r.Dense }
+func Fuse(r serve.TimeRecord) int64  { return r.Fuse }
+
+// Searches is D045's time within one query encoder: the sum of the medians
+// of the BM25, HNSW and fusion stages, each from Median, the encoder's
+// stage left out.
+func Searches(recs []serve.TimeRecord, a []string) (int64, error) {
+	var sum int64
+	for _, st := range []Stage{BM25, Dense, Fuse} {
+		m, err := Median(recs, a, st)
+		if err != nil {
+			return 0, err
+		}
+		sum += m
+	}
+	return sum, nil
+}
 
 // Passes is the number of passes of cmd/serve -times: pass 0, the warm-up,
 // and the four kept.

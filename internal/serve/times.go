@@ -11,6 +11,8 @@ import (
 // TimeRecord is one query of one pass of cmd/serve -times: its time in
 // process and its stages', in nanoseconds.
 type TimeRecord struct {
+	Config string `json:"config"` // the configuration timed, as selection.Config writes it
+	Seed   uint64 `json:"seed"`   // the level seed of the graph
 	Pass   int    `json:"pass"`
 	Query  string `json:"query"`
 	Total  int64  `json:"total_ns"`

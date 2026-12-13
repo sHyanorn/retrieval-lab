@@ -1,0 +1,81 @@
+package driver
+
+import (
+	"errors"
+	"fmt"
+)
+
+// Outcome is a configuration's outcome of the capacity step, as round.json
+// and blocks.json record it (D050).
+type Outcome struct {
+	Name string `json:"name"`
+	// CInProc is ServerCPUs over the mean time per query in process on
+	// half A; 0 for a configuration that takes its C_est from another.
+	CInProc     float64      `json:"c_inproc,omitempty"`
+	Calibration *Calibration `json:"calibration,omitempty"`
+	CEst        float64      `json:"c_est"`
+	// CEstFrom names the configuration of this system whose C_est a
+	// comparator (Qdrant) takes, without a calibration run of its own.
+	CEstFrom  string  `json:"c_est_from,omitempty"`
+	InProcess bool    `json:"p99_in_process_above_slo"`
+	Capacity  float64 `json:"capacity"`
+	AtLeast   bool    `json:"at_least_ceiling"`
+	// Flagged: a run confirming the capacity counts flagged; the table
+	// marks the capacity and leaves it out of comparisons.
+	Flagged bool   `json:"capacity_flagged"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// InProcessReason is the reason given with no capacity when the p99 in
+// process exceeds the SLO.
+const InProcessReason = "p99 in process above the SLO: no capacity"
+
+// Calibrated runs o's calibration run at CalibrationFactor times
+// o.CInProc, held to the ceiling, into dir, and sets o.Calibration and
+// o.CEst from it (D050).
+func (d *Driver) Calibrated(o *Outcome, dir string, vcpus int) error {
+	if o.CInProc <= 0 || o.CEstFrom != "" {
+		return fmt.Errorf("driver: %s has no C_inproc to calibrate from", o.Name)
+	}
+	c, cest, err := d.Calibrate(o.Name, dir, d.clamp(CalibrationFactor*o.CInProc), vcpus)
+	o.Calibration, o.CEst = &c, cest
+	return err
+}
+
+// Search runs o's capacity step after its C_est is set (D050): a p99 in
+// process above the SLO runs once at each of InProcessRates times C_est;
+// a calibration run that missed its SLO ends the step with no capacity
+// and no further run; otherwise the capacity search runs from C_est.
+// Every rate is held to the ceiling.
+func (d *Driver) Search(o *Outcome, dir string) error {
+	if o.CEst <= 0 {
+		return fmt.Errorf("driver: %s has no C_est", o.Name)
+	}
+	switch {
+	case o.InProcess:
+		o.Reason = InProcessReason
+		for j, f := range InProcessRates {
+			if _, err := d.Measure(o.Name, dir, fmt.Sprintf("rate-%d", j+1), d.clamp(f*o.CEst), 1); err != nil {
+				return err
+			}
+		}
+		return nil
+	case o.Calibration != nil && !o.Calibration.Meets:
+		o.Reason = MissesAtCalibration
+		return nil
+	case o.Calibration == nil && o.CEstFrom == "":
+		return errors.New("driver: " + o.Name + " has neither a calibration run nor a C_est from another configuration")
+	}
+	var err error
+	o.Capacity, o.Reason, o.Flagged, err = d.Capacity(o.Name, dir, o.CEst, d.Ceiling)
+	o.AtLeast = o.Reason == AtLeastCeiling
+	return err
+}
+
+// clamp holds rate to the round's ceiling, when it has one (D048).
+func (d *Driver) clamp(rate float64) float64 {
+	if d.Ceiling > 0 {
+		return min(rate, d.Ceiling)
+	}
+	return rate
+}

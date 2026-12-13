@@ -2,8 +2,13 @@
 // (docs/BENCHMARKS.md, Serving protocol): it records the machine and assigns
 // the vCPUs, runs the probes' three reference runs, starts each
 // configuration's server once on the server's vCPUs, and for each
-// configuration runs its capacity search, or, when its p99 in process
-// exceeds its SLO, one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est;
+// configuration runs its calibration run at 0.05 times C_inproc, from its
+// mean time in process on half A, which gives C_est (D050), then its
+// capacity search from C_est, or, when its p99 in process exceeds its SLO,
+// one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est; a configuration
+// that misses its SLO at the calibration rate gets no further capacity
+// run, and a comparator without a time in process takes the C_est of the
+// configuration it is compared with;
 // then each group's two common rates, three times each, interleaved across
 // the group's configurations; then each configuration's working-set run at
 // its group's lower common rate. Every run goes through internal/driver:
@@ -61,11 +66,45 @@ type Config struct {
 	// Files are the build directory and the encoder's model that the
 	// working-set run drops from the page cache and counts.
 	Files []string `json:"files"`
-	// MeanMS and P99MS are the configuration's mean time and p99 per query
-	// in process on one thread, from cmd/serve -times.
-	MeanMS float64 `json:"mean_ms"`
-	P99MS  float64 `json:"p99_ms"`
-	SLOMS  float64 `json:"slo_ms"`
+	// Bin is the server's binary when it is not serve_bin (Qdrant's); its
+	// SHA-256 is recorded.
+	Bin string `json:"bin,omitempty"`
+	// Each configuration of this system takes its mean time and p99 in
+	// process on half A from Selection, cmd/selection's output (D050), or,
+	// without one (R0's FiQA BM25), from MeanMS and P99MS; a comparator
+	// without a time in process (Qdrant) takes the C_est of the
+	// configuration CEstFrom names, which comes before it in the plan.
+	Selection string  `json:"selection,omitempty"`
+	MeanMS    float64 `json:"mean_ms,omitempty"`
+	P99MS     float64 `json:"p99_ms,omitempty"`
+	CEstFrom  string  `json:"c_est_from,omitempty"`
+	SLOMS     float64 `json:"slo_ms"`
+}
+
+// inProcess returns c's mean time and p99 per query in process, in ms,
+// from its selection file or the plan.
+func (c *Config) inProcess() (mean, p99 float64, err error) {
+	if c.Selection == "" {
+		return c.MeanMS, c.P99MS, nil
+	}
+	b, err := os.ReadFile(c.Selection)
+	if err != nil {
+		return 0, 0, err
+	}
+	var sel struct {
+		Selected *struct {
+			Config string `json:"config"`
+		} `json:"selected"`
+		MeanNS int64 `json:"mean_ns"`
+		P99NS  int64 `json:"p99_ns"`
+	}
+	if err := json.Unmarshal(b, &sel); err != nil {
+		return 0, 0, fmt.Errorf("%s: %w", c.Selection, err)
+	}
+	if sel.Selected == nil || sel.MeanNS <= 0 || sel.P99NS <= 0 {
+		return 0, 0, fmt.Errorf("%s: no selected configuration with its mean_ns and p99_ns", c.Selection)
+	}
+	return float64(sel.MeanNS) / 1e6, float64(sel.P99NS) / 1e6, nil
 }
 
 // Plan is a round's plan.
@@ -273,7 +312,11 @@ func (p *pod) timing(t Timing) error {
 
 // start starts c's server on the server's vCPUs and waits until it answers.
 func (p *pod) start(c *Config) error {
-	args := append([]string{"exec", "-cpus", probe.FormatList(p.assign.Server), "--", p.plan.ServeBin}, c.Serve...)
+	bin := p.plan.ServeBin
+	if c.Bin != "" {
+		bin = c.Bin
+	}
+	args := append([]string{"exec", "-cpus", probe.FormatList(p.assign.Server), "--", bin}, c.Serve...)
 	cmd := exec.Command(p.plan.Probe, args...)
 	cmd.Env = append(os.Environ(), "GOMAXPROCS="+strconv.Itoa(len(p.assign.Server)))
 	cmd.Stderr = os.Stderr
@@ -309,18 +352,11 @@ func (p *pod) stop(c *Config) error {
 	return nil
 }
 
-// Outcome is a configuration's outcome in round.json.
+// Outcome is a configuration's outcome in round.json: its capacity step
+// (D050) and what follows.
 type Outcome struct {
-	Name      string  `json:"name"`
-	CEst      float64 `json:"c_est"`
-	InProcess bool    `json:"p99_in_process_above_slo"`
-	Capacity  float64 `json:"capacity"`
-	AtLeast   bool    `json:"at_least_ceiling"`
-	// Flagged: a run confirming the capacity counts flagged; the table
-	// marks the capacity and leaves it out of comparisons.
-	Flagged bool       `json:"capacity_flagged"`
-	Reason  string     `json:"reason,omitempty"`
-	Common  [2]float64 `json:"common_rates"`
+	driver.Outcome
+	Common [2]float64 `json:"common_rates"`
 	// CommonFlagged: a run at that common rate counts flagged.
 	CommonFlagged [2]bool `json:"common_flagged"`
 	Resident      int64   `json:"working_set_pages"`
@@ -372,6 +408,15 @@ func run(planPath string) error {
 			return fmt.Errorf("%s: %w", bin, err)
 		}
 	}
+	// Other servers' binaries (Qdrant's) are not built from this
+	// repository: their SHA-256 alone is recorded.
+	for _, c := range plan.Configs {
+		if c.Bin != "" {
+			if sums[c.Bin], err = sha256File(c.Bin); err != nil {
+				return err
+			}
+		}
+	}
 	builds, commit, err := commitOf(infos)
 	if err != nil {
 		return err
@@ -399,7 +444,7 @@ func run(planPath string) error {
 			return err
 		}
 	}
-	d := &driver.Driver{Env: p, Ref: ref, Machine: m}
+	d := &driver.Driver{Env: p, Ref: ref, Machine: m, Ceiling: plan.Ceiling}
 	defer func() {
 		for i := range plan.Configs {
 			if p.procs[plan.Configs[i].Name] != nil {
@@ -429,30 +474,33 @@ func run(planPath string) error {
 			groups[g] = append(groups[g], c)
 		}
 	}
-	// Capacity searches, or the four rates of a p99 in process above the SLO.
+	// Capacity steps (D050): the calibration run, then the capacity search,
+	// or the four rates of a p99 in process above the SLO; a comparator
+	// takes the C_est of the configuration it is compared with.
 	for i := range plan.Configs {
 		c := &plan.Configs[i]
 		p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-		o := &Outcome{Name: c.Name, CEst: driver.CEst(len(p.assign.Server), time.Duration(c.MeanMS*1e6)), InProcess: c.P99MS > c.SLOMS}
+		o := &Outcome{Outcome: driver.Outcome{Name: c.Name, CEstFrom: c.CEstFrom}}
 		outcomes[c.Name] = o
 		dir := filepath.Join(plan.Out, c.Name, "capacity")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
-		if o.InProcess {
-			o.Reason = "p99 in process above the SLO: no capacity"
-			for j, f := range driver.InProcessRates {
-				if _, err := d.Measure(c.Name, dir, fmt.Sprintf("rate-%d", j+1), clamp(f*o.CEst), 1); err != nil {
-					return err
-				}
+		if c.CEstFrom != "" {
+			o.CEst = outcomes[c.CEstFrom].CEst
+		} else {
+			mean, p99, err := c.inProcess()
+			if err != nil {
+				return err
 			}
-			continue
+			o.CInProc, o.InProcess = driver.CInProc(len(p.assign.Server), time.Duration(mean*1e6)), p99 > c.SLOMS
+			if err := d.Calibrated(&o.Outcome, dir, len(p.assign.Server)); err != nil {
+				return err
+			}
 		}
-		o.Capacity, o.Reason, o.Flagged, err = d.Capacity(c.Name, dir, o.CEst, plan.Ceiling)
-		if err != nil {
+		if err := d.Search(&o.Outcome, dir); err != nil {
 			return err
 		}
-		o.AtLeast = o.Reason == driver.AtLeastCeiling
 	}
 	// Common rates, interleaved within each group.
 	for _, g := range order {
@@ -550,10 +598,26 @@ func validate(plan Plan) error {
 		switch {
 		case c.Name == "" || c.Addr == "" || len(c.Groups) == 0 || len(c.Files) == 0:
 			return fmt.Errorf("configuration %q needs a name, addr, groups and files", c.Name)
-		case !(c.MeanMS > 0 && c.P99MS > 0 && c.SLOMS > 0):
-			return fmt.Errorf("configuration %s needs positive mean_ms, p99_ms and slo_ms", c.Name)
+		case !(c.SLOMS > 0):
+			return fmt.Errorf("configuration %s needs a positive slo_ms", c.Name)
 		case names[c.Name]:
 			return fmt.Errorf("configuration %s twice", c.Name)
+		}
+		// Exactly one source of its C_est (D050).
+		switch {
+		case c.CEstFrom != "":
+			if c.Selection != "" || c.MeanMS != 0 || c.P99MS != 0 {
+				return fmt.Errorf("configuration %s takes its C_est from %s and has a time in process too", c.Name, c.CEstFrom)
+			}
+			if !names[c.CEstFrom] || slices.ContainsFunc(plan.Configs, func(o Config) bool { return o.Name == c.CEstFrom && o.CEstFrom != "" }) {
+				return fmt.Errorf("configuration %s takes its C_est from %q, which is not a configuration of this system before it", c.Name, c.CEstFrom)
+			}
+		case c.Selection != "":
+			if c.MeanMS != 0 || c.P99MS != 0 {
+				return fmt.Errorf("configuration %s has a selection file and mean_ms or p99_ms: its time in process comes from the selection", c.Name)
+			}
+		case !(c.MeanMS > 0 && c.P99MS > 0):
+			return fmt.Errorf("configuration %s needs a selection file, positive mean_ms and p99_ms, or c_est_from", c.Name)
 		}
 		names[c.Name] = true
 	}

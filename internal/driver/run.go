@@ -23,6 +23,11 @@ type LoadSummary struct {
 	P99ms      *float64 `json:"p99_ms"` // nil: infinite
 	Overloaded bool     `json:"overloaded"`
 	Invalid    []string `json:"invalid"`
+	// ServerCPUs is the server's CPU time over the window, nil when
+	// cmd/load was not given the server's process, and Responses the
+	// responses with status 200 that arrived within the window (D050).
+	ServerCPUs *float64 `json:"server_cpu_s"`
+	Responses  int      `json:"responses_in_window"`
 }
 
 // Env is what a run needs of the pod. On a pod it runs cmd/load and
@@ -77,6 +82,8 @@ type Run struct {
 	Server     probe.Proc    `json:"server"`
 	P99ms      *float64      `json:"p99_ms"`
 	Overloaded bool          `json:"overloaded"`
+	ServerCPUs *float64      `json:"server_cpu_s"`
+	Responses  int           `json:"responses_in_window"`
 	Invalid    []string      `json:"invalid"`
 	Flags      []string      `json:"flags"`
 	Meets      bool          `json:"meets"`
@@ -91,6 +98,9 @@ type Driver struct {
 	Ref     References
 	SLO     time.Duration
 	Machine probe.Machine // the round's record at its start
+	// Ceiling is the round's ceiling, 0 for none: no run goes above it
+	// (D048).
+	Ceiling float64
 	// Blocks: a throttled run voids its block (D046) instead of running
 	// again.
 	Blocks bool
@@ -170,6 +180,7 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 		return r, err
 	}
 	r.Server, r.P99ms, r.Overloaded = s1, sum.P99ms, sum.Overloaded
+	r.ServerCPUs, r.Responses = sum.ServerCPUs, sum.Responses
 	r.Invalid = append(r.Invalid, sum.Invalid...)
 
 	if d.first == nil {
@@ -333,6 +344,46 @@ func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity floa
 		flagged = flagged || c.flagged
 	}
 	return capacity, reason, flagged, nil
+}
+
+// CalibrationFactor is the calibration run's rate as a factor of C_inproc
+// (D050).
+const CalibrationFactor = 0.05
+
+// MissesAtCalibration is the reason given with no capacity when the
+// calibration run misses its SLO.
+const MissesAtCalibration = "misses its SLO at the calibration rate"
+
+// Calibration is what round.json records of a configuration's calibration
+// run (D050).
+type Calibration struct {
+	Rate       float64 `json:"rate"`
+	CPUSeconds float64 `json:"cpu_s"`     // the server's CPU time over the window
+	Responses  int     `json:"responses"` // the 200s that arrived within it
+	Meets      bool    `json:"meets"`
+	Flagged    bool    `json:"flagged"` // the run that counts is flagged
+	Dir        string  `json:"dir"`
+}
+
+// Calibrate runs cfg's calibration run at rate, CalibrationFactor times
+// C_inproc held to the round's ceiling, through Measure as dir/calibration,
+// and returns it with C_est, vcpus over the server's CPU time per response
+// of the attempt that counts, or of the last attempt when all three are
+// invalid. A window without a response or without CPU time counted gives
+// no C_est and an error.
+func (d *Driver) Calibrate(cfg, dir string, rate float64, vcpus int) (Calibration, float64, error) {
+	r, err := d.Measure(cfg, dir, "calibration", rate, 1)
+	c := Calibration{Rate: rate, Responses: r.Responses, Meets: r.Meets, Flagged: r.Flagged(), Dir: r.Dir}
+	if r.ServerCPUs != nil {
+		c.CPUSeconds = *r.ServerCPUs
+	}
+	if err != nil {
+		return c, 0, err
+	}
+	if r.ServerCPUs == nil || c.CPUSeconds <= 0 || c.Responses == 0 {
+		return c, 0, fmt.Errorf("driver: the calibration run of %s at %v counted %v CPU seconds over %d responses: no C_est", cfg, rate, c.CPUSeconds, c.Responses)
+	}
+	return c, CEst(vcpus, c.CPUSeconds, c.Responses), nil
 }
 
 func writeJSON(path string, v any) error {

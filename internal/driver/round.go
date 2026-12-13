@@ -47,12 +47,17 @@ func Reference(env Env) (ref References, cpu3 []time.Duration, mem3 []float64, s
 	return References{time.Duration(rc), rm}, cpu3, mem3, sc && sm, nil
 }
 
-// ServerCPUs is the server's vCPUs, by which C_est divides.
+// ServerCPUs is the server's vCPUs, by which C_inproc and C_est divide.
 const ServerCPUs = 8
 
-// CEst is the estimate the capacity search starts from: vcpus over the
-// mean time per query in process.
-func CEst(vcpus int, mean time.Duration) float64 { return float64(vcpus) / mean.Seconds() }
+// CInProc is vcpus over the mean time per query in process (D050).
+func CInProc(vcpus int, mean time.Duration) float64 { return float64(vcpus) / mean.Seconds() }
+
+// CEst is the estimate the capacity search starts from (D050): vcpus over
+// the server's CPU time per response in the calibration run's window.
+func CEst(vcpus int, cpuSeconds float64, responses int) float64 {
+	return float64(vcpus) / (cpuSeconds / float64(responses))
+}
 
 // InProcessRates are the rates, as factors of C_est, at which a
 // configuration whose p99 in process exceeds its SLO runs once each,

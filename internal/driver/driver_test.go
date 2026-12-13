@@ -37,6 +37,10 @@ type fake struct {
 	cpuTicks  uint64
 	throttles bool // the cgroup counts throttling
 	vmSwap    int64
+	// perResponse is the server's CPU seconds per response: a run at rate
+	// serves rate × 60 responses in its window, 0 when perResponse is 0.
+	perResponse float64
+	rates       []float64 // every run's rate, in order
 }
 
 func newFake(t *testing.T) *fake {
@@ -52,8 +56,11 @@ func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) 
 	if f.stealAt != nil && f.stealAt(rate) {
 		f.stolen += 11
 	}
+	f.rates = append(f.rates, rate)
 	p := f.p99(rate)
-	return LoadSummary{Rate: rate, P99ms: &p, Overloaded: f.overload(rate), Invalid: f.invalid(f.runs)}, nil
+	n := int(math.Round(rate * 60))
+	cpu := float64(n) * f.perResponse
+	return LoadSummary{Rate: rate, P99ms: &p, Overloaded: f.overload(rate), Invalid: f.invalid(f.runs), ServerCPUs: &cpu, Responses: n}, nil
 }
 
 func (f *fake) CPU() (time.Duration, error) { c, _ := f.cpu(f.runs); return c, nil }
@@ -360,8 +367,8 @@ func TestRound(t *testing.T) {
 	if !slices.Equal(o1, BlockOrder(cfgs, 9, 1)) || slices.Equal(o1, o2) || !slices.Equal(slices.Sorted(slices.Values(o1)), cfgs) {
 		t.Errorf("block orders %v %v", o1, o2)
 	}
-	if math.Abs(CEst(8, 2*time.Millisecond)-4000) > 1e-9 {
-		t.Error("C_est")
+	if math.Abs(CInProc(8, 2*time.Millisecond)-4000) > 1e-9 || math.Abs(CEst(8, 30, 6000)-1600) > 1e-9 {
+		t.Error("C_inproc or C_est")
 	}
 	// A block void twice, then whole.
 	tries := map[int]int{}
@@ -468,5 +475,117 @@ func TestWorkingSet(t *testing.T) {
 	}
 	if res, total, err = Resident(files); err != nil || total != 8 || res != 8 {
 		t.Fatalf("after reading: resident %d of %d (%v)", res, total, err)
+	}
+}
+
+// TestCalibration: C_inproc 8,000 per second (1 ms in process on 8
+// vCPUs), served at 5 ms of CPU time per response, so C_est is 1,600. The
+// calibration run runs at 400 per second, and the search's first rates are
+// 0.4 and 0.6 times 1,600; from C_inproc they would be 3,200 and 4,800.
+func TestCalibration(t *testing.T) {
+	f := newFake(t)
+	f.perResponse = 0.005
+	f.p99 = func(r float64) float64 {
+		if r <= 1000 {
+			return 5
+		}
+		return 20
+	}
+	d := newDriver(f)
+	o := &Outcome{Name: "A", CInProc: CInProc(8, time.Millisecond)}
+	dir := t.TempDir()
+	if err := d.Calibrated(o, dir, 8); err != nil {
+		t.Fatal(err)
+	}
+	if c := o.Calibration; c.Rate != 400 || c.Responses != 24000 || math.Abs(c.CPUSeconds-120) > 1e-9 || !c.Meets || math.Abs(o.CEst-1600) > 1e-9 {
+		t.Fatalf("calibration %+v, C_est %v", *o.Calibration, o.CEst)
+	}
+	if err := d.Search(o, dir); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.rates) < 3 || f.rates[0] != 400 || math.Abs(f.rates[1]-640) > 1e-9 || math.Abs(f.rates[2]-960) > 1e-9 {
+		t.Fatalf("rates %v, want 400, then 640 and 960", f.rates)
+	}
+	want, _ := Capacity(1600, 0, func(r float64, _ int) bool { return r <= 1000 })
+	if o.Capacity != want || o.Reason != "" {
+		t.Fatalf("capacity %v (%q), want %v", o.Capacity, o.Reason, want)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "calibration.json")); err != nil {
+		t.Fatal(err)
+	}
+
+	// The ceiling holds the calibration rate too.
+	f = newFake(t)
+	f.perResponse = 0.005
+	d = newDriver(f)
+	d.Ceiling = 300
+	o = &Outcome{Name: "A", CInProc: 8000}
+	if err := d.Calibrated(o, t.TempDir(), 8); err != nil || f.rates[0] != 300 {
+		t.Fatalf("calibration under a ceiling of 300: %v, rates %v", err, f.rates)
+	}
+}
+
+// TestCalibrationMisses: a configuration that misses its SLO at the
+// calibration rate gets no capacity and no further capacity run; one
+// whose p99 in process exceeds its SLO still runs its four rates, from
+// the calibrated C_est.
+func TestCalibrationMisses(t *testing.T) {
+	f := newFake(t)
+	f.perResponse = 0.005
+	f.p99 = func(float64) float64 { return 20 }
+	d := newDriver(f)
+	o := &Outcome{Name: "A", CInProc: 8000}
+	dir := t.TempDir()
+	if err := d.Calibrated(o, dir, 8); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Search(o, dir); err != nil {
+		t.Fatal(err)
+	}
+	if o.Capacity != 0 || o.Reason != MissesAtCalibration || f.runs != 1 || o.Calibration.Meets {
+		t.Fatalf("capacity %v (%q) after %d runs, calibration %+v", o.Capacity, o.Reason, f.runs, *o.Calibration)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 2 { // calibration-1 and calibration.json
+		t.Fatalf("%d files in the capacity directory (%v)", len(entries), err)
+	}
+
+	o = &Outcome{Name: "B", CInProc: 8000, InProcess: true}
+	f.rates = nil
+	if err := d.Calibrated(o, t.TempDir(), 8); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Search(o, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	want := []float64{400, 640, 960, 1280, 1600}
+	if len(f.rates) != len(want) || o.Reason != InProcessReason {
+		t.Fatalf("rates %v (%q), want %v", f.rates, o.Reason, want)
+	}
+	for i := range want {
+		if math.Abs(f.rates[i]-want[i]) > 1e-9 {
+			t.Fatalf("rates %v, want %v", f.rates, want)
+		}
+	}
+}
+
+// TestCEstFrom: a comparator takes another configuration's C_est and runs
+// no calibration run; a configuration with neither is refused, and so is
+// a calibration run that served nothing.
+func TestCEstFrom(t *testing.T) {
+	f := newFake(t)
+	d := newDriver(f)
+	o := &Outcome{Name: "Q", CEstFrom: "A", CEst: 1000}
+	if err := d.Search(o, t.TempDir()); err != nil || f.rates[0] != 400 {
+		t.Fatalf("rates %v (%v), want 400 first", f.rates, err)
+	}
+	if err := d.Calibrated(&Outcome{Name: "Q", CEstFrom: "A", CEst: 1000}, t.TempDir(), 8); err == nil {
+		t.Error("a calibration run for a configuration with C_est from another")
+	}
+	if err := d.Search(&Outcome{Name: "X", CEst: 1000}, t.TempDir()); err == nil {
+		t.Error("a search without a calibration run or C_est from another")
+	}
+	if err := d.Calibrated(&Outcome{Name: "Z", CInProc: 8000}, t.TempDir(), 8); err == nil || !strings.Contains(err.Error(), "no C_est") {
+		t.Errorf("a calibration run without CPU time: %v", err)
 	}
 }

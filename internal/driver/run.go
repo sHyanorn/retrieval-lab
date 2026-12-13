@@ -371,8 +371,8 @@ type Calibration struct {
 // C_inproc held to the round's ceiling, through Measure as dir/calibration,
 // and returns it with C_est, vcpus over the server's CPU time per response
 // of the attempt that counts, or of the last attempt when all three are
-// invalid. A window without a response or without CPU time counted gives
-// no C_est and an error.
+// invalid. A window without a response with status 200 or without CPU
+// time counted misses the SLO and gives no C_est, 0.
 func (d *Driver) Calibrate(cfg, dir string, rate float64, vcpus int) (Calibration, float64, error) {
 	r, err := d.Measure(cfg, dir, "calibration", rate, 1)
 	c := Calibration{Rate: rate, Responses: r.Responses, Meets: r.Meets, Flagged: r.Flagged(), Dir: r.Dir}
@@ -382,8 +382,14 @@ func (d *Driver) Calibrate(cfg, dir string, rate float64, vcpus int) (Calibratio
 	if err != nil {
 		return c, 0, err
 	}
-	if r.ServerCPUs == nil || c.CPUSeconds <= 0 || c.Responses == 0 {
-		return c, 0, fmt.Errorf("driver: the calibration run of %s at %v counted %v CPU seconds over %d responses: no C_est", cfg, rate, c.CPUSeconds, c.Responses)
+	if r.ServerCPUs == nil {
+		return c, 0, fmt.Errorf("driver: the calibration run of %s counted no CPU time of the server", cfg)
+	}
+	if c.CPUSeconds <= 0 || c.Responses == 0 {
+		// Nothing to divide: the run missed its SLO, and the
+		// configuration has no C_est (D050, Limits).
+		c.Meets = false
+		return c, 0, nil
 	}
 	return c, CEst(vcpus, c.CPUSeconds, c.Responses), nil
 }

@@ -66,7 +66,7 @@ var InProcessRates = []float64{0.4, 0.6, 0.8, 1.0}
 
 // CommonRates are a group's two common rates: 0.5 and 0.8 times the lowest
 // capacity among its configurations that have one, or times the lowest
-// C_est if none has.
+// C_est if none has, among those that have one.
 func CommonRates(capacities, cests []float64) ([2]float64, error) {
 	if len(capacities) != len(cests) || len(cests) == 0 {
 		return [2]float64{}, errors.New("driver: one capacity and one C_est per configuration")
@@ -78,7 +78,15 @@ func CommonRates(capacities, cests []float64) ([2]float64, error) {
 		}
 	}
 	if base == 0 {
-		base = slices.Min(cests)
+		// The lowest C_est, of those there are (D050, Limits).
+		for _, c := range cests {
+			if c > 0 && (base == 0 || c < base) {
+				base = c
+			}
+		}
+		if base == 0 {
+			return [2]float64{}, errors.New("driver: no configuration of the group has a capacity or a C_est")
+		}
 	}
 	return [2]float64{0.5 * base, 0.8 * base}, nil
 }

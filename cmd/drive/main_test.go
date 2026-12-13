@@ -57,12 +57,16 @@ func TestValidateImage(t *testing.T) {
 // C_est (D050).
 func TestValidateCEst(t *testing.T) {
 	base := Plan{Out: "o", Probe: "p", ServeBin: "s", LoadBin: "l", Server: 1, LoadN: 1, Image: "i"}
+	selPath := filepath.Join(t.TempDir(), "sel.json")
+	if err := os.WriteFile(selPath, []byte(`{"selected": {"config": "x"}, "mean_ns": 1000000, "p99_ns": 2000000}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	c := func(name string, mod func(*Config)) Config {
 		cfg := Config{Name: name, Addr: "a", Groups: []string{"g"}, Files: []string{"f"}, SLOMS: 10}
 		mod(&cfg)
 		return cfg
 	}
-	sel := func(c *Config) { c.Selection = "sel.json" }
+	sel := func(c *Config) { c.Selection = selPath }
 	for name, tc := range map[string]struct {
 		cfgs []Config
 		want string // "" for a valid plan
@@ -76,6 +80,8 @@ func TestValidateCEst(t *testing.T) {
 		"comparator of itself": {[]Config{c("Q", func(c *Config) { c.CEstFrom = "Q" })}, "not a configuration"},
 		"chain":                {[]Config{c("A", sel), c("Q", func(c *Config) { c.CEstFrom = "A" }), c("R", func(c *Config) { c.CEstFrom = "Q" })}, "not a configuration of this system"},
 		"comparator with time": {[]Config{c("A", sel), c("Q", func(c *Config) { c.CEstFrom = "A"; c.P99MS = 3 })}, "time in process too"},
+		"no selection file":    {[]Config{c("A", func(c *Config) { c.Selection = selPath + ".missing" })}, "no such file"},
+		"times not written":    {[]Config{c("A", func(c *Config) { c.Times = selPath + ".jsonl" })}, "neither written by a timing"},
 	} {
 		plan := base
 		plan.Configs = tc.cfgs
@@ -83,6 +89,13 @@ func TestValidateCEst(t *testing.T) {
 		if (tc.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: %v, want %q", name, err, tc.want)
 		}
+	}
+	// A times file that a timing of the plan writes passes before it exists.
+	plan := base
+	plan.Configs = []Config{c("A", func(c *Config) { c.Times = "/out/fiqa.jsonl" })}
+	plan.Timings = []Timing{{Name: "fiqa", Serve: []string{"-times", "/out/fiqa.jsonl"}}}
+	if err := validate(plan); err != nil {
+		t.Errorf("times written by a timing: %v", err)
 	}
 }
 

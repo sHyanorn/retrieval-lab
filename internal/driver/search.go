@@ -26,6 +26,10 @@ type Outcome struct {
 	Reason  string `json:"reason,omitempty"`
 }
 
+// NoCEstFrom is the reason given with no capacity to a comparator whose
+// configuration of this system has no C_est.
+const NoCEstFrom = "the configuration it is compared with has no C_est"
+
 // InProcessReason is the reason given with no capacity when the p99 in
 // process exceeds the SLO.
 const InProcessReason = "p99 in process above the SLO: no capacity"
@@ -48,7 +52,17 @@ func (d *Driver) Calibrated(o *Outcome, dir string, vcpus int) error {
 // and no further run; otherwise the capacity search runs from C_est.
 // Every rate is held to the ceiling.
 func (d *Driver) Search(o *Outcome, dir string) error {
-	if o.CEst <= 0 {
+	switch {
+	case o.CEst <= 0 && o.Calibration != nil && !o.Calibration.Meets:
+		// No response or no CPU time in the calibration run's window: no
+		// C_est, so no rate to run, the four of a p99 in process above
+		// the SLO included.
+		o.Reason = MissesAtCalibration
+		return nil
+	case o.CEst <= 0 && o.CEstFrom != "":
+		o.Reason = NoCEstFrom
+		return nil
+	case o.CEst <= 0:
 		return fmt.Errorf("driver: %s has no C_est", o.Name)
 	}
 	switch {

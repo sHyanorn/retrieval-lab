@@ -5,9 +5,9 @@
 // configuration runs its calibration run at 0.05 times C_inproc, from its
 // mean time in process on half A, which gives C_est (D050), then its
 // capacity search from C_est, or, when its p99 in process exceeds its SLO,
-// one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est; a configuration
-// that misses its SLO at the calibration rate gets no further capacity
-// run, and a comparator without a time in process takes the C_est of the
+// one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est; otherwise a
+// configuration that misses its SLO at the calibration rate gets no
+// further capacity run, and a comparator without a time in process takes the C_est of the
 // configuration it is compared with;
 // then each group's two common rates, three times each, interleaved across
 // the group's configurations; then each configuration's working-set run at
@@ -692,6 +692,17 @@ func validate(plan Plan) error {
 		case c.Selection != "" || c.Times != "":
 			if c.MeanMS != 0 || c.P99MS != 0 || (c.Selection != "" && c.Times != "") {
 				return fmt.Errorf("configuration %s has more than one of a selection file, a times file and mean_ms or p99_ms", c.Name)
+			}
+			// Read now, not hours into the round.
+			if c.Selection != "" {
+				if _, _, err := c.inProcess(); err != nil {
+					return fmt.Errorf("configuration %s: %w", c.Name, err)
+				}
+			}
+			if c.Times != "" && !slices.ContainsFunc(plan.Timings, func(t Timing) bool { return slices.Contains(t.Serve, c.Times) }) {
+				if _, _, err := c.inProcess(); err != nil {
+					return fmt.Errorf("configuration %s: its times file is neither written by a timing of the plan nor readable: %w", c.Name, err)
+				}
 			}
 		case !(c.MeanMS > 0 && c.P99MS > 0):
 			return fmt.Errorf("configuration %s needs a selection file, positive mean_ms and p99_ms, or c_est_from", c.Name)

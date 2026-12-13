@@ -41,9 +41,10 @@ type fake struct {
 	// perResponse is the server's CPU seconds per response: a run at rate
 	// serves rate × 60 responses in its window, 0 when perResponse is 0.
 	perResponse float64
-	rates       []float64 // every run's rate, in order
-	cur         string    // the configuration a block's Use names
-	trace       []string  // every run's configuration, in order
+	rates       []float64             // every run's rate, in order
+	cpuAt       func(run int) float64 // perResponse of the n-th run, from 1, when set
+	cur         string                // the configuration a block's Use names
+	trace       []string              // every run's configuration, in order
 }
 
 func newFake(t *testing.T) *fake {
@@ -63,7 +64,11 @@ func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) 
 	f.trace = append(f.trace, f.cur)
 	p := f.p99(rate)
 	n := int(math.Round(rate * 60))
-	cpu := float64(n) * f.perResponse
+	per := f.perResponse
+	if f.cpuAt != nil {
+		per = f.cpuAt(f.runs)
+	}
+	cpu := float64(n) * per
 	return LoadSummary{Rate: rate, P99ms: &p, Overloaded: f.overload(rate), Invalid: f.invalid(f.runs), ServerCPUs: &cpu, Responses: n}, nil
 }
 
@@ -589,8 +594,64 @@ func TestCEstFrom(t *testing.T) {
 	if err := d.Search(&Outcome{Name: "X", CEst: 1000}, t.TempDir()); err == nil {
 		t.Error("a search without a calibration run or C_est from another")
 	}
-	if err := d.Calibrated(&Outcome{Name: "Z", CInProc: 8000}, t.TempDir(), 8); err == nil || !strings.Contains(err.Error(), "no C_est") {
-		t.Errorf("a calibration run without CPU time: %v", err)
+}
+
+// TestCalibrationNoResponse: a calibration run without a 200 in its window
+// misses its SLO and gives no C_est; the configuration gets no capacity
+// and no further run, even with a p99 in process above its SLO; a
+// comparator of it gets none either; the group's common rates use the
+// C_est there is.
+func TestCalibrationNoResponse(t *testing.T) {
+	for _, inProcess := range []bool{false, true} {
+		f := newFake(t) // perResponse 0: no CPU time counted
+		d := newDriver(f)
+		o := &Outcome{Name: "Z", CInProc: 8000, InProcess: inProcess}
+		dir := t.TempDir()
+		if err := d.Calibrated(o, dir, 8); err != nil || o.CEst != 0 || o.Calibration.Meets {
+			t.Fatalf("calibration %+v, C_est %v (%v)", *o.Calibration, o.CEst, err)
+		}
+		if err := d.Search(o, dir); err != nil || o.Reason != MissesAtCalibration || f.runs != 1 {
+			t.Fatalf("in process above the SLO %v: %q after %d runs (%v)", inProcess, o.Reason, f.runs, err)
+		}
+		q := &Outcome{Name: "Q", CEstFrom: "Z", CEst: o.CEst}
+		if err := d.Search(q, t.TempDir()); err != nil || q.Reason != NoCEstFrom || f.runs != 1 {
+			t.Fatalf("comparator: %q after %d runs (%v)", q.Reason, f.runs, err)
+		}
+	}
+	if r, err := CommonRates([]float64{0, 0}, []float64{0, 100}); err != nil || r != [2]float64{50, 80} {
+		t.Errorf("common rates with one C_est: %v %v", r, err)
+	}
+	if _, err := CommonRates([]float64{0}, []float64{0}); err == nil {
+		t.Error("common rates without a C_est")
+	}
+}
+
+// TestCalibrationCountedAttempt: the first attempt is valid and flagged,
+// the next two invalid, so the first counts, flagged, and C_est comes
+// from it: 5 ms per response gives 1,600; the others' 10 ms would give
+// 800.
+func TestCalibrationCountedAttempt(t *testing.T) {
+	f := newFake(t)
+	f.stealAt = func(float64) bool { return true }
+	f.invalid = func(run int) []string {
+		if run > 1 {
+			return []string{"lag"}
+		}
+		return nil
+	}
+	f.cpuAt = func(run int) float64 {
+		if run == 1 {
+			return 0.005
+		}
+		return 0.010
+	}
+	d := newDriver(f)
+	o := &Outcome{Name: "A", CInProc: 8000}
+	if err := d.Calibrated(o, t.TempDir(), 8); err != nil {
+		t.Fatal(err)
+	}
+	if f.runs != 3 || !o.Calibration.Flagged || math.Abs(o.CEst-1600) > 1e-9 {
+		t.Fatalf("%d runs, calibration %+v, C_est %v; want 3, flagged, 1600", f.runs, *o.Calibration, o.CEst)
 	}
 }
 

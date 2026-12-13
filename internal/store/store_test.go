@@ -253,3 +253,72 @@ func TestCodesAreMapped(t *testing.T) {
 		s.Close() //nolint:errcheck // test
 	}
 }
+
+// TestFiles opens a copy of a build holding only Files for each code, and
+// requires Open to fail once any of the files outside the BM25 index is
+// missing: Files names what Open reads and no more.
+func TestFiles(t *testing.T) {
+	data, vectors, _, _ := testData(t, 40)
+	out := filepath.Join(t.TempDir(), "build")
+	if _, err := store.Build(data, vectors, out, testModel, []uint64{1, 2}, testCfg); err != nil {
+		t.Fatal(err)
+	}
+	sizes := map[dense.Code]int64{}
+	for _, code := range []dense.Code{dense.Float32, dense.Int8, dense.Binary} {
+		files, err := store.Files(out, 2, code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		copyOf := func(skip string) string {
+			dir := t.TempDir()
+			for _, f := range files {
+				if f == skip {
+					continue
+				}
+				rel, err := filepath.Rel(out, f)
+				if err != nil {
+					t.Fatal(err)
+				}
+				b, err := os.ReadFile(f)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, rel)), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, rel), b, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return dir
+		}
+		s, err := store.Open(copyOf(""), testModel, testDim, 2, code)
+		if err != nil {
+			t.Fatalf("%s: Open of Files alone: %v", code, err)
+		}
+		s.Close() //nolint:errcheck // read-only
+		for _, f := range files {
+			if strings.HasPrefix(f, filepath.Join(out, store.BM25)+string(filepath.Separator)) {
+				continue
+			}
+			if s, err := store.Open(copyOf(f), testModel, testDim, 2, code); err == nil {
+				s.Close() //nolint:errcheck // read-only
+				t.Errorf("%s: Open succeeded without %s", code, f)
+			}
+		}
+		var total int64
+		for _, f := range files {
+			st, err := os.Stat(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			total += st.Size()
+		}
+		if sizes[code], err = store.Bytes(out, 2, code); err != nil || sizes[code] != total {
+			t.Fatalf("%s: Bytes = %d (%v), want %d", code, sizes[code], err, total)
+		}
+	}
+	if sizes[dense.Float32] >= min(sizes[dense.Binary], sizes[dense.Int8]) {
+		t.Errorf("bytes served %v, want float32 the fewest", sizes)
+	}
+}

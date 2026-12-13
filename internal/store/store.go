@@ -415,3 +415,50 @@ func readIDs(path string) ([]string, error) {
 	}
 	return ids, nil
 }
+
+// Files returns the paths of the files of dir that Open reads for the graph
+// of level seed and code: the model's name, the IDs, the vectors, the
+// graph, for an int8 or binary code the int8 range and the code's file, and
+// every file of the BM25 index.
+func Files(dir string, seed uint64, code dense.Code) ([]string, error) {
+	names := []string{Model, IDs, Vectors, Graph(seed)}
+	switch code {
+	case dense.Float32:
+	case dense.Int8:
+		names = append(names, Int8Range, Int8Codes)
+	case dense.Binary:
+		names = append(names, Int8Range, BinaryCodes)
+	default:
+		return nil, fmt.Errorf("code %q", code)
+	}
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = filepath.Join(dir, n)
+	}
+	err := filepath.WalkDir(filepath.Join(dir, BM25), func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			out = append(out, path)
+		}
+		return err
+	})
+	return out, err
+}
+
+// Bytes is the total size of Files: the bytes of its build that a process
+// serving the graph of level seed with code reads, D045's measure of the
+// memory a configuration serves.
+func Bytes(dir string, seed uint64, code dense.Code) (int64, error) {
+	files, err := Files(dir, seed, code)
+	if err != nil {
+		return 0, err
+	}
+	var total int64
+	for _, f := range files {
+		st, err := os.Stat(f)
+		if err != nil {
+			return 0, err
+		}
+		total += st.Size()
+	}
+	return total, nil
+}

@@ -8,7 +8,8 @@
 // searcher: -run writes their run in -mode for -k hits; -times runs every
 // query -passes times, pass after pass, and writes each query's time and
 // its stages' as JSON lines, pass 0 being the warm-up that the serving
-// protocol discards; -write-queries writes the serving encoder's query
+// protocol discards, over half A or B of the queries with -half (D045
+// times half A); -write-queries writes the serving encoder's query
 // vectors in the layout -queries reads, and needs no -dir when it runs alone.
 // With -queries every request carries its vector and skips the encoder.
 // -code picks the code of the graph search and -encoder the query encoder,
@@ -33,6 +34,7 @@ import (
 	"github.com/sHyanorn/retrieval-lab/internal/beir"
 	"github.com/sHyanorn/retrieval-lab/internal/dense"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
+	"github.com/sHyanorn/retrieval-lab/internal/selection"
 	"github.com/sHyanorn/retrieval-lab/internal/serve"
 	"github.com/sHyanorn/retrieval-lab/internal/store"
 )
@@ -48,6 +50,7 @@ type options struct {
 	data, mode, tag, queries string
 	k, passes                int
 	run, times, writeQueries string
+	half                     string
 }
 
 func main() {
@@ -73,6 +76,7 @@ func main() {
 	flag.StringVar(&o.run, "run", "", "write the run of the test queries to this file")
 	flag.StringVar(&o.times, "times", "", "write the times of -passes passes over the test queries to this file")
 	flag.IntVar(&o.passes, "passes", 5, "passes of -times")
+	flag.StringVar(&o.half, "half", "", "time only half A or half B of the test queries with -times (D021); all of them if empty")
 	flag.StringVar(&o.writeQueries, "write-queries", "", "write the encoder's test query vectors to this directory")
 	flag.Parse()
 	if err := run(o); err != nil {
@@ -165,7 +169,11 @@ func run(o options) error {
 		}
 	}
 	if o.times != "" {
-		return writeFile(o.times, func(w io.Writer) error { return passes(w, s, queries, qids, vectors, o) })
+		timed, err := half(qids, o.half)
+		if err != nil {
+			return err
+		}
+		return writeFile(o.times, func(w io.Writer) error { return passes(w, s, queries, timed, vectors, o) })
 	}
 	return nil
 }
@@ -188,16 +196,22 @@ func readVectors(dir string, qids []string) (map[string][]float32, error) {
 	return out, nil
 }
 
-// record is one query of one pass: its time and its stages', in
-// nanoseconds.
-type record struct {
-	Pass   int    `json:"pass"`
-	Query  string `json:"query"`
-	Total  int64  `json:"total_ns"`
-	Encode int64  `json:"encode_ns"`
-	BM25   int64  `json:"bm25_ns"`
-	Dense  int64  `json:"dense_ns"`
-	Fuse   int64  `json:"fuse_ns"`
+// half returns the IDs of qids in half A or half B of selection.Split, in
+// ID order, or all of them for "".
+func half(qids []string, h string) ([]string, error) {
+	a, b := selection.Split(qids)
+	var keep []string
+	switch h {
+	case "":
+		return qids, nil
+	case "A":
+		keep = a
+	case "B":
+		keep = b
+	default:
+		return nil, fmt.Errorf("-half %q, want A, B or empty", h)
+	}
+	return slices.Sorted(slices.Values(keep)), nil
 }
 
 func passes(w io.Writer, s *serve.Searcher, queries map[string]string, qids []string, vectors map[string][]float32, o options) error {
@@ -210,7 +224,7 @@ func passes(w io.Writer, s *serve.Searcher, queries map[string]string, qids []st
 			if err != nil {
 				return fmt.Errorf("query %s: %w", qid, err)
 			}
-			r := record{p, qid, total.Nanoseconds(), st.Encode.Nanoseconds(), st.BM25.Nanoseconds(), st.Dense.Nanoseconds(), st.Fuse.Nanoseconds()}
+			r := serve.TimeRecord{Pass: p, Query: qid, Total: total.Nanoseconds(), Encode: st.Encode.Nanoseconds(), BM25: st.BM25.Nanoseconds(), Dense: st.Dense.Nanoseconds(), Fuse: st.Fuse.Nanoseconds()}
 			if err := enc.Encode(r); err != nil {
 				return err
 			}

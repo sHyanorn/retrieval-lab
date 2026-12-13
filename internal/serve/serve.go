@@ -136,7 +136,7 @@ func (s *Searcher) Search(r Request) ([]eval.Hit, Stages, error) {
 			return nil, st, err
 		}
 		start := time.Now()
-		fused := fusion.RRF([]eval.Run{{"": lr.hits}, {"": semantic}}, []int{s.cfg.BM25Depth, s.cfg.DenseDepth}, rrfK, r.K)[""]
+		fused := Fuse(lr.hits, semantic, s.cfg, r.K)
 		st.Fuse = time.Since(start)
 		return fused, st, nil
 	}
@@ -165,14 +165,23 @@ func (s *Searcher) dense(r Request, k int, st *Stages) (hits []eval.Hit, err err
 			return nil, err
 		}
 	}
-	s.run(&st.Dense, func() {
-		if s.cfg.Code == dense.Float32 {
-			hits = s.st.Dense.SearchGraph(s.st.Graph, q, k, s.cfg.EF, "")
-		} else {
-			hits = s.st.Dense.SearchCoded(s.st.Graph, s.st.Codes, s.cfg.Code, q, k, s.cfg.EF, "")
-		}
-	})
+	s.run(&st.Dense, func() { hits = Dense(s.st, s.cfg, q, k) })
 	return hits, nil
+}
+
+// Dense is the graph search of Search: the top k of st's graph for the
+// query vector q, at cfg's ef and with cfg's code.
+func Dense(st *store.Store, cfg Config, q []float32, k int) []eval.Hit {
+	if cfg.Code == dense.Float32 {
+		return st.Dense.SearchGraph(st.Graph, q, k, cfg.EF, "")
+	}
+	return st.Dense.SearchCoded(st.Graph, st.Codes, cfg.Code, q, k, cfg.EF, "")
+}
+
+// Fuse is the fusion of hybrid Search: RRF of BM25's hits and the graph's
+// to cfg's depths, keeping k.
+func Fuse(lexical, semantic []eval.Hit, cfg Config, k int) []eval.Hit {
+	return fusion.RRF([]eval.Run{{"": lexical}, {"": semantic}}, []int{cfg.BM25Depth, cfg.DenseDepth}, rrfK, k)[""]
 }
 
 // Hit is a hit in a response.

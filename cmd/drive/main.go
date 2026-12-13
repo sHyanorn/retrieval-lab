@@ -311,16 +311,21 @@ func (p *pod) stop(c *Config) error {
 
 // Outcome is a configuration's outcome in round.json.
 type Outcome struct {
-	Name      string     `json:"name"`
-	CEst      float64    `json:"c_est"`
-	InProcess bool       `json:"p99_in_process_above_slo"`
-	Capacity  float64    `json:"capacity"`
-	AtLeast   bool       `json:"at_least_ceiling"`
-	Reason    string     `json:"reason,omitempty"`
-	Common    [2]float64 `json:"common_rates"`
-	Resident  int64      `json:"working_set_pages"`
-	FilePages int64      `json:"file_pages"`
-	PageBytes int        `json:"page_bytes"`
+	Name      string  `json:"name"`
+	CEst      float64 `json:"c_est"`
+	InProcess bool    `json:"p99_in_process_above_slo"`
+	Capacity  float64 `json:"capacity"`
+	AtLeast   bool    `json:"at_least_ceiling"`
+	// Flagged: a run confirming the capacity counts flagged; the table
+	// marks the capacity and leaves it out of comparisons.
+	Flagged bool       `json:"capacity_flagged"`
+	Reason  string     `json:"reason,omitempty"`
+	Common  [2]float64 `json:"common_rates"`
+	// CommonFlagged: a run at that common rate counts flagged.
+	CommonFlagged [2]bool `json:"common_flagged"`
+	Resident      int64   `json:"working_set_pages"`
+	FilePages     int64   `json:"file_pages"`
+	PageBytes     int     `json:"page_bytes"`
 }
 
 func run(planPath string) error {
@@ -443,7 +448,7 @@ func run(planPath string) error {
 			}
 			continue
 		}
-		o.Capacity, o.Reason, err = d.Capacity(c.Name, dir, o.CEst, plan.Ceiling)
+		o.Capacity, o.Reason, o.Flagged, err = d.Capacity(c.Name, dir, o.CEst, plan.Ceiling)
 		if err != nil {
 			return err
 		}
@@ -469,13 +474,18 @@ func run(planPath string) error {
 			for _, name := range driver.Interleaved(names) {
 				c := byName[name]
 				p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-				if g == byName[name].Groups[0] {
+				first := g == byName[name].Groups[0]
+				if first {
 					outcomes[name].Common = rates
 				}
 				seen[name]++
 				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%d", ri+1))
-				if _, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name])); err != nil {
+				r, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name]))
+				if err != nil {
 					return err
+				}
+				if first && r.Flagged() {
+					outcomes[name].CommonFlagged[ri] = true
 				}
 			}
 		}

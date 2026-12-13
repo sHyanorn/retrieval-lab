@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"encoding/json"
 	"errors"
 	"math"
 	"os"
@@ -24,6 +25,8 @@ type fake struct {
 	invalid   func(run int) []string // cmd/load's reasons for the n-th run, from 1
 	start     uint64                 // the server's start time
 	steal     uint64
+	stealAt   func(rate float64) bool // a run at the rate steals 1.1% of the time
+	stolen    uint64
 	throttle  uint64
 	swap      int64
 	model     string
@@ -46,6 +49,9 @@ func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) 
 	f.runs++
 	f.loadDirs = append(f.loadDirs, dir)
 	f.cpuTicks += 1000
+	if f.stealAt != nil && f.stealAt(rate) {
+		f.stolen += 11
+	}
 	p := f.p99(rate)
 	return LoadSummary{Rate: rate, P99ms: &p, Overloaded: f.overload(rate), Invalid: f.invalid(f.runs)}, nil
 }
@@ -57,7 +63,7 @@ func (f *fake) Stall() (func() (probe.Stalls, error), error) {
 }
 
 func (f *fake) Counters() (probe.Counters, error) {
-	st := f.steal * uint64(f.runs)
+	st := f.steal*uint64(f.runs) + f.stolen
 	return probe.Counters{CPU: map[int]probe.CPUTime{0: {Total: f.cpuTicks, Steal: st}},
 		Throttle: probe.Throttle{Known: f.throttles, Throttled: f.throttle * uint64(f.runs)}, SwapUsedKB: f.swap * int64(f.runs)}, nil
 }
@@ -193,6 +199,134 @@ func TestMeasure(t *testing.T) {
 	}
 }
 
+// measured reads the record Measure writes of run name in dir.
+func measured(t *testing.T, dir, name string) Measured {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(dir, name+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m Measured
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+// TestMeasureCounts tests which attempt counts (D049, amendment of
+// 2026-12-13), each case of the amendment's (a) to (e).
+func TestMeasureCounts(t *testing.T) {
+	// flagBefore flags the attempts whose probes before the run read high
+	// memory latency: the n-th attempt's before-probe sees run n-1.
+	flagBefore := func(f *fake, attempts ...int) {
+		f.cpu = func(run int) (time.Duration, float64) {
+			if slices.Contains(attempts, run+1) {
+				return 100 * time.Millisecond, 116
+			}
+			return 100 * time.Millisecond, 100
+		}
+	}
+	invalidAt := func(f *fake, attempts ...int) {
+		f.invalid = func(n int) []string {
+			if slices.Contains(attempts, n) {
+				return []string{"lag"}
+			}
+			return nil
+		}
+	}
+	for name, tc := range map[string]struct {
+		set      func(*fake)
+		blocks   bool
+		runs     int  // attempts run
+		counted  int  // the attempt returned
+		flagged  bool // it counts flagged
+		meets    bool
+		void     bool // ErrFlagged in a block
+		recCount int  // the record's counted attempt
+	}{
+		// (a) The attempts stop at the first valid, unflagged one.
+		"(a) flagged, clean": {set: func(f *fake) { flagBefore(f, 1) }, runs: 2, counted: 2, meets: true, recCount: 2},
+		"(a) invalid, clean": {set: func(f *fake) { invalidAt(f, 1) }, runs: 2, counted: 2, meets: true, recCount: 2},
+		"(a) flagged, overloaded": {set: func(f *fake) {
+			flagBefore(f, 1)
+			f.overload = func(float64) bool { return f.runs >= 2 }
+		}, runs: 2, counted: 2, recCount: 2},
+		// (b) Invalid three times: left out, a miss.
+		"(b) invalid thrice": {set: func(f *fake) { invalidAt(f, 1, 2, 3) }, runs: 3, counted: 3},
+		// (c) Otherwise the last valid attempt counts, flagged, on its p99.
+		"(c) flagged, invalid, invalid": {set: func(f *fake) { flagBefore(f, 1); invalidAt(f, 2, 3) }, runs: 3, counted: 1, flagged: true, meets: true, recCount: 1},
+		"(c) flagged, flagged, invalid": {set: func(f *fake) { flagBefore(f, 1, 2); invalidAt(f, 3) }, runs: 3, counted: 2, flagged: true, meets: true, recCount: 2},
+		"(c) invalid, flagged, invalid": {set: func(f *fake) { flagBefore(f, 2); invalidAt(f, 1, 3) }, runs: 3, counted: 2, flagged: true, meets: true, recCount: 2},
+		"(c) flagged thrice, slow": {set: func(f *fake) {
+			flagBefore(f, 1, 2, 3)
+			f.p99 = func(float64) float64 { return 11 }
+		}, runs: 3, counted: 3, flagged: true, recCount: 3},
+		// (e) In a block a run that counts flagged voids the block.
+		"(e) flagged thrice in a block":            {set: func(f *fake) { flagBefore(f, 1, 2, 3) }, blocks: true, runs: 3, counted: 3, flagged: true, meets: true, void: true, recCount: 3},
+		"(e) flagged, invalid, invalid in a block": {set: func(f *fake) { flagBefore(f, 1); invalidAt(f, 2, 3) }, blocks: true, runs: 3, counted: 1, flagged: true, meets: true, void: true, recCount: 1},
+		"(e) flagged, clean in a block":            {set: func(f *fake) { flagBefore(f, 1) }, blocks: true, runs: 2, counted: 2, meets: true, recCount: 2},
+	} {
+		f := newFake(t)
+		tc.set(f)
+		d := newDriver(f)
+		d.Blocks = tc.blocks
+		dir := t.TempDir()
+		r, err := d.Measure("A", dir, "x", 100, 1)
+		if tc.void != errors.Is(err, ErrFlagged) || (err != nil && !tc.void) || (tc.void && !errors.Is(err, ErrVoid)) {
+			t.Errorf("%s: error %v", name, err)
+		}
+		if f.runs != tc.runs || r.Attempt != tc.counted || r.Flagged() != tc.flagged || r.Meets != tc.meets {
+			t.Errorf("%s: %d runs, attempt %d, flagged %v, meets %v", name, f.runs, r.Attempt, r.Flagged(), r.Meets)
+		}
+		m := measured(t, dir, "x")
+		if m != (Measured{Attempts: tc.runs, Counted: tc.recCount, Flagged: tc.flagged, Meets: tc.meets, Void: tc.void}) {
+			t.Errorf("%s: record %+v", name, m)
+		}
+	}
+	// A block whose run counts flagged runs again, as a void one does.
+	tries := 0
+	if ok, n, err := Block([]string{"A"}, 1, 1, func(string, int) error { tries++; return ErrFlagged }); ok || n != 3 || err != nil || tries != 3 {
+		t.Errorf("a flagged block: held %v after %d tries (%v)", ok, n, err)
+	}
+}
+
+// TestCapacityFlagged tests (d): a capacity is flagged when a run that
+// confirms it counts flagged, and only then.
+func TestCapacityFlagged(t *testing.T) {
+	want, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
+	for name, tc := range map[string]struct {
+		stealAt func(float64) bool
+		flagged bool
+	}{
+		"none":              {nil, false},
+		"at the capacity":   {func(r float64) bool { return r == want }, true},
+		"below it":          {func(r float64) bool { return r == 40 }, false},
+		"above it, flagged": {func(r float64) bool { return r > want }, false},
+	} {
+		f := newFake(t)
+		f.p99 = func(r float64) float64 {
+			if r <= 230 {
+				return 5
+			}
+			return 20
+		}
+		f.stealAt = tc.stealAt
+		d := newDriver(f)
+		c, _, flagged, err := d.Capacity("A", t.TempDir(), 100, 0)
+		if err != nil || c != want || flagged != tc.flagged {
+			t.Errorf("%s: capacity %v flagged %v (%v), want %v flagged %v", name, c, flagged, err, want, tc.flagged)
+		}
+	}
+	// At least the ceiling, its three runs there flagged.
+	f := newFake(t)
+	f.stealAt = func(r float64) bool { return r == 150 }
+	d := newDriver(f)
+	c, reason, flagged, err := d.Capacity("A", t.TempDir(), 100, 150)
+	if err != nil || c != 150 || reason != AtLeastCeiling || !flagged {
+		t.Errorf("at the ceiling: %v %q flagged %v (%v)", c, reason, flagged, err)
+	}
+}
+
 func TestDriverCapacity(t *testing.T) {
 	// p99 within the SLO up to 230 per second, overloaded above 300.
 	f := newFake(t)
@@ -204,7 +338,7 @@ func TestDriverCapacity(t *testing.T) {
 	}
 	f.overload = func(r float64) bool { return r > 300 }
 	d := newDriver(f)
-	c, reason, err := d.Capacity("A", t.TempDir(), 100, 0)
+	c, reason, _, err := d.Capacity("A", t.TempDir(), 100, 0)
 	want, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
 	if err != nil || reason != "" || c != want {
 		t.Fatalf("capacity %v (%q, %v), want %v", c, reason, err, want)

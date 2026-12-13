@@ -101,9 +101,15 @@ type Driver struct {
 	Runs      []Run                 // every run, in order
 }
 
-// ErrVoid is Measure's error when a run in a block is throttled: the block
-// is void.
+// ErrVoid is Measure's error when a run in a block voids the block: a
+// throttled run, or ErrFlagged.
 var ErrVoid = errors.New("driver: a throttled run voids its block")
+
+// ErrFlagged is Measure's error in a block when the run that counts is
+// still flagged after its reruns: a run still flagged is left out of
+// comparisons, and a block is one (D049, amendment of 2026-12-13). It
+// wraps ErrVoid.
+var ErrFlagged = fmt.Errorf("%w: a run still flagged after its reruns voids its block too", ErrVoid)
 
 // Once runs one run of configuration cfg into dir and judges it.
 func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (Run, error) {
@@ -222,13 +228,40 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 // Attempts is the most times a run is run: once and again at most twice.
 const Attempts = 3
 
-// Measure runs a run of cfg at rate as the protocol does: an overloaded run
-// misses its SLO and is not run again; an invalid or flagged run is run
-// again, at most twice; a run still invalid is left out and misses, and a
-// run still flagged keeps its numbers. In blocks a throttled run returns
-// ErrVoid. Each attempt runs in dir/<name>-<attempt>.
+// Measured is what dir/<name>.json records of a measured run: the attempts
+// run and the one that counts.
+type Measured struct {
+	Attempts int  `json:"attempts"`
+	Counted  int  `json:"counted_attempt"` // 0 when every attempt was invalid
+	Flagged  bool `json:"flagged"`         // the run that counts is still flagged
+	Meets    bool `json:"meets"`
+	Void     bool `json:"voids_block"`
+}
+
+// Flagged reports whether the run is valid and flagged.
+func (r Run) Flagged() bool { return r.Valid() && len(r.Flags) > 0 }
+
+// Measure runs a run of cfg at rate as the protocol does (D049, amendment
+// of 2026-12-13). The attempts stop at the first that is valid and not
+// flagged, or at an overloaded one, which misses its SLO and is not run
+// again; an invalid or flagged run is run again, at most twice. When all
+// three attempts are invalid, the run is left out and misses, and the last
+// is returned. Otherwise the run that counts is the last valid attempt,
+// flagged, which keeps its numbers and meets the SLO or not by its p99. In
+// blocks a throttled run returns ErrVoid, and a run that counts flagged
+// ErrFlagged. Each attempt runs in dir/<name>-<attempt>, and dir/<name>.json
+// records which counts.
 func (d *Driver) Measure(cfg, dir, name string, rate float64, seed uint64) (Run, error) {
 	var r Run
+	var valid *Run
+	rec := Measured{}
+	done := func(r Run, err error) (Run, error) {
+		rec.Meets = r.Meets
+		if werr := writeJSON(filepath.Join(dir, name+".json"), rec); werr != nil && err == nil {
+			err = werr
+		}
+		return r, err
+	}
 	for a := 1; a <= Attempts; a++ {
 		sub := filepath.Join(dir, fmt.Sprintf("%s-%d", name, a))
 		if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -238,34 +271,68 @@ func (d *Driver) Measure(cfg, dir, name string, rate float64, seed uint64) (Run,
 		if r, err = d.Once(cfg, sub, rate, seed, a); err != nil {
 			return r, err
 		}
+		rec.Attempts = a
 		switch {
 		case d.Blocks && r.Throttled:
-			return r, ErrVoid
+			rec.Void = true
+			return done(r, ErrVoid)
 		case r.Overloaded:
 			r.Meets = false
-			return r, nil
+			rec.Counted = a
+			return done(r, nil)
 		case r.Valid() && len(r.Flags) == 0:
-			return r, nil
+			rec.Counted = a
+			return done(r, nil)
+		case r.Valid():
+			v := r
+			valid = &v
+			rec.Counted = a
 		}
 	}
-	return r, nil
+	if valid == nil {
+		return done(r, nil)
+	}
+	rec.Flagged = true
+	if d.Blocks {
+		rec.Void = true
+		return done(*valid, ErrFlagged)
+	}
+	return done(*valid, nil)
 }
 
 // Capacity runs the capacity search of cfg from cest up to the ceiling,
-// each run through Measure in dir.
-func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity float64, reason string, err error) {
-	n := 0
+// each run through Measure in dir. A capacity is flagged when any of the
+// three runs that confirm it, the last three of the search, counts
+// flagged (D049, amendment of 2026-12-13).
+func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity float64, reason string, flagged bool, err error) {
+	type call struct {
+		rate    float64
+		flagged bool
+	}
+	var calls []call
 	meets := func(rate float64, rep int) bool {
 		if err != nil {
 			return false
 		}
-		n++
 		var r Run
-		r, err = d.Measure(cfg, dir, fmt.Sprintf("run-%03d", n), rate, uint64(rep))
+		r, err = d.Measure(cfg, dir, fmt.Sprintf("run-%03d", len(calls)+1), rate, uint64(rep))
+		calls = append(calls, call{rate, r.Flagged()})
 		return err == nil && r.Meets
 	}
 	capacity, reason = Capacity(cest, ceiling, meets)
-	return capacity, reason, err
+	if err != nil || capacity == 0 {
+		return capacity, reason, false, err
+	}
+	if len(calls) < 3 {
+		return 0, "", false, fmt.Errorf("driver: capacity %v of %s confirmed by %d runs", capacity, cfg, len(calls))
+	}
+	for _, c := range calls[len(calls)-3:] {
+		if c.rate != capacity {
+			return 0, "", false, fmt.Errorf("driver: capacity %v of %s, but a confirming run at %v", capacity, cfg, c.rate)
+		}
+		flagged = flagged || c.flagged
+	}
+	return capacity, reason, flagged, nil
 }
 
 func writeJSON(path string, v any) error {

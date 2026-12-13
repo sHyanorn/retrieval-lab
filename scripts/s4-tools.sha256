@@ -2,4 +2,4 @@
 bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e  OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz
 375848a9bb0a7514d2a8fe13df20086961570991bf20343abf0e5312af977def  anserini-2.3.0-fatjar.jar
 aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967  uv-x86_64-unknown-linux-gnu.tar.gz
-9d81bf527fdb7e4c95b18f30f96237d70d5625719ec4d6511f1a45019a1bcea9  qdrant-1.20.3-x86_64-unknown-linux-gnu.tar.gz
+3d0dc4b50492afa37fb4657a605211e86c8e4c9ba53f31161f72ed5c60fc24a2  qdrant-1.20.3-x86_64-unknown-linux-musl.tar.gz

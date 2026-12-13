@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs into DIR the tools of the serving rounds that scripts/s4-tools.sha256
 # pins: Go 1.27.3, Temurin JDK 21.0.13.1+2, Anserini 2.3.0's fat jar (Lucene
-# 10.5.0), uv 0.11.32, and Qdrant's x86_64 Linux release QDRANT_VERSION
-# (default 1.20.3); then the faiss harness's Python environment from
+# 10.5.0), uv 0.11.32, and Qdrant's static x86_64 Linux release (musl)
+# QDRANT_VERSION (default 1.20.3), since its glibc build needs glibc 2.43; then the faiss harness's Python environment from
 # comparators/faiss/uv.lock (uv sync --frozen). Every download is checked
 # against its SHA-256 before it is unpacked; an archive counts as unpacked once
 # its .ok file exists. Qdrant's archive is taken from QDRANT_FROM, a directory
@@ -64,12 +64,12 @@ check $uvt
 unpack $uvt uv-0.11.32
 uv=$dir/uv-0.11.32/uv-x86_64-unknown-linux-gnu/uv
 
-qt=qdrant-$qv-x86_64-unknown-linux-gnu.tar.gz
+qt=qdrant-$qv-x86_64-unknown-linux-musl.tar.gz
 qsums=$sums
 if [ -n "${QDRANT_FROM:-}" ] && [ -f "$QDRANT_FROM/$qt" ] && [ ! -f "$qt" ]; then
 	cp "$QDRANT_FROM/$qt" "$qt.part" && mv "$qt.part" "$qt"
 fi
-get "https://github.com/qdrant/qdrant/releases/download/v$qv/qdrant-x86_64-unknown-linux-gnu.tar.gz" "$qt"
+get "https://github.com/qdrant/qdrant/releases/download/v$qv/qdrant-x86_64-unknown-linux-musl.tar.gz" "$qt"
 if ! grep -qE "  $qt\$" "$sums"; then
 	if [ -n "${QDRANT_FROM:-}" ] && [ -f "$QDRANT_FROM/qdrant.sha256" ] && grep -qE "  $qt\$" "$QDRANT_FROM/qdrant.sha256"; then
 		qsums=$QDRANT_FROM/qdrant.sha256

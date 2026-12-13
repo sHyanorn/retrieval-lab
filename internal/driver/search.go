@@ -12,8 +12,9 @@ type Outcome struct {
 	// Served names a configuration with a selection file as that file
 	// names its selected one, "<model> <tier> <config>"; empty for others.
 	Served string `json:"served,omitempty"`
-	// CommonGroup is the group whose runs at the common rates the record
-	// of the configuration gives: its first.
+	// CommonGroup is the configuration's first group: in round.json the
+	// group of its record's runs at the common rates, and in blocks.json the
+	// group whose lower rate gives its headline p99. Empty in r0.json.
 	CommonGroup string `json:"common_group"`
 	// CInProc is ServerCPUs over the mean time per query in process on
 	// half A; 0 for a configuration that takes its C_est from another.

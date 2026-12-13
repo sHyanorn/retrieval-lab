@@ -192,9 +192,14 @@ func countedRuns(dir string) ([]servedRun, error) {
 			return nil, err
 		}
 		r := servedRun{p50: pr.P50ms, p99: pr.P99ms, requests: sum.Requests, flagged: m.Flagged}
-		// p99.9 only from windows of at least 10,000 requests.
+		// p99.9 only from windows of at least 10,000 requests; cmd/load
+		// leaves out an infinite one too.
 		if sum.Requests >= 10000 {
 			r.p999 = sum.P999ms
+			if r.p999 == nil {
+				inf := math.Inf(1)
+				r.p999 = &inf
+			}
 		}
 		if sum.AnonKB != nil && sum.FileKB != nil {
 			kb := *sum.AnonKB + *sum.FileKB
@@ -276,6 +281,9 @@ func ms(v *float64) float64 {
 // when flagged, ≥ when at least the ceiling, or the reason it has none.
 func perVCPU(o driver.Outcome, vcpus int) string {
 	if o.Capacity <= 0 {
+		if strings.Contains(o.Reason, "no capacity") {
+			return o.Reason
+		}
 		if o.Reason != "" {
 			return "no capacity: " + o.Reason
 		}
@@ -448,6 +456,10 @@ func environmentTable(rounds []*round, price *priceFile) string {
 			a, b := rounds[i].machine.Machine.Host, rounds[j].machine.Machine.Host
 			differ := false
 			for k, v := range a {
+				// The hostname is the container's, its own on every pod.
+				if k == "hostname" {
+					continue
+				}
 				if w, ok := b[k]; ok && v != "" && w != "" && v != w {
 					differ = true
 				}
@@ -523,7 +535,10 @@ func (r *round) loadCells(o *roundOutcome, p999 bool) (loadCells, error) {
 	}
 	vcpus := len(r.machine.Assignment.Server)
 	c := loadCells{perVCPU: perVCPU(o.Outcome, vcpus), flagged: o.Flagged}
-	if o.Capacity > 0 && !o.AtLeast {
+	switch {
+	case o.Capacity > 0 && o.AtLeast:
+		c.thr = math.Inf(1) // no cost from a lower bound of the capacity
+	case o.Capacity > 0:
 		c.thr = o.Capacity / float64(vcpus)
 	}
 	var lat []string
@@ -593,6 +608,9 @@ func denseServedTable(sels []selFile, r1 *round, build1 map[string]float64) (str
 func usd(price *priceFile, thr, wsBytes float64, vcpus int) string {
 	if price == nil || thr <= 0 {
 		return "–"
+	}
+	if math.IsInf(thr, 1) {
+		return "– (capacity at least the ceiling)"
 	}
 	per := func(p float64) float64 { return 1e6 * p / (3600 * thr) }
 	s := fmt.Sprintf("%.4f (cpu3g)", per(price.Types["cpu3g"].USD))
@@ -728,6 +746,9 @@ func headlineTable(rounds []*round, r1 *round) (string, error) {
 			why2 = "R1 invalid"
 		} else {
 			cell1 += spread(p99s, "%.2f") + " ms"
+			if len(runs) < 3 {
+				cell1 += fmt.Sprintf(" (%d runs)", len(runs))
+			}
 			if o.CommonFlagged[0] {
 				cell1 += " *"
 				why2 = "R1 flagged"
@@ -841,7 +862,9 @@ func invalidTable(rounds []*round) (string, error) {
 			if err := readJSON(path, &m); err != nil {
 				return err
 			}
-			if m.Counted != 0 || m.Attempts == 0 {
+			// Invalid three times; a throttled run that voided its block
+			// ran once and is not.
+			if m.Counted != 0 || m.Attempts != driver.Attempts || m.Void {
 				return nil
 			}
 			var reasons []string

@@ -166,7 +166,11 @@ func (c *Config) served() (string, error) {
 	if !ok {
 		mode = "hybrid"
 	}
-	_, vectors := argValue(c.Load, "vectors")
+	q, _ := argValue(c.Load, "queries")
+	vectors := q != ""
+	if seed, ok := argValue(c.Serve, "seed"); ok && seed != "1" {
+		return "", fmt.Errorf("configuration %s serves graph %s; a selection is of graph 1", c.Name, seed)
+	}
 	tier := ""
 	switch {
 	case !vectors && mode == "hybrid":
@@ -177,13 +181,15 @@ func (c *Config) served() (string, error) {
 		tier = "dense"
 		sc.DenseDepth, sc.BM25Depth = 0, 0 // a dense configuration's name has no depths
 	default:
-		return "", fmt.Errorf("configuration %s serves no tier of a selection (-mode %s, -vectors %t)", c.Name, mode, vectors)
+		return "", fmt.Errorf("configuration %s serves no tier of a selection (-mode %s, query vectors %t)", c.Name, mode, vectors)
 	}
 	return model + " " + tier + " " + sc.String(), nil
 }
 
-// argValue returns the value of the last flag name in args, written as Go's
-// flag package reads it: -name value, -name=value, or with two dashes.
+// argValue returns the value of the last flag name in args, written
+// -name value or -name=value, with one or two dashes. Unlike Go's flag
+// package it does not stop at "--" or at the first argument that is not a
+// flag, and it takes the argument after the name as its value.
 func argValue(args []string, name string) (string, bool) {
 	v, found := "", false
 	for i := 0; i < len(args); i++ {

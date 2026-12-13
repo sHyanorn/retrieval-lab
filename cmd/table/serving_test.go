@@ -53,7 +53,7 @@ func machine(t *testing.T, dir, pod, boot string) {
 		sib[i] = fmt.Sprintf("%d,%d", i-i%2, i-i%2+1)
 	}
 	writeJSONFile(t, filepath.Join(dir, "machine.json"), map[string]any{
-		"machine":    map[string]any{"cpu_model": "Test CPU", "cpus": cpus, "thread_siblings": sib, "kernel": "6.8.0", "mem_total_kb": 128 << 20, "host": map[string]string{"boot_id": boot}},
+		"machine":    map[string]any{"cpu_model": "Test CPU", "cpus": cpus, "thread_siblings": sib, "kernel": "6.8.0", "mem_total_kb": 128 << 20, "host": map[string]string{"boot_id": boot, "hostname": "container-" + pod}},
 		"assignment": map[string]any{"server": []int{0, 1, 2, 3, 4, 5, 6, 7}, "load": []int{8, 9, 10, 11, 12, 13, 14, 15}, "probe": 16},
 		"pod":        map[string]string{"RUNPOD_POD_ID": pod},
 	})
@@ -97,6 +97,9 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 		testRun(t, filepath.Join(r1, "C", "common-g-1"), fmt.Sprintf("rep-%d", i+1), 1, false, 20000, driver.Run{Rate: 400, P50ms: f64(1), P99ms: f64(p)})
 		testRun(t, filepath.Join(r1, "B", "common-g-1"), fmt.Sprintf("rep-%d", i+1), 1, false, 20000, driver.Run{Rate: 400, P50ms: f64(1), P99ms: f64(p + 10)})
 	}
+	// C's third run at 400/s has an infinite p99.9, which cmd/load leaves
+	// out of a window of 20,000 requests.
+	writeJSONFile(t, filepath.Join(r1, "C", "common-g-1", "rep-3-1", "load", "summary.json"), map[string]any{"requests": 20000, "anon_kb": 1024 * 100, "file_kb": 1024 * 20})
 	// A capacity run invalid three times.
 	testRun(t, filepath.Join(r1, "A", "capacity"), "rate-3", 0, false, 20000,
 		driver.Run{Rate: 960, Invalid: []string{"lag p99 1.2 ms"}}, driver.Run{Rate: 960, Invalid: []string{"lag p99 1.2 ms", "sent 98%"}}, driver.Run{Rate: 960, Invalid: []string{"sent 98%"}})
@@ -130,6 +133,9 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 			blocks = append(blocks, map[string]any{"number": n, "held": held, "outcomes": []driver.BlockOutcome{c, b}})
 		}
 		writeJSONFile(t, filepath.Join(dir, "blocks.json"), map[string]any{"kind": "served", "blocks": blocks})
+		// A throttled run voided a try: one attempt, not invalid three times.
+		writeJSONFile(t, filepath.Join(dir, "block-3", "try-1", "C", "common-g-1", "run.json"), driver.Measured{Attempts: 1, Void: true})
+		writeJSONFile(t, filepath.Join(dir, "block-3", "try-1", "C", "common-g-1", "run-1", "probe.json"), driver.Run{Rate: 400, Invalid: []string{"throttled"}})
 		rounds = append(rounds, roundDir{p.name, dir})
 	}
 
@@ -229,7 +235,7 @@ func TestServingTables(t *testing.T) {
 	// A flagged capacity is marked; 10^6 × 0.04 / (3,600 × 200) and the
 	// cheapest type holding 4 MiB, cpu3c.
 	check("e2e mxbai", row(t, e2e, "| mixedbread"), "mixedbread-ai/mxbai-embed-large-v1", "0.6000", "float32", "float32-int8-ef30-d50-b200", "0.0000 [0.0000, 0.0000]",
-		"200.0 *", "400/s: 1.00 [1.00, 1.00] / 6.00 [5.00, 7.00] / 9.50 [9.50, 9.50]; 600/s: invalid", "120 [120, 120] MiB", "4 MiB", "0.0556 (cpu3g); 0.0417 (cpu3c) *")
+		"200.0 *", "400/s: 1.00 [1.00, 1.00] / 6.00 [5.00, 7.00] / 9.50 [9.50, ∞]; 600/s: invalid", "120 [120, 120] MiB", "4 MiB", "0.0556 (cpu3g); 0.0417 (cpu3c) *")
 
 	head := section(t, text, "serving-headline")
 	// C: R1's capacity is flagged, so no difference of throughput; ten held

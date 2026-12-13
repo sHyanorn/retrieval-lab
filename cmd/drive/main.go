@@ -8,7 +8,10 @@
 // the group's configurations; then each configuration's working-set run at
 // its group's lower common rate. Every run goes through internal/driver:
 // the drain wait, the probes before and after, the stall probe during, and
-// the rules of invalid and flagged runs. drive itself should run pinned to
+// the rules of invalid and flagged runs. Before any server starts it runs
+// the plan's single-thread timings one at a time, each on one server vCPU
+// with GOMAXPROCS=1, and records with each its GOMAXPROCS, its threads'
+// Cpus_allowed_list and that no other measured process ran. drive itself should run pinned to
 // the probes' vCPU (cmd/probe exec).
 //
 // It writes into the plan's out directory machine.json, reference.json,
@@ -64,6 +67,29 @@ type Plan struct {
 	LoadN    int      `json:"load_cpus"`   // 8 on a pod
 	Ceiling  float64  `json:"ceiling"`     // the round's ceiling, 0 for none
 	Configs  []Config `json:"configs"`
+	// Timings are cmd/serve -times runs on one thread (D045), run one at a
+	// time before any server starts.
+	Timings []Timing `json:"timings"`
+}
+
+// Timing is one single-thread timing: cmd/serve's arguments, -times among
+// them.
+type Timing struct {
+	Name  string   `json:"name"`
+	Serve []string `json:"serve"`
+}
+
+// TimingRecord is what timing.json records of a timing, so that it shows
+// the timing ran on one thread and alone.
+type TimingRecord struct {
+	Name       string   `json:"name"`
+	Args       []string `json:"args"`
+	GOMAXPROCS int      `json:"gomaxprocs"`
+	CPU        int      `json:"cpu"`
+	Affinity   []int    `json:"cpus_allowed"` // the union over the process's threads, read while it ran
+	Pinned     bool     `json:"pinned"`       // every read found every thread on CPU alone
+	Others     []string `json:"other_measured_processes"`
+	Seconds    float64  `json:"seconds"`
 }
 
 func main() {
@@ -174,6 +200,62 @@ func (p *pod) Load(dir string, rate float64, seed uint64) (driver.LoadSummary, e
 	return s, json.Unmarshal(b, &s)
 }
 
+// timing runs t's cmd/serve on the first server vCPU with GOMAXPROCS=1 and
+// writes its record to <out>/timings/<name>/timing.json.
+func (p *pod) timing(t Timing) error {
+	r := TimingRecord{Name: t.Name, Args: t.Serve, GOMAXPROCS: 1, CPU: p.assign.Server[0], Others: []string{}}
+	for name, c := range p.procs {
+		if c.ProcessState == nil {
+			r.Others = append(r.Others, name)
+		}
+	}
+	if len(r.Others) > 0 {
+		return fmt.Errorf("timing %s: measured processes %v are running", t.Name, r.Others)
+	}
+	args := append([]string{"exec", "-cpus", strconv.Itoa(r.CPU), "--", p.plan.ServeBin}, t.Serve...)
+	cmd := exec.Command(p.plan.Probe, args...)
+	cmd.Env = append(os.Environ(), "GOMAXPROCS=1")
+	cmd.Stderr = os.Stderr
+	start := time.Now()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	r.Pinned = true
+	seen := map[int]bool{}
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case err := <-done:
+			if err != nil {
+				return fmt.Errorf("timing %s: %w", t.Name, err)
+			}
+			r.Seconds = time.Since(start).Seconds()
+			for c := range seen {
+				r.Affinity = append(r.Affinity, c)
+			}
+			slices.Sort(r.Affinity)
+			if len(r.Affinity) == 0 {
+				return fmt.Errorf("timing %s ended before its threads could be read", t.Name)
+			}
+			dir := filepath.Join(p.plan.Out, "timings", t.Name)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				return err
+			}
+			return write(filepath.Join(dir, "timing.json"), r)
+		case <-tick.C:
+			if pr, err := probe.ReadProc("/", cmd.Process.Pid); err == nil {
+				r.Pinned = r.Pinned && pr.Pinned && slices.Equal(pr.Affinity, []int{r.CPU})
+				for _, c := range pr.Affinity {
+					seen[c] = true
+				}
+			}
+		}
+	}
+}
+
 // start starts c's server on the server's vCPUs and waits until it answers.
 func (p *pod) start(c *Config) error {
 	args := append([]string{"exec", "-cpus", probe.FormatList(p.assign.Server), "--", p.plan.ServeBin}, c.Serve...)
@@ -254,6 +336,12 @@ func run(planPath string) error {
 	}
 	if err := write(filepath.Join(plan.Out, "reference.json"), map[string]any{"reference": ref, "cpu_ns": cpu3, "memory_ns": mem3, "steady": steady}); err != nil {
 		return err
+	}
+	// Single-thread timings, one at a time, before any server runs.
+	for _, t := range plan.Timings {
+		if err := p.timing(t); err != nil {
+			return err
+		}
 	}
 	d := &driver.Driver{Env: p, Ref: ref, Machine: m}
 	defer func() {

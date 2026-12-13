@@ -45,6 +45,7 @@ type fake struct {
 	cpuAt       func(run int) float64 // perResponse of the n-th run, from 1, when set
 	cur         string                // the configuration a block's Use names
 	trace       []string              // every run's configuration, in order
+	seeds       []uint64              // every run's seed, in order
 }
 
 func newFake(t *testing.T) *fake {
@@ -62,6 +63,7 @@ func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) 
 	}
 	f.rates = append(f.rates, rate)
 	f.trace = append(f.trace, f.cur)
+	f.seeds = append(f.seeds, seed)
 	p := f.p99(rate)
 	n := int(math.Round(rate * 60))
 	per := f.perResponse

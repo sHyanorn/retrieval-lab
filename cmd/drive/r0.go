@@ -99,7 +99,11 @@ func (p *pod) headroom(h *Headroom) (float64, error) {
 		return 0, err
 	}
 	if ceiling == 0 {
-		return 0, fmt.Errorf("headroom: no rate held on %d vCPUs, so the round has no rate to run", p.plan.LoadN)
+		err := fmt.Errorf("headroom: no rate held on %d vCPUs, so the round has no rate to run", p.plan.LoadN)
+		if p.plan.R0 != nil {
+			return 0, p.r0Fails(map[string]any{"ceiling": 0, "ceiling_cpus": p.plan.LoadN}, err.Error())
+		}
+		return 0, err
 	}
 	return ceiling, nil
 }
@@ -134,6 +138,10 @@ func (p *pod) r0(d *driver.Driver, c *Config, steady bool, ceiling float64) erro
 	}
 	if err := d.Calibrated(&o, dir, len(p.assign.Server)); err != nil {
 		return err
+	}
+	if o.CEst <= 0 {
+		// No 200 or no CPU time in the calibration window: no rate to run.
+		return p.r0Fails(map[string]any{"outcome": o}, "the calibration run gave no C_est: no response with status 200 or no CPU time in its window")
 	}
 	rates := make([]float64, len(driver.R0Rates))
 	for i, f := range driver.R0Rates {
@@ -185,6 +193,16 @@ func (p *pod) r0(d *driver.Driver, c *Config, steady bool, ceiling float64) erro
 	return nil
 }
 
+// r0Fails writes r0.json for an R0 that cannot run its FiQA runs and
+// returns errR0.
+func (p *pod) r0Fails(rec map[string]any, why string) error {
+	rec["pass"], rec["failed"] = false, []string{why}
+	if err := write(filepath.Join(p.plan.Out, "r0.json"), rec); err != nil {
+		return err
+	}
+	return errR0
+}
+
 // validateR0 refuses an R0 plan that would run anything other than R0.
 func validateR0(plan Plan) error {
 	if plan.R0 == nil {
@@ -194,7 +212,7 @@ func validateR0(plan Plan) error {
 	switch {
 	case len(plan.Configs) != 1 || i != 0:
 		return fmt.Errorf("an R0 plan has its FiQA configuration %q alone", plan.R0.Config)
-	case plan.Headroom == nil || len(plan.Headroom.LoadCPUs) < 2:
+	case plan.Headroom == nil || !slices.ContainsFunc(plan.Headroom.LoadCPUs, func(n int) bool { return n < plan.LoadN }):
 		return errors.New("an R0 plan measures the headroom on a second, smaller number of vCPUs too (4 on a pod)")
 	case plan.Configs[0].CEstFrom != "":
 		return errors.New("R0's configuration calibrates its own C_est")

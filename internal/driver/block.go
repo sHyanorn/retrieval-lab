@@ -122,9 +122,11 @@ func (d *Driver) Served(b ServedBlock) ([]BlockOutcome, map[string][2]float64, e
 		}
 		return nil
 	}
+	// The groups' common rates, held to the ceiling as they are run and
+	// recorded.
 	rates := map[string][2]float64{}
 	for g, r := range b.Common {
-		rates[g] = r
+		rates[g] = [2]float64{d.Clamp(r[0]), d.Clamp(r[1])}
 	}
 	common := func(n string) error {
 		use(n)
@@ -138,8 +140,8 @@ func (d *Driver) Served(b ServedBlock) ([]BlockOutcome, map[string][2]float64, e
 				if err != nil {
 					return err
 				}
-				run, err := d.Measure(n, p, "run", d.Clamp(rate), uint64(b.Number))
-				at[n].Common = append(at[n].Common, CommonRun{Group: g, Index: i + 1, Rate: d.Clamp(rate), P50ms: run.P50ms,
+				run, err := d.Measure(n, p, "run", rate, uint64(b.Number))
+				at[n].Common = append(at[n].Common, CommonRun{Group: g, Index: i + 1, Rate: rate, P50ms: run.P50ms,
 					P99ms: run.P99ms, Valid: run.Valid(), Meets: run.Meets, Flagged: run.Flagged(), Dir: run.Dir})
 				if err != nil {
 					return fmt.Errorf("%s common rate %d of %s: %w", n, i+1, g, err)
@@ -188,7 +190,7 @@ func (d *Driver) Served(b ServedBlock) ([]BlockOutcome, map[string][2]float64, e
 		if err != nil {
 			return outs, rates, err
 		}
-		rates[g] = r
+		rates[g] = [2]float64{d.Clamp(r[0]), d.Clamp(r[1])}
 	}
 	for _, n := range order {
 		if err := common(n); err != nil {

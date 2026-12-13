@@ -146,6 +146,8 @@ func TestValidateHeadroomAndR0(t *testing.T) {
 		"no load cpus":    {func(p *Plan) { p.Headroom.LoadCPUs = []int{4} }, "must hold load_cpus 8"},
 		"too many":        {func(p *Plan) { p.Headroom.LoadCPUs = []int{8, 16} }, "none above it"},
 		"no stub":         {func(p *Plan) { p.Headroom.StubBin = "" }, "stub_bin"},
+		"cpus twice":      {func(p *Plan) { p.Headroom.LoadCPUs = []int{8, 4, 8} }, "twice"},
+		"rate twice":      {func(p *Plan) { p.Headroom.Rates = []float64{1000, 1000} }, "twice"},
 		"R0 one size":     {func(p *Plan) { p.R0 = &R0{Config: "A"}; p.Headroom.LoadCPUs = []int{8} }, "second, smaller"},
 		"R0 no headroom":  {func(p *Plan) { p.R0 = &R0{Config: "A"}; p.Headroom = nil }, "second, smaller"},
 		"R0 two configs":  {func(p *Plan) { p.R0 = &R0{Config: "A"}; p.Configs = append(p.Configs, cfg("B")) }, "alone"},

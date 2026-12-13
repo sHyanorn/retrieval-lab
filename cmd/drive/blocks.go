@@ -105,15 +105,12 @@ func (p *pod) blocks(d *driver.Driver) error {
 			r.Voids = []string{}
 		}
 		records = append(records, r)
-		if err != nil {
-			return err
-		}
-		if bl.Kind == served && first && r.Held {
+		if err == nil && bl.Kind == served && first && r.Held {
 			common, first = r.Common, false
 		}
 		rec["blocks"], rec["common"] = records, common
-		if err := write(filepath.Join(p.plan.Out, "blocks.json"), rec); err != nil {
-			return err
+		if werr := write(filepath.Join(p.plan.Out, "blocks.json"), rec); werr != nil || err != nil {
+			return errors.Join(err, werr)
 		}
 	}
 	return nil

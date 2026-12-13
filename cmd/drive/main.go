@@ -40,7 +40,8 @@
 //
 // It writes into the plan's out directory machine.json, reference.json,
 // one directory per configuration and step holding each run's cmd/load
-// files and probe.json, and round.json, the outcome.
+// files and probe.json, and round.json, the outcome; with r0, r0.json in
+// place of round.json, and with blocks, blocks.json.
 package main
 
 import (
@@ -289,7 +290,8 @@ func (p *pod) Load(dir string, rate float64, seed uint64) (driver.LoadSummary, e
 }
 
 // timing runs t's cmd/serve on the first server vCPU with GOMAXPROCS=1 and
-// writes its record to <out>/timings/<name>/timing.json.
+// writes its record to dir/timing.json: <out>/timings/<name> before the
+// round, <try>/<name> in a block.
 func (p *pod) timing(t Timing, dir string) error {
 	r := TimingRecord{Name: t.Name, Args: t.Serve, GOMAXPROCS: 1, CPU: p.assign.Server[0], Others: []string{}}
 	for name, c := range p.procs {
@@ -455,11 +457,25 @@ func run(planPath string) error {
 	}
 	// Other servers' binaries (Qdrant's) are not built from this
 	// repository: their SHA-256 alone is recorded.
+	others := []string{}
 	for _, c := range plan.Configs {
-		if c.Bin != "" {
-			if sums[c.Bin], err = sha256File(c.Bin); err != nil {
-				return err
-			}
+		others = append(others, c.Bin)
+	}
+	if plan.Blocks != nil {
+		for _, t := range plan.Blocks.InProcess {
+			others = append(others, t.Bin)
+		}
+	}
+	for _, bin := range others {
+		if bin == "" {
+			continue
+		}
+		path, err := exec.LookPath(bin)
+		if err != nil {
+			return err
+		}
+		if sums[bin], err = sha256File(path); err != nil {
+			return err
 		}
 	}
 	builds, commit, err := commitOf(infos)
@@ -662,6 +678,8 @@ func validate(plan Plan) error {
 			return errors.New("the headroom needs stub_bin, addr and load")
 		case !slices.Contains(h.LoadCPUs, plan.LoadN) || slices.ContainsFunc(h.LoadCPUs, func(n int) bool { return n < 1 || n > plan.LoadN }):
 			return fmt.Errorf("the headroom's load_cpus %v must hold load_cpus %d and none above it", h.LoadCPUs, plan.LoadN)
+		case len(slices.Compact(slices.Sorted(slices.Values(h.LoadCPUs)))) != len(h.LoadCPUs) || len(slices.Compact(slices.Sorted(slices.Values(h.Rates)))) != len(h.Rates):
+			return errors.New("the headroom names a number of vCPUs or a rate twice")
 		}
 	}
 	if err := validateR0(plan); err != nil {

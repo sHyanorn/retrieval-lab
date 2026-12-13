@@ -113,15 +113,19 @@ type Driver struct {
 	Runs      []Run                 // every run, in order
 }
 
-// ErrVoid is Measure's error when a run in a block voids the block: a
-// throttled run, or ErrFlagged.
-var ErrVoid = errors.New("driver: a throttled run voids its block")
+// ErrVoid is Measure's error when a run in a block voids the block:
+// ErrThrottled or ErrFlagged.
+var ErrVoid = errors.New("driver: the block is void")
+
+// ErrThrottled is Measure's error in a block when a run's cgroup counts
+// throttling. It wraps ErrVoid.
+var ErrThrottled = fmt.Errorf("%w: a throttled run voids it", ErrVoid)
 
 // ErrFlagged is Measure's error in a block when the run that counts is
 // still flagged after its reruns: a run still flagged is left out of
 // comparisons, and a block is one (D049, amendment of 2026-12-13). It
 // wraps ErrVoid.
-var ErrFlagged = fmt.Errorf("%w: a run still flagged after its reruns voids its block too", ErrVoid)
+var ErrFlagged = fmt.Errorf("%w: a run still flagged after its reruns voids it", ErrVoid)
 
 // Once runs one run of configuration cfg into dir and judges it.
 func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (Run, error) {
@@ -288,7 +292,7 @@ func (d *Driver) Measure(cfg, dir, name string, rate float64, seed uint64) (Run,
 		switch {
 		case d.Blocks && r.Throttled:
 			rec.Void = true
-			return done(r, ErrVoid)
+			return done(r, ErrThrottled)
 		case r.Overloaded:
 			r.Meets = false
 			rec.Counted = a

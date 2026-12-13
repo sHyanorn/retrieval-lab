@@ -127,14 +127,24 @@ func TestServedFirst(t *testing.T) {
 	if rates["b"] != want || rates["h"] != [2]float64{50, 80} {
 		t.Fatalf("rates %v, want b %v and h [50 80]", rates, want)
 	}
-	// The common runs are the trace's last 8 (2 for A, 4 for B, 2 for Q),
-	// and no common rate appears before them.
+	// The calibrations in the drawn order without Q, then every capacity
+	// step in the drawn order, then every configuration's common runs in
+	// that order: the last 8 runs (2 for A, 4 for B, 2 for Q), at the
+	// common rates, seeded with the block's number.
+	order := BlockOrder([]string{"A", "B", "Q"}, 11, 2)
+	cal := slices.DeleteFunc(slices.Clone(order), func(n string) bool { return n == "Q" })
+	if got, want := runs(f.trace), runs(slices.Concat(cal, order, order)); got != want {
+		t.Fatalf("runs %s, want %s", got, want)
+	}
 	n := len(f.rates)
 	tail := f.rates[n-8:]
-	for _, r := range tail {
-		if r != want[0] && r != want[1] && r != 50 && r != 80 {
-			t.Fatalf("common runs at %v, want %v", tail, want)
+	for i, r := range tail {
+		if r != want[0] && r != want[1] && r != 50 && r != 80 || f.seeds[n-8+i] != 2 {
+			t.Fatalf("common runs at %v, seeds %v; want rates %v and seed 2", tail, f.seeds[n-8:], want)
 		}
+	}
+	if runs(f.trace[n-8:]) != runs(order) {
+		t.Fatalf("common runs of %v, want the order %v", f.trace[n-8:], order)
 	}
 	for _, o := range outs {
 		if len(o.Common) == 0 {
@@ -167,5 +177,27 @@ func TestServedVoid(t *testing.T) {
 	d.Blocks = false
 	if _, _, err := d.Served(b); err == nil {
 		t.Fatal("a block outside block mode")
+	}
+}
+
+// TestServedClamp: common rates above the ceiling are run and recorded at
+// the ceiling.
+func TestServedClamp(t *testing.T) {
+	_, d, b := blockFake(t)
+	d.Ceiling = 1000
+	b.Common = map[string][2]float64{"b": {100, 200}, "h": {50, 5000}}
+	outs, rates, err := d.Served(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rates["h"] != [2]float64{50, 1000} {
+		t.Fatalf("rates %v, want h [50 1000]", rates)
+	}
+	for _, o := range outs {
+		for _, c := range o.Common {
+			if c.Rate > 1000 {
+				t.Fatalf("%s: common run at %v above the ceiling", o.Name, c.Rate)
+			}
+		}
 	}
 }

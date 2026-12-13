@@ -120,7 +120,10 @@ func TestCheckAffinity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mine, _ := ParseCPUList(self)
+	mine, err := ParseCPUList(self)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := CheckAffinity(os.Getpid(), mine); err != nil {
 		t.Errorf("this process: %v", err)
 	}

@@ -27,8 +27,11 @@
 // then to the lower ef, dense depth and BM25 depth.
 //
 // It writes -out as JSON: the finalists, the selected configuration, its
-// whole time per query on A, mean and p99 (D050), and its loss on half B with the 95% interval of the paired bootstrap, and
-// build 1's loss on B.
+// whole time per query on A, mean and p99 (D050), end to end its stages'
+// times from the text (each the median of the four passes' means, with
+// their lowest and highest), and its loss on half B with the 95% interval
+// of the paired bootstrap, and build 1's loss on B; and the tier's exact
+// nDCG@10, the mean of its reference over every test query.
 package main
 
 import (
@@ -37,8 +40,10 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sHyanorn/retrieval-lab/internal/dense"
@@ -75,10 +80,17 @@ type Result struct {
 	// query in process on A, the median of the four passes' means and of
 	// their p99s: with the vector given in the dense and hybrid tiers, from
 	// the text end to end (D050). Absent in the dense tier without -times.
-	MeanNS int64    `json:"mean_ns,omitempty"`
-	P99NS  int64    `json:"p99_ns,omitempty"`
-	B      *BReport `json:"b,omitempty"`
-	None   bool     `json:"none,omitempty"` // no configuration reaches δ on A
+	MeanNS int64 `json:"mean_ns,omitempty"`
+	P99NS  int64 `json:"p99_ns,omitempty"`
+	// Stages are, end to end, the selected configuration's times from the
+	// text: of each stage the median of the four passes' means on A, with
+	// the lowest and highest of the four.
+	Stages map[string]Spread `json:"stages,omitempty"`
+	// ExactNDCG10 is the mean nDCG@10 of the tier's exact run over every
+	// test query, the reference of the losses.
+	ExactNDCG10 float64  `json:"exact_ndcg10"`
+	B           *BReport `json:"b,omitempty"`
+	None        bool     `json:"none,omitempty"` // no configuration reaches δ on A
 }
 
 // BReport is the selected configuration's loss on half B.
@@ -177,26 +189,66 @@ func load(o options) (qids []string, ref selection.Reference, points []selection
 	return qids, ref, points, nil
 }
 
-// median reads the times at path and returns time(records, a). Times from
-// the query text must each have an encoder's stage and times with the
-// vector given must have none.
-func median(path string, c selection.Config, a []string, text bool, time func([]serve.TimeRecord, []string) (int64, error)) (int64, error) {
+// Spread is a stage's time in nanoseconds: the median of the four passes'
+// means and the lowest and highest of them.
+type Spread struct {
+	Median int64 `json:"median_ns"`
+	Min    int64 `json:"min_ns"`
+	Max    int64 `json:"max_ns"`
+}
+
+// readTimes reads the times at path. Times from the query text must each
+// have an encoder's stage and times with the vector given must have none.
+func readTimes(path string, c selection.Config, text bool) ([]serve.TimeRecord, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	defer f.Close() //nolint:errcheck // read-only
 	recs, err := serve.ReadTimes(f)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	for _, r := range recs {
 		if r.Config != c.String() || r.Seed != 1 {
-			return 0, fmt.Errorf("%s: query %s of pass %d timed %s on graph %d, want %v on graph 1", path, r.Query, r.Pass, r.Config, r.Seed, c)
+			return nil, fmt.Errorf("%s: query %s of pass %d timed %s on graph %d, want %v on graph 1", path, r.Query, r.Pass, r.Config, r.Seed, c)
 		}
 		if (r.Encode > 0) != text {
-			return 0, fmt.Errorf("%s: query %s of pass %d has an encoding time of %d ns, want it %s", path, r.Query, r.Pass, r.Encode, map[bool]string{true: "above 0, timed from the text", false: "0, the vector given"}[text])
+			return nil, fmt.Errorf("%s: query %s of pass %d has an encoding time of %d ns, want it %s", path, r.Query, r.Pass, r.Encode, map[bool]string{true: "above 0, timed from the text", false: "0, the vector given"}[text])
 		}
+	}
+	return recs, nil
+}
+
+// stages returns the Spread of each stage of the times at path, timed from
+// the text.
+func stages(path string, c selection.Config, a []string) (map[string]Spread, error) {
+	recs, err := readTimes(path, c, true)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]Spread{}
+	for name, st := range map[string]selection.Stage{"encode": func(r serve.TimeRecord) int64 { return r.Encode },
+		"bm25": selection.BM25, "hnsw": selection.Dense, "fusion": selection.Fuse, "total": selection.Total} {
+		m, err := selection.Median(recs, a, st)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		means, err := selection.PassMeans(recs, a, st)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		out[name] = Spread{m, int64(math.Round(slices.Min(means))), int64(math.Round(slices.Max(means)))}
+	}
+	return out, nil
+}
+
+// median reads the times at path, checked as readTimes checks them, and
+// returns time(records, a).
+func median(path string, c selection.Config, a []string, text bool, time func([]serve.TimeRecord, []string) (int64, error)) (int64, error) {
+	recs, err := readTimes(path, c, text)
+	if err != nil {
+		return 0, err
 	}
 	ns, err := time(recs, a)
 	if err != nil {
@@ -238,6 +290,10 @@ func run(o options) error {
 	}
 	fin := selection.Finalists(ratings)
 	res := Result{Model: o.model, Tier: o.tier, Code: o.code, QueriesA: len(a), QueriesB: len(b), Finalists: []Finalist{}}
+	for _, id := range qids {
+		res.ExactNDCG10 += ref[id]
+	}
+	res.ExactNDCG10 /= float64(len(qids))
 	for _, r := range fin {
 		res.Finalists = append(res.Finalists, Finalist{Config: r.String(), LossA: r.Loss})
 	}
@@ -336,6 +392,11 @@ func run(o options) error {
 		}
 		if res.P99NS, err = median(path, win.Config, a, text, p99); err != nil {
 			return err
+		}
+		if text {
+			if res.Stages, err = stages(path, win.Config, a); err != nil {
+				return err
+			}
 		}
 	}
 	res.Selected = &sel

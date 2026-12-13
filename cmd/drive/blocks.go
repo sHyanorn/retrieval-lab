@@ -74,6 +74,12 @@ func (p *pod) blocks(d *driver.Driver) error {
 				}
 				bc.CInProc, bc.InProcess = driver.CInProc(len(p.assign.Server), time.Duration(mean*1e6)), p99 > c.SLOMS
 			}
+			if c.Selection != "" {
+				var err error
+				if bc.Served, err = c.served(); err != nil {
+					return err
+				}
+			}
 			cfgs = append(cfgs, bc)
 		}
 		for i := range p.plan.Configs {

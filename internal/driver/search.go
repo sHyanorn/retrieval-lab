@@ -9,6 +9,12 @@ import (
 // and blocks.json record it (D050).
 type Outcome struct {
 	Name string `json:"name"`
+	// Served names a configuration with a selection file as that file
+	// names its selected one, "<model> <tier> <config>"; empty for others.
+	Served string `json:"served,omitempty"`
+	// CommonGroup is the group whose runs at the common rates the record
+	// of the configuration gives: its first.
+	CommonGroup string `json:"common_group"`
 	// CInProc is ServerCPUs over the mean time per query in process on
 	// half A; 0 for a configuration that takes its C_est from another.
 	CInProc     float64      `json:"c_inproc,omitempty"`

@@ -216,6 +216,17 @@ const Passes = 5
 // third, rounded to the nanosecond. Every pass must time each query of a
 // exactly once and no other.
 func Median(recs []serve.TimeRecord, a []string, stage Stage) (int64, error) {
+	means, err := PassMeans(recs, a, stage)
+	if err != nil {
+		return 0, err
+	}
+	slices.Sort(means)
+	return int64(math.Round((means[1] + means[2]) / 2)), nil
+}
+
+// PassMeans returns, for each of passes 1 to 4 in order, the mean over the
+// queries a of stage, in nanoseconds, after the checks Median makes.
+func PassMeans(recs []serve.TimeRecord, a []string, stage Stage) ([]float64, error) {
 	want := make(map[string]bool, len(a))
 	for _, id := range a {
 		want[id] = true
@@ -228,11 +239,11 @@ func Median(recs []serve.TimeRecord, a []string, stage Stage) (int64, error) {
 	for _, r := range recs {
 		switch {
 		case r.Pass < 0 || r.Pass >= Passes:
-			return 0, fmt.Errorf("pass %d, want 0 to %d", r.Pass, Passes-1)
+			return nil, fmt.Errorf("pass %d, want 0 to %d", r.Pass, Passes-1)
 		case !want[r.Query]:
-			return 0, fmt.Errorf("pass %d times query %s, which is not in half A", r.Pass, r.Query)
+			return nil, fmt.Errorf("pass %d times query %s, which is not in half A", r.Pass, r.Query)
 		case seen[r.Pass][r.Query]:
-			return 0, fmt.Errorf("pass %d times query %s twice", r.Pass, r.Query)
+			return nil, fmt.Errorf("pass %d times query %s twice", r.Pass, r.Query)
 		}
 		seen[r.Pass][r.Query] = true
 		sums[r.Pass] += stage(r)
@@ -240,14 +251,13 @@ func Median(recs []serve.TimeRecord, a []string, stage Stage) (int64, error) {
 	means := make([]float64, 0, Passes-1)
 	for p := range Passes {
 		if len(seen[p]) != len(a) {
-			return 0, fmt.Errorf("pass %d times %d of half A's %d queries", p, len(seen[p]), len(a))
+			return nil, fmt.Errorf("pass %d times %d of half A's %d queries", p, len(seen[p]), len(a))
 		}
 		if p > 0 {
 			means = append(means, float64(sums[p])/float64(len(a)))
 		}
 	}
-	slices.Sort(means)
-	return int64(math.Round((means[1] + means[2]) / 2)), nil
+	return means, nil
 }
 
 // Candidate is a finalist with its time on A and the bytes it serves: the

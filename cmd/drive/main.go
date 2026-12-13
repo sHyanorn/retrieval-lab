@@ -637,7 +637,12 @@ func run(planPath string) error {
 	for i := range plan.Configs {
 		c := &plan.Configs[i]
 		p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-		o := &Outcome{Outcome: driver.Outcome{Name: c.Name, CEstFrom: c.CEstFrom}}
+		o := &Outcome{Outcome: driver.Outcome{Name: c.Name, CommonGroup: c.Groups[0], CEstFrom: c.CEstFrom}}
+		if c.Selection != "" {
+			if o.Served, err = c.served(); err != nil {
+				return err
+			}
+		}
 		outcomes[c.Name] = o
 		dir := filepath.Join(plan.Out, c.Name, "capacity")
 		if err := os.MkdirAll(dir, 0o755); err != nil {

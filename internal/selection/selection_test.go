@@ -519,6 +519,9 @@ func TestMedian(t *testing.T) {
 	if got, err := Median(recs, ids, Total); err != nil || got != 26 {
 		t.Fatalf("Median by Total = %d (%v), want 26", got, err)
 	}
+	if got, err := PassMeans(recs, ids, Total); err != nil || !slices.Equal(got, []float64{10, 1000, 20, 31}) {
+		t.Fatalf("PassMeans by Total = %v (%v), want the kept passes' means in order", got, err)
+	}
 
 	for name, bad := range map[string][]serve.TimeRecord{
 		"a pass short":  recs[:len(recs)-1],

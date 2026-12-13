@@ -138,6 +138,23 @@ def test_a_signal_stops_the_job_and_deletes_the_pod(tmp_path):
     rc, log, vol = start(tmp_path, after=term, HARD_LIMIT_MIN="2", JOB=JOB + " && sleep 600")
     assert rc == 143, log
     assert "signal: stopping" in log and DELETE in log
+    # The copy-out runs before the deletion.
+    assert log.index("=== s4 copy done ===") < log.index("exit: deleting the pod")
+    assert "results/r1/a/summary.json" in (vol / "s4/R1/keep.sha256").read_text()
+
+
+@needs_head
+def test_the_deadline_in_the_name_ends_the_limit(tmp_path):
+    # A deadline 100 s ahead, cut to its minute (40 to 100 s ahead), ends a
+    # limit of 10 minutes: with 6 s each for the copy and the grace, the job
+    # is stopped at it.
+    end = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=100)
+    t = time.time()
+    rc, log, vol = start(tmp_path, wait=150, HARD_LIMIT_MIN="10", COPY_MIN="0.1", GRACE_MIN="0.1",
+                         DEADLINE=f"{end:%Y%m%dT%H%MZ}", JOB=JOB + " && sleep 600")
+    assert rc == 124, log
+    assert time.time() - t < 110
+    assert f"deleting itself by {end:%Y-%m-%dT%H:%M}:00Z" in log
 
 
 def test_without_a_limit_or_a_round_the_pod_deletes_itself_at_once(tmp_path):
@@ -158,6 +175,17 @@ def test_without_a_limit_or_a_round_the_pod_deletes_itself_at_once(tmp_path):
             os.killpg(p.pid, signal.SIGKILL)
     stdout = out.read_text()
     assert p.returncode == 1 and "ROUND must be" in stdout and stdout.rstrip().endswith(DELETE)
+
+
+@pytest.mark.parametrize("env, message", [({"HARD_LIMIT_MIN": "90m"}, "HARD_LIMIT_MIN must be a number"),
+                                          ({"HARD_LIMIT_MIN": "5", "DEADLINE": "2026-12-21"}, "DEADLINE must be"),
+                                          ({"HARD_LIMIT_MIN": "5", "DEADLINE": "20200101T0000Z"}, "DEADLINE has passed")])
+def test_a_bad_limit_deletes_the_pod_at_once(tmp_path, env, message):
+    with open(os.path.join(HERE, "s4-start.sh")) as f:
+        cmd = f.read()
+    e = dict(os.environ, DRY_RUN="1", COMMIT="x", WORK=str(tmp_path), VOL=str(tmp_path / "vol"), RUNPOD_POD_ID="test", ROUND="R1", **env)
+    p = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, env=e, timeout=30)
+    assert p.returncode == 1 and message in p.stdout and p.stdout.rstrip().endswith(DELETE)
 
 
 def utc(s):

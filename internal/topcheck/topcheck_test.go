@@ -43,6 +43,10 @@ func TestCheck(t *testing.T) {
 		{"comparator tie of a document the reference ranks lower", hits("a", 0.9, "b", 0.8), hits("a", 0.9, "z", 0.8, "b", 0.8), 0, "tie", 0},
 		{"within the tolerance", hits("a", 0.9, "b", up(0.6, 3), "c", 0.6), hits("a", 0.9, "c", 0.61, "b", 0.6), 4, "ulps", 0},
 		{"beyond the tolerance", hits("a", 0.9, "b", up(0.6, 5), "c", 0.6), hits("a", 0.9, "c", 0.61, "b", 0.6), 4, "differs", 2},
+		{"swaps chained out of the top 10", hits("a", 0.9, "b", 0.9, "c", 0.8, "d", 0.7, "e", 0.6, "f", 0.5, "g", 0.4, "h", 0.3, "i", 0.2, "j", 0.15, "x", 0.1),
+			hits("b", 0.9, "x", 0.9, "c", 0.8, "d", 0.7, "e", 0.6, "f", 0.5, "g", 0.4, "h", 0.3, "i", 0.2, "j", 0.15), 0, "differs", 1},
+		{"a tie across rank 10", hits("a", 0.9, "b", 0.8, "c", 0.7, "d", 0.6, "e", 0.5, "f", 0.4, "g", 0.3, "h", 0.25, "i", 0.2, "j", 0.1, "k", 0.1),
+			hits("a", 0.9, "b", 0.8, "c", 0.7, "d", 0.6, "e", 0.5, "f", 0.4, "g", 0.3, "h", 0.25, "i", 0.2, "k", 0.1), 0, "tie", 0},
 		{"tolerance off", hits("a", 0.9, "b", up(0.6, 1), "c", 0.6), hits("a", 0.9, "c", 0.61, "b", 0.6), 0, "differs", 2},
 	}
 	for _, c := range cases {

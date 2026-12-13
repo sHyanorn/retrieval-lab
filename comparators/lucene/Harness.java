@@ -222,10 +222,14 @@ public class Harness {
                   return null;
                 }));
       }
-      for (Future<?> f : done) {
-        f.get();
+      try {
+        for (Future<?> f : done) {
+          f.get();
+        }
+      } finally {
+        // Its threads would keep the JVM alive after a failed document.
+        pool.shutdownNow();
       }
-      pool.shutdown();
       writer.forceMerge(1);
       writer.commit();
     }
@@ -402,7 +406,9 @@ public class Harness {
           "k" + k,
           qid -> {
             Query q = new BagOfWordsQueryGenerator().buildQuery(Constants.CONTENTS, analyzer, qs.texts().get(qid));
-            return hits(searcher, searcher.search(q, k, BY_SCORE_THEN_ID, true), qid);
+            // The query's own document is left out when the run is written,
+            // after Anserini's tie adjustment, as BaseSearcher orders them.
+            return hits(searcher, searcher.search(q, k, BY_SCORE_THEN_ID, true), null);
           });
       timed(a, qs.ids(), one, "Anserini", true);
     }
@@ -437,13 +443,13 @@ public class Harness {
       }
       try (BufferedWriter w = Files.newBufferedWriter(out.resolve(e.getKey() + ".run"))) {
         for (int j = 0; j < qids.size(); j++) {
-          writeRun(w, qids.get(j), last.get(j), tag + "-" + e.getKey(), false);
+          writeRun(w, qids.get(j), last.get(j), tag + "-" + e.getKey(), false, anserini ? qids.get(j) : null);
         }
       }
       if (anserini) {
         try (BufferedWriter w = Files.newBufferedWriter(out.resolve(e.getKey() + ".anserini.run"))) {
           for (int j = 0; j < qids.size(); j++) {
-            writeRun(w, qids.get(j), last.get(j), tag, true);
+            writeRun(w, qids.get(j), last.get(j), tag, true, qids.get(j));
           }
         }
       }
@@ -467,28 +473,34 @@ public class Harness {
     writeJson(out.resolve("summary.json"), summary);
   }
 
-  // writeRun writes a query's hits; with anserini, the scores as
-  // SearchCollection writes them: ScoreTiesAdjusterReranker's four decimals,
-  // a tie lowered by 1e-6 per tie before it, printed with %f.
-  static void writeRun(BufferedWriter w, String qid, List<Hit> hits, String tag, boolean anserini) throws IOException {
-    float prev = Float.NaN;
+  // writeRun writes a query's hits, leaving out the document dropID (BM25's
+  // -removeQuery); with anserini, the scores as SearchCollection writes them:
+  // ScoreTiesAdjusterReranker over all the hits, before the query's own
+  // document is left out (BaseSearcher.processScoredDocs), each score rounded
+  // to four decimals and lowered by 1e-6 per tie before it, a tie being a
+  // score not more than 1e-4 below the one before as already lowered, printed
+  // with %f (Anserini 2.3.0, rerank/lib/ScoreTiesAdjusterReranker.java).
+  static void writeRun(BufferedWriter w, String qid, List<Hit> hits, String tag, boolean anserini, String dropID)
+      throws IOException {
+    float[] adj = new float[hits.size()];
     int dup = 0;
     for (int i = 0; i < hits.size(); i++) {
-      Hit h = hits.get(i);
-      String score;
-      if (anserini) {
-        float s = (float) (Math.round(h.score() * 1e4) / 1e4);
-        if (i == 0 || prev - s > 1e-4) {
-          dup = 0;
-        } else {
-          dup++;
-        }
-        prev = s;
-        score = String.format(Locale.ROOT, "%f", s - (float) (1e-6 * dup));
+      adj[i] = (float) (Math.round(hits.get(i).score() * 1e4d) / 1e4d);
+      if (i == 0 || adj[i - 1] - adj[i] > 1e-4f) {
+        dup = 0;
       } else {
-        score = Float.toString(h.score());
+        dup++;
+        adj[i] -= 1e-6f * dup;
       }
-      w.write(qid + " Q0 " + h.id() + " " + (i + 1) + " " + score + " " + tag + "\n");
+    }
+    int rank = 0;
+    for (int i = 0; i < hits.size(); i++) {
+      Hit h = hits.get(i);
+      if (dropID != null && h.id().equals(dropID)) {
+        continue;
+      }
+      String score = anserini ? String.format(Locale.ROOT, "%f", adj[i]) : Float.toString(h.score());
+      w.write(qid + " Q0 " + h.id() + " " + (++rank) + " " + score + " " + tag + "\n");
     }
   }
 
@@ -526,7 +538,7 @@ public class Harness {
         }
         List<Hit> hs = new ArrayList<>(top);
         hs.sort((x, y) -> x.score() != y.score() ? Float.compare(y.score(), x.score()) : x.id().compareTo(y.id()));
-        writeRun(w, qid, hs, "lucene-exact", false);
+        writeRun(w, qid, hs, "lucene-exact", false, null);
       }
     }
   }

@@ -110,6 +110,35 @@ func query(qid string, ref, got []eval.Hit, ulps int) Query {
 			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: r, Got: g}
 		}
 	}
+	// Excused rank by rank, swaps could chain a document out of the top 10:
+	// each of the reference's first 10 that the comparator's lacks must tie
+	// with the comparator's last.
+	n := min(K, len(ref))
+	if n == 0 {
+		return out
+	}
+	kept := map[string]bool{}
+	for _, h := range got[:n] {
+		kept[h.DocID] = true
+	}
+	last := got[n-1]
+	for i, h := range ref[:n] {
+		if kept[h.DocID] {
+			continue
+		}
+		ls, lastInRef := refScore[last.DocID]
+		gs, inGot := gotScore[h.DocID]
+		switch {
+		case lastInRef && ls == h.Score, inGot && gs == last.Score:
+			if out.Outcome == "equal" {
+				out.Outcome = "tie"
+			}
+		case lastInRef && ulps > 0 && steps(ls, h.Score) <= ulps:
+			out.Outcome = "ulps"
+		default:
+			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: h.DocID, Got: last.DocID}
+		}
+	}
 	return out
 }
 

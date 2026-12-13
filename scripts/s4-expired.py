@@ -1,10 +1,11 @@
 """Names the pods of the serving rounds and finds those past their deadline.
 
 A pod of the serving rounds is named rl-s4-<round>-until-<YYYYMMDDTHHMMZ>:
-the time, in UTC, at which it deletes itself (scripts/s4-start.sh,
-HARD_LIMIT_MIN after its start). The PM's own check, from outside the pod,
-deletes every such pod still listed MARGIN minutes after that time, and any
-pod named rl-s4- whose name gives no deadline.
+the time, in UTC, by which it deletes itself, given to scripts/s4-start.sh as
+DEADLINE too, which ends the pod's limit there when its container started
+late. The PM's own check, from outside the pod, deletes every such pod still
+listed MARGIN minutes after that time, and any pod named rl-s4- whose name
+gives no deadline.
 
 name: prints the name of a pod of ROUND created now (or at --at) with a limit
 of LIMIT minutes, the deadline rounded up to the minute.

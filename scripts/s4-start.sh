@@ -8,7 +8,11 @@
 # The third deletion is the PM's, from outside: the pod's name ends in its
 # deadline (rl-s4-<round>-until-<YYYYMMDDTHHMMZ>) and scripts/s4-expired.py
 # lists the pods past it.
-# Environment: COMMIT, HARD_LIMIT_MIN, ROUND and those of scripts/s4-pod.sh;
+# DEADLINE, the time in the pod's name (scripts/s4-expired.py name), ends
+# the pod's limit earlier when the container started late, so that the name
+# never gives a time before the pod deletes itself.
+# Environment: COMMIT, HARD_LIMIT_MIN, ROUND, DEADLINE and those of
+# scripts/s4-pod.sh;
 # VOL (default /workspace/rl), WORK (default /root) and REPO_URL. Runpod sets
 # RUNPOD_POD_ID and RUNPOD_API_KEY, the pod's own key. Without HARD_LIMIT_MIN
 # the pod deletes itself at once. With DRY_RUN=1 the deletion is printed.
@@ -27,9 +31,19 @@ del() {
 }
 trap 'echo "exit: deleting the pod"; del' EXIT
 child=
-trap 'echo "signal: stopping"; [ -n "$child" ] && kill -TERM "$child" 2>/dev/null; exit 143' TERM INT HUP
+# A signal stops the round's script and waits for its copy-out; the deletion
+# at the limit still holds.
+trap 'echo "signal: stopping"; [ -n "$child" ] && kill -TERM "$child" 2>/dev/null && wait "$child"; exit 143' TERM INT HUP
 [ -n "${HARD_LIMIT_MIN:-}" ] || { echo "HARD_LIMIT_MIN is not set"; exit 1; }
+printf %s "$HARD_LIMIT_MIN" | grep -qxE '[0-9]+(\.[0-9]+)?' || { echo "HARD_LIMIT_MIN must be a number of minutes"; exit 1; }
 limit_s=$(awk "BEGIN { printf \"%d\", $HARD_LIMIT_MIN * 60 }") || exit 1
+if [ -n "${DEADLINE:-}" ]; then
+	printf %s "$DEADLINE" | grep -qxE '[0-9]{8}T[0-9]{4}Z' || { echo "DEADLINE must be YYYYMMDDTHHMMZ"; exit 1; }
+	end=$(date -u -d "$(printf %s "$DEADLINE" | sed -E 's/^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})Z$/\1-\2-\3T\4:\5:00Z/')" +%s) ||
+		{ echo "DEADLINE must be YYYYMMDDTHHMMZ"; exit 1; }
+	[ $((end - start)) -lt "$limit_s" ] && limit_s=$((end - start))
+	[ "$limit_s" -gt 0 ] || { echo "DEADLINE has passed"; exit 1; }
+fi
 (sleep "$limit_s" && echo "time limit: deleting the pod" && del) &
 vol=${VOL:-/workspace/rl}
 work=${WORK:-/root}

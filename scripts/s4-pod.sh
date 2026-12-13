@@ -90,9 +90,10 @@ finish() {
 	exit "$code"
 }
 trap finish EXIT
-# A signal stops the job and leads to the copy-out; the pod's deletion at its
-# limit still holds.
-trap 'echo "signal: stopping the job"; [ -n "$jobpid" ] && kill -TERM "$jobpid" 2>/dev/null; code=143; exit 143' TERM INT HUP
+# A signal stops the job, waits for it (timeout kills it a minute after its
+# SIGTERM) and leads to the copy-out; the pod's deletion at its limit still
+# holds.
+trap 'echo "signal: stopping the job"; [ -n "$jobpid" ] && kill -TERM "$jobpid" 2>/dev/null && wait "$jobpid"; code=143; exit 143' TERM INT HUP
 echo "pod ${RUNPOD_POD_ID:-local}, round $round, commit $(git rev-parse HEAD), started $(date -u -d "@$start" +%FT%TZ), nproc $(nproc)"
 [ -n "${JOB:-}" ] || { echo "JOB is not set"; exit 1; }
 tools=$work/tools

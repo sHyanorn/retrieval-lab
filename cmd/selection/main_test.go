@@ -252,7 +252,7 @@ func TestSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	json.NewEncoder(f).Encode(serve.TimeRecord{Config: "float32-int8-ef20-d10-b100", Seed: 1, Pass: 1, Query: "a", Total: 1}) //nolint:errcheck // checked below
-	f.Close()                                                                  //nolint:errcheck // written
+	f.Close()                                                                                                                 //nolint:errcheck // written
 	if err := run(o); err == nil || !strings.Contains(err.Error(), "not in half A") {
 		t.Fatalf("B's query in the times: %v", err)
 	}

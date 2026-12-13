@@ -54,7 +54,7 @@ type Cgroup struct {
 type Machine struct {
 	CPUModel    string            `json:"cpu_model"`
 	FlagsSHA256 string            `json:"cpu_flags_sha256"` // of the first processor's flags, sorted and joined by spaces, as step 6 recorded them
-	CPUs        []int             `json:"cpus"`             // the vCPUs this process may run on
+	CPUs        []int             `json:"cpus"`             // the vCPUs ReadMachine was given
 	Siblings    map[int]string    `json:"thread_siblings"`  // thread_siblings_list of each of CPUs
 	Cgroup      Cgroup            `json:"cgroup"`
 	Kernel      string            `json:"kernel"`
@@ -83,8 +83,8 @@ var hostFiles = map[string]string{
 	"hostname":           "proc/sys/kernel/hostname",
 }
 
-// ReadMachine reads the machine record under r; cpus is the vCPUs this
-// process may run on (Affinity(0) on a pod).
+// ReadMachine reads the machine record under r for cpus: on a pod, the
+// cgroup's cpuset.
 func ReadMachine(r Root, cpus []int) (Machine, error) {
 	m := Machine{CPUs: slices.Sorted(slices.Values(cpus)), Siblings: map[int]string{}, Host: map[string]string{}}
 	info, err := r.read("proc/cpuinfo")

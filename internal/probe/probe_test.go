@@ -272,7 +272,11 @@ func TestLive(t *testing.T) {
 	if err != nil || p.Start == 0 {
 		t.Fatalf("%+v (%v)", p, err)
 	}
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
 	times, err := CPUProbe(aff, 1<<16)
+	if runtime.GOMAXPROCS(0) != 1 {
+		t.Fatal("CPUProbe left GOMAXPROCS changed")
+	}
 	if err != nil || len(times) != len(aff) || Slowest(times) <= 0 {
 		t.Fatalf("CPU probe %v (%v)", times, err)
 	}

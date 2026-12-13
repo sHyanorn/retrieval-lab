@@ -12,8 +12,8 @@ import (
 
 // Reference runs the CPU and memory probes three times at the round's
 // start and returns their medians, the round's references, with whether
-// each is steady as R0 requires: its three runs within half its flag
-// threshold of their median.
+// both are steady as R0 requires: each probe's three runs within half its
+// flag threshold of their median.
 func Reference(env Env) (ref References, cpu3 []time.Duration, mem3 []float64, steady bool, err error) {
 	var c, m []float64
 	for range 3 {

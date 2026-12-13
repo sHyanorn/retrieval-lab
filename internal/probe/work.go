@@ -83,6 +83,11 @@ const WorkRounds = 1 << 26
 // CPUProbe runs Work(rounds) on each of cpus at once, each on a thread
 // pinned to its vCPU, and returns the time each took.
 func CPUProbe(cpus []int, rounds int) ([]time.Duration, error) {
+	// A process started under a narrower affinity has a smaller GOMAXPROCS,
+	// and its pinned goroutines would take turns.
+	if n := len(cpus) + 1; runtime.GOMAXPROCS(0) < n {
+		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(n))
+	}
 	out := make([]time.Duration, len(cpus))
 	errs := make([]error, len(cpus))
 	var ready, done sync.WaitGroup

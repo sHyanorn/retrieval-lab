@@ -94,8 +94,11 @@ type Driver struct {
 	// Blocks: a throttled run voids its block (D046) instead of running
 	// again.
 	Blocks bool
-	first  map[string]probe.Proc // each configuration's server at its first run
-	Runs   []Run                 // every run, in order
+	// AfterLoad, if set, runs as soon as cmd/load returns, before the
+	// probes after the run: the working-set run counts its pages there.
+	AfterLoad func() error
+	first     map[string]probe.Proc // each configuration's server at its first run
+	Runs      []Run                 // every run, in order
 }
 
 // ErrVoid is Measure's error when a run in a block is throttled: the block
@@ -135,6 +138,11 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 	stalls, stallErr := stop()
 	if err := errors.Join(loadErr, stallErr); err != nil {
 		return r, err
+	}
+	if d.AfterLoad != nil {
+		if err := d.AfterLoad(); err != nil {
+			return r, err
+		}
 	}
 	r.Stalls = stalls
 	c1, err := d.Env.Counters()

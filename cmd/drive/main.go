@@ -8,10 +8,13 @@
 // the group's configurations; then each configuration's working-set run at
 // its group's lower common rate. Every run goes through internal/driver:
 // the drain wait, the probes before and after, the stall probe during, and
-// the rules of invalid and flagged runs. Before any server starts it runs
+// the rules of invalid and flagged runs, but for the working-set run, which
+// runs once and is exempt from the page-fault and restart rules. No rate
+// goes above the plan's ceiling. It records the SHA-256 of its binaries and
+// refuses to run with GOGC or GOMEMLIMIT set. Before any server starts it runs
 // the plan's single-thread timings one at a time, each on one server vCPU
-// with GOMAXPROCS=1, and records with each its GOMAXPROCS, its threads'
-// Cpus_allowed_list and that no other measured process ran. drive itself should run pinned to
+// with GOMAXPROCS=1 set, and records with each the vCPUs its threads were
+// allowed, sampled each second. drive itself should run pinned to
 // the probes' vCPU (cmd/probe exec).
 //
 // It writes into the plan's out directory machine.json, reference.json,
@@ -22,10 +25,13 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -327,7 +333,22 @@ func run(planPath string) error {
 	if p.assign, err = probe.AssignSizes(m, plan.Server, plan.LoadN); err != nil {
 		return err
 	}
-	if err := write(filepath.Join(plan.Out, "machine.json"), map[string]any{"machine": m, "assignment": p.assign}); err != nil {
+	for _, v := range []string{"GOGC", "GOMEMLIMIT"} {
+		if _, set := os.LookupEnv(v); set {
+			return fmt.Errorf("%s is set: the protocol runs Go with its default and no limit", v)
+		}
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	sums := map[string]string{}
+	for _, bin := range []string{self, plan.Probe, plan.ServeBin, plan.LoadBin} {
+		if sums[bin], err = sha256File(bin); err != nil {
+			return err
+		}
+	}
+	if err := write(filepath.Join(plan.Out, "machine.json"), map[string]any{"machine": m, "assignment": p.assign, "binaries_sha256": sums}); err != nil {
 		return err
 	}
 	ref, cpu3, mem3, steady, err := driver.Reference(p)
@@ -351,6 +372,13 @@ func run(planPath string) error {
 			}
 		}
 	}()
+	// No run of the round goes above its ceiling (D048).
+	clamp := func(r float64) float64 {
+		if plan.Ceiling > 0 {
+			return min(r, plan.Ceiling)
+		}
+		return r
+	}
 	outcomes := map[string]*Outcome{}
 	groups := map[string][]*Config{}
 	var order []string
@@ -377,7 +405,7 @@ func run(planPath string) error {
 		if o.InProcess {
 			o.Reason = "p99 in process above the SLO: no capacity"
 			for j, f := range driver.InProcessRates {
-				if _, err := d.Measure(c.Name, dir, fmt.Sprintf("rate-%d", j+1), f*o.CEst, 1); err != nil {
+				if _, err := d.Measure(c.Name, dir, fmt.Sprintf("rate-%d", j+1), clamp(f*o.CEst), 1); err != nil {
 					return err
 				}
 			}
@@ -403,6 +431,7 @@ func run(planPath string) error {
 		if err != nil {
 			return err
 		}
+		rates = [2]float64{clamp(rates[0]), clamp(rates[1])}
 		for ri, rate := range rates {
 			seen := map[string]int{}
 			for _, name := range driver.Interleaved(names) {
@@ -440,10 +469,15 @@ func run(planPath string) error {
 			return err
 		}
 		// A configuration name of its own: the restart rule does not hold.
-		if _, err := d.Once(c.Name+"#working-set", dir, o.Common[0], 1, 1); err != nil {
+		// The pages are counted as soon as the window ends, before the
+		// probes after the run.
+		d.AfterLoad = func() (err error) {
+			o.Resident, o.FilePages, err = driver.Resident(files)
 			return err
 		}
-		if o.Resident, o.FilePages, err = driver.Resident(files); err != nil {
+		_, err = d.Once(c.Name+"#working-set", dir, o.Common[0], 1, 1)
+		d.AfterLoad = nil
+		if err != nil {
 			return err
 		}
 		o.PageBytes = os.Getpagesize()
@@ -453,6 +487,19 @@ func run(planPath string) error {
 		list = append(list, outcomes[c.Name])
 	}
 	return write(filepath.Join(plan.Out, "round.json"), map[string]any{"round": plan.Round, "outcomes": list, "runs": len(d.Runs)})
+}
+
+func sha256File(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close() //nolint:errcheck // read-only
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func write(path string, v any) error {

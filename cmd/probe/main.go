@@ -7,7 +7,7 @@
 //	probe stall -cpu 16                 1 ms sleeps until SIGINT or SIGTERM, then their overruns
 //	probe exec -cpus 0-7 -- prog args   prog run pinned to the vCPUs
 //
-// Each prints one line of JSON.
+// Each but exec prints one line of JSON; exec becomes the program.
 package main
 
 import (

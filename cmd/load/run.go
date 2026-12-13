@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
+	"github.com/sHyanorn/retrieval-lab/internal/probe"
 	"github.com/sHyanorn/retrieval-lab/internal/serve"
 )
 
@@ -97,9 +98,18 @@ type summary struct {
 	Overloaded    bool           `json:"overloaded"` // over 1% of the window answered 503 or not in time
 	NewConns      int64          `json:"new_conns"`
 	MajorFaults   *int64         `json:"major_faults,omitempty"`
-	AnonKB        *int64         `json:"anon_kb,omitempty"`
-	FileKB        *int64         `json:"file_kb,omitempty"`
-	Invalid       []string       `json:"invalid"`
+	// ServerCPUs is the server's user and system time over the window, from
+	// /proc/PID/stat, and Responses the responses with status 200 that
+	// arrived within the window: the calibration run's C_est divides the
+	// server's vCPUs by ServerCPUs over Responses (D050).
+	ServerCPUs *float64 `json:"server_cpu_s,omitempty"`
+	Responses  int      `json:"responses_in_window"`
+	// Sent is the requests sent within the window, whenever due, which the
+	// achieved rate counts.
+	Sent    int      `json:"sent_in_window"`
+	AnonKB  *int64   `json:"anon_kb,omitempty"`
+	FileKB  *int64   `json:"file_kb,omitempty"`
+	Invalid []string `json:"invalid"`
 }
 
 // run sends one run at rate with seed and returns its summary and the
@@ -126,7 +136,7 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	s := summary{Rate: rate, Seed: seed, WindowSeconds: win.Seconds(), Statuses: map[string]int{}}
 	recs := make([]request, len(due))
 	var wg sync.WaitGroup
-	var faults int64
+	var faults, ticks int64
 	var err error
 	start := time.Now()
 	waitFor := func(d time.Duration) { waitUntil(start.Add(d), time.Now, time.Sleep) }
@@ -134,7 +144,7 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	for i, d := range due {
 		if !windowStarted && d >= l.warmup && l.serverPID != 0 {
 			waitFor(l.warmup)
-			if faults, err = l.majorFaults(); err != nil {
+			if faults, ticks, err = l.serverStat(); err != nil {
 				break
 			}
 		}
@@ -147,12 +157,12 @@ func (l *load) run(rate float64, seed uint64) (summary, []request, error) {
 	if err == nil && l.serverPID != 0 {
 		// At the end of the window, with requests still in flight.
 		waitFor(l.warmup + win)
-		var end, anon, file int64
-		if end, err = l.majorFaults(); err == nil {
+		var end, endTicks, anon, file int64
+		if end, endTicks, err = l.serverStat(); err == nil {
 			anon, file, err = l.rss()
 		}
-		f := end - faults
-		s.MajorFaults, s.AnonKB, s.FileKB = &f, &anon, &file
+		f, cpu := end-faults, float64(endTicks-ticks)/probe.TicksPerSecond
+		s.MajorFaults, s.ServerCPUs, s.AnonKB, s.FileKB = &f, &cpu, &anon, &file
 	}
 	wg.Wait()
 	if err != nil {
@@ -267,6 +277,9 @@ func (l *load) summarize(s *summary, recs []request, win time.Duration) {
 		if at := r.due + r.lag; at >= l.warmup && at < l.warmup+win {
 			sent++
 		}
+		if at := r.due + r.latency; r.status == http.StatusOK && r.latency >= 0 && at >= l.warmup && at < l.warmup+win {
+			s.Responses++
+		}
 		if r.mismatch {
 			s.Mismatches++
 		}
@@ -286,6 +299,7 @@ func (l *load) summarize(s *summary, recs []request, win time.Duration) {
 	}
 	s.Requests = len(lat)
 	s.Overloaded = float64(s.Statuses["503"]+s.Statuses["0"]) > 0.01*float64(s.Requests)
+	s.Sent = sent
 	s.AchievedRate = float64(sent) / win.Seconds()
 	s.P50ms, s.P99ms = nearest(lat, 0.5), nearest(lat, 0.99)
 	if len(lat) >= 10000 {
@@ -329,16 +343,25 @@ func nearest(v []float64, p float64) *float64 {
 	return &x
 }
 
-// majorFaults reads the server's major page faults, field 12 of
-// /proc/PID/stat.
-func (l *load) majorFaults() (int64, error) {
+// serverStat reads the server's major page faults, field 12 of
+// /proc/PID/stat, and its user and system time in ticks, fields 14 and 15,
+// which the idle wait reads too.
+func (l *load) serverStat() (faults, ticks int64, err error) {
 	raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", l.serverPID))
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	// The command name, field 2, is in parentheses and may hold spaces.
 	f := strings.Fields(string(raw[strings.LastIndexByte(string(raw), ')')+1:]))
-	return strconv.ParseInt(f[9], 10, 64)
+	if faults, err = strconv.ParseInt(f[9], 10, 64); err != nil {
+		return 0, 0, err
+	}
+	utime, err := strconv.ParseInt(f[11], 10, 64)
+	if err != nil {
+		return 0, 0, err
+	}
+	stime, err := strconv.ParseInt(f[12], 10, 64)
+	return faults, utime + stime, err
 }
 
 // rss reads the server's anonymous and other resident memory from

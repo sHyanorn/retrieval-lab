@@ -2,10 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -180,6 +183,11 @@ func TestSelection(t *testing.T) {
 	if r.Selected == nil || r.Selected.Config != "float32-float32-ef10-d10-b100" || r.Selected.TimeNS != 5000 || r.QueriesA != 2 || r.QueriesB != 2 {
 		t.Fatalf("hybrid selected %+v", r.Selected)
 	}
+	// Its whole time in process: the mean of 4,000 and 6,000 and, of two
+	// queries, the p99 is the second by nearest rank.
+	if r.MeanNS != 5000 || r.P99NS != 6000 {
+		t.Fatalf("hybrid in process: mean %d, p99 %d, want 5000 and 6000", r.MeanNS, r.P99NS)
+	}
 	if b := r.B; b == nil || !near(b.Loss, d/6) || !near(b.Low, 0) || !near(b.High, d/3) || !near(b.Build1, d/2) || !b.Above || b.Draws != 10000 || b.Seed != 20261111 {
 		t.Fatalf("hybrid B report %+v", r.B)
 	}
@@ -207,6 +215,10 @@ func TestSelection(t *testing.T) {
 	}
 	if len(r.Finalists) != 4 {
 		t.Fatalf("e2e finalists %+v", r.Finalists)
+	}
+	// From the text: 7,000 and 9,000 ns whole.
+	if r.MeanNS != 8000 || r.P99NS != 9000 {
+		t.Fatalf("e2e in process: mean %d, p99 %d, want 8000 and 9000", r.MeanNS, r.P99NS)
 	}
 
 	// Dense: one family per code; ef 20 is the smallest at δ, untimed.
@@ -255,5 +267,53 @@ func TestSelection(t *testing.T) {
 	f.Close()                                                                                                                 //nolint:errcheck // written
 	if err := run(o); err == nil || !strings.Contains(err.Error(), "not in half A") {
 		t.Fatalf("B's query in the times: %v", err)
+	}
+}
+
+// TestNeed: missing times are listed, every one at once, and the run
+// writes nothing; once they are there it selects.
+func TestNeed(t *testing.T) {
+	const model = "BAAI/bge-base-en-v1.5"
+	grid, times := t.TempDir(), t.TempDir()
+	writeGrids(t, grid, "float32")
+	writeGrids(t, grid, "int8")
+	build, assets := fakeBuild(t, model)
+	o := options{grid: grid, times: times, dir: build, model: model, assets: assets, tier: "e2e", out: filepath.Join(t.TempDir(), "out.json")}
+	want := func(lines ...string) {
+		t.Helper()
+		err := run(o)
+		var need errNeed
+		if !errors.As(err, &need) || !slices.Equal(need, lines) {
+			t.Fatalf("need %v (%v), want %v", need, err, lines)
+		}
+		if _, err := os.Stat(o.out); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("%s written with times missing", o.out)
+		}
+	}
+	// First the finalists' times, all four.
+	want("need float32-float32-ef10-d10-b100 vector", "need float32-int8-ef20-d10-b100 vector",
+		"need int8-float32-ef10-d10-b100 vector", "need int8-int8-ef20-d10-b100 vector")
+	writeTimes(t, filepath.Join(times, "float32-float32-ef10-d10-b100.jsonl"), 4000, 6000, 0)
+	writeTimes(t, filepath.Join(times, "float32-int8-ef20-d10-b100.jsonl"), 2000, 10000, 0)
+	writeTimes(t, filepath.Join(times, "int8-float32-ef10-d10-b100.jsonl"), 4000, 6000, 0)
+	writeTimes(t, filepath.Join(times, "int8-int8-ef20-d10-b100.jsonl"), 2000, 10000, 0)
+	// Then both winners' from the text in one go, and only the one missing.
+	want("need float32-float32-ef10-d10-b100 text", "need int8-float32-ef10-d10-b100 text")
+	writeTimes(t, filepath.Join(times, "int8-float32-ef10-d10-b100.text.jsonl"), 4000, 6000, 3000)
+	want("need float32-float32-ef10-d10-b100 text")
+	writeTimes(t, filepath.Join(times, "float32-float32-ef10-d10-b100.text.jsonl"), 4000, 6000, 9000)
+	if r := result(t, o); r.Selected == nil || r.Selected.Config != "int8-float32-ef10-d10-b100" {
+		t.Fatalf("selected %+v", r.Selected)
+	}
+
+	// The dense tier with -times needs its selected configuration's.
+	o.tier, o.code = "dense", "int8"
+	if err := os.Remove(o.out); err != nil {
+		t.Fatal(err)
+	}
+	want("need float32-int8-ef20 vector")
+	writeTimes(t, filepath.Join(times, "float32-int8-ef20.jsonl"), 1000, 3000, 0)
+	if r := result(t, o); r.MeanNS != 2000 || r.P99NS != 3000 {
+		t.Fatalf("dense in process: mean %d, p99 %d, want 2000 and 3000", r.MeanNS, r.P99NS)
 	}
 }

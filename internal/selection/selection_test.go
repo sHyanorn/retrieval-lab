@@ -531,6 +531,30 @@ func TestMedian(t *testing.T) {
 	}
 }
 
+// TestMedianP99 takes each kept pass's p99 by nearest rank and their
+// median: of 100 queries timed 1 to 100 ns plus 0, 10, 1000 and 20 in
+// passes 1 to 4, the p99s are 99, 109, 1099 and 119, so (109 + 119) / 2 =
+// 114. The maximum would give 115, and the warm-up, 10^6 ns slower, is
+// left out.
+func TestMedianP99(t *testing.T) {
+	var ids []string
+	for i := range 100 {
+		ids = append(ids, fmt.Sprint(i))
+	}
+	var recs []serve.TimeRecord
+	for p, off := range []int64{1e6, 0, 10, 1000, 20} {
+		for i, id := range ids {
+			recs = append(recs, serve.TimeRecord{Pass: p, Query: id, Total: int64(i+1) + off})
+		}
+	}
+	if got, err := MedianP99(recs, ids, Total); err != nil || got != 114 {
+		t.Fatalf("MedianP99 = %d (%v), want 114", got, err)
+	}
+	if _, err := MedianP99(recs[:len(recs)-1], ids, Total); err == nil {
+		t.Fatal("a pass short: no error")
+	}
+}
+
 // TestSearches sums the stages' medians: BM25's passes 10, 20, 40, 1000
 // and HNSW's 1000, 40, 20, 10 have medians 30 and 30, so 60 with fusion's
 // 0; the median of the per-pass sums, 1010, 60, 60, 1010, would be 535.

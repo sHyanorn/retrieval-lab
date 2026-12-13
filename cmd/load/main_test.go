@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -83,9 +84,24 @@ func TestRun(t *testing.T) {
 		minWindow: time.Second, maxWindow: time.Second, minCount: 1,
 		timeout: time.Second, conns: 4,
 	}
+	// The test's own process stands in for the server, so its time over
+	// the window is read.
+	l.serverPID = os.Getpid()
 	s, recs, err := l.run(200, 1)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if s.ServerCPUs == nil || *s.ServerCPUs < 0 || s.MajorFaults == nil {
+		t.Errorf("server's time %v and faults %v over the window", s.ServerCPUs, s.MajorFaults)
+	}
+	ok := 0
+	for _, r := range recs {
+		if at := r.due + r.latency; r.status == 200 && r.latency >= 0 && at >= l.warmup && at < l.warmup+time.Second {
+			ok++
+		}
+	}
+	if s.Responses != ok || ok == 0 {
+		t.Errorf("responses in the window %d, want %d", s.Responses, ok)
 	}
 	want := map[string]int{}
 	mismatches := 0 // the warm-up's count too
@@ -178,4 +194,27 @@ func queriesOf(t *testing.T, k int, mode string, pairs ...string) []query {
 		qs = append(qs, q)
 	}
 	return qs
+}
+
+// TestWindowCounts: the responses counted are the 200s that arrive within
+// the window, whenever due, and the requests sent are those sent within
+// it.
+func TestWindowCounts(t *testing.T) {
+	l := load{warmup: time.Second}
+	win := 2 * time.Second
+	ms := time.Millisecond
+	recs := []request{
+		{due: 900 * ms, latency: 200 * ms, status: 200},                               // due in the warm-up, arrives in the window: counted
+		{due: 900 * ms, lag: 50 * ms, latency: 50 * ms, status: 200},                  // arrives in the warm-up
+		{due: 1500 * ms, latency: 10 * ms, status: 200, inWindow: true},               // counted
+		{due: 1500 * ms, latency: 10 * ms, status: 503, inWindow: true},               // not a 200
+		{due: 1500 * ms, latency: -1, status: 0, inWindow: true},                      // no response
+		{due: 2900 * ms, latency: 200 * ms, status: 200, inWindow: true},              // arrives after the window
+		{due: 2950 * ms, lag: 60 * ms, latency: 70 * ms, status: 200, inWindow: true}, // sent after the window
+	}
+	s := summary{Statuses: map[string]int{}}
+	l.summarize(&s, recs, win)
+	if s.Responses != 2 || s.Sent != 4 {
+		t.Fatalf("responses %d, sent %d; want 2 and 4", s.Responses, s.Sent)
+	}
 }

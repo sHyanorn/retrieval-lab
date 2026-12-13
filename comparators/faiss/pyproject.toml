@@ -1,0 +1,12 @@
+[project]
+name = "faiss-harness"
+version = "0"
+description = "faiss timing harness of the serving comparators (D027, D060)"
+requires-python = ">=3.12,<3.14"
+dependencies = ["faiss-cpu==1.16.0", "numpy"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false

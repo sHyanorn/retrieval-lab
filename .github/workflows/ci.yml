@@ -236,3 +236,45 @@ jobs:
       # manifest; the check prints counts, names, sizes and SHA-256 only.
       - run: python scripts/carry6.py print --out "$RUNNER_TEMP/dry/vol/step6/out" --chunk-kib 64 --pause 0 --lead-s 0 --grace-min 0 > "$RUNNER_TEMP/carry.log"
       - run: python scripts/carry6.py check "$RUNNER_TEMP/carry.log" --dir "$RUNNER_TEMP/carry"
+  comparators:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # uv as scripts/s4-setup.sh installs it; the harnesses' test environment
+      # beside the tools.
+      - run: |
+          echo "UV=$RUNNER_TEMP/tools/uv-0.11.32/uv-x86_64-unknown-linux-gnu/uv" >>"$GITHUB_ENV"
+          echo "UV_CACHE_DIR=$RUNNER_TEMP/tools/uv-cache" >>"$GITHUB_ENV"
+          echo "UV_PYTHON_INSTALL_DIR=$RUNNER_TEMP/tools/uv-python" >>"$GITHUB_ENV"
+          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TEMP/faiss-dev" >>"$GITHUB_ENV"
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      # The downloads of scripts/s4-setup.sh; it checks them against
+      # scripts/s4-tools.sha256 whether restored or downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/tools/*.tar.gz
+            ${{ runner.temp }}/tools/*.jar
+          key: s4-tools-${{ hashFiles('scripts/s4-tools.sha256') }}
+      - run: SKIP_GO=1 scripts/s4-setup.sh "$RUNNER_TEMP/tools"
+      # The faiss harness on random builds: exact at full ef for its three
+      # kinds, the level seed, the exact search of the stored vectors.
+      - run: '"$UV" run --frozen pytest -q -p no:cacheprovider'
+        working-directory: comparators/faiss
+      # The Lucene harness on random builds, with the JDK and jar installed.
+      - run: |
+          export JAVA="$(echo "$RUNNER_TEMP"/tools/jdk-21.0.13.1/*/bin/java)"
+          export ANSERINI_JAR="$RUNNER_TEMP/tools/anserini-2.3.0-fatjar.jar"
+          "$UV" run --frozen --project ../faiss pytest -q -p no:cacheprovider
+        working-directory: comparators/lucene
+      # The Qdrant client against the installed server, started as the rounds
+      # start it: exact dense and sparse searches, HNSW at full ef, and hybrid
+      # RRF.
+      - run: |
+          QDRANT="$RUNNER_TEMP/tools/qdrant-1.20.3/qdrant" THREADS=2 scripts/s4-qdrant.sh 0-1 "$RUNNER_TEMP/qdrant" >"$RUNNER_TEMP/qdrant.log" 2>&1 &
+          for i in $(seq 60); do curl -fsS http://localhost:6333/readyz >/dev/null 2>&1 && break; sleep 1; done
+          grep Cpus_allowed_list "/proc/$!/status"
+          QDRANT_URL=http://localhost:6333 go test -count=1 -run TestServer -v ./internal/qdrant

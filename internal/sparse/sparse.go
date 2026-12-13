@@ -136,7 +136,10 @@ func Invert(docs []Vector, ids []string) (*Postings, error) {
 // Search returns the top k documents for q by their dot product with it,
 // summed in float64 and rounded to float32, ordered by that score and then
 // document ID ascending, as BM25 flat orders its hits before it adjusts
-// ties. Documents that share no term with q are left out.
+// ties. Documents that share no term with q are left out. After the kth
+// document come all further documents of its score, so that a check of a
+// comparator's list to depth k never meets a document of the kth's score
+// that the reference cut off (D061).
 func (p *Postings) Search(q Vector, k int) []eval.Hit {
 	sum := map[int32]float64{}
 	for j, t := range q.Indices {
@@ -152,7 +155,21 @@ func (p *Postings) Search(q Vector, k int) []eval.Hit {
 	slices.SortFunc(hits, func(a, b eval.Hit) int {
 		return cmp.Or(cmp.Compare(b.Score, a.Score), strings.Compare(a.DocID, b.DocID))
 	})
-	return hits[:min(k, len(hits))]
+	return hits[:CutTies(hits, k)]
+}
+
+// CutTies returns the number of hits to keep for a top k: k, or more while
+// the hits after the kth have the kth's score, or all when there are no more
+// than k. hits are ordered by score, best first.
+func CutTies(hits []eval.Hit, k int) int {
+	if k <= 0 {
+		return 0
+	}
+	n := min(k, len(hits))
+	for n < len(hits) && hits[n].Score == hits[k-1].Score {
+		n++
+	}
+	return n
 }
 
 // The file of document vectors: little-endian, the number of rows as a

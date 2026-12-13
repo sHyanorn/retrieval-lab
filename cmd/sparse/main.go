@@ -2,7 +2,8 @@
 // into a new directory: docs.sparse, every row's vector of the build
 // directory, in its row order (internal/sparse's file); terms.txt, the term
 // of each index, one a line; queries.jsonl, each test query's vector; and
-// exact.run, the top k of the exact sparse search of every test query, its
+// exact.run, the top k of the exact sparse search of every test query and
+// every further document of the kth's score (D061), its
 // scores printed as the shortest decimals that read back as the same
 // float32, so that the check of D060 can count float32 steps between them.
 package main
@@ -38,7 +39,7 @@ func main() {
 	index := flag.String("index", "", "BM25 index, in place of the build directory's")
 	data := flag.String("data", "", "BEIR dataset directory of the test queries")
 	out := flag.String("out", "", "output directory, which must not exist")
-	k := flag.Int("k", 1000, "hits per query of exact.run")
+	k := flag.Int("k", 1000, "hits per query of exact.run, and every further hit of the kth's score")
 	tag := flag.String("tag", "sparse", "run tag of exact.run")
 	flag.Parse()
 	if *build == "" || *data == "" || *out == "" {

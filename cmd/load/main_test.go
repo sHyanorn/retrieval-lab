@@ -60,7 +60,7 @@ func TestCapacity(t *testing.T) {
 		}},
 	} {
 		var calls []call
-		got, reason := capacity(100, threshold(c.t, c.failRate, c.failRep, &calls))
+		got, reason := capacity(100, 0, threshold(c.t, c.failRate, c.failRep, &calls))
 		if math.Abs(got-c.want) > 1e-9 || reason != c.reason {
 			t.Errorf("%s: capacity %g (%q), want %g (%q)", name, got, reason, c.want, c.reason)
 		}
@@ -69,9 +69,52 @@ func TestCapacity(t *testing.T) {
 		}
 	}
 	var calls []call
-	capacity(100, threshold(1e9, 0, 0, &calls))
+	capacity(100, 0, threshold(1e9, 0, 0, &calls))
 	if last := calls[len(calls)-1]; math.Abs(last.rate-300) > 1e-9 {
 		t.Errorf("the upward search ends at %g, want 300", last.rate)
+	}
+}
+
+// TestCapacityCeiling holds the search to a ceiling of 150 with an estimate
+// of 100: no run goes above 150, a server that meets the SLO there has a
+// capacity of at least 150, and one that misses it there gets the usual
+// search below it.
+func TestCapacityCeiling(t *testing.T) {
+	for name, c := range map[string]struct {
+		ceiling, t, failRate float64
+		failRep              int
+		want                 float64
+		reason               string
+		calls                []call
+	}{
+		"at least the ceiling": {ceiling: 150, t: 1e9, want: 150, reason: atLeastCeiling, calls: []call{
+			{40, 1}, {60, 1}, {80, 1}, {100, 1}, {120, 1}, {140, 1}, {150, 1}, {150, 1}, {150, 2}, {150, 3},
+		}},
+		"a confirming run at the ceiling misses": {ceiling: 150, t: 1e9, failRate: 150, failRep: 3, want: 147.5, calls: []call{
+			{40, 1}, {60, 1}, {80, 1}, {100, 1}, {120, 1}, {140, 1}, {150, 1}, {150, 1}, {150, 2}, {150, 3},
+			{145, 1}, {147.5, 1}, {147.5, 1}, {147.5, 2}, {147.5, 3},
+		}},
+		"below the ceiling": {ceiling: 150, t: 130, want: 130, calls: []call{
+			{40, 1}, {60, 1}, {80, 1}, {100, 1}, {120, 1}, {140, 1}, {130, 1}, {135, 1}, {130, 1}, {130, 2}, {130, 3},
+		}},
+		"ceiling among the first rates": {ceiling: 70, t: 1e9, want: 70, reason: atLeastCeiling, calls: []call{
+			{40, 1}, {60, 1}, {70, 1}, {70, 1}, {70, 2}, {70, 3},
+		}},
+		"ceiling above three times the estimate": {ceiling: 1000, t: 1e9, reason: "no rate up to 3 times the estimate misses the SLO"},
+	} {
+		var calls []call
+		got, reason := capacity(100, c.ceiling, threshold(c.t, c.failRate, c.failRep, &calls))
+		if math.Abs(got-c.want) > 1e-9 || reason != c.reason {
+			t.Errorf("%s: capacity %g (%q), want %g (%q)", name, got, reason, c.want, c.reason)
+		}
+		if c.calls != nil && !slices.EqualFunc(calls, c.calls, func(a, b call) bool { return math.Abs(a.rate-b.rate) < 1e-9 && a.rep == b.rep }) {
+			t.Errorf("%s: runs %v, want %v", name, calls, c.calls)
+		}
+		for _, r := range calls {
+			if r.rate > c.ceiling+1e-9 {
+				t.Errorf("%s: a run at %g, above the ceiling %g", name, r.rate, c.ceiling)
+			}
+		}
 	}
 }
 

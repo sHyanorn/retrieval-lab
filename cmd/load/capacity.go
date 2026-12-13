@@ -5,27 +5,41 @@ import (
 	"slices"
 )
 
+// atLeastCeiling is the reason given with a capacity of at least the
+// round's ceiling.
+const atLeastCeiling = "every run at the ceiling met the SLO: the capacity is at least the ceiling"
+
 // capacity searches for the highest rate that meets the SLO as the serving
 // protocol sets it (BENCHMARKS.md, Serving protocol, Runs), from cest, the
-// server's vCPUs over the mean time per query in process. meets runs one
-// run at a rate as repetition rep, 1 or, where a rate runs three times, 1
-// to 3, and says whether it met the SLO; it runs an invalid run again
-// itself, and a rate invalid three times misses. capacity returns the
-// capacity, or 0 and the reason there is none.
-func capacity(cest float64, meets func(rate float64, rep int) bool) (float64, string) {
+// server's vCPUs over the mean time per query in process, running no rate
+// above ceiling when it is positive (D048). meets runs one run at a rate as
+// repetition rep, 1 or, where a rate runs three times, 1 to 3, and says
+// whether it met the SLO; it runs an invalid run again itself, and a rate
+// invalid three times misses. capacity returns the capacity, or 0 and the
+// reason there is none; a capacity of at least the ceiling comes with
+// atLeastCeiling.
+func capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (float64, string) {
+	bound := 3 * cest
+	if ceiling > 0 && ceiling < bound {
+		bound = ceiling
+	}
 	met := map[float64]bool{}
 	try := func(r float64) bool {
+		r = min(r, bound)
+		if m, ok := met[r]; ok {
+			return m
+		}
 		met[r] = meets(r, 1)
 		return met[r]
 	}
 	// Factors of cest in fifths, so that 3 is reached exactly: 0.4 to 1.2
 	// once each, then upward by 0.2 while the highest run meets the SLO, up
-	// to 3.
-	n, highest := 2, false
-	for ; n <= 6; n++ {
+	// to 3, each rate held to the bound.
+	highest := false
+	for n := 2; n <= 6; n++ {
 		highest = try(float64(n) / 5 * cest)
 	}
-	for n = 7; highest && n <= 15; n++ {
+	for n := 7; highest && slices.Max(keys(met)) < bound; n++ {
 		highest = try(float64(n) / 5 * cest)
 	}
 	// Downward while the lowest run misses it, halving down to 0.05.
@@ -34,6 +48,18 @@ func capacity(cest float64, meets func(rate float64, rep int) bool) (float64, st
 	}
 	rates := keys(met)
 	i := slices.IndexFunc(rates, func(r float64) bool { return !met[r] })
+	if i < 0 && bound < 3*cest {
+		// Every rate up to the ceiling met the SLO: three more runs there.
+		all := true
+		for rep := range 3 {
+			all = meets(bound, rep+1) && all
+		}
+		if all {
+			return bound, atLeastCeiling
+		}
+		met[bound] = false
+		i = len(rates) - 1
+	}
 	switch {
 	case i < 0:
 		return 0, "no rate up to 3 times the estimate misses the SLO"

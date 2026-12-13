@@ -93,6 +93,7 @@ type summary struct {
 	LagP99ms      float64        `json:"lag_p99_ms"`
 	Statuses      map[string]int `json:"statuses"` // "0" for no response
 	Mismatches    int            `json:"mismatches"`
+	Overloaded    bool           `json:"overloaded"` // over 1% of the window answered 503 or not in time
 	NewConns      int64          `json:"new_conns"`
 	MajorFaults   *int64         `json:"major_faults,omitempty"`
 	AnonKB        *int64         `json:"anon_kb,omitempty"`
@@ -283,6 +284,7 @@ func (l *load) summarize(s *summary, recs []request, win time.Duration) {
 		}
 	}
 	s.Requests = len(lat)
+	s.Overloaded = float64(s.Statuses["503"]+s.Statuses["0"]) > 0.01*float64(s.Requests)
 	s.AchievedRate = float64(sent) / win.Seconds()
 	s.P50ms, s.P99ms = nearest(lat, 0.5), nearest(lat, 0.99)
 	if len(lat) >= 10000 {

@@ -14,7 +14,7 @@
 // in the window and its resident memory at the window's end.
 //
 // With -capacity it searches the rates for the highest that meets -slo,
-// from -cest, each run in OUT/run-NNN and the outcome in
+// from -cest, none above -ceiling, each run in OUT/run-NNN and the outcome in
 // OUT/capacity.json. With -check it sends every query once, in ID order,
 // one at a time, and writes the run of the responses to -check.
 package main
@@ -51,6 +51,7 @@ func main() {
 	seed := flag.Uint64("seed", 1, "seed of the arrivals")
 	capacityOn := flag.Bool("capacity", false, "search for the capacity")
 	cest := flag.Float64("cest", 0, "the estimate of the capacity the search starts from, requests per second")
+	ceiling := flag.Float64("ceiling", 0, "the round's ceiling: no rate of the capacity search above it; 0 for none")
 	slo := flag.Duration("slo", 100*time.Millisecond, "the p99 latency a run must stay within")
 	check := flag.String("check", "", "send every query once and write the run to this file")
 	tag := flag.String("tag", "serve", "run tag of -check")
@@ -103,7 +104,7 @@ func main() {
 			return err
 		}
 		if *capacityOn {
-			return l.searchCapacity(*out, *cest, *slo)
+			return l.searchCapacity(*out, *cest, *ceiling, *slo)
 		}
 		_, err = l.runTo(*out, *rate, *seed)
 		return err
@@ -202,12 +203,16 @@ type attempt struct {
 	Rate  float64 `json:"rate"`
 	Rep   int     `json:"rep"`
 	Valid bool    `json:"valid"`
-	Meets bool    `json:"meets"`
+	// Overloaded: more than 1% of the window's requests got a 503 or no
+	// answer in time, so the run misses the SLO whatever its validity.
+	Overloaded bool `json:"overloaded"`
+	Meets      bool `json:"meets"`
 }
 
 // searchCapacity runs the capacity search, each run in dir/run-NNN, and
-// writes the runs and the outcome to dir/capacity.json.
-func (l *load) searchCapacity(dir string, cest float64, slo time.Duration) error {
+// writes the runs and the outcome to dir/capacity.json. An overloaded run
+// misses the SLO and is not run again (D049).
+func (l *load) searchCapacity(dir string, cest, ceiling float64, slo time.Duration) error {
 	if cest <= 0 {
 		return fmt.Errorf("-cest %g, want a positive estimate", cest)
 	}
@@ -227,26 +232,28 @@ func (l *load) searchCapacity(dir string, cest float64, slo time.Duration) error
 			if failed = err; err != nil {
 				return false
 			}
-			a := attempt{Run: name, Rate: rate, Rep: rep, Valid: len(s.Invalid) == 0}
-			a.Meets = a.Valid && s.P99ms != nil && *s.P99ms <= float64(slo.Nanoseconds())/1e6
+			a := attempt{Run: name, Rate: rate, Rep: rep, Valid: len(s.Invalid) == 0, Overloaded: s.Overloaded}
+			a.Meets = a.Valid && !a.Overloaded && s.P99ms != nil && *s.P99ms <= float64(slo.Nanoseconds())/1e6
 			runs = append(runs, a)
-			if a.Valid {
+			if a.Valid || a.Overloaded {
 				return a.Meets
 			}
 		}
 		return false
 	}
-	c, reason := capacity(cest, meets)
+	c, reason := capacity(cest, ceiling, meets)
 	if failed != nil {
 		return failed
 	}
 	return writeJSON(filepath.Join(dir, "capacity.json"), struct {
 		Estimate float64   `json:"estimate"`
+		Ceiling  float64   `json:"ceiling"` // 0: none
 		SLOms    float64   `json:"slo_ms"`
 		Capacity float64   `json:"capacity"`
+		AtLeast  bool      `json:"at_least"` // the capacity is at least the ceiling
 		Reason   string    `json:"reason,omitempty"`
 		Runs     []attempt `json:"runs"`
-	}{cest, float64(slo.Nanoseconds()) / 1e6, c, reason, runs})
+	}{cest, ceiling, float64(slo.Nanoseconds()) / 1e6, c, reason == atLeastCeiling, reason, runs})
 }
 
 func writeJSON(path string, v any) error {

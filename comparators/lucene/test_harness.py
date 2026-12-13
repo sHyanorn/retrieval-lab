@@ -95,7 +95,7 @@ def test_search_at_full_ef_is_exact(data, float_index):
             assert abs(score - (1 + data["s"][j, row[doc]]) / 2) < 1e-6  # Lucene's DOT_PRODUCT score
     times = (out / f"ef{N}.times.tsv").read_text().splitlines()
     assert times[0] == "qid\tpass\tns" and len(times) == 1 + 2 * NQ
-    # cmd/serve -times's records, every pass, the discarded one included.
+    # cmd/serve -times's records: the one discarded pass and the timed ones.
     recs = [json.loads(line) for line in (out / f"ef{N}.jsonl").read_text().splitlines()]
     assert len(recs) == 3 * NQ
     assert all(list(r) == TIME_FIELDS for r in recs)
@@ -105,6 +105,18 @@ def test_search_at_full_ef_is_exact(data, float_index):
     s = json.load(open(out / "summary.json"))
     assert len(s["searches"][f"ef{N}"]["mean_ms_per_pass"]) == 2
     assert s["affinity_start"]["cpus_allowed_list"]
+
+
+def test_times_keep_the_last_discarded_pass(data, float_index):
+    # Of 4 passes with 2 discarded, the records hold passes 1 to 3 as 0 to 2,
+    # so that D045's reader, which leaves out pass 0, keeps the timed passes.
+    out = data["dir"] / "search-discard"
+    harness("search-hnsw", "--index", float_index, "--queries", data["queries"], "--ef", "10", "--passes", "4",
+            "--discard", "2", "--out", str(out))
+    recs = [json.loads(line) for line in (out / "ef10.jsonl").read_text().splitlines()]
+    assert len(recs) == 3 * NQ and [r["pass"] for r in recs] == [p for p in range(3) for _ in range(NQ)]
+    rows = [line.split("\t") for line in (out / "ef10.times.tsv").read_text().splitlines()[1:]]
+    assert {(q, int(p)): int(ns) for q, p, ns in rows} == {(r["query"], r["pass"]): r["total_ns"] for r in recs if r["pass"] > 0}
 
 
 def test_times_config_and_seed(data, float_index):

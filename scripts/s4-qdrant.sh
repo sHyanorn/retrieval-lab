@@ -4,9 +4,11 @@
 # vCPUs of BENCHMARKS.md, Machine; its thread pools at THREADS (default 8):
 # searches, the API's workers, the optimizer's CPU budget and its threads;
 # listening on 127.0.0.1 only; storage and snapshots under DIR, on the pod's
-# own disk; telemetry to Qdrant's servers off. Every other setting is
-# Qdrant's default. The process's Cpus_allowed_list can be read back from
-# /proc/<pid>/status after each run.
+# own disk; telemetry to Qdrant's servers off; idle keep-alive connections
+# kept for 3600 s, against Qdrant's default of 5, so that cmd/load's pool of
+# 512 stays open between requests as it does against cmd/serve (D048, D061).
+# Every other setting is Qdrant's default. The process's Cpus_allowed_list
+# can be read back from /proc/<pid>/status after each run.
 # Environment: QDRANT, the binary (default
 # WORK/tools/qdrant-QDRANT_VERSION/qdrant, WORK default /root and
 # QDRANT_VERSION default 1.20.3, as scripts/s4-setup.sh installs it), THREADS.
@@ -27,6 +29,7 @@ export QDRANT__SERVICE__MAX_WORKERS=$threads
 export QDRANT__SERVICE__HOST=127.0.0.1
 export QDRANT__SERVICE__HTTP_PORT=$port
 export QDRANT__SERVICE__GRPC_PORT=$((port + 1))
+export QDRANT__SERVICE__HTTP_KEEP_ALIVE_TIMEOUT_SEC=3600
 export QDRANT__TELEMETRY_DISABLED=true
 cd "$dir"
 exec taskset -c "$cpus" "$bin"

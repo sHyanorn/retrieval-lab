@@ -38,10 +38,12 @@
 //   are left out of the times. Per ef (or for BM25 once), the run of the last
 //   pass and the times of the others; summary.json holds the JVM, its heap
 //   and collector, and the process's CPU affinity. Per ef, KEY.jsonl also
-//   holds every pass's times in the records of cmd/serve -times
-//   (internal/serve.TimeRecord): passes counted from 0, the discarded ones
-//   included, config --config (default lucene-KEY), seed --seed (default 0),
-//   the whole time as total_ns and the stages 0.
+//   holds the times in the records of cmd/serve -times
+//   (internal/serve.TimeRecord) of the last discarded pass and the timed
+//   ones, numbered from 0 (with the defaults, passes 3 to 7 as 0 to 4, so
+//   that D045's reader, which leaves out pass 0, keeps passes 4 to 7),
+//   config --config (default lucene-KEY), seed --seed (default 0), the whole
+//   time as total_ns and the stages 0.
 // exact --index DIR --queries DIR [--qids FILE] [--k 10] --run FILE
 //   Scores every stored vector of the index for each query with the field's
 //   similarity, for the check of D060 against this system's exact search.
@@ -488,12 +490,13 @@ public class Harness {
       long seed = Long.parseLong(a.getOrDefault("seed", "0"));
       try (BufferedWriter w = Files.newBufferedWriter(out.resolve(e.getKey() + ".jsonl"))) {
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
-        for (int p = 0; p < passes; p++) {
+        int first = Math.max(discard - 1, 0);
+        for (int p = first; p < passes; p++) {
           for (int j = 0; j < qids.size(); j++) {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("config", config);
             r.put("seed", seed);
-            r.put("pass", p);
+            r.put("pass", p - first);
             r.put("query", qids.get(j));
             r.put("total_ns", ns[p][j]);
             r.put("encode_ns", 0);

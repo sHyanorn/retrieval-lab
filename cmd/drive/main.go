@@ -25,6 +25,12 @@
 // allowed, sampled each second. drive itself should run pinned to
 // the probes' vCPU (cmd/probe exec).
 //
+// With a headroom in the plan it first measures the round's ceiling
+// against cmd/stub (D051) and writes headroom.json. With r0 in the plan it
+// runs, in place of the round, R0's FiQA configuration: its calibration
+// run and three runs at each of 0.25, 0.5 and 0.75 times its C_est; it
+// writes r0.json with the verdict and exits with status 3 when R0 fails.
+//
 // It writes into the plan's out directory machine.json, reference.json,
 // one directory per configuration and step holding each run's cmd/load
 // files and probe.json, and round.json, the outcome.
@@ -74,16 +80,23 @@ type Config struct {
 	// without one (R0's FiQA BM25), from MeanMS and P99MS; a comparator
 	// without a time in process (Qdrant) takes the C_est of the
 	// configuration CEstFrom names, which comes before it in the plan.
-	Selection string  `json:"selection,omitempty"`
-	MeanMS    float64 `json:"mean_ms,omitempty"`
-	P99MS     float64 `json:"p99_ms,omitempty"`
-	CEstFrom  string  `json:"c_est_from,omitempty"`
-	SLOMS     float64 `json:"slo_ms"`
+	Selection string `json:"selection,omitempty"`
+	// Times is a file of cmd/serve -times, which a timing of the plan may
+	// write: the mean and p99 in process over all its queries, as D045
+	// takes them, for a configuration without a selection (R0's FiQA BM25).
+	Times    string  `json:"times,omitempty"`
+	MeanMS   float64 `json:"mean_ms,omitempty"`
+	P99MS    float64 `json:"p99_ms,omitempty"`
+	CEstFrom string  `json:"c_est_from,omitempty"`
+	SLOMS    float64 `json:"slo_ms"`
 }
 
 // inProcess returns c's mean time and p99 per query in process, in ms,
 // from its selection file or the plan.
 func (c *Config) inProcess() (mean, p99 float64, err error) {
+	if c.Times != "" {
+		return timesOf(c.Times)
+	}
 	if c.Selection == "" {
 		return c.MeanMS, c.P99MS, nil
 	}
@@ -124,6 +137,11 @@ type Plan struct {
 	// Timings are cmd/serve -times runs on one thread (D045), run one at a
 	// time before any server starts.
 	Timings []Timing `json:"timings"`
+	// Headroom, when set, measures the round's ceiling (D051), which the
+	// plan then does not name.
+	Headroom *Headroom `json:"headroom,omitempty"`
+	// R0, when set, runs R0's FiQA runs and verdict in place of the round.
+	R0 *R0 `json:"r0,omitempty"`
 }
 
 // Timing is one single-thread timing: cmd/serve's arguments, -times among
@@ -151,6 +169,9 @@ func main() {
 	flag.Parse()
 	if err := run(*planPath); err != nil {
 		fmt.Fprintln(os.Stderr, "drive:", err)
+		if errors.Is(err, errR0) {
+			os.Exit(3)
+		}
 		os.Exit(1)
 	}
 }
@@ -400,7 +421,11 @@ func run(planPath string) error {
 	}
 	sums := map[string]string{}
 	infos := map[string]*debug.BuildInfo{}
-	for _, bin := range []string{self, plan.Probe, plan.ServeBin, plan.LoadBin} {
+	bins := []string{self, plan.Probe, plan.ServeBin, plan.LoadBin}
+	if plan.Headroom != nil {
+		bins = append(bins, plan.Headroom.StubBin)
+	}
+	for _, bin := range bins {
 		if sums[bin], err = sha256File(bin); err != nil {
 			return err
 		}
@@ -438,6 +463,12 @@ func run(planPath string) error {
 	if err := write(filepath.Join(plan.Out, "reference.json"), map[string]any{"reference": ref, "cpu_ns": cpu3, "memory_ns": mem3, "steady": steady}); err != nil {
 		return err
 	}
+	// The ceiling, measured before the timings (D051).
+	if plan.Headroom != nil {
+		if plan.Ceiling, err = p.headroom(plan.Headroom); err != nil {
+			return err
+		}
+	}
 	// Single-thread timings, one at a time, before any server runs.
 	for _, t := range plan.Timings {
 		if err := p.timing(t); err != nil {
@@ -458,6 +489,13 @@ func run(planPath string) error {
 			return min(r, plan.Ceiling)
 		}
 		return r
+	}
+	if plan.R0 != nil {
+		c := &plan.Configs[0]
+		if err := p.start(c); err != nil {
+			return err
+		}
+		return p.r0(d, c, steady, plan.Ceiling)
 	}
 	outcomes := map[string]*Outcome{}
 	groups := map[string][]*Config{}
@@ -593,6 +631,19 @@ func validate(plan Plan) error {
 	if plan.Out == "" || plan.Probe == "" || plan.ServeBin == "" || plan.LoadBin == "" || plan.Image == "" || plan.Server < 1 || plan.LoadN < 1 || plan.Ceiling < 0 {
 		return errors.New("the plan needs out, probe, serve_bin, load_bin, image, server_cpus and load_cpus, and no negative ceiling")
 	}
+	if h := plan.Headroom; h != nil {
+		switch {
+		case plan.Ceiling != 0:
+			return errors.New("the plan measures its ceiling and names one too")
+		case h.StubBin == "" || h.Addr == "" || len(h.Load) == 0:
+			return errors.New("the headroom needs stub_bin, addr and load")
+		case !slices.Contains(h.LoadCPUs, plan.LoadN) || slices.ContainsFunc(h.LoadCPUs, func(n int) bool { return n < 1 || n > plan.LoadN }):
+			return fmt.Errorf("the headroom's load_cpus %v must hold load_cpus %d and none above it", h.LoadCPUs, plan.LoadN)
+		}
+	}
+	if err := validateR0(plan); err != nil {
+		return err
+	}
 	names := map[string]bool{}
 	for _, c := range plan.Configs {
 		switch {
@@ -606,15 +657,15 @@ func validate(plan Plan) error {
 		// Exactly one source of its C_est (D050).
 		switch {
 		case c.CEstFrom != "":
-			if c.Selection != "" || c.MeanMS != 0 || c.P99MS != 0 {
+			if c.Selection != "" || c.Times != "" || c.MeanMS != 0 || c.P99MS != 0 {
 				return fmt.Errorf("configuration %s takes its C_est from %s and has a time in process too", c.Name, c.CEstFrom)
 			}
 			if !names[c.CEstFrom] || slices.ContainsFunc(plan.Configs, func(o Config) bool { return o.Name == c.CEstFrom && o.CEstFrom != "" }) {
 				return fmt.Errorf("configuration %s takes its C_est from %q, which is not a configuration of this system before it", c.Name, c.CEstFrom)
 			}
-		case c.Selection != "":
-			if c.MeanMS != 0 || c.P99MS != 0 {
-				return fmt.Errorf("configuration %s has a selection file and mean_ms or p99_ms: its time in process comes from the selection", c.Name)
+		case c.Selection != "" || c.Times != "":
+			if c.MeanMS != 0 || c.P99MS != 0 || (c.Selection != "" && c.Times != "") {
+				return fmt.Errorf("configuration %s has more than one of a selection file, a times file and mean_ms or p99_ms", c.Name)
 			}
 		case !(c.MeanMS > 0 && c.P99MS > 0):
 			return fmt.Errorf("configuration %s needs a selection file, positive mean_ms and p99_ms, or c_est_from", c.Name)

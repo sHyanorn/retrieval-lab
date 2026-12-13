@@ -37,7 +37,7 @@ func (d *Driver) Calibrated(o *Outcome, dir string, vcpus int) error {
 	if o.CInProc <= 0 || o.CEstFrom != "" {
 		return fmt.Errorf("driver: %s has no C_inproc to calibrate from", o.Name)
 	}
-	c, cest, err := d.Calibrate(o.Name, dir, d.clamp(CalibrationFactor*o.CInProc), vcpus)
+	c, cest, err := d.Calibrate(o.Name, dir, d.Clamp(CalibrationFactor*o.CInProc), vcpus)
 	o.Calibration, o.CEst = &c, cest
 	return err
 }
@@ -55,7 +55,7 @@ func (d *Driver) Search(o *Outcome, dir string) error {
 	case o.InProcess:
 		o.Reason = InProcessReason
 		for j, f := range InProcessRates {
-			if _, err := d.Measure(o.Name, dir, fmt.Sprintf("rate-%d", j+1), d.clamp(f*o.CEst), 1); err != nil {
+			if _, err := d.Measure(o.Name, dir, fmt.Sprintf("rate-%d", j+1), d.Clamp(f*o.CEst), 1); err != nil {
 				return err
 			}
 		}
@@ -72,8 +72,8 @@ func (d *Driver) Search(o *Outcome, dir string) error {
 	return err
 }
 
-// clamp holds rate to the round's ceiling, when it has one (D048).
-func (d *Driver) clamp(rate float64) float64 {
+// Clamp holds rate to the round's ceiling, when it has one (D048).
+func (d *Driver) Clamp(rate float64) float64 {
 	if d.Ceiling > 0 {
 		return min(rate, d.Ceiling)
 	}

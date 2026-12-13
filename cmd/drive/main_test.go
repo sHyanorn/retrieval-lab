@@ -1,11 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"testing"
+
+	"github.com/sHyanorn/retrieval-lab/internal/serve"
 )
 
 func info(rev, modified string) *debug.BuildInfo {
@@ -68,7 +71,7 @@ func TestValidateCEst(t *testing.T) {
 		"plan's times":         {[]Config{c("A", func(c *Config) { c.MeanMS, c.P99MS = 1, 2 })}, ""},
 		"comparator after":     {[]Config{c("A", sel), c("Q", func(c *Config) { c.CEstFrom = "A" })}, ""},
 		"none":                 {[]Config{c("A", func(*Config) {})}, "needs a selection file"},
-		"selection and times":  {[]Config{c("A", func(c *Config) { sel(c); c.MeanMS = 1 })}, "comes from the selection"},
+		"selection and times":  {[]Config{c("A", func(c *Config) { sel(c); c.MeanMS = 1 })}, "more than one of"},
 		"comparator first":     {[]Config{c("Q", func(c *Config) { c.CEstFrom = "A" }), c("A", sel)}, "not a configuration of this system before it"},
 		"comparator of itself": {[]Config{c("Q", func(c *Config) { c.CEstFrom = "Q" })}, "not a configuration"},
 		"chain":                {[]Config{c("A", sel), c("Q", func(c *Config) { c.CEstFrom = "A" }), c("R", func(c *Config) { c.CEstFrom = "Q" })}, "not a configuration of this system"},
@@ -103,5 +106,67 @@ func TestInProcess(t *testing.T) {
 		if _, _, err := c.inProcess(); err == nil {
 			t.Errorf("%s: no error", bad)
 		}
+	}
+}
+
+func TestValidateHeadroomAndR0(t *testing.T) {
+	cfg := func(name string) Config {
+		return Config{Name: name, Addr: "a", Groups: []string{"g"}, Files: []string{"f"}, SLOMS: 10, MeanMS: 1, P99MS: 2}
+	}
+	base := func() Plan {
+		return Plan{Out: "o", Probe: "p", ServeBin: "s", LoadBin: "l", Server: 8, LoadN: 8, Image: "i", Configs: []Config{cfg("A")},
+			Headroom: &Headroom{StubBin: "stub", Addr: "x", Load: []string{"-mode", "dense"}, LoadCPUs: []int{8, 4}}}
+	}
+	if err := validate(base()); err != nil {
+		t.Fatal(err)
+	}
+	r0 := base()
+	r0.R0 = &R0{Config: "A"}
+	if err := validate(r0); err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		mod  func(*Plan)
+		want string
+	}{
+		"ceiling too":     {func(p *Plan) { p.Ceiling = 5000 }, "names one too"},
+		"no load cpus":    {func(p *Plan) { p.Headroom.LoadCPUs = []int{4} }, "must hold load_cpus 8"},
+		"too many":        {func(p *Plan) { p.Headroom.LoadCPUs = []int{8, 16} }, "none above it"},
+		"no stub":         {func(p *Plan) { p.Headroom.StubBin = "" }, "stub_bin"},
+		"R0 one size":     {func(p *Plan) { p.R0 = &R0{Config: "A"}; p.Headroom.LoadCPUs = []int{8} }, "second, smaller"},
+		"R0 no headroom":  {func(p *Plan) { p.R0 = &R0{Config: "A"}; p.Headroom = nil }, "second, smaller"},
+		"R0 two configs":  {func(p *Plan) { p.R0 = &R0{Config: "A"}; p.Configs = append(p.Configs, cfg("B")) }, "alone"},
+		"R0 other config": {func(p *Plan) { p.R0 = &R0{Config: "B"} }, "alone"},
+	} {
+		p := base()
+		tc.mod(&p)
+		if err := validate(p); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+// TestTimesOf: over all queries of the file, the medians of the kept
+// passes' means and p99s, the warm-up left out.
+func TestTimesOf(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "t.jsonl")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc := json.NewEncoder(f)
+	// Two queries; per pass (x, y) in µs: warm-up (900, 900), then (1, 3),
+	// (2, 4), (10, 30), (3, 5): means 2, 3, 20, 4 → 3.5; p99s 3, 4, 30, 5
+	// → 4.5.
+	for p, v := range [][2]int64{{900, 900}, {1, 3}, {2, 4}, {10, 30}, {3, 5}} {
+		for i, q := range []string{"x", "y"} {
+			if err := enc.Encode(serve.TimeRecord{Config: "c", Seed: 1, Pass: p, Query: q, Total: v[i] * 1000}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	f.Close() //nolint:errcheck // written
+	if mean, p99, err := timesOf(path); err != nil || mean != 0.0035 || p99 != 0.0045 {
+		t.Fatalf("mean %v ms, p99 %v ms (%v), want 0.0035 and 0.0045", mean, p99, err)
 	}
 }

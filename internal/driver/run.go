@@ -1,0 +1,264 @@
+// Package driver runs the serving protocol's runs on a pod (docs/BENCHMARKS.md,
+// Serving protocol): it wraps each run of cmd/load in the drain wait and
+// the probes, decides from them whether a run is invalid or flagged, runs
+// it again as the protocol allows, searches for capacities, orders the
+// runs of a round and of D046's blocks, and measures working sets.
+package driver
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/sHyanorn/retrieval-lab/internal/probe"
+)
+
+// LoadSummary is what the driver reads of a run's summary.json from
+// cmd/load.
+type LoadSummary struct {
+	Rate       float64  `json:"rate"`
+	P99ms      *float64 `json:"p99_ms"` // nil: infinite
+	Overloaded bool     `json:"overloaded"`
+	Invalid    []string `json:"invalid"`
+}
+
+// Env is what a run needs of the pod. On a pod it runs cmd/load and
+// cmd/probe and reads /proc and /sys; tests give fakes.
+type Env interface {
+	// Load runs cmd/load once at rate with seed, writing into dir.
+	Load(dir string, rate float64, seed uint64) (LoadSummary, error)
+	// CPU runs the single-thread workload on each of the server's vCPUs
+	// at once and returns the slowest time.
+	CPU() (time.Duration, error)
+	// Memory runs the pointer chase and returns the time of one step, in
+	// nanoseconds.
+	Memory() (float64, error)
+	// Stall starts the stall probe; stop ends it and returns its record.
+	Stall() (stop func() (probe.Stalls, error), err error)
+	// Counters reads the server vCPUs' times, the cgroup's throttling and
+	// swap.
+	Counters() (probe.Counters, error)
+	// Server reads the server's process.
+	Server() (probe.Proc, error)
+	// Machine reads the machine record.
+	Machine() (probe.Machine, error)
+	// Idle waits until the server uses less than 0.05 vCPU over 1 s, for
+	// at most 60 s.
+	Idle() (waited time.Duration, idle bool, err error)
+}
+
+// References are the round's references of the CPU and memory probes.
+type References struct {
+	CPU    time.Duration `json:"cpu_ns"`
+	Memory float64       `json:"memory_ns_per_step"`
+}
+
+// Run is one run as the driver records it in the run's directory, beside
+// cmd/load's files, as probe.json.
+type Run struct {
+	Dir        string        `json:"dir"`
+	Config     string        `json:"config"`
+	Rate       float64       `json:"rate"`
+	Seed       uint64        `json:"seed"`
+	Attempt    int           `json:"attempt"`
+	IdleWait   time.Duration `json:"idle_wait_ns"`
+	Idle       bool          `json:"idle"` // the server went idle within the wait
+	CPUBefore  time.Duration `json:"cpu_before_ns"`
+	CPUAfter   time.Duration `json:"cpu_after_ns"`
+	MemBefore  float64       `json:"memory_before_ns"`
+	MemAfter   float64       `json:"memory_after_ns"`
+	Steal      float64       `json:"steal"`     // share of the server vCPUs' time, warm-up included
+	Throttled  bool          `json:"throttled"` // nr_throttled rose
+	Throttle   bool          `json:"throttle_counted"`
+	Stalls     probe.Stalls  `json:"stalls"`
+	Server     probe.Proc    `json:"server"`
+	P99ms      *float64      `json:"p99_ms"`
+	Overloaded bool          `json:"overloaded"`
+	Invalid    []string      `json:"invalid"`
+	Flags      []string      `json:"flags"`
+	Meets      bool          `json:"meets"`
+}
+
+// Valid reports whether the run is valid.
+func (r Run) Valid() bool { return len(r.Invalid) == 0 }
+
+// Driver runs the runs of one round on one pod.
+type Driver struct {
+	Env     Env
+	Ref     References
+	SLO     time.Duration
+	Machine probe.Machine // the round's record at its start
+	// Blocks: a throttled run voids its block (D046) instead of running
+	// again.
+	Blocks bool
+	first  map[string]probe.Proc // each configuration's server at its first run
+	Runs   []Run                 // every run, in order
+}
+
+// ErrVoid is Measure's error when a run in a block is throttled: the block
+// is void.
+var ErrVoid = errors.New("driver: a throttled run voids its block")
+
+// Once runs one run of configuration cfg into dir and judges it.
+func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (Run, error) {
+	r := Run{Dir: dir, Config: cfg, Rate: rate, Seed: seed, Attempt: attempt, Invalid: []string{}, Flags: []string{}}
+	var err error
+	if r.IdleWait, r.Idle, err = d.Env.Idle(); err != nil {
+		return r, err
+	}
+	m0, err := d.Env.Machine()
+	if err != nil {
+		return r, err
+	}
+	s0, err := d.Env.Server()
+	if err != nil {
+		return r, err
+	}
+	if r.CPUBefore, err = d.Env.CPU(); err != nil {
+		return r, err
+	}
+	if r.MemBefore, err = d.Env.Memory(); err != nil {
+		return r, err
+	}
+	c0, err := d.Env.Counters()
+	if err != nil {
+		return r, err
+	}
+	stop, err := d.Env.Stall()
+	if err != nil {
+		return r, err
+	}
+	sum, loadErr := d.Env.Load(dir, rate, seed)
+	stalls, stallErr := stop()
+	if err := errors.Join(loadErr, stallErr); err != nil {
+		return r, err
+	}
+	r.Stalls = stalls
+	c1, err := d.Env.Counters()
+	if err != nil {
+		return r, err
+	}
+	if r.CPUAfter, err = d.Env.CPU(); err != nil {
+		return r, err
+	}
+	if r.MemAfter, err = d.Env.Memory(); err != nil {
+		return r, err
+	}
+	s1, err := d.Env.Server()
+	if err != nil {
+		return r, err
+	}
+	m1, err := d.Env.Machine()
+	if err != nil {
+		return r, err
+	}
+	r.Server, r.P99ms, r.Overloaded = s1, sum.P99ms, sum.Overloaded
+	r.Invalid = append(r.Invalid, sum.Invalid...)
+
+	if d.first == nil {
+		d.first = map[string]probe.Proc{}
+	}
+	if _, ok := d.first[cfg]; !ok {
+		d.first[cfg] = s0
+	}
+	if f := d.first[cfg]; !f.Same(s0) || !f.Same(s1) {
+		r.Invalid = append(r.Invalid, fmt.Sprintf("the server restarted: process %d started at %d, not %d started at %d", s1.PID, s1.Start, f.PID, f.Start))
+	}
+	if r.Throttle = c0.Throttle.Known && c1.Throttle.Known; r.Throttle {
+		r.Throttled, _ = probe.Throttled(c0, c1)
+		if r.Throttled {
+			r.Invalid = append(r.Invalid, fmt.Sprintf("the cgroup was throttled %d times", c1.Throttle.Throttled-c0.Throttle.Throttled))
+		}
+	}
+	if probe.SwapUsed(c0, c1) || s1.VmSwapKB > 0 {
+		r.Invalid = append(r.Invalid, fmt.Sprintf("swap used: %d kB more in use, the server's %d kB", c1.SwapUsedKB-c0.SwapUsedKB, s1.VmSwapKB))
+	}
+	if !d.Machine.SameTopology(m0) || !d.Machine.SameTopology(m1) {
+		r.Invalid = append(r.Invalid, "the CPU model or topology changed within the round")
+	}
+	cpus := make([]int, 0, len(c0.CPU))
+	for c := range c0.CPU {
+		cpus = append(cpus, c)
+	}
+	if r.Steal, err = probe.Steal(c0, c1, cpus); err != nil {
+		return r, err
+	}
+	if r.Steal > probe.StealThreshold {
+		r.Flags = append(r.Flags, fmt.Sprintf("steal %.2f%% of the server's vCPUs' time, above %.0f%%", 100*r.Steal, 100*probe.StealThreshold))
+	}
+	for _, v := range []time.Duration{r.CPUBefore, r.CPUAfter} {
+		if probe.Flagged(float64(v), float64(d.Ref.CPU), probe.CPUThreshold) {
+			r.Flags = append(r.Flags, fmt.Sprintf("the slowest server vCPU took %v, more than %.0f%% above the reference %v", v, 100*probe.CPUThreshold, d.Ref.CPU))
+			break
+		}
+	}
+	for _, v := range []float64{r.MemBefore, r.MemAfter} {
+		if probe.Flagged(v, d.Ref.Memory, probe.MemoryThreshold) {
+			r.Flags = append(r.Flags, fmt.Sprintf("memory latency %.1f ns, more than %.0f%% above the reference %.1f ns", v, 100*probe.MemoryThreshold, d.Ref.Memory))
+			break
+		}
+	}
+	r.Meets = r.Valid() && !r.Overloaded && r.P99ms != nil && *r.P99ms <= float64(d.SLO.Nanoseconds())/1e6
+	d.Runs = append(d.Runs, r)
+	return r, writeJSON(filepath.Join(dir, "probe.json"), r)
+}
+
+// Attempts is the most times a run is run: once and again at most twice.
+const Attempts = 3
+
+// Measure runs a run of cfg at rate as the protocol does: an overloaded run
+// misses its SLO and is not run again; an invalid or flagged run is run
+// again, at most twice; a run still invalid is left out and misses, and a
+// run still flagged keeps its numbers. In blocks a throttled run returns
+// ErrVoid. Each attempt runs in dir/<name>-<attempt>.
+func (d *Driver) Measure(cfg, dir, name string, rate float64, seed uint64) (Run, error) {
+	var r Run
+	for a := 1; a <= Attempts; a++ {
+		sub := filepath.Join(dir, fmt.Sprintf("%s-%d", name, a))
+		if err := os.MkdirAll(sub, 0o755); err != nil {
+			return r, err
+		}
+		var err error
+		if r, err = d.Once(cfg, sub, rate, seed, a); err != nil {
+			return r, err
+		}
+		switch {
+		case d.Blocks && r.Throttled:
+			return r, ErrVoid
+		case r.Overloaded:
+			r.Meets = false
+			return r, nil
+		case r.Valid() && len(r.Flags) == 0:
+			return r, nil
+		}
+	}
+	return r, nil
+}
+
+// Capacity runs the capacity search of cfg from cest up to the ceiling,
+// each run through Measure in dir.
+func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity float64, reason string, err error) {
+	n := 0
+	meets := func(rate float64, rep int) bool {
+		if err != nil {
+			return false
+		}
+		n++
+		var r Run
+		r, err = d.Measure(cfg, dir, fmt.Sprintf("run-%03d", n), rate, uint64(rep))
+		return err == nil && r.Meets
+	}
+	capacity, reason = Capacity(cest, ceiling, meets)
+	return capacity, reason, err
+}
+
+func writeJSON(path string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(b, '\n'), 0o644)
+}

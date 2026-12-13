@@ -1,0 +1,111 @@
+package driver
+
+import (
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"time"
+
+	"github.com/sHyanorn/retrieval-lab/internal/probe"
+)
+
+// Reference runs the CPU and memory probes three times at the round's
+// start and returns their medians, the round's references, with whether
+// each is steady as R0 requires: its three runs within half its flag
+// threshold of their median.
+func Reference(env Env) (ref References, cpu3 []time.Duration, mem3 []float64, steady bool, err error) {
+	var c, m []float64
+	for range 3 {
+		ct, err := env.CPU()
+		if err != nil {
+			return ref, nil, nil, false, err
+		}
+		mt, err := env.Memory()
+		if err != nil {
+			return ref, nil, nil, false, err
+		}
+		cpu3, mem3 = append(cpu3, ct), append(mem3, mt)
+		c, m = append(c, float64(ct)), append(m, mt)
+	}
+	rc, _ := probe.Reference(c)
+	rm, _ := probe.Reference(m)
+	sc, _ := probe.Steady(c, probe.CPUThreshold)
+	sm, _ := probe.Steady(m, probe.MemoryThreshold)
+	return References{time.Duration(rc), rm}, cpu3, mem3, sc && sm, nil
+}
+
+// ServerCPUs is the server's vCPUs, by which C_est divides.
+const ServerCPUs = 8
+
+// CEst is the estimate the capacity search starts from: vcpus over the
+// mean time per query in process.
+func CEst(vcpus int, mean time.Duration) float64 { return float64(vcpus) / mean.Seconds() }
+
+// InProcessRates are the rates, as factors of C_est, at which a
+// configuration whose p99 in process exceeds its SLO runs once each,
+// instead of a capacity search.
+var InProcessRates = []float64{0.4, 0.6, 0.8, 1.0}
+
+// CommonRates are a group's two common rates: 0.5 and 0.8 times the lowest
+// capacity among its configurations that have one, or times the lowest
+// C_est if none has.
+func CommonRates(capacities, cests []float64) ([2]float64, error) {
+	if len(capacities) != len(cests) || len(cests) == 0 {
+		return [2]float64{}, errors.New("driver: one capacity and one C_est per configuration")
+	}
+	base := 0.0
+	for _, c := range capacities {
+		if c > 0 && (base == 0 || c < base) {
+			base = c
+		}
+	}
+	if base == 0 {
+		base = slices.Min(cests)
+	}
+	return [2]float64{0.5 * base, 0.8 * base}, nil
+}
+
+// Repetitions is the runs of each common rate.
+const Repetitions = 3
+
+// Interleaved is the order of a round's repeated runs: the configurations
+// in the order given, once each, Repetitions times (A B C A B C A B C).
+func Interleaved(cfgs []string) []string {
+	out := make([]string, 0, Repetitions*len(cfgs))
+	for range Repetitions {
+		out = append(out, cfgs...)
+	}
+	return out
+}
+
+// BlockOrder is the order of block b's configurations (D046), drawn from
+// seed: cfgs shuffled by a PCG generator seeded with seed and b.
+func BlockOrder(cfgs []string, seed uint64, b int) []string {
+	out := slices.Clone(cfgs)
+	r := rand.New(rand.NewPCG(seed, uint64(b)))
+	r.Shuffle(len(out), func(i, j int) { out[i], out[j] = out[j], out[i] })
+	return out
+}
+
+// Block runs fn for each configuration of block b in BlockOrder; a void
+// block (ErrVoid) runs again, at most twice. It returns whether the block
+// held, and the number of tries.
+func Block(cfgs []string, seed uint64, b int, fn func(cfg string, try int) error) (bool, int, error) {
+	order := BlockOrder(cfgs, seed, b)
+	for try := 1; try <= Attempts; try++ {
+		var err error
+		for _, c := range order {
+			if err = fn(c, try); err != nil {
+				break
+			}
+		}
+		switch {
+		case err == nil:
+			return true, try, nil
+		case !errors.Is(err, ErrVoid):
+			return false, try, fmt.Errorf("block %d: %w", b, err)
+		}
+	}
+	return false, Attempts, nil
+}

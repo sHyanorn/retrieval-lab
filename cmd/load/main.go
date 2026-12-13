@@ -36,6 +36,7 @@ import (
 
 	"github.com/sHyanorn/retrieval-lab/internal/beir"
 	"github.com/sHyanorn/retrieval-lab/internal/dense"
+	"github.com/sHyanorn/retrieval-lab/internal/driver"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 	"github.com/sHyanorn/retrieval-lab/internal/serve"
 )
@@ -241,7 +242,7 @@ func (l *load) searchCapacity(dir string, cest, ceiling float64, slo time.Durati
 		}
 		return false
 	}
-	c, reason := capacity(cest, ceiling, meets)
+	c, reason := driver.Capacity(cest, ceiling, meets)
 	if failed != nil {
 		return failed
 	}
@@ -253,7 +254,7 @@ func (l *load) searchCapacity(dir string, cest, ceiling float64, slo time.Durati
 		AtLeast  bool      `json:"at_least"` // the capacity is at least the ceiling
 		Reason   string    `json:"reason,omitempty"`
 		Runs     []attempt `json:"runs"`
-	}{cest, ceiling, float64(slo.Nanoseconds()) / 1e6, c, reason == atLeastCeiling, reason, runs})
+	}{cest, ceiling, float64(slo.Nanoseconds()) / 1e6, c, reason == driver.AtLeastCeiling, reason, runs})
 }
 
 func writeJSON(path string, v any) error {

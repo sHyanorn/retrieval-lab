@@ -1,0 +1,275 @@
+package driver
+
+import (
+	"errors"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/sHyanorn/retrieval-lab/internal/probe"
+)
+
+// fake is a pod whose probes read what the test sets. Each run advances
+// the server vCPUs' times by 1,000 ticks, steal by steal of them.
+type fake struct {
+	t         *testing.T
+	runs      int
+	p99       func(rate float64) float64 // ms
+	overload  func(rate float64) bool
+	invalid   func(run int) []string // cmd/load's reasons for the n-th run, from 1
+	start     uint64                 // the server's start time
+	steal     uint64
+	throttle  uint64
+	swap      int64
+	model     string
+	cpu, mem  func(run int) (time.Duration, float64)
+	loadDirs  []string
+	cpuTicks  uint64
+	throttles bool // the cgroup counts throttling
+}
+
+func newFake(t *testing.T) *fake {
+	return &fake{t: t, p99: func(float64) float64 { return 5 }, overload: func(float64) bool { return false },
+		invalid: func(int) []string { return nil }, start: 100, model: "M", throttles: true,
+		cpu: func(int) (time.Duration, float64) { return 100 * time.Millisecond, 100 }}
+}
+
+func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) {
+	f.runs++
+	f.loadDirs = append(f.loadDirs, dir)
+	f.cpuTicks += 1000
+	p := f.p99(rate)
+	return LoadSummary{Rate: rate, P99ms: &p, Overloaded: f.overload(rate), Invalid: f.invalid(f.runs)}, nil
+}
+
+func (f *fake) CPU() (time.Duration, error) { c, _ := f.cpu(f.runs); return c, nil }
+func (f *fake) Memory() (float64, error)    { _, m := f.cpu(f.runs); return m, nil }
+func (f *fake) Stall() (func() (probe.Stalls, error), error) {
+	return func() (probe.Stalls, error) { return probe.Stalls{Sleeps: 1}, nil }, nil
+}
+
+func (f *fake) Counters() (probe.Counters, error) {
+	st := f.steal * uint64(f.runs)
+	return probe.Counters{CPU: map[int]probe.CPUTime{0: {Total: f.cpuTicks, Steal: st}},
+		Throttle: probe.Throttle{Known: f.throttles, Throttled: f.throttle * uint64(f.runs)}, SwapUsedKB: f.swap * int64(f.runs)}, nil
+}
+func (f *fake) Server() (probe.Proc, error) { return probe.Proc{PID: 7, Start: f.start}, nil }
+func (f *fake) Machine() (probe.Machine, error) {
+	return probe.Machine{CPUModel: f.model, CPUs: []int{0}}, nil
+}
+func (f *fake) Idle() (time.Duration, bool, error) { return time.Second, true, nil }
+
+func newDriver(f *fake) *Driver {
+	m, _ := f.Machine()
+	return &Driver{Env: f, Ref: References{100 * time.Millisecond, 100}, SLO: 10 * time.Millisecond, Machine: m}
+}
+
+func TestOnce(t *testing.T) {
+	for name, tc := range map[string]struct {
+		set             func(*fake)
+		invalid, flag   string
+		meets, override bool
+	}{
+		"clean":               {set: func(*fake) {}, meets: true},
+		"slow":                {set: func(f *fake) { f.p99 = func(float64) float64 { return 11 } }},
+		"load":                {set: func(f *fake) { f.invalid = func(int) []string { return []string{"lag"} } }, invalid: "lag"},
+		"throttled":           {set: func(f *fake) { f.throttle = 1 }, invalid: "throttled"},
+		"swap":                {set: func(f *fake) { f.swap = 4 }, invalid: "swap"},
+		"topology":            {set: func(f *fake) { f.model = "N" }, invalid: "topology"},
+		"steal":               {set: func(f *fake) { f.steal = 11 }, flag: "steal 1.10%", meets: true},
+		"no steal flag at 1%": {set: func(f *fake) { f.steal = 10 }, meets: true},
+		"cpu": {set: func(f *fake) {
+			f.cpu = func(run int) (time.Duration, float64) {
+				if run == 1 {
+					return 111 * time.Millisecond, 100
+				}
+				return 100 * time.Millisecond, 100
+			}
+		}, flag: "slowest server vCPU", meets: true},
+		"memory": {set: func(f *fake) {
+			f.cpu = func(int) (time.Duration, float64) { return 100 * time.Millisecond, 116 }
+		}, flag: "memory latency", meets: true},
+	} {
+		f := newFake(t)
+		d := newDriver(f)
+		tc.set(f)
+		if name == "topology" {
+			d.Machine.CPUModel = "M"
+		}
+		r, err := d.Once("A", t.TempDir(), 100, 1, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(r.Invalid, "; "); (tc.invalid == "") != (got == "") || !strings.Contains(got, tc.invalid) {
+			t.Errorf("%s: invalid %q", name, got)
+		}
+		if got := strings.Join(r.Flags, "; "); (tc.flag == "") != (got == "") || !strings.Contains(got, tc.flag) {
+			t.Errorf("%s: flags %q", name, got)
+		}
+		if r.Meets != tc.meets {
+			t.Errorf("%s: meets %v", name, r.Meets)
+		}
+		if _, err := os.Stat(filepath.Join(r.Dir, "probe.json")); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestRestart(t *testing.T) {
+	f := newFake(t)
+	d := newDriver(f)
+	if r, err := d.Once("A", t.TempDir(), 100, 1, 1); err != nil || !r.Valid() {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if r, err := d.Once("B", t.TempDir(), 100, 1, 1); err != nil || !r.Valid() {
+		t.Fatalf("another configuration's first run: %+v %v", r, err)
+	}
+	f.start = 200
+	if r, err := d.Once("B", t.TempDir(), 100, 1, 1); err != nil || r.Valid() || !strings.Contains(r.Invalid[0], "restarted") {
+		t.Fatalf("restart not seen: %+v %v", r, err)
+	}
+}
+
+func TestMeasure(t *testing.T) {
+	// Invalid twice, then valid: three attempts, the last kept.
+	f := newFake(t)
+	f.invalid = func(n int) []string {
+		if n < 3 {
+			return []string{"lag"}
+		}
+		return nil
+	}
+	d := newDriver(f)
+	r, err := d.Measure("A", t.TempDir(), "run-001", 100, 1)
+	if err != nil || r.Attempt != 3 || !r.Meets || f.runs != 3 || !strings.HasSuffix(f.loadDirs[2], "run-001-3") {
+		t.Fatalf("%+v %v runs %d", r, err, f.runs)
+	}
+	// Invalid three times: left out, a miss.
+	f = newFake(t)
+	f.invalid = func(int) []string { return []string{"lag"} }
+	d = newDriver(f)
+	if r, err = d.Measure("A", t.TempDir(), "x", 100, 1); err != nil || r.Meets || f.runs != 3 {
+		t.Fatalf("invalid thrice: %+v %v", r, err)
+	}
+	// Flagged three times: the numbers are kept, marked.
+	f = newFake(t)
+	f.steal = 50
+	d = newDriver(f)
+	if r, err = d.Measure("A", t.TempDir(), "x", 100, 1); err != nil || !r.Meets || len(r.Flags) == 0 || f.runs != 3 {
+		t.Fatalf("flagged thrice: %+v %v", r, err)
+	}
+	// Overloaded and invalid: a miss, not run again.
+	f = newFake(t)
+	f.overload = func(float64) bool { return true }
+	f.invalid = func(int) []string { return []string{"lag"} }
+	d = newDriver(f)
+	if r, err = d.Measure("A", t.TempDir(), "x", 100, 1); err != nil || r.Meets || f.runs != 1 {
+		t.Fatalf("overloaded: %+v %v runs %d", r, err, f.runs)
+	}
+	// In blocks a throttled run voids the block.
+	f = newFake(t)
+	f.throttle = 1
+	d = newDriver(f)
+	d.Blocks = true
+	if _, err = d.Measure("A", t.TempDir(), "x", 100, 1); !errors.Is(err, ErrVoid) || f.runs != 1 {
+		t.Fatalf("throttled in a block: %v runs %d", err, f.runs)
+	}
+}
+
+func TestDriverCapacity(t *testing.T) {
+	// p99 within the SLO up to 230 per second, overloaded above 300.
+	f := newFake(t)
+	f.p99 = func(r float64) float64 {
+		if r <= 230 {
+			return 5
+		}
+		return 20
+	}
+	f.overload = func(r float64) bool { return r > 300 }
+	d := newDriver(f)
+	c, reason, err := d.Capacity("A", t.TempDir(), 100, 0)
+	want, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
+	if err != nil || reason != "" || c != want {
+		t.Fatalf("capacity %v (%q, %v), want %v", c, reason, err, want)
+	}
+}
+
+func TestRound(t *testing.T) {
+	if r, err := CommonRates([]float64{0, 400, 300}, []float64{100, 500, 450}); err != nil || r != [2]float64{150, 240} {
+		t.Errorf("common rates %v %v", r, err)
+	}
+	if r, _ := CommonRates([]float64{0, 0}, []float64{100, 80}); r != [2]float64{40, 64} {
+		t.Errorf("common rates without capacities %v", r)
+	}
+	if got := Interleaved([]string{"A", "B", "C"}); strings.Join(got, "") != "ABCABCABC" {
+		t.Errorf("interleaved %v", got)
+	}
+	cfgs := []string{"A", "B", "C", "D", "E"}
+	o1, o2 := BlockOrder(cfgs, 9, 1), BlockOrder(cfgs, 9, 2)
+	if !slices.Equal(o1, BlockOrder(cfgs, 9, 1)) || slices.Equal(o1, o2) || !slices.Equal(slices.Sorted(slices.Values(o1)), cfgs) {
+		t.Errorf("block orders %v %v", o1, o2)
+	}
+	if math.Abs(CEst(8, 2*time.Millisecond)-4000) > 1e-9 {
+		t.Error("C_est")
+	}
+	// A block void twice, then whole.
+	tries := map[int]int{}
+	ok, n, err := Block(cfgs, 9, 1, func(cfg string, try int) error {
+		tries[try]++
+		if try < 3 && cfg == o1[2] {
+			return ErrVoid
+		}
+		return nil
+	})
+	if !ok || n != 3 || err != nil || tries[1] != 3 || tries[3] != 5 {
+		t.Errorf("block: %v %d %v %v", ok, n, err, tries)
+	}
+	if ok, _, _ := Block(cfgs, 9, 1, func(string, int) error { return ErrVoid }); ok {
+		t.Error("a block void three times held")
+	}
+}
+
+func TestReference(t *testing.T) {
+	f := newFake(t)
+	n := 0
+	f.cpu = func(int) (time.Duration, float64) {
+		n++
+		return time.Duration(100+n) * time.Millisecond, 100 + float64(n)
+	}
+	ref, cpu3, _, steady, err := Reference(f)
+	if err != nil || len(cpu3) != 3 || !steady {
+		t.Fatalf("%+v %v %v", ref, steady, err)
+	}
+}
+
+func TestWorkingSet(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"a", "sub/b"} {
+		if err := os.WriteFile(filepath.Join(dir, p), make([]byte, 3*os.Getpagesize()+1), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := Files(dir)
+	if err != nil || len(files) != 2 {
+		t.Fatalf("%v %v", files, err)
+	}
+	if err := DropCache(files); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range files {
+		if _, err := os.ReadFile(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, total, err := Resident(files)
+	if err != nil || total != 8 || res != 8 {
+		t.Fatalf("resident %d of %d (%v)", res, total, err)
+	}
+}

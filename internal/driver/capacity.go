@@ -1,24 +1,24 @@
-package main
+package driver
 
 import (
 	"cmp"
 	"slices"
 )
 
-// atLeastCeiling is the reason given with a capacity of at least the
+// AtLeastCeiling is the reason given with a capacity of at least the
 // round's ceiling.
-const atLeastCeiling = "every run at the ceiling met the SLO: the capacity is at least the ceiling"
+const AtLeastCeiling = "every run at the ceiling met the SLO: the capacity is at least the ceiling"
 
-// capacity searches for the highest rate that meets the SLO as the serving
+// Capacity searches for the highest rate that meets the SLO as the serving
 // protocol sets it (BENCHMARKS.md, Serving protocol, Runs), from cest, the
 // server's vCPUs over the mean time per query in process, running no rate
 // above ceiling when it is positive (D048). meets runs one run at a rate as
 // repetition rep, 1 or, where a rate runs three times, 1 to 3, and says
 // whether it met the SLO; it runs an invalid run again itself, and a rate
-// invalid three times misses. capacity returns the capacity, or 0 and the
+// invalid three times misses. Capacity returns the capacity, or 0 and the
 // reason there is none; a capacity of at least the ceiling comes with
-// atLeastCeiling.
-func capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (float64, string) {
+// AtLeastCeiling.
+func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (float64, string) {
 	bound := 3 * cest
 	if ceiling > 0 && ceiling < bound {
 		bound = ceiling
@@ -55,7 +55,7 @@ func capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (fl
 			all = meets(bound, rep+1) && all
 		}
 		if all {
-			return bound, atLeastCeiling
+			return bound, AtLeastCeiling
 		}
 		met[bound] = false
 		i = len(rates) - 1

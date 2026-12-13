@@ -1,0 +1,380 @@
+// Command drive runs one round of the serving protocol on a pod from a plan
+// (docs/BENCHMARKS.md, Serving protocol): it records the machine and assigns
+// the vCPUs, runs the probes' three reference runs, starts each
+// configuration's server once on the server's vCPUs, and for each
+// configuration runs its capacity search, or, when its p99 in process
+// exceeds its SLO, one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est;
+// then each group's two common rates, three times each, interleaved across
+// the group's configurations; then each configuration's working-set run at
+// its group's lower common rate. Every run goes through internal/driver:
+// the drain wait, the probes before and after, the stall probe during, and
+// the rules of invalid and flagged runs. drive itself should run pinned to
+// the probes' vCPU (cmd/probe exec).
+//
+// It writes into the plan's out directory machine.json, reference.json,
+// one directory per configuration and step holding each run's cmd/load
+// files and probe.json, and round.json, the outcome.
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/sHyanorn/retrieval-lab/internal/driver"
+	"github.com/sHyanorn/retrieval-lab/internal/probe"
+)
+
+// Config is one configuration of the plan.
+type Config struct {
+	Name  string   `json:"name"`
+	Group string   `json:"group"`
+	Serve []string `json:"serve"` // cmd/serve's arguments, without the program
+	Load  []string `json:"load"`  // cmd/load's arguments other than -url, -rate, -seed, -out and -server-pid
+	Addr  string   `json:"addr"`  // host:port that Serve listens on
+	// Files are the build directory and the encoder's model that the
+	// working-set run drops from the page cache and counts.
+	Files []string `json:"files"`
+	// MeanMS and P99MS are the configuration's mean time and p99 per query
+	// in process on one thread, from cmd/serve -times.
+	MeanMS float64 `json:"mean_ms"`
+	P99MS  float64 `json:"p99_ms"`
+	SLOMS  float64 `json:"slo_ms"`
+}
+
+// Plan is a round's plan.
+type Plan struct {
+	Round    string   `json:"round"`
+	Out      string   `json:"out"`
+	Probe    string   `json:"probe"` // the cmd/probe binary
+	ServeBin string   `json:"serve_bin"`
+	LoadBin  string   `json:"load_bin"`
+	Server   int      `json:"server_cpus"` // 8 on a pod
+	LoadN    int      `json:"load_cpus"`   // 8 on a pod
+	Ceiling  float64  `json:"ceiling"`     // the round's ceiling, 0 for none
+	Configs  []Config `json:"configs"`
+}
+
+func main() {
+	planPath := flag.String("plan", "", "the round's plan, JSON")
+	flag.Parse()
+	if err := run(*planPath); err != nil {
+		fmt.Fprintln(os.Stderr, "drive:", err)
+		os.Exit(1)
+	}
+}
+
+// pod is driver.Env on this machine, for the configuration in cur.
+type pod struct {
+	plan   Plan
+	assign probe.Assignment
+	procs  map[string]*exec.Cmd
+	cur    *Config
+}
+
+func (p *pod) probeJSON(v any, args ...string) error {
+	out, err := exec.Command(p.plan.Probe, args...).Output()
+	if err != nil {
+		return fmt.Errorf("probe %v: %w", args, err)
+	}
+	return json.Unmarshal(out, v)
+}
+
+func (p *pod) CPU() (time.Duration, error) {
+	var r struct {
+		Slowest time.Duration `json:"slowest_ns"`
+	}
+	err := p.probeJSON(&r, "cpu", "-cpus", probe.FormatList(p.assign.Server))
+	return r.Slowest, err
+}
+
+func (p *pod) Memory() (float64, error) {
+	var r struct {
+		NS float64 `json:"ns_per_step"`
+	}
+	err := p.probeJSON(&r, "mem", "-cpu", strconv.Itoa(p.assign.Probe))
+	return r.NS, err
+}
+
+func (p *pod) Stall() (func() (probe.Stalls, error), error) {
+	c := exec.Command(p.plan.Probe, "stall", "-cpu", strconv.Itoa(p.assign.Probe))
+	var out bytes.Buffer
+	c.Stdout = &out
+	if err := c.Start(); err != nil {
+		return nil, err
+	}
+	return func() (probe.Stalls, error) {
+		var s probe.Stalls
+		if err := c.Process.Signal(syscall.SIGTERM); err != nil {
+			return s, err
+		}
+		if err := c.Wait(); err != nil {
+			return s, fmt.Errorf("stall probe: %w", err)
+		}
+		return s, json.Unmarshal(out.Bytes(), &s)
+	}, nil
+}
+
+func (p *pod) Counters() (probe.Counters, error) { return probe.ReadCounters("/", p.assign.Server) }
+
+func (p *pod) pid() int { return p.procs[p.cur.Name].Process.Pid }
+
+func (p *pod) Server() (probe.Proc, error) { return probe.ReadProc("/", p.pid()) }
+
+func (p *pod) Machine() (probe.Machine, error) {
+	aff, err := probe.Affinity(0)
+	if err != nil {
+		return probe.Machine{}, err
+	}
+	// The record is of the pod's vCPUs, whatever this process is pinned
+	// to: the cgroup's cpuset.
+	m, err := probe.ReadMachine("/", aff)
+	if err != nil {
+		return m, err
+	}
+	cpus, err := probe.ParseList(m.Cgroup.Cpuset)
+	if err != nil || len(cpus) == 0 {
+		return m, err
+	}
+	return probe.ReadMachine("/", cpus)
+}
+
+func (p *pod) Idle() (time.Duration, bool, error) {
+	return probe.Idle("/", p.pid(), 0.05, time.Second, 60*time.Second)
+}
+
+func (p *pod) Load(dir string, rate float64, seed uint64) (driver.LoadSummary, error) {
+	out := filepath.Join(dir, "load")
+	args := append([]string{"exec", "-cpus", probe.FormatList(p.assign.Load), "--", p.plan.LoadBin}, p.cur.Load...)
+	args = append(args, "-url", "http://"+p.cur.Addr, "-rate", strconv.FormatFloat(rate, 'g', -1, 64),
+		"-seed", strconv.FormatUint(seed, 10), "-out", out, "-server-pid", strconv.Itoa(p.pid()),
+		"-slo", (time.Duration(p.cur.SLOMS * 1e6)).String())
+	c := exec.Command(p.plan.Probe, args...)
+	c.Env = append(os.Environ(), "GOMAXPROCS="+strconv.Itoa(len(p.assign.Load)))
+	c.Stderr = os.Stderr
+	var s driver.LoadSummary
+	if err := c.Run(); err != nil {
+		return s, fmt.Errorf("load: %w", err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "summary.json"))
+	if err != nil {
+		return s, err
+	}
+	return s, json.Unmarshal(b, &s)
+}
+
+// start starts c's server on the server's vCPUs and waits until it answers.
+func (p *pod) start(c *Config) error {
+	args := append([]string{"exec", "-cpus", probe.FormatList(p.assign.Server), "--", p.plan.ServeBin}, c.Serve...)
+	cmd := exec.Command(p.plan.Probe, args...)
+	cmd.Env = append(os.Environ(), "GOMAXPROCS="+strconv.Itoa(len(p.assign.Server)))
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	p.procs[c.Name] = cmd
+	for deadline := time.Now().Add(10 * time.Minute); time.Now().Before(deadline); time.Sleep(time.Second) {
+		resp, err := http.Get("http://" + c.Addr + "/healthz")
+		if err == nil {
+			resp.Body.Close() //nolint:errcheck // empty
+			if resp.StatusCode == http.StatusOK {
+				pr, err := probe.ReadProc("/", cmd.Process.Pid)
+				if err == nil && !slices.Equal(pr.Affinity, p.assign.Server) {
+					return fmt.Errorf("%s: the server runs on vCPUs %v, not %v", c.Name, pr.Affinity, p.assign.Server)
+				}
+				return err
+			}
+		}
+	}
+	return fmt.Errorf("%s: no answer on %s within 10 minutes", c.Name, c.Addr)
+}
+
+func (p *pod) stop(c *Config) error {
+	cmd := p.procs[c.Name]
+	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+		return err
+	}
+	_ = cmd.Wait() // a signalled server exits with an error
+	return nil
+}
+
+// Outcome is a configuration's outcome in round.json.
+type Outcome struct {
+	Name      string     `json:"name"`
+	CEst      float64    `json:"c_est"`
+	InProcess bool       `json:"p99_in_process_above_slo"`
+	Capacity  float64    `json:"capacity"`
+	AtLeast   bool       `json:"at_least_ceiling"`
+	Reason    string     `json:"reason,omitempty"`
+	Common    [2]float64 `json:"common_rates"`
+	Resident  int64      `json:"working_set_pages"`
+	FilePages int64      `json:"file_pages"`
+	PageBytes int        `json:"page_bytes"`
+}
+
+func run(planPath string) error {
+	b, err := os.ReadFile(planPath)
+	if err != nil {
+		return err
+	}
+	var plan Plan
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&plan); err != nil {
+		return fmt.Errorf("%s: %w", planPath, err)
+	}
+	if err := os.Mkdir(plan.Out, 0o755); err != nil {
+		return err
+	}
+	p := &pod{plan: plan, procs: map[string]*exec.Cmd{}}
+	m, err := p.Machine()
+	if err != nil {
+		return err
+	}
+	if p.assign, err = probe.AssignSizes(m, plan.Server, plan.LoadN); err != nil {
+		return err
+	}
+	if err := write(filepath.Join(plan.Out, "machine.json"), map[string]any{"machine": m, "assignment": p.assign}); err != nil {
+		return err
+	}
+	ref, cpu3, mem3, steady, err := driver.Reference(p)
+	if err != nil {
+		return err
+	}
+	if err := write(filepath.Join(plan.Out, "reference.json"), map[string]any{"reference": ref, "cpu_ns": cpu3, "memory_ns": mem3, "steady": steady}); err != nil {
+		return err
+	}
+	d := &driver.Driver{Env: p, Ref: ref, Machine: m}
+	defer func() {
+		for i := range plan.Configs {
+			if p.procs[plan.Configs[i].Name] != nil {
+				p.stop(&plan.Configs[i]) //nolint:errcheck // at exit
+			}
+		}
+	}()
+	outcomes := map[string]*Outcome{}
+	groups := map[string][]*Config{}
+	var order []string
+	for i := range plan.Configs {
+		c := &plan.Configs[i]
+		if err := p.start(c); err != nil {
+			return err
+		}
+		if _, ok := groups[c.Group]; !ok {
+			order = append(order, c.Group)
+		}
+		groups[c.Group] = append(groups[c.Group], c)
+	}
+	// Capacity searches, or the four rates of a p99 in process above the SLO.
+	for i := range plan.Configs {
+		c := &plan.Configs[i]
+		p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
+		o := &Outcome{Name: c.Name, CEst: driver.CEst(len(p.assign.Server), time.Duration(c.MeanMS*1e6)), InProcess: c.P99MS > c.SLOMS}
+		outcomes[c.Name] = o
+		dir := filepath.Join(plan.Out, c.Name, "capacity")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		if o.InProcess {
+			o.Reason = "p99 in process above the SLO: no capacity"
+			for j, f := range driver.InProcessRates {
+				if _, err := d.Measure(c.Name, dir, fmt.Sprintf("rate-%d", j+1), f*o.CEst, 1); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		o.Capacity, o.Reason, err = d.Capacity(c.Name, dir, o.CEst, plan.Ceiling)
+		if err != nil {
+			return err
+		}
+		o.AtLeast = o.Reason == driver.AtLeastCeiling
+	}
+	// Common rates, interleaved within each group.
+	for _, g := range order {
+		var caps, cests []float64
+		byName := map[string]*Config{}
+		var names []string
+		for _, c := range groups[g] {
+			caps, cests = append(caps, outcomes[c.Name].Capacity), append(cests, outcomes[c.Name].CEst)
+			byName[c.Name] = c
+			names = append(names, c.Name)
+		}
+		rates, err := driver.CommonRates(caps, cests)
+		if err != nil {
+			return err
+		}
+		for ri, rate := range rates {
+			seen := map[string]int{}
+			for _, name := range driver.Interleaved(names) {
+				c := byName[name]
+				p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
+				outcomes[name].Common = rates
+				seen[name]++
+				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%d", ri+1))
+				if _, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name])); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	// Working sets at the lower common rate, after every timed run.
+	for i := range plan.Configs {
+		c := &plan.Configs[i]
+		o := outcomes[c.Name]
+		if err := p.stop(c); err != nil {
+			return err
+		}
+		files, err := driver.Files(c.Files...)
+		if err != nil {
+			return err
+		}
+		if err := driver.DropCache(files); err != nil {
+			return err
+		}
+		if err := p.start(c); err != nil {
+			return err
+		}
+		p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
+		dir := filepath.Join(plan.Out, c.Name, "working-set")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		// A configuration name of its own: the restart rule does not hold.
+		if _, err := d.Once(c.Name+"#working-set", dir, o.Common[0], 1, 1); err != nil {
+			return err
+		}
+		if o.Resident, o.FilePages, err = driver.Resident(files); err != nil {
+			return err
+		}
+		o.PageBytes = os.Getpagesize()
+	}
+	var list []*Outcome
+	for _, c := range plan.Configs {
+		list = append(list, outcomes[c.Name])
+	}
+	return write(filepath.Join(plan.Out, "round.json"), map[string]any{"round": plan.Round, "outcomes": list, "runs": len(d.Runs)})
+}
+
+func write(path string, v any) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	w := bufio.NewWriter(f)
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	err = enc.Encode(v)
+	return errors.Join(err, w.Flush(), f.Close())
+}

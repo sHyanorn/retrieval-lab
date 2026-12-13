@@ -31,6 +31,13 @@
 // run and three runs at each of 0.25, 0.5 and 0.75 times its C_est; it
 // writes r0.json with the verdict and exits with status 3 when R0 fails.
 //
+// With blocks in the plan it runs, in place of the round, D046's blocks
+// on this pod (D052): served, the calibration runs of this system's
+// configurations and then each configuration's capacity search and its
+// runs at the common rates, in each block's drawn order; in process, each
+// entry's timing in that order. A void block runs again, at most twice,
+// and blocks.json records every block.
+//
 // It writes into the plan's out directory machine.json, reference.json,
 // one directory per configuration and step holding each run's cmd/load
 // files and probe.json, and round.json, the outcome.
@@ -55,6 +62,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -142,12 +150,17 @@ type Plan struct {
 	Headroom *Headroom `json:"headroom,omitempty"`
 	// R0, when set, runs R0's FiQA runs and verdict in place of the round.
 	R0 *R0 `json:"r0,omitempty"`
+	// Blocks, when set, runs D046's blocks in place of the round (D052).
+	Blocks *Blocks `json:"blocks,omitempty"`
 }
 
 // Timing is one single-thread timing: cmd/serve's arguments, -times among
-// them.
+// them, or, with Bin, another harness's (Lucene's or faiss's), which
+// writes cmd/serve -times' records. In a block, "{dir}" in an argument
+// stands for the entry's directory of that try.
 type Timing struct {
 	Name  string   `json:"name"`
+	Bin   string   `json:"bin,omitempty"`
 	Serve []string `json:"serve"`
 }
 
@@ -277,7 +290,7 @@ func (p *pod) Load(dir string, rate float64, seed uint64) (driver.LoadSummary, e
 
 // timing runs t's cmd/serve on the first server vCPU with GOMAXPROCS=1 and
 // writes its record to <out>/timings/<name>/timing.json.
-func (p *pod) timing(t Timing) error {
+func (p *pod) timing(t Timing, dir string) error {
 	r := TimingRecord{Name: t.Name, Args: t.Serve, GOMAXPROCS: 1, CPU: p.assign.Server[0], Others: []string{}}
 	for name, c := range p.procs {
 		if c.ProcessState == nil {
@@ -287,7 +300,18 @@ func (p *pod) timing(t Timing) error {
 	if len(r.Others) > 0 {
 		return fmt.Errorf("timing %s: measured processes %v are running", t.Name, r.Others)
 	}
-	args := append([]string{"exec", "-cpus", strconv.Itoa(r.CPU), "--", p.plan.ServeBin}, t.Serve...)
+	bin := p.plan.ServeBin
+	if t.Bin != "" {
+		bin = t.Bin
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	args := []string{"exec", "-cpus", strconv.Itoa(r.CPU), "--", bin}
+	for _, a := range t.Serve {
+		args = append(args, strings.ReplaceAll(a, "{dir}", dir))
+	}
+	r.Args = args[4:]
 	cmd := exec.Command(p.plan.Probe, args...)
 	cmd.Env = append(os.Environ(), "GOMAXPROCS=1")
 	cmd.Stderr = os.Stderr
@@ -314,10 +338,6 @@ func (p *pod) timing(t Timing) error {
 			slices.Sort(r.Affinity)
 			if len(r.Affinity) == 0 {
 				return fmt.Errorf("timing %s ended before its threads could be read", t.Name)
-			}
-			dir := filepath.Join(p.plan.Out, "timings", t.Name)
-			if err := os.MkdirAll(dir, 0o755); err != nil {
-				return err
 			}
 			return write(filepath.Join(dir, "timing.json"), r)
 		case <-tick.C:
@@ -471,7 +491,7 @@ func run(planPath string) error {
 	}
 	// Single-thread timings, one at a time, before any server runs.
 	for _, t := range plan.Timings {
-		if err := p.timing(t); err != nil {
+		if err := p.timing(t, filepath.Join(plan.Out, "timings", t.Name)); err != nil {
 			return err
 		}
 	}
@@ -489,6 +509,9 @@ func run(planPath string) error {
 			return min(r, plan.Ceiling)
 		}
 		return r
+	}
+	if plan.Blocks != nil {
+		return p.blocks(d)
 	}
 	if plan.R0 != nil {
 		c := &plan.Configs[0]
@@ -642,6 +665,9 @@ func validate(plan Plan) error {
 		}
 	}
 	if err := validateR0(plan); err != nil {
+		return err
+	}
+	if err := validateBlocks(plan); err != nil {
 		return err
 	}
 	names := map[string]bool{}

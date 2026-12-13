@@ -170,3 +170,38 @@ func TestTimesOf(t *testing.T) {
 		t.Fatalf("mean %v ms, p99 %v ms (%v), want 0.0035 and 0.0045", mean, p99, err)
 	}
 }
+
+func TestValidateBlocks(t *testing.T) {
+	cfg := Config{Name: "A", Addr: "a", Groups: []string{"g"}, Files: []string{"f"}, SLOMS: 10, MeanMS: 1, P99MS: 2}
+	plan := func(bl Blocks, cfgs ...Config) Plan {
+		return Plan{Out: "o", Probe: "p", ServeBin: "s", LoadBin: "l", Server: 8, LoadN: 8, Image: "i", Configs: cfgs, Blocks: &bl}
+	}
+	entry := Timing{Name: "lucene", Bin: "java", Serve: []string{"-times", "{dir}/t.jsonl"}}
+	for name, tc := range map[string]struct {
+		plan Plan
+		want string // "" for a valid plan
+	}{
+		"served first":      {plan(Blocks{Kind: served, Seed: 1, Numbers: []int{1, 2, 3, 4}, First: true}, cfg), ""},
+		"served later":      {plan(Blocks{Kind: served, Seed: 1, Numbers: []int{5, 6, 7}, Common: map[string][2]float64{"g": {1, 2}}}, cfg), ""},
+		"in process":        {plan(Blocks{Kind: inProcess, Seed: 1, Numbers: []int{1}, InProcess: []Timing{entry}}), ""},
+		"later, no rates":   {plan(Blocks{Kind: served, Seed: 1, Numbers: []int{5}}, cfg), "every group"},
+		"both kinds":        {plan(Blocks{Kind: served, Seed: 1, Numbers: []int{1}, First: true, InProcess: []Timing{entry}}, cfg), "no in_process"},
+		"in process, cfgs":  {plan(Blocks{Kind: inProcess, Seed: 1, Numbers: []int{1}, InProcess: []Timing{entry}}, cfg), "no configurations"},
+		"no numbers":        {plan(Blocks{Kind: served, Seed: 1, First: true}, cfg), "numbers"},
+		"number twice":      {plan(Blocks{Kind: served, Seed: 1, Numbers: []int{1, 1}, First: true}, cfg), "once"},
+		"kind":              {plan(Blocks{Kind: "both", Seed: 1, Numbers: []int{1}}, cfg), "block kind"},
+		"entry twice":       {plan(Blocks{Kind: inProcess, Seed: 1, Numbers: []int{1}, InProcess: []Timing{entry, entry}}), "of its own"},
+		"in process, first": {plan(Blocks{Kind: inProcess, Seed: 1, Numbers: []int{1}, First: true, InProcess: []Timing{entry}}), "no configurations, first"},
+	} {
+		err := validate(tc.plan)
+		if (tc.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: %v, want %q", name, err, tc.want)
+		}
+	}
+	p := plan(Blocks{Kind: served, Seed: 1, Numbers: []int{1}, First: true}, cfg)
+	p.R0 = &R0{Config: "A"}
+	p.Headroom = &Headroom{StubBin: "s", Addr: "a", Load: []string{"x"}, LoadCPUs: []int{8, 4}}
+	if err := validate(p); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Errorf("R0 and blocks: %v", err)
+	}
+}

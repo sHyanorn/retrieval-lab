@@ -3,6 +3,7 @@ package driver
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -41,6 +42,8 @@ type fake struct {
 	// serves rate × 60 responses in its window, 0 when perResponse is 0.
 	perResponse float64
 	rates       []float64 // every run's rate, in order
+	cur         string    // the configuration a block's Use names
+	trace       []string  // every run's configuration, in order
 }
 
 func newFake(t *testing.T) *fake {
@@ -57,6 +60,7 @@ func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) 
 		f.stolen += 11
 	}
 	f.rates = append(f.rates, rate)
+	f.trace = append(f.trace, f.cur)
 	p := f.p99(rate)
 	n := int(math.Round(rate * 60))
 	cpu := float64(n) * f.perResponse
@@ -587,5 +591,30 @@ func TestCEstFrom(t *testing.T) {
 	}
 	if err := d.Calibrated(&Outcome{Name: "Z", CInProc: 8000}, t.TempDir(), 8); err == nil || !strings.Contains(err.Error(), "no C_est") {
 		t.Errorf("a calibration run without CPU time: %v", err)
+	}
+}
+
+// TestTries: a void try runs again, at most twice; an error that is not a
+// void ends the block at once.
+func TestTries(t *testing.T) {
+	var ran []int
+	held, n, voids, err := Tries(4, func(try int) error {
+		ran = append(ran, try)
+		if try < 3 {
+			return fmt.Errorf("cfg A run-003: %w", ErrFlagged)
+		}
+		return nil
+	})
+	if !held || n != 3 || err != nil || len(voids) != 2 || !slices.Equal(ran, []int{1, 2, 3}) || !strings.Contains(voids[0], "cfg A") {
+		t.Fatalf("held %v after %d tries (%v), voids %q", held, n, err, voids)
+	}
+	held, n, voids, err = Tries(4, func(int) error { return ErrVoid })
+	if held || n != 3 || err != nil || len(voids) != 3 {
+		t.Fatalf("void three times: held %v, %d tries, %v, %v", held, n, voids, err)
+	}
+	ran = nil
+	held, n, _, err = Tries(4, func(try int) error { ran = append(ran, try); return errors.New("disk full") })
+	if held || n != 1 || err == nil || !strings.Contains(err.Error(), "block 4") || len(ran) != 1 {
+		t.Fatalf("an error: held %v, %d tries, %v", held, n, err)
 	}
 }

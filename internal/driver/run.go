@@ -20,6 +20,7 @@ import (
 // cmd/load.
 type LoadSummary struct {
 	Rate       float64  `json:"rate"`
+	P50ms      *float64 `json:"p50_ms"` // nil: infinite
 	P99ms      *float64 `json:"p99_ms"` // nil: infinite
 	Overloaded bool     `json:"overloaded"`
 	Invalid    []string `json:"invalid"`
@@ -80,6 +81,7 @@ type Run struct {
 	Throttle   bool          `json:"throttle_counted"`
 	Stalls     probe.Stalls  `json:"stalls"`
 	Server     probe.Proc    `json:"server"`
+	P50ms      *float64      `json:"p50_ms"`
 	P99ms      *float64      `json:"p99_ms"`
 	Overloaded bool          `json:"overloaded"`
 	ServerCPUs *float64      `json:"server_cpu_s"`
@@ -179,7 +181,7 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 	if err != nil {
 		return r, err
 	}
-	r.Server, r.P99ms, r.Overloaded = s1, sum.P99ms, sum.Overloaded
+	r.Server, r.P50ms, r.P99ms, r.Overloaded = s1, sum.P50ms, sum.P99ms, sum.Overloaded
 	r.ServerCPUs, r.Responses = sum.ServerCPUs, sum.Responses
 	r.Invalid = append(r.Invalid, sum.Invalid...)
 

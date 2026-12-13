@@ -10,7 +10,8 @@
 // fusion tables from the BM25, BGE and fused runs; with -anchor-build, the
 // tables of the study's anchor build from the per-query files in -data; with
 // -variants, the tables of Bleve's BM25 differences, one at a time, into
-// -results and the first of them into -doc.
+// -results and the first of them into -doc; with -serving, the serving
+// tables of Results that this system's rounds fill (servingTables).
 package main
 
 import (
@@ -54,7 +55,43 @@ func main() {
 	rerankMode := flag.Bool("rerank", false, "write the BM25 multifield and reranking tables from the per-query files in -runs (with -anchors results/anchors-rerank.tsv)")
 	mfAnchors := flag.String("multifield-anchors", "results/anchors-multifield.tsv", "with -rerank: Pyserini's BM25 multifield anchors")
 	bge := flag.String("bge", "results/step5/perquery/study/BAAI_bge-base-en-v1.5", "with -rerank: directory of BGE-base's per-query files, <dataset>/exact.tsv")
+	servingMode := flag.Bool("serving", false, "write the serving tables of Results from the rounds of -round, the selections in -sel, -price and the builds in -builds")
+	var sf servingFiles
+	flag.Func("round", "with -serving: NAME=DIR, a round's directory of cmd/drive (R0, R1, R2a, ...); repeatable, in the order of the rows", func(v string) error {
+		name, dir, ok := strings.Cut(v, "=")
+		if !ok || name == "" || dir == "" {
+			return fmt.Errorf("want NAME=DIR, got %q", v)
+		}
+		for _, r := range sf.rounds {
+			if r.name == name {
+				return fmt.Errorf("round %s twice", name)
+			}
+		}
+		sf.rounds = append(sf.rounds, roundDir{name, dir})
+		return nil
+	})
+	flag.StringVar(&sf.sel, "sel", "", "with -serving: directory of cmd/selection's outputs, *.json")
+	flag.StringVar(&sf.price, "price", "", `with -serving: JSON file {"read_at": time, "types": {"cpu3g": {"usd_per_vcpu_hour": p, "memory_gb_per_vcpu": g}, "cpu3c": ..., "cpu3m": ...}}`)
+	flag.StringVar(&sf.builds, "builds", "", "with -serving: directory of cmd/build's outputs, *.json, for each model's graph of level seed 1")
 	flag.Parse()
+	if *servingMode {
+		err := func() error {
+			buf, err := os.ReadFile(*doc)
+			if err != nil {
+				return err
+			}
+			text, err := servingTables(string(buf), sf)
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(*doc, []byte(text), 0o644) //nolint:gosec // a tracked text file
+		}()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "table:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	r := rerankFiles{*rerankMode, *mfAnchors, *bge}
 	if err := run(*anchorsPath, *data, *runs, *doc, *results, *reference, *variants, *denseMode, *annMode, *fusionMode, *anchorBuild, *check, *vectors, *prebuilt, r); err != nil {
 		fmt.Fprintln(os.Stderr, "table:", err)

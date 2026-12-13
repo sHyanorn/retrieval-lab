@@ -584,60 +584,78 @@ Filled from committed result files by a command, as the tables above are.
 
 #### Environment
 
+<!-- serving-environment -->
 | Round | Pod | CPU model | vCPUs | SMT pairs | Kernel | Memory | Price per vCPU-hour, read at |
 |---|---|---|---|---|---|---|---|
+<!-- /serving-environment -->
 
 #### Cost by stage, R1
 
 Mean milliseconds per query on one thread, the median of four passes [range]; each model's end-to-end configuration.
 
+<!-- serving-stages -->
 | Model | Exact nDCG@10 | Configuration | Encode | BM25 | HNSW | Fusion | Total |
 |---|---|---|---|---|---|---|---|
+<!-- /serving-stages -->
 
 #### BM25 evaluation, R2
 
 Milliseconds per query on one thread, the median of four passes [range]. The evaluation at 9195dc3 has no top-100 cells (SPEC §7, question 2).
 
+<!-- serving-bm25-eval -->
 | Evaluation | Top 1000 mean | p50 | p99 | Top 100 mean | p50 | p99 |
 |---|---|---|---|---|---|---|
+<!-- /serving-bm25-eval -->
 
 #### Dense retrieval at equal quality, R1
 
 Query vector given.
 
+<!-- serving-dense -->
 | Model | Exact nDCG@10 | Code | ef | Loss on B [95%] | Loss of build 1 on B | Mean ms, one thread | Throughput per vCPU | p50 / p99 at the common rates | RSS | Working set | Build 1, s |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+<!-- /serving-dense -->
 
 #### Comparators, R2
 
 BGE-base, query vector given, its exact nDCG@10 above the table; throughput and latency under load for this system and Qdrant only.
 
+<!-- serving-comparators -->
 | System | Code | Search parameter | Loss on B [95%] | Mean ms, one thread | Throughput per vCPU | p50 / p99 at the common rates | RSS | Working set | Build 1, s |
 |---|---|---|---|---|---|---|---|---|---|
+<!-- /serving-comparators -->
 
 #### Hybrid with the query vector given, R2
 
 BGE-base, its exact hybrid nDCG@10 above the table.
 
+<!-- serving-hybrid -->
 | System | Configuration | Loss on B [95%] | Throughput per vCPU | p50 / p99 at the common rates | RSS | Working set |
 |---|---|---|---|---|---|---|
+<!-- /serving-hybrid -->
 
 #### End to end, R1
 
+<!-- serving-e2e -->
 | Model | Exact nDCG@10 | Encoder | Configuration | Loss on B [95%] | Throughput per vCPU | p50 / p99 / p99.9 at the common rates | RSS | Working set | USD per million queries |
 |---|---|---|---|---|---|---|---|---|---|
+<!-- /serving-e2e -->
 
 #### Headline configurations in R1 and R2
 
 Throughput per vCPU and p99 at the lower common rate.
 
+<!-- serving-headline -->
 | Configuration | R1 | R2 | R2 minus R1 |
 |---|---|---|---|
+<!-- /serving-headline -->
 
 #### Invalid runs
 
+<!-- serving-invalid -->
 | Round | Configuration | Rate | Reason |
 |---|---|---|---|
+<!-- /serving-invalid -->
 
 ## Reproduce
 

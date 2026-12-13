@@ -50,7 +50,8 @@ def start(tmp_path, wait=120, after=None, **env):
         try:
             if after:
                 after(p, out)
-            p.wait(timeout=wait)
+            if wait:
+                p.wait(timeout=wait)
         finally:
             try:
                 os.killpg(p.pid, signal.SIGKILL)  # the time-limit timer
@@ -117,7 +118,9 @@ def test_the_hard_limit_deletes_a_pod_whose_job_ignores_its_deadline(tmp_path):
         while time.time() < end and "time limit: deleting the pod" not in out.read_text():
             time.sleep(0.5)
     t = time.time()
-    rc, log, vol = start(tmp_path, wait=1, after=watch, HARD_LIMIT_MIN="0.34", COPY_MIN="0", GRACE_MIN="0",
+    # The shell still waits for the job when the limit deletes the pod, which
+    # on a pod ends everything; here the test stops them.
+    rc, log, vol = start(tmp_path, wait=None, after=watch, HARD_LIMIT_MIN="0.34", COPY_MIN="0", GRACE_MIN="0",
                          JOB="trap '' TERM; sleep 600")
     assert "time limit: deleting the pod" in log
     assert 18 < time.time() - t < 40
@@ -144,12 +147,16 @@ def test_without_a_limit_or_a_round_the_pod_deletes_itself_at_once(tmp_path):
     base.update(DRY_RUN="1", COMMIT="x", WORK=str(tmp_path), VOL=str(tmp_path / "vol"), RUNPOD_POD_ID="test")
     p = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, env=base, timeout=30)
     assert p.returncode == 1 and "HARD_LIMIT_MIN is not set" in p.stdout and p.stdout.rstrip().endswith(DELETE)
-    p = subprocess.Popen(["bash", "-c", cmd], stdout=subprocess.PIPE, text=True, env=dict(base, HARD_LIMIT_MIN="5", ROUND="R9"),
-                         start_new_session=True)
-    try:
-        stdout, _ = p.communicate(timeout=30)
-    finally:
-        os.killpg(p.pid, signal.SIGKILL)
+    out = tmp_path / "log"
+    with open(out, "w") as f:
+        # The time-limit timer holds the log open: wait for the shell alone.
+        p = subprocess.Popen(["bash", "-c", cmd], stdout=f, stderr=subprocess.STDOUT, env=dict(base, HARD_LIMIT_MIN="5", ROUND="R9"),
+                             start_new_session=True)
+        try:
+            p.wait(timeout=30)
+        finally:
+            os.killpg(p.pid, signal.SIGKILL)
+    stdout = out.read_text()
     assert p.returncode == 1 and "ROUND must be" in stdout and stdout.rstrip().endswith(DELETE)
 
 

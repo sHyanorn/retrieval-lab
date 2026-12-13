@@ -270,11 +270,11 @@ jobs:
           export ANSERINI_JAR="$RUNNER_TEMP/tools/anserini-2.3.0-fatjar.jar"
           "$UV" run --frozen --project ../faiss pytest -q -p no:cacheprovider
         working-directory: comparators/lucene
-      # The Qdrant client against the installed server: exact dense and
-      # sparse searches, HNSW at full ef, and hybrid RRF.
+      # The Qdrant client against the installed server, started as the rounds
+      # start it: exact dense and sparse searches, HNSW at full ef, and hybrid
+      # RRF.
       - run: |
-          mkdir -p "$RUNNER_TEMP/qdrant"
-          QDRANT__STORAGE__STORAGE_PATH="$RUNNER_TEMP/qdrant/storage" QDRANT__STORAGE__SNAPSHOTS_PATH="$RUNNER_TEMP/qdrant/snapshots" \
-            QDRANT__TELEMETRY_DISABLED=true "$RUNNER_TEMP/tools/qdrant-1.20.3/qdrant" >"$RUNNER_TEMP/qdrant/log" 2>&1 &
+          QDRANT="$RUNNER_TEMP/tools/qdrant-1.20.3/qdrant" THREADS=2 scripts/s4-qdrant.sh 0-1 "$RUNNER_TEMP/qdrant" >"$RUNNER_TEMP/qdrant.log" 2>&1 &
           for i in $(seq 60); do curl -fsS http://localhost:6333/readyz >/dev/null 2>&1 && break; sleep 1; done
+          grep Cpus_allowed_list "/proc/$!/status"
           QDRANT_URL=http://localhost:6333 go test -count=1 -run TestServer -v ./internal/qdrant

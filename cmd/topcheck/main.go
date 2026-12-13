@@ -1,14 +1,15 @@
 // Command topcheck checks a comparator's exact search against this
 // system's (D027, D060): for every query of the reference run, the
-// comparator's first 10 documents must be the reference's in the same order,
-// except where two documents tie (internal/topcheck). It prints the counts
-// and every query that is not equal as JSON, and exits with status 1 if any
-// query differs.
+// comparator's first 10 documents (-depth) must be the reference's in the
+// same order, except where two documents tie (internal/topcheck). It prints
+// the counts and every query that is not equal as JSON, and exits with
+// status 1 if any query differs.
 //
 // With -hybrid it checks a comparator's exact hybrid search in two parts
 // (topcheck.Hybrid, D061): -got is its hybrid run, -sparse and -dense its two
-// lists searched alone, -ref-sparse and -ref-dense this system's BM25 and
-// exact dense runs; -ulps applies to the sparse list only. It prints the
+// lists searched alone, -ref-sparse this system's exact sparse run
+// (cmd/sparse's exact.run, BM25's scores as float32) and -ref-dense its exact
+// dense run; -ulps applies to the sparse list only. It prints the
 // three results and exits with status 1 if either part fails.
 package main
 
@@ -27,10 +28,11 @@ func main() {
 	ref := flag.String("ref", "", "this system's exact run, deep enough to score the comparator's top 10")
 	got := flag.String("got", "", "the comparator's exact run")
 	ulps := flag.Int("ulps", 0, "float32 steps between the reference's scores within which a swap is excused; 0 for none")
+	depth := flag.Int("depth", topcheck.K, "documents compared per query, without -hybrid")
 	hybrid := flag.Bool("hybrid", false, "check a hybrid search in two parts")
 	sparse := flag.String("sparse", "", "-hybrid: the comparator's sparse list, searched alone")
 	dense := flag.String("dense", "", "-hybrid: the comparator's exact dense list, searched alone")
-	refSparse := flag.String("ref-sparse", "", "-hybrid: this system's BM25 run, deeper than -bm25-depth")
+	refSparse := flag.String("ref-sparse", "", "-hybrid: this system's exact sparse run, deeper than -bm25-depth")
 	refDense := flag.String("ref-dense", "", "-hybrid: this system's exact dense run, deeper than -dense-depth")
 	bm25Depth := flag.Int("bm25-depth", 0, "-hybrid: the depth of the sparse list in the fusion")
 	denseDepth := flag.Int("dense-depth", 0, "-hybrid: the depth of the dense list in the fusion")
@@ -51,8 +53,8 @@ func main() {
 		emit(res, res.Passed)
 		return
 	}
-	if *ref == "" || *got == "" {
-		log.Fatal("usage: topcheck -ref RUN -got RUN [-ulps N]")
+	if *ref == "" || *got == "" || *depth <= 0 {
+		log.Fatal("usage: topcheck -ref RUN -got RUN [-ulps N] [-depth N]")
 	}
 	r, err := read(*ref)
 	if err != nil {
@@ -62,7 +64,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	res := topcheck.Check(r, g, *ulps)
+	res := topcheck.CheckDepth(r, g, *ulps, *depth)
 	emit(res, res.Passed())
 }
 

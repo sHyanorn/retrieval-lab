@@ -13,7 +13,7 @@
 #
 # At exit, whatever the job's outcome, it copies the results out before the
 # pod deletes itself: every file under S4_RESULTS but the raw records of
-# cmd/load (records.tsv), which stay on the volume (the PM's ruling 4), is
+# cmd/load (records.tsv), which stay on the volume, is
 # listed with its SHA-256 in VOL/s4/ROUND/keep.sha256 and packed with
 # scripts/export6.py into VOL/s4/ROUND/export, with its manifest. The
 # manifest and its SHA-256 are printed. With CARRY=1 the files are then
@@ -21,7 +21,7 @@
 # are served by scripts/export6.py serve on PORT (default 8000) under
 # SERVE_TOKEN for the rest of the grace. It then waits out GRACE_MIN, ending
 # at least a minute before the pod's limit, and exits with the job's status.
-# The volume keeps the results and the packed copy until the PM deletes it.
+# The volume keeps the results and the packed copy until the operator deletes it.
 #
 # Environment: ROUND, JOB, HARD_LIMIT_MIN (or LIMIT_S, set by
 # scripts/s4-start.sh); VOL (default /workspace/rl), WORK (default /root),

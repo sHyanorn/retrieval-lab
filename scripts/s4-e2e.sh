@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs cmd/selection until it has the timings it needs (the PM's ruling 5 on
-# the FiQA rehearsal). SELECTION and its arguments run first. Exit 0 is the
+# Runs cmd/selection until it has the timings it needs (selection asks for
+# the winners' timings one at a time). SELECTION and its arguments run first. Exit 0 is the
 # selection made. Exit 3 means timings are missing: selection prints one line
 # "need CONFIG vector" or "need CONFIG text" on stdout per missing timing,
 # and this script runs TIMER CONFIG KIND for each, one at a time, KIND being

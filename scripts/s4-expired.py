@@ -3,7 +3,7 @@
 A pod of the serving rounds is named rl-s4-<round>-until-<YYYYMMDDTHHMMZ>:
 the time, in UTC, by which it deletes itself, given to scripts/s4-start.sh as
 DEADLINE too, which ends the pod's limit there when its container started
-late. The PM's own check, from outside the pod, deletes every such pod still
+late. The operator's check, from outside the pod, deletes every such pod still
 listed MARGIN minutes after that time, and any pod named rl-s4- whose name
 gives no deadline.
 

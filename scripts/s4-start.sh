@@ -5,7 +5,7 @@
 # Then it records the pod in VOL/s4/pods, fetches the repository at COMMIT
 # onto the pod's own disk and runs scripts/s4-pod.sh, which gives the round's
 # job a deadline that leaves time to copy its results out before the limit.
-# The third deletion is the PM's, from outside: the pod's name ends in its
+# The third deletion is the operator's, from outside: the pod's name ends in its
 # deadline (rl-s4-<round>-until-<YYYYMMDDTHHMMZ>) and scripts/s4-expired.py
 # lists the pods past it.
 # DEADLINE, the time in the pod's name (scripts/s4-expired.py name), ends

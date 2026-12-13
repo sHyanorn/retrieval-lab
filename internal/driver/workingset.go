@@ -12,11 +12,17 @@ import (
 )
 
 // Files returns every regular file under the roots, a directory or a file
-// each, in walk order.
+// each, a symbolic link to one followed, in walk order; a root with no
+// regular file is an error.
 func Files(roots ...string) ([]string, error) {
 	var out []string
 	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		root, err := filepath.EvalSymlinks(root)
+		if err != nil {
+			return nil, err
+		}
+		n := len(out)
+		err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err == nil && d.Type().IsRegular() {
 				out = append(out, path)
 			}
@@ -24,6 +30,9 @@ func Files(roots ...string) ([]string, error) {
 		})
 		if err != nil {
 			return nil, err
+		}
+		if len(out) == n {
+			return nil, fmt.Errorf("driver: %s holds no regular file", root)
 		}
 	}
 	return out, nil

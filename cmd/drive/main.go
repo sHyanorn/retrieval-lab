@@ -47,11 +47,11 @@ import (
 
 // Config is one configuration of the plan.
 type Config struct {
-	Name  string   `json:"name"`
-	Group string   `json:"group"`
-	Serve []string `json:"serve"` // cmd/serve's arguments, without the program
-	Load  []string `json:"load"`  // cmd/load's arguments other than -url, -rate, -seed, -out and -server-pid
-	Addr  string   `json:"addr"`  // host:port that Serve listens on
+	Name   string   `json:"name"`
+	Groups []string `json:"groups"` // its groups; the first gives the working-set rate
+	Serve  []string `json:"serve"`  // cmd/serve's arguments, without the program
+	Load   []string `json:"load"`   // cmd/load's arguments other than -url, -rate, -seed, -out and -server-pid
+	Addr   string   `json:"addr"`   // host:port that Serve listens on
 	// Files are the build directory and the encoder's model that the
 	// working-set run drops from the page cache and counts.
 	Files []string `json:"files"`
@@ -290,6 +290,9 @@ func (p *pod) start(c *Config) error {
 
 func (p *pod) stop(c *Config) error {
 	cmd := p.procs[c.Name]
+	if cmd == nil || cmd.ProcessState != nil {
+		return nil
+	}
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		return err
 	}
@@ -320,6 +323,9 @@ func run(planPath string) error {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&plan); err != nil {
+		return fmt.Errorf("%s: %w", planPath, err)
+	}
+	if err := validate(plan); err != nil {
 		return fmt.Errorf("%s: %w", planPath, err)
 	}
 	if err := os.Mkdir(plan.Out, 0o755); err != nil {
@@ -387,10 +393,12 @@ func run(planPath string) error {
 		if err := p.start(c); err != nil {
 			return err
 		}
-		if _, ok := groups[c.Group]; !ok {
-			order = append(order, c.Group)
+		for _, g := range c.Groups {
+			if _, ok := groups[g]; !ok {
+				order = append(order, g)
+			}
+			groups[g] = append(groups[g], c)
 		}
-		groups[c.Group] = append(groups[c.Group], c)
 	}
 	// Capacity searches, or the four rates of a p99 in process above the SLO.
 	for i := range plan.Configs {
@@ -437,7 +445,9 @@ func run(planPath string) error {
 			for _, name := range driver.Interleaved(names) {
 				c := byName[name]
 				p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-				outcomes[name].Common = rates
+				if g == byName[name].Groups[0] {
+					outcomes[name].Common = rates
+				}
 				seen[name]++
 				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%d", ri+1))
 				if _, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name])); err != nil {
@@ -446,13 +456,16 @@ func run(planPath string) error {
 			}
 		}
 	}
-	// Working sets at the lower common rate, after every timed run.
+	// Working sets at the lower common rate, after every timed run, each
+	// server alone: a page another process maps stays in the page cache.
+	for i := range plan.Configs {
+		if err := p.stop(&plan.Configs[i]); err != nil {
+			return err
+		}
+	}
 	for i := range plan.Configs {
 		c := &plan.Configs[i]
 		o := outcomes[c.Name]
-		if err := p.stop(c); err != nil {
-			return err
-		}
 		files, err := driver.Files(c.Files...)
 		if err != nil {
 			return err
@@ -480,6 +493,9 @@ func run(planPath string) error {
 		if err != nil {
 			return err
 		}
+		if err := p.stop(c); err != nil {
+			return err
+		}
 		o.PageBytes = os.Getpagesize()
 	}
 	var list []*Outcome
@@ -487,6 +503,32 @@ func run(planPath string) error {
 		list = append(list, outcomes[c.Name])
 	}
 	return write(filepath.Join(plan.Out, "round.json"), map[string]any{"round": plan.Round, "outcomes": list, "runs": len(d.Runs)})
+}
+
+// validate refuses a plan with a field left out that would give a silent
+// wrong outcome.
+func validate(plan Plan) error {
+	if plan.Out == "" || plan.Probe == "" || plan.ServeBin == "" || plan.LoadBin == "" || plan.Server < 1 || plan.LoadN < 1 || plan.Ceiling < 0 {
+		return errors.New("the plan needs out, probe, serve_bin, load_bin, server_cpus and load_cpus, and no negative ceiling")
+	}
+	names := map[string]bool{}
+	for _, c := range plan.Configs {
+		switch {
+		case c.Name == "" || c.Addr == "" || len(c.Groups) == 0 || len(c.Files) == 0:
+			return fmt.Errorf("configuration %q needs a name, addr, groups and files", c.Name)
+		case !(c.MeanMS > 0 && c.P99MS > 0 && c.SLOMS > 0):
+			return fmt.Errorf("configuration %s needs positive mean_ms, p99_ms and slo_ms", c.Name)
+		case names[c.Name]:
+			return fmt.Errorf("configuration %s twice", c.Name)
+		}
+		names[c.Name] = true
+	}
+	for _, t := range plan.Timings {
+		if t.Name == "" || len(t.Serve) == 0 {
+			return errors.New("a timing needs a name and serve arguments")
+		}
+	}
+	return nil
 }
 
 func sha256File(path string) (string, error) {

@@ -30,6 +30,7 @@ type fake struct {
 	loadDirs  []string
 	cpuTicks  uint64
 	throttles bool // the cgroup counts throttling
+	vmSwap    int64
 }
 
 func newFake(t *testing.T) *fake {
@@ -57,7 +58,9 @@ func (f *fake) Counters() (probe.Counters, error) {
 	return probe.Counters{CPU: map[int]probe.CPUTime{0: {Total: f.cpuTicks, Steal: st}},
 		Throttle: probe.Throttle{Known: f.throttles, Throttled: f.throttle * uint64(f.runs)}, SwapUsedKB: f.swap * int64(f.runs)}, nil
 }
-func (f *fake) Server() (probe.Proc, error) { return probe.Proc{PID: 7, Start: f.start}, nil }
+func (f *fake) Server() (probe.Proc, error) {
+	return probe.Proc{PID: 7, Start: f.start, VmSwapKB: f.vmSwap}, nil
+}
 func (f *fake) Machine() (probe.Machine, error) {
 	return probe.Machine{CPUModel: f.model, CPUs: []int{0}}, nil
 }
@@ -78,7 +81,8 @@ func TestOnce(t *testing.T) {
 		"slow":                {set: func(f *fake) { f.p99 = func(float64) float64 { return 11 } }},
 		"load":                {set: func(f *fake) { f.invalid = func(int) []string { return []string{"lag"} } }, invalid: "lag"},
 		"throttled":           {set: func(f *fake) { f.throttle = 1 }, invalid: "throttled"},
-		"swap":                {set: func(f *fake) { f.swap = 4 }, invalid: "swap"},
+		"host swap":           {set: func(f *fake) { f.swap = 4 }, meets: true},
+		"swap":                {set: func(f *fake) { f.vmSwap = 4 }, invalid: "swap"},
 		"topology":            {set: func(f *fake) { f.model = "N" }, invalid: "topology"},
 		"steal":               {set: func(f *fake) { f.steal = 11 }, flag: "steal 1.10%", meets: true},
 		"no steal flag at 1%": {set: func(f *fake) { f.steal = 10 }, meets: true},
@@ -256,9 +260,16 @@ func TestWorkingSet(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	files, err := Files(dir)
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Fatal(err)
+	}
+	files, err := Files(link)
 	if err != nil || len(files) != 2 {
 		t.Fatalf("%v %v", files, err)
+	}
+	if _, err := Files(t.TempDir()); err == nil {
+		t.Fatal("an empty root gave no error")
 	}
 	if err := DropCache(files); err != nil {
 		t.Fatal(err)

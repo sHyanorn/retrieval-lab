@@ -181,8 +181,10 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 			r.Invalid = append(r.Invalid, fmt.Sprintf("the cgroup was throttled %d times", c1.Throttle.Throttled-c0.Throttle.Throttled))
 		}
 	}
-	if probe.SwapUsed(c0, c1) || s1.VmSwapKB > 0 {
-		r.Invalid = append(r.Invalid, fmt.Sprintf("swap used: %d kB more in use, the server's %d kB", c1.SwapUsedKB-c0.SwapUsedKB, s1.VmSwapKB))
+	// /proc/meminfo's swap may be the host's, so the rule reads the
+	// server's own.
+	if s1.VmSwapKB > 0 {
+		r.Invalid = append(r.Invalid, fmt.Sprintf("the server has %d kB in swap", s1.VmSwapKB))
 	}
 	if !d.Machine.SameTopology(m0) || !d.Machine.SameTopology(m1) {
 		r.Invalid = append(r.Invalid, "the CPU model or topology changed within the round")

@@ -25,12 +25,15 @@ const minilm = "cross-encoder/ms-marco-MiniLM-L6-v2"
 // fake scores a pair by its document's text: the IDs are the text's bytes,
 // so a pair's tokens differ with its document, and the logit is looked up
 // in logits by the text, 0 if absent. It counts the pairs it scores and
-// creates stopAt once it has scored stopAfter.
+// creates stopAt once it has scored stopAfter; later pairs wait until the
+// file exists and made is closed, so the run cannot hand out every pair
+// before the file appears however the threads are scheduled.
 type fake struct {
 	logits    map[string]float32
 	scored    atomic.Int64
 	stopAt    string
 	stopAfter int64
+	made      chan struct{}
 }
 
 func (f *fake) Pair(_, doc string) (ids, types []int64) {
@@ -46,9 +49,13 @@ func (f *fake) Logit(ids, _ []int64) (float32, error) {
 		b[i] = byte(id)
 	}
 	if n := f.scored.Add(1); f.stopAt != "" && n == f.stopAfter {
-		if err := os.WriteFile(f.stopAt, nil, 0o644); err != nil {
+		err := os.WriteFile(f.stopAt, nil, 0o644)
+		close(f.made)
+		if err != nil {
 			return 0, err
 		}
+	} else if f.stopAt != "" && n > f.stopAfter {
+		<-f.made
 	}
 	return f.logits[string(b)], nil
 }
@@ -274,7 +281,7 @@ func TestResume(t *testing.T) {
 	}
 
 	stop := filepath.Join(t.TempDir(), "QUIET")
-	f := &fake{logits: logits, stopAt: stop, stopAfter: 25}
+	f := &fake{logits: logits, stopAt: stop, stopAfter: 25, made: make(chan struct{})}
 	err := rerankInto(t, f, data, run, sums, "10,40", parts, 3, stop)
 	if !errors.Is(err, errStopped) {
 		t.Fatalf("with the stop file: %v, want errStopped", err)

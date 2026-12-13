@@ -69,6 +69,8 @@ import (
 
 	"github.com/sHyanorn/retrieval-lab/internal/driver"
 	"github.com/sHyanorn/retrieval-lab/internal/probe"
+	"github.com/sHyanorn/retrieval-lab/internal/selection"
+	"github.com/sHyanorn/retrieval-lab/internal/serve"
 )
 
 // Config is one configuration of the plan.
@@ -88,7 +90,9 @@ type Config struct {
 	// process on half A from Selection, cmd/selection's output (D050), or,
 	// without one (R0's FiQA BM25), from MeanMS and P99MS; a comparator
 	// without a time in process (Qdrant) takes the C_est of the
-	// configuration CEstFrom names, which comes before it in the plan.
+	// configuration CEstFrom names, which comes before it in the plan. The
+	// selection file must select the configuration that Serve and Load
+	// serve: its model, tier and settings (served).
 	Selection string `json:"selection,omitempty"`
 	// Times is a file of cmd/serve -times, which a timing of the plan may
 	// write: the mean and p99 in process over all its queries, as D045
@@ -114,6 +118,8 @@ func (c *Config) inProcess() (mean, p99 float64, err error) {
 		return 0, 0, err
 	}
 	var sel struct {
+		Model    string `json:"model"`
+		Tier     string `json:"tier"`
 		Selected *struct {
 			Config string `json:"config"`
 		} `json:"selected"`
@@ -126,7 +132,81 @@ func (c *Config) inProcess() (mean, p99 float64, err error) {
 	if sel.Selected == nil || sel.MeanNS <= 0 || sel.P99NS <= 0 {
 		return 0, 0, fmt.Errorf("%s: no selected configuration with its mean_ns and p99_ns", c.Selection)
 	}
+	if served, err := c.served(); err != nil {
+		return 0, 0, fmt.Errorf("%s: %w", c.Selection, err)
+	} else if want := sel.Model + " " + sel.Tier + " " + sel.Selected.Config; served != want {
+		return 0, 0, fmt.Errorf("%s selects %s, and configuration %s serves %s", c.Selection, want, c.Name, served)
+	}
 	return float64(sel.MeanNS) / 1e6, float64(sel.P99NS) / 1e6, nil
+}
+
+// served names the configuration that c's Serve and Load arguments serve as
+// a selection file names its selected one: "<model> <tier> <config>". The tier is end to end when the load sends the query text (no
+// -vectors), dense when it sends dense requests with vectors, and hybrid
+// when it sends hybrid requests with vectors.
+func (c *Config) served() (string, error) {
+	model, _ := argValue(c.Serve, "model")
+	sc := selection.Config{Encoder: serve.DefaultEncoder, Code: serve.DefaultCode, EF: serve.DefaultEF, DenseDepth: serve.DefaultDenseDepth, BM25Depth: serve.DefaultBM25Depth}
+	if v, ok := argValue(c.Serve, "encoder"); ok {
+		sc.Encoder = v
+	}
+	if v, ok := argValue(c.Serve, "code"); ok {
+		sc.Code = v
+	}
+	for name, p := range map[string]*int{"ef": &sc.EF, "dense-depth": &sc.DenseDepth, "bm25-depth": &sc.BM25Depth} {
+		if v, ok := argValue(c.Serve, name); ok {
+			n, err := strconv.Atoi(v)
+			if err != nil {
+				return "", fmt.Errorf("configuration %s: -%s %q", c.Name, name, v)
+			}
+			*p = n
+		}
+	}
+	mode, ok := argValue(c.Load, "mode")
+	if !ok {
+		mode = "hybrid"
+	}
+	_, vectors := argValue(c.Load, "vectors")
+	tier := ""
+	switch {
+	case !vectors && mode == "hybrid":
+		tier = "e2e"
+	case vectors && mode == "hybrid":
+		tier = "hybrid"
+	case vectors && mode == "dense":
+		tier = "dense"
+		sc.DenseDepth, sc.BM25Depth = 0, 0 // a dense configuration's name has no depths
+	default:
+		return "", fmt.Errorf("configuration %s serves no tier of a selection (-mode %s, -vectors %t)", c.Name, mode, vectors)
+	}
+	return model + " " + tier + " " + sc.String(), nil
+}
+
+// argValue returns the value of the last flag name in args, written as Go's
+// flag package reads it: -name value, -name=value, or with two dashes.
+func argValue(args []string, name string) (string, bool) {
+	v, found := "", false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !strings.HasPrefix(a, "-") {
+			continue
+		}
+		a = strings.TrimPrefix(strings.TrimPrefix(a, "-"), "-")
+		n, val, hasEq := strings.Cut(a, "=")
+		if n != name {
+			continue
+		}
+		switch {
+		case hasEq:
+			v, found = val, true
+		case i+1 < len(args):
+			v, found = args[i+1], true
+			i++
+		default:
+			v, found = "", true
+		}
+	}
+	return v, found
 }
 
 // Plan is a round's plan.

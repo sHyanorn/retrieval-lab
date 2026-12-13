@@ -93,3 +93,54 @@ func TestSteps(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckDepth(t *testing.T) {
+	ref := eval.Run{"q": hits("a", 0.9, "b", 0.8, "c", 0.7, "d", 0.6)}
+	// At depth 2 the third rank is not compared; at depth 3 it is.
+	got := eval.Run{"q": hits("a", 0.9, "b", 0.8, "x", 0.7)}
+	if r := CheckDepth(ref, got, 0, 2); !r.Passed() || r.Depth != 2 {
+		t.Errorf("depth 2: %+v", r)
+	}
+	if r := CheckDepth(ref, got, 0, 3); r.Passed() || r.Listed[0].Rank != 3 {
+		t.Errorf("depth 3: %+v", r)
+	}
+	if r := Check(ref, ref, 0); r.Depth != K || r.Equal != 1 {
+		t.Errorf("Check: %+v", r)
+	}
+}
+
+func TestHybrid(t *testing.T) {
+	// Qdrant's lists: a and b in both, c only sparse at rank 3, d only dense
+	// at rank 3, so c and d tie in RRF.
+	sparse := eval.Run{"q": hits("a", 9.0, "b", 8.0, "c", 7.0)}
+	dense := eval.Run{"q": hits("b", 0.9, "a", 0.8, "d", 0.7)}
+	refSparse := eval.Run{"q": hits("a", 9.0, "b", 8.0, "c", 7.0, "e", 6.0)}
+	refDense := eval.Run{"q": hits("b", 0.9, "a", 0.8, "d", 0.7, "e", 0.6)}
+	cases := []struct {
+		name                          string
+		hybrid, sparse, dense         eval.Run
+		fusion, sparseOK, denseOK, ok bool
+	}{
+		{"as RRF computes it", eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "c", 0.016, "d", 0.016)}, sparse, dense, true, true, true, true},
+		{"equal fused scores swapped", eval.Run{"q": hits("b", 0.0325, "a", 0.0325, "d", 0.016, "c", 0.016)}, sparse, dense, true, true, true, true},
+		{"fused order wrong", eval.Run{"q": hits("c", 0.0325, "a", 0.0325, "b", 0.016, "d", 0.016)}, sparse, dense, false, true, true, false},
+		{"a document of neither list", eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "c", 0.016, "e", 0.016)}, sparse, dense, false, true, true, false},
+		{"sparse list differs from this system's", eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "e", 0.016, "d", 0.016)},
+			eval.Run{"q": hits("a", 9.0, "b", 8.0, "e", 7.0)}, dense, true, false, true, false},
+		{"dense list differs from this system's", eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "c", 0.016, "e", 0.016)},
+			sparse, eval.Run{"q": hits("b", 0.9, "a", 0.8, "e", 0.7)}, true, true, false, false},
+		{"hits for a query its lists lack", eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "c", 0.016, "d", 0.016), "q2": hits("a", 1.0)}, sparse, dense, false, true, true, false},
+	}
+	for _, c := range cases {
+		r := Hybrid(c.hybrid, c.sparse, c.dense, refSparse, refDense, 3, 3, 0)
+		if r.Fusion.Passed() != c.fusion || r.Sparse.Passed() != c.sparseOK || r.Dense.Passed() != c.denseOK || r.Passed != c.ok {
+			t.Errorf("%s: fusion %v sparse %v dense %v passed %v", c.name, r.Fusion.Passed(), r.Sparse.Passed(), r.Dense.Passed(), r.Passed)
+		}
+	}
+	// The depths cut Qdrant's lists before RRF: at a sparse depth of 2, c
+	// leaves the fusion.
+	r := Hybrid(eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "d", 0.016)}, sparse, dense, refSparse, refDense, 2, 3, 0)
+	if !r.Fusion.Passed() {
+		t.Errorf("depth 2: %+v", r.Fusion)
+	}
+}

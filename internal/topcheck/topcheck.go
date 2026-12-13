@@ -1,17 +1,20 @@
 // Package topcheck checks a comparator's exact search against this system's
 // (D027, D060): query by query, the comparator's first 10 documents must be
 // the reference's first 10 in the same order, except where two documents
-// tie. Two documents tie when the reference gives them the same score, when
+// tie. CheckDepth applies the same rule to a deeper list, and Hybrid checks
+// Qdrant's hybrid search in two parts (D061). Two documents tie when the reference gives them the same score, when
 // the comparator gives them the same score, or, with a tolerance of n ulps,
 // when the reference's two scores, rounded to float32, lie at most n float32
 // steps apart.
 package topcheck
 
 import (
+	"maps"
 	"math"
 	"slices"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
+	"github.com/sHyanorn/retrieval-lab/internal/fusion"
 )
 
 // K is the depth checked.
@@ -39,6 +42,7 @@ type Result struct {
 	ULPs     int     `json:"ulps"`
 	Differs  int     `json:"differs"`
 	ULPLimit int     `json:"ulp_limit"`
+	Depth    int     `json:"depth"`
 	Listed   []Query `json:"listed"`
 }
 
@@ -50,15 +54,19 @@ func (r Result) Passed() bool { return r.Differs == 0 }
 // enough documents per query to score the comparator's top 10; a
 // comparator's document the reference does not list can only match by the
 // comparator's own tie.
-func Check(ref, got eval.Run, ulps int) Result {
-	res := Result{ULPLimit: ulps}
+func Check(ref, got eval.Run, ulps int) Result { return CheckDepth(ref, got, ulps, K) }
+
+// CheckDepth is Check over the first depth documents in place of the first
+// 10.
+func CheckDepth(ref, got eval.Run, ulps, depth int) Result {
+	res := Result{ULPLimit: ulps, Depth: depth}
 	qids := make([]string, 0, len(ref))
 	for q := range ref {
 		qids = append(qids, q)
 	}
 	slices.Sort(qids)
 	for _, q := range qids {
-		out := query(q, ref[q], got[q], ulps)
+		out := query(q, ref[q], got[q], ulps, depth)
 		res.Queries++
 		switch out.Outcome {
 		case "equal":
@@ -77,7 +85,7 @@ func Check(ref, got eval.Run, ulps int) Result {
 	return res
 }
 
-func query(qid string, ref, got []eval.Hit, ulps int) Query {
+func query(qid string, ref, got []eval.Hit, ulps, depth int) Query {
 	refScore := map[string]float64{}
 	for _, h := range ref {
 		refScore[h.DocID] = h.Score
@@ -87,7 +95,7 @@ func query(qid string, ref, got []eval.Hit, ulps int) Query {
 		gotScore[h.DocID] = h.Score
 	}
 	out := Query{QID: qid, Outcome: "equal"}
-	for i := range min(K, len(ref)) {
+	for i := range min(depth, len(ref)) {
 		r := ref[i].DocID
 		if i >= len(got) {
 			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: r}
@@ -110,10 +118,10 @@ func query(qid string, ref, got []eval.Hit, ulps int) Query {
 			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: r, Got: g}
 		}
 	}
-	// Excused rank by rank, swaps could chain a document out of the top 10:
-	// each of the reference's first 10 that the comparator's lacks must tie
-	// with the comparator's last.
-	n := min(K, len(ref))
+	// Excused rank by rank, swaps could chain a document out of the top
+	// depth: each of the reference's first depth that the comparator's lacks
+	// must tie with the comparator's last.
+	n := min(depth, len(ref))
 	if n == 0 {
 		return out
 	}
@@ -163,4 +171,52 @@ func ordered(f float32) int64 {
 		return -(b &^ (1 << 31))
 	}
 	return b
+}
+
+// RRFK is this system's RRF constant (D015), ranks counted from 1.
+const RRFK = 60
+
+// HybridResult is the check of a hybrid search in two parts (D061).
+type HybridResult struct {
+	// Fusion compares the comparator's hybrid top 10 with RRF computed here
+	// from the comparator's own two lists, documents of equal fused score
+	// allowed to swap.
+	Fusion Result `json:"fusion"`
+	// Sparse and Dense compare the comparator's two lists with this
+	// system's, to their depths, swaps allowed only within ties.
+	Sparse Result `json:"sparse"`
+	Dense  Result `json:"dense"`
+	Passed bool   `json:"passed"`
+}
+
+// Hybrid checks a comparator's exact hybrid search. hybrid is its fused top
+// 10; sparse and dense are its two lists searched alone, best first, at
+// least bm25Depth and denseDepth deep; refSparse and refDense are this
+// system's BM25 run and exact dense run, deep enough to score the
+// comparator's lists. The fusion is checked first: RRF with k RRFK over the
+// comparator's lists, cut to the depths and taken in the comparator's
+// order, must give its hybrid top 10, equal fused scores aside (a document
+// at rank r of one list only scores the same as any other such document,
+// and this system orders those by document ID where the comparator has its
+// own order). Then each list must be this system's to its depth, ties
+// aside, sparseULPs float32 steps of tolerance for the sparse list as in
+// Check and none for the dense one. Both parts must pass.
+func Hybrid(hybrid, sparse, dense, refSparse, refDense eval.Run, bm25Depth, denseDepth, sparseULPs int) HybridResult {
+	fused := fusion.RRF([]eval.Run{sparse, dense}, []int{bm25Depth, denseDepth}, RRFK, math.MaxInt)
+	r := HybridResult{
+		Fusion: CheckDepth(fused, hybrid, 0, K),
+		Sparse: CheckDepth(refSparse, sparse, sparseULPs, bm25Depth),
+		Dense:  CheckDepth(refDense, dense, 0, denseDepth),
+	}
+	// A hybrid hit for a query whose two lists hold none cannot come from
+	// them.
+	for _, q := range slices.Sorted(maps.Keys(hybrid)) {
+		if _, ok := fused[q]; !ok && len(hybrid[q]) > 0 {
+			r.Fusion.Queries++
+			r.Fusion.Differs++
+			r.Fusion.Listed = append(r.Fusion.Listed, Query{QID: q, Outcome: "differs", Rank: 1, Got: hybrid[q][0].DocID})
+		}
+	}
+	r.Passed = r.Fusion.Passed() && r.Sparse.Passed() && r.Dense.Passed()
+	return r
 }

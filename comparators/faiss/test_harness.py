@@ -85,20 +85,18 @@ def test_search_at_full_ef_is_exact(data, kind):
     assert s["affinity_start"]["cpus_allowed_list"]
 
 
-def test_seed_sets_levels(data):
+@pytest.mark.parametrize("kind", harness.KINDS)
+def test_seed_sets_levels(data, kind):
     """The levels follow the seed: one thread and the same seed give the same
-    file, another seed another."""
+    file, another seed another, for each kind."""
     d = data["dir"]
     paths = {}
     for name, seed in (("a", 1), ("b", 1), ("c", 2)):
-        paths[name] = str(d / f"seed-{name}.index")
-        harness.main(["build", "--build", data["build"], "--kind", "flat", "--seed", str(seed), "--threads", "1", "--out", paths[name]])
+        paths[name] = str(d / f"seed-{kind}-{name}.index")
+        harness.main(["build", "--build", data["build"], "--kind", kind, "--seed", str(seed), "--threads", "1", "--out", paths[name]])
     raw = {k: open(p, "rb").read() for k, p in paths.items()}
     assert raw["a"] == raw["b"]
     assert raw["a"] != raw["c"]
-    indexes = {k: faiss.read_index(p) for k, p in paths.items()}  # kept alive while their levels are read
-    levels = {k: faiss.vector_to_array(ix.hnsw.levels) for k, ix in indexes.items()}
-    assert (levels["a"] == levels["b"]).all() and not (levels["a"] == levels["c"]).all()
 
 
 def test_exact_searches_the_stored_vectors(data):

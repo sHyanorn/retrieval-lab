@@ -7,10 +7,11 @@
 # against its SHA-256 before it is unpacked; an archive counts as unpacked once
 # its .ok file exists. Qdrant's archive is taken from QDRANT_FROM, a directory
 # that holds it (the network volume), when it is there, and downloaded
-# otherwise. A Qdrant version without a line in scripts/s4-tools.sha256 is
-# installed only with QDRANT_RECORD=1 (R0): its SHA-256 is computed, printed
-# and written to DIR/qdrant.sha256, and, with QDRANT_FROM, the archive and that
-# line are copied there. It writes DIR/tools.json: each tool's version, the
+# otherwise; once checked, it is copied there if missing. A Qdrant version
+# without a line in scripts/s4-tools.sha256 is installed only with
+# QDRANT_RECORD=1 (R0, QDRANT_VERSION set to the latest 1.x tag): its SHA-256
+# is computed, printed and written to DIR/qdrant.sha256, and, with
+# QDRANT_FROM, that line is copied there too. It writes DIR/tools.json: each tool's version, the
 # SHA-256 of its download, and the Python and packages uv installed.
 # Environment: QDRANT_VERSION, QDRANT_FROM, QDRANT_RECORD, SKIP_GO=1 where Go
 # 1.27.3 is already installed, OFFLINE=1 to fail instead of downloading.
@@ -88,6 +89,12 @@ if ! grep -qE "  $qt\$" "$sums"; then
 	fi
 fi
 check "$qt" "$qsums"
+# The volume keeps the archive checked here, so that later pods take it from
+# there (D027).
+if [ -n "${QDRANT_FROM:-}" ] && [ ! -f "$QDRANT_FROM/$qt" ]; then
+	mkdir -p "$QDRANT_FROM"
+	cp "$qt" "$QDRANT_FROM/$qt.part" && mv "$QDRANT_FROM/$qt.part" "$QDRANT_FROM/$qt"
+fi
 unpack "$qt" qdrant-$qv
 [ -x qdrant-$qv/qdrant ] || { echo "no qdrant binary in $dir/qdrant-$qv" >&2; exit 1; }
 

@@ -141,7 +141,7 @@ func (p *pod) r0(d *driver.Driver, c *Config, steady bool, ceiling float64) erro
 	}
 	if o.CEst <= 0 {
 		// No 200 or no CPU time in the calibration window: no rate to run.
-		return p.r0Fails(map[string]any{"outcome": o}, "the calibration run gave no C_est: no response with status 200 or no CPU time in its window")
+		return p.r0Fails(map[string]any{"outcome": o, "ceiling": ceiling, "ceiling_cpus": p.plan.LoadN}, "the calibration run gave no C_est: no response with status 200 or no CPU time in its window")
 	}
 	rates := make([]float64, len(driver.R0Rates))
 	for i, f := range driver.R0Rates {

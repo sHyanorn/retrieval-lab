@@ -58,11 +58,17 @@ func TestValidateImage(t *testing.T) {
 func TestValidateCEst(t *testing.T) {
 	base := Plan{Out: "o", Probe: "p", ServeBin: "s", LoadBin: "l", Server: 1, LoadN: 1, Image: "i"}
 	selPath := filepath.Join(t.TempDir(), "sel.json")
-	if err := os.WriteFile(selPath, []byte(`{"selected": {"config": "x"}, "mean_ns": 1000000, "p99_ns": 2000000}`), 0o644); err != nil {
+	if err := os.WriteFile(selPath, []byte(`{"model": "m", "tier": "dense", "selected": {"config": "float32-int8-ef64"}, "mean_ns": 1000000, "p99_ns": 2000000}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Another configuration's selection file: the hybrid tier's.
+	otherSel := filepath.Join(t.TempDir(), "other.json")
+	if err := os.WriteFile(otherSel, []byte(`{"model": "m", "tier": "hybrid", "selected": {"config": "float32-float32-ef40-d100-b1000"}, "mean_ns": 3000000, "p99_ns": 5000000}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := func(name string, mod func(*Config)) Config {
-		cfg := Config{Name: name, Addr: "a", Groups: []string{"g"}, Files: []string{"f"}, SLOMS: 10}
+		cfg := Config{Name: name, Addr: "a", Groups: []string{"g"}, Files: []string{"f"}, SLOMS: 10,
+			Serve: []string{"-model", "m", "-code=int8", "-ef", "64", "-no-encoder"}, Load: []string{"-mode", "dense", "-queries", "v"}}
 		mod(&cfg)
 		return cfg
 	}
@@ -81,6 +87,10 @@ func TestValidateCEst(t *testing.T) {
 		"chain":                {[]Config{c("A", sel), c("Q", func(c *Config) { c.CEstFrom = "A" }), c("R", func(c *Config) { c.CEstFrom = "Q" })}, "not a configuration of this system"},
 		"comparator with time": {[]Config{c("A", sel), c("Q", func(c *Config) { c.CEstFrom = "A"; c.P99MS = 3 })}, "time in process too"},
 		"no selection file":    {[]Config{c("A", func(c *Config) { c.Selection = selPath + ".missing" })}, "no such file"},
+		"another's selection":  {[]Config{c("A", func(c *Config) { c.Selection = otherSel })}, "selects m hybrid float32-float32-ef40-d100-b1000, and configuration A serves m dense float32-int8-ef64"},
+		"another ef":           {[]Config{c("A", func(c *Config) { sel(c); c.Serve = []string{"-model", "m", "-code", "int8", "-ef", "65"} })}, "serves m dense float32-int8-ef65"},
+		"another model":        {[]Config{c("A", func(c *Config) { sel(c); c.Serve[1] = "n" })}, "serves n dense"},
+		"another tier":         {[]Config{c("A", func(c *Config) { sel(c); c.Load = []string{"-queries", "v"} })}, "serves m hybrid float32-int8-ef64-d100-b1000"},
 		"times not written":    {[]Config{c("A", func(c *Config) { c.Times = selPath + ".jsonl" })}, "neither written by a timing"},
 	} {
 		plan := base
@@ -109,8 +119,8 @@ func TestInProcess(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	c := Config{Selection: path}
-	write(`{"selected": {"config": "float32-float32-ef40"}, "mean_ns": 1500000, "p99_ns": 4200000}`)
+	c := Config{Selection: path, Serve: []string{"-model", "m", "-ef", "40"}, Load: []string{"-mode", "dense", "-queries", "v"}}
+	write(`{"model": "m", "tier": "dense", "selected": {"config": "float32-float32-ef40"}, "mean_ns": 1500000, "p99_ns": 4200000}`)
 	if mean, p99, err := c.inProcess(); err != nil || mean != 1.5 || p99 != 4.2 {
 		t.Fatalf("mean %v, p99 %v (%v)", mean, p99, err)
 	}
@@ -218,5 +228,31 @@ func TestValidateBlocks(t *testing.T) {
 	p.Headroom = &Headroom{StubBin: "s", Addr: "a", Load: []string{"x"}, LoadCPUs: []int{8, 4}}
 	if err := validate(p); err == nil || !strings.Contains(err.Error(), "not both") {
 		t.Errorf("R0 and blocks: %v", err)
+	}
+}
+
+func TestServed(t *testing.T) {
+	for _, tc := range []struct {
+		serve, load []string
+		want        string
+	}{
+		{[]string{"-model", "m"}, nil, "m e2e float32-float32-ef100-d100-b1000"},
+		{[]string{"--model=m", "-encoder", "int8", "-ef=30", "-dense-depth", "50", "-bm25-depth", "200", "-code", "binary"}, []string{"-mode", "hybrid"}, "m e2e int8-binary-ef30-d50-b200"},
+		{[]string{"-model", "m", "-no-encoder", "-ef", "30"}, []string{"-queries", "v"}, "m hybrid float32-float32-ef30-d100-b1000"},
+		{[]string{"-model", "m", "-ef", "30", "-ef", "40"}, []string{"-mode=dense", "-queries=v"}, "m dense float32-float32-ef40"},
+	} {
+		c := Config{Name: "A", Serve: tc.serve, Load: tc.load}
+		if got, err := c.served(); err != nil || got != tc.want {
+			t.Errorf("%v %v: %q, %v; want %q", tc.serve, tc.load, got, err, tc.want)
+		}
+	}
+	for _, load := range [][]string{{"-mode", "dense"}, {"-mode", "bm25", "-queries", "v"}, {"-mode", "dense", "-queries="}} {
+		c := Config{Name: "A", Serve: []string{"-model", "m"}, Load: load}
+		if _, err := c.served(); err == nil {
+			t.Errorf("%v: no error", load)
+		}
+	}
+	if _, err := (&Config{Name: "A", Serve: []string{"-model", "m", "-seed", "2"}}).served(); err == nil {
+		t.Error("graph 2: no error")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -220,12 +221,23 @@ func TestSelection(t *testing.T) {
 	if r.MeanNS != 8000 || r.P99NS != 9000 {
 		t.Fatalf("e2e in process: mean %d, p99 %d, want 8000 and 9000", r.MeanNS, r.P99NS)
 	}
+	// Its stages from the text, every pass alike: d 7,000 ns and c 9,000.
+	wantStages := map[string]Spread{"encode": {3000, 3000, 3000}, "bm25": {4999, 4999, 4999}, "hnsw": {}, "fusion": {1, 1, 1}, "total": {8000, 8000, 8000}}
+	if !maps.Equal(r.Stages, wantStages) {
+		t.Fatalf("e2e stages %+v, want %+v", r.Stages, wantStages)
+	}
+	if want := (3*d + 1) / 4; math.Abs(r.ExactNDCG10-want) > 1e-15 {
+		t.Fatalf("e2e exact nDCG@10 %v, want %v", r.ExactNDCG10, want)
+	}
 
 	// Dense: one family per code; ef 20 is the smallest at δ, untimed.
 	o.tier, o.code, o.times = "dense", "int8", ""
 	r = result(t, o)
 	if r.Selected == nil || r.Selected.Config != "float32-int8-ef20" || r.Selected.TimeNS != 0 || r.B.Loss != 0 || r.B.Above {
 		t.Fatalf("dense selected %+v, B %+v", r.Selected, r.B)
+	}
+	if r.ExactNDCG10 != 1 || r.Stages != nil {
+		t.Fatalf("dense exact nDCG@10 %v, stages %v", r.ExactNDCG10, r.Stages)
 	}
 	o.code = "binary"
 	if r = result(t, o); !r.None || r.Selected != nil || r.B != nil {

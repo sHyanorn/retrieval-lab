@@ -9,7 +9,8 @@ import (
 
 // BlockConfig is a served configuration of D046's blocks.
 type BlockConfig struct {
-	Name string
+	Name   string
+	Served string // as in Outcome
 	// CInProc and InProcess as in Outcome; CEstFrom names the configuration
 	// of this system whose C_est a comparator takes.
 	CInProc   float64
@@ -78,7 +79,7 @@ func (d *Driver) Served(b ServedBlock) ([]BlockOutcome, map[string][2]float64, e
 	at := map[string]*BlockOutcome{}
 	for i, n := range order {
 		c := byName[n]
-		outs[i].Outcome = Outcome{Name: n, CInProc: c.CInProc, InProcess: c.InProcess, CEstFrom: c.CEstFrom}
+		outs[i].Outcome = Outcome{Name: n, Served: c.Served, CommonGroup: c.Groups[0], CInProc: c.CInProc, InProcess: c.InProcess, CEstFrom: c.CEstFrom}
 		at[n] = &outs[i]
 	}
 	use := func(n string) {

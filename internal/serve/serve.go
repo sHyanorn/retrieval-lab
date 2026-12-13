@@ -30,6 +30,16 @@ const rrfK = 60
 // Encoder embeds a query's text as the model's serving encoder does.
 type Encoder func(query string) ([]float32, error)
 
+// The defaults of cmd/serve's flags of a configuration, which cmd/drive
+// also reads to name the configuration a plan serves.
+const (
+	DefaultEF         = 100
+	DefaultDenseDepth = 100
+	DefaultBM25Depth  = 1000
+	DefaultCode       = "float32"
+	DefaultEncoder    = "float32"
+)
+
 // Config is a configuration of SPEC §7's grid that the dense and hybrid
 // modes search with: ef, the depths that hybrid fuses, and the code the
 // graph search runs on, which must be the store's.

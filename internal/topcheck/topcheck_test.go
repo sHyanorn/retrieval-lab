@@ -1,7 +1,9 @@
 package topcheck
 
 import (
+	"fmt"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
@@ -40,7 +42,8 @@ func TestCheck(t *testing.T) {
 		{"one missing", ref, hits("a", 0.9, "b", 0.8, "c", 0.8, "d", 0.7), 0, "differs", 5},
 		{"other document", ref, hits("a", 0.9, "b", 0.8, "c", 0.8, "x", 0.7, "e", 0.5), 0, "differs", 4},
 		{"comparator tie", ref, hits("a", 0.9, "b", 0.8, "d", 0.75, "c", 0.75, "e", 0.5), 0, "tie", 0},
-		{"comparator tie of a document the reference ranks lower", hits("a", 0.9, "b", 0.8), hits("a", 0.9, "z", 0.8, "b", 0.8), 0, "tie", 0},
+		{"comparator tie of a document the reference ranks lower", hits("a", 0.9, "b", 0.8, "z", 0.7), hits("a", 0.9, "z", 0.8, "b", 0.8), 0, "tie", 0},
+		{"a comparator document after the whole reference", hits("a", 0.9, "b", 0.8), hits("a", 0.9, "b", 0.8, "z", 0.8), 0, "differs", 3},
 		{"within the tolerance", hits("a", 0.9, "b", up(0.6, 3), "c", 0.6), hits("a", 0.9, "c", 0.61, "b", 0.6), 4, "ulps", 0},
 		{"beyond the tolerance", hits("a", 0.9, "b", up(0.6, 5), "c", 0.6), hits("a", 0.9, "c", 0.61, "b", 0.6), 4, "differs", 2},
 		{"swaps chained out of the top 10", hits("a", 0.9, "b", 0.9, "c", 0.8, "d", 0.7, "e", 0.6, "f", 0.5, "g", 0.4, "h", 0.3, "i", 0.2, "j", 0.15, "x", 0.1),
@@ -142,5 +145,45 @@ func TestHybrid(t *testing.T) {
 	r := Hybrid(eval.Run{"q": hits("a", 0.0325, "b", 0.0325, "d", 0.016)}, sparse, dense, refSparse, refDense, 2, 3, 0)
 	if !r.Fusion.Passed() {
 		t.Errorf("depth 2: %+v", r.Fusion)
+	}
+}
+
+func TestCheckQueryOnlyInComparator(t *testing.T) {
+	ref := eval.Run{"q": hits("a", 0.9)}
+	got := eval.Run{"q": hits("a", 0.9), "q2": hits("z", 1.0), "q3": nil}
+	r := CheckDepth(ref, got, 0, 10)
+	if r.Passed() || r.Queries != 2 || r.Differs != 1 || len(r.Listed) != 1 || r.Listed[0].QID != "q2" {
+		t.Fatalf("%+v, want q2 differing and q3 ignored", r)
+	}
+}
+
+func TestExactRRFTies(t *testing.T) {
+	// x at rank 39 of both lists and y at rank 171 and 3 both score 2/99
+	// exactly; float64 sums give x the higher score.
+	var a, b []eval.Hit
+	for i := range 171 {
+		a = append(a, eval.Hit{DocID: fmt.Sprintf("s%03d", i), Score: float64(1000 - i)})
+	}
+	for i := range 39 {
+		b = append(b, eval.Hit{DocID: fmt.Sprintf("d%03d", i), Score: float64(1000 - i)})
+	}
+	a[38].DocID, b[38].DocID = "x", "x"
+	a[170].DocID, b[2].DocID = "y", "y"
+	fused := ExactRRF(eval.Run{"q": a}, eval.Run{"q": b}, 1000, 100)
+	score := map[string]float64{}
+	for _, h := range fused["q"] {
+		score[h.DocID] = h.Score
+	}
+	if score["x"] != score["y"] {
+		t.Fatalf("x %v, y %v: want equal scores", score["x"], score["y"])
+	}
+	// Qdrant's order, y before x, is a tie.
+	hy := slices.Clone(fused["q"][:K])
+	if hy[0].DocID != "x" || hy[1].DocID != "y" {
+		t.Fatalf("top 2 %v, want x then y", hy[:2])
+	}
+	hy[0], hy[1] = hy[1], hy[0]
+	if r := CheckDepth(fused, eval.Run{"q": hy}, 0, K); !r.Passed() || r.Tie != 1 {
+		t.Fatalf("swap of x and y: %+v", r)
 	}
 }

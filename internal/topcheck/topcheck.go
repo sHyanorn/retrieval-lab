@@ -9,12 +9,14 @@
 package topcheck
 
 import (
+	"cmp"
 	"maps"
 	"math"
+	"math/big"
 	"slices"
+	"strings"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
-	"github.com/sHyanorn/retrieval-lab/internal/fusion"
 )
 
 // K is the depth checked.
@@ -82,6 +84,14 @@ func CheckDepth(ref, got eval.Run, ulps, depth int) Result {
 			res.Listed = append(res.Listed, out)
 		}
 	}
+	// A query the comparator answers and the reference lacks differs.
+	for _, q := range slices.Sorted(maps.Keys(got)) {
+		if _, ok := ref[q]; !ok && len(got[q]) > 0 {
+			res.Queries++
+			res.Differs++
+			res.Listed = append(res.Listed, Query{QID: q, Outcome: "differs", Rank: 1, Got: got[q][0].DocID})
+		}
+	}
 	return res
 }
 
@@ -117,6 +127,11 @@ func query(qid string, ref, got []eval.Hit, ulps, depth int) Query {
 		default:
 			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: r, Got: g}
 		}
+	}
+	// A reference shorter than depth lists every document it has, so a
+	// comparator's document after it, within depth, differs.
+	if len(ref) < depth && len(got) > len(ref) {
+		return Query{QID: qid, Outcome: "differs", Rank: len(ref) + 1, Got: got[len(ref)].DocID}
 	}
 	// Excused rank by rank, swaps could chain a document out of the top
 	// depth: each of the reference's first depth that the comparator's lacks
@@ -202,21 +217,51 @@ type HybridResult struct {
 // aside, sparseULPs float32 steps of tolerance for the sparse list as in
 // Check and none for the dense one. Both parts must pass.
 func Hybrid(hybrid, sparse, dense, refSparse, refDense eval.Run, bm25Depth, denseDepth, sparseULPs int) HybridResult {
-	fused := fusion.RRF([]eval.Run{sparse, dense}, []int{bm25Depth, denseDepth}, RRFK, math.MaxInt)
+	fused := ExactRRF(sparse, dense, bm25Depth, denseDepth)
 	r := HybridResult{
 		Fusion: CheckDepth(fused, hybrid, 0, K),
 		Sparse: CheckDepth(refSparse, sparse, sparseULPs, bm25Depth),
 		Dense:  CheckDepth(refDense, dense, 0, denseDepth),
 	}
-	// A hybrid hit for a query whose two lists hold none cannot come from
-	// them.
-	for _, q := range slices.Sorted(maps.Keys(hybrid)) {
-		if _, ok := fused[q]; !ok && len(hybrid[q]) > 0 {
-			r.Fusion.Queries++
-			r.Fusion.Differs++
-			r.Fusion.Listed = append(r.Fusion.Listed, Query{QID: q, Outcome: "differs", Rank: 1, Got: hybrid[q][0].DocID})
-		}
-	}
 	r.Passed = r.Fusion.Passed() && r.Sparse.Passed() && r.Dense.Passed()
 	return r
+}
+
+// ExactRRF is RRF with k RRFK over the first aDepth hits of a and the first
+// bDepth of b, as internal/fusion computes it, except that each document's
+// score is summed as an exact fraction of the two ranks before it is
+// rounded to float64: two documents whose sums are equal get equal scores,
+// which float64 sums in either order need not give (1/231 + 1/63 against
+// 2/99). Hits are ordered by the exact sum, then document ID.
+func ExactRRF(a, b eval.Run, aDepth, bDepth int) eval.Run {
+	sums := map[string]map[string]*big.Rat{}
+	add := func(run eval.Run, depth int) {
+		for q, hits := range run {
+			if sums[q] == nil {
+				sums[q] = map[string]*big.Rat{}
+			}
+			for i, h := range hits[:min(depth, len(hits))] {
+				if sums[q][h.DocID] == nil {
+					sums[q][h.DocID] = new(big.Rat)
+				}
+				sums[q][h.DocID].Add(sums[q][h.DocID], big.NewRat(1, int64(RRFK+i+1)))
+			}
+		}
+	}
+	add(a, aDepth)
+	add(b, bDepth)
+	out := eval.Run{}
+	for q, docs := range sums {
+		ids := slices.Collect(maps.Keys(docs))
+		slices.SortFunc(ids, func(x, y string) int {
+			return cmp.Or(docs[y].Cmp(docs[x]), strings.Compare(x, y))
+		})
+		hits := make([]eval.Hit, len(ids))
+		for i, id := range ids {
+			f, _ := docs[id].Float64()
+			hits[i] = eval.Hit{DocID: id, Score: f}
+		}
+		out[q] = hits
+	}
+	return out
 }

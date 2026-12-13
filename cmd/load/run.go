@@ -38,6 +38,7 @@ type load struct {
 	timeout   time.Duration // after the due time
 	conns     int
 	serverPID int // 0: none
+	target    target
 }
 
 type query struct {
@@ -224,7 +225,7 @@ func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
 	rec.lag = time.Since(dueAt)
 	// GotConn runs in this goroutine, within SearchContext.
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { rec.lag = time.Since(dueAt) }})
-	resp, status, err := c.SearchBody(ctx, q.body)
+	hits, status, err := l.target.post(ctx, c.HTTP, c.URL, q.body)
 	rec.status = status
 	if err != nil || status != http.StatusOK {
 		return
@@ -232,7 +233,7 @@ func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
 	rec.latency = time.Since(dueAt)
 	if l.expect != nil {
 		// A query the in-process run has no line for expects no hits.
-		rec.mismatch = !sameTop(resp.EvalHits(), l.expect[q.id])
+		rec.mismatch = !sameTop(hits, l.expect[q.id])
 	}
 }
 

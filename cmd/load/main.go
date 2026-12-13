@@ -17,6 +17,15 @@
 // from -cest, none above -ceiling, each run in OUT/run-NNN and the outcome in
 // OUT/capacity.json. With -check it sends every query once, in ID order,
 // one at a time, and writes the run of the responses to -check.
+//
+// With -target qdrant the requests go to Qdrant in place of cmd/serve: POST
+// /collections/C/points/query with internal/qdrant's request of -mode
+// dense, sparse or hybrid for -k hits on collection -collection, at hnsw_ef
+// -ef with the rescoring of -code, a hybrid's prefetches -bm25-depth and
+// -dense-depth deep; its point IDs are the rows of the build directory
+// -build, and the sparse query vectors come from cmd/sparse's directory
+// -sparse. Its -expect is the run that -check writes, each query sent
+// alone, in the same format.
 package main
 
 import (
@@ -66,6 +75,15 @@ func main() {
 	flag.DurationVar(&l.timeout, "timeout", 2*time.Second, "time after its due time a request has to be answered")
 	flag.IntVar(&l.conns, "conns", 512, "keep-alive connections opened before the warm-up and kept idle between requests")
 	flag.IntVar(&l.serverPID, "server-pid", 0, "the server's process, whose page faults and memory are read")
+	targetName := flag.String("target", "serve", "the server: serve (cmd/serve) or qdrant")
+	var qo qdrantOptions
+	flag.StringVar(&qo.collection, "collection", "", "-target qdrant: the collection")
+	flag.StringVar(&qo.build, "build", "", "-target qdrant: build directory of cmd/build, the document ID of each point")
+	flag.StringVar(&qo.sparse, "sparse", "", "-target qdrant: output directory of cmd/sparse, the queries' sparse vectors")
+	flag.StringVar(&qo.code, "code", "float32", "-target qdrant: the collection's code, float32, int8 or binary")
+	flag.IntVar(&qo.ef, "ef", 0, "-target qdrant: hnsw_ef")
+	flag.IntVar(&qo.bm25Depth, "bm25-depth", 0, "-target qdrant: hits of a hybrid search's sparse prefetch")
+	flag.IntVar(&qo.denseDepth, "dense-depth", 0, "-target qdrant: hits of a hybrid search's dense prefetch")
 	flag.Parse()
 	err := func() error {
 		queries, err := beir.TestQueries(*data)
@@ -78,6 +96,19 @@ func main() {
 				return err
 			}
 		}
+		switch *targetName {
+		case "serve":
+			l.target = serveTarget(l.k, l.mode)
+		case "qdrant":
+			if l.target, err = qdrantTarget(qo, l.k, l.mode); err != nil {
+				return err
+			}
+			if *check != "" {
+				return writeFile(*check, func(w io.Writer) error { return l.target.writeRun(w, l.url, queries, vecs, *tag) })
+			}
+		default:
+			return fmt.Errorf("-target %q: want serve or qdrant", *targetName)
+		}
 		if *check != "" {
 			c := serve.Client{URL: l.url, HTTP: http.DefaultClient}
 			return writeFile(*check, func(w io.Writer) error {
@@ -87,7 +118,7 @@ func main() {
 				})
 			})
 		}
-		if l.queries, err = ordered(queries, vecs, *orderSeed, l.k, l.mode); err != nil {
+		if l.queries, err = ordered(queries, vecs, *orderSeed, l.target); err != nil {
 			return err
 		}
 		if *expect != "" {
@@ -117,24 +148,25 @@ func main() {
 }
 
 // ordered returns the queries in ID order shuffled with seed, each with its
-// request for k hits in mode encoded, so that a run spends no time on it.
-func ordered(queries map[string]string, vecs map[string][]float32, seed uint64, k int, mode string) ([]query, error) {
+// request to t encoded, so that a run spends no time on it.
+func ordered(queries map[string]string, vecs map[string][]float32, seed uint64, t target) ([]query, error) {
 	var qs []query
 	for _, id := range slices.Sorted(maps.Keys(queries)) {
-		q, err := newQuery(id, queries[id], vecs[id], k, mode)
+		body, err := t.body(id, queries[id], vecs[id])
 		if err != nil {
 			return nil, err
 		}
-		qs = append(qs, q)
+		qs = append(qs, query{id, queries[id], vecs[id], body})
 	}
 	r := rand.New(rand.NewPCG(seed, 1))
 	r.Shuffle(len(qs), func(i, j int) { qs[i], qs[j] = qs[j], qs[i] })
 	return qs, nil
 }
 
-// newQuery returns the query with its request for k hits in mode encoded.
+// newQuery returns the query with its request to cmd/serve for k hits in
+// mode encoded.
 func newQuery(id, text string, vec []float32, k int, mode string) (query, error) {
-	body, err := json.Marshal(serve.Request{Query: text, Vector: vec, K: k, Mode: mode})
+	body, err := serveTarget(k, mode).body(id, text, vec)
 	return query{id, text, vec, body}, err
 }
 

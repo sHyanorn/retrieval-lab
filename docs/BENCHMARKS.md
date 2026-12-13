@@ -580,7 +580,7 @@ On BGE-base's NQ vectors, with the settings of D027.
 
 ### Results
 
-Filled from committed result files by a command, as the tables above are.
+Filled from committed result files by a command, as the tables above are. `cmd/table -serving` fills Environment, Cost by stage, Dense retrieval at equal quality, End to end, Headline configurations and Invalid runs from the rounds' directories of `cmd/drive`, the files of `cmd/selection`, the records of `cmd/build` and a file of Runpod's prices with the time they were read; BM25 evaluation, Comparators and Hybrid are filled from the comparators' files. A figure at a common rate is the median of its runs that count [lowest, highest], the rate before it; a run invalid three times is left out of it and listed under Invalid runs. p99.9 is given only when every run's window held at least 10,000 requests. A figure marked * comes from a capacity or a run that counts flagged and is left out of comparisons. Throughput per vCPU is the capacity divided by the server's 8 vCPUs; a configuration without a capacity gives the reason, and one at least the ceiling is marked ≥. Exact nDCG@10 is the mean over every test query of the exact run that the tier's losses are held to.
 
 #### Environment
 
@@ -591,7 +591,7 @@ Filled from committed result files by a command, as the tables above are.
 
 #### Cost by stage, R1
 
-Mean milliseconds per query on one thread, the median of four passes [range]; each model's end-to-end configuration.
+Mean milliseconds per query on one thread, timed from the query text on half A (Two tiers), the median of four passes [range]; each model's end-to-end configuration.
 
 <!-- serving-stages -->
 | Model | Exact nDCG@10 | Configuration | Encode | BM25 | HNSW | Fusion | Total |
@@ -609,7 +609,7 @@ Milliseconds per query on one thread, the median of four passes [range]. The eva
 
 #### Dense retrieval at equal quality, R1
 
-Query vector given.
+Query vector given. Mean ms, one thread, is the median of four passes on half A; RSS is the anonymous and file-backed RSS at the lower common rate; Build 1 is the build time of the graph of level seed 1.
 
 <!-- serving-dense -->
 | Model | Exact nDCG@10 | Code | ef | Loss on B [95%] | Loss of build 1 on B | Mean ms, one thread | Throughput per vCPU | p50 / p99 at the common rates | RSS | Working set | Build 1, s |
@@ -636,6 +636,8 @@ BGE-base, its exact hybrid nDCG@10 above the table.
 
 #### End to end, R1
 
+USD per million queries at cpu3g's price, then at the cheapest of cpu3c, cpu3g and cpu3m whose memory for the server's 8 vCPUs, at 10^9 bytes per GB, holds the working set (Cost).
+
 <!-- serving-e2e -->
 | Model | Exact nDCG@10 | Encoder | Configuration | Loss on B [95%] | Throughput per vCPU | p50 / p99 / p99.9 at the common rates | RSS | Working set | USD per million queries |
 |---|---|---|---|---|---|---|---|---|---|
@@ -643,7 +645,7 @@ BGE-base, its exact hybrid nDCG@10 above the table.
 
 #### Headline configurations in R1 and R2
 
-Throughput per vCPU and p99 at the lower common rate.
+Throughput per vCPU and p99 at the lower common rate. R1 gives the capacity and the median of its three runs [lowest, highest]. R2 gives the median over the held blocks [the lowest and highest of the pods' medians] and the number of blocks; a block whose configuration has no capacity, one at least the ceiling or no finite p99 is left out of that figure and counted in the cell. R2 minus R1 is the mean over those blocks of the block's figure minus R1's, with the 95% interval of the paired bootstrap of D046, and reads "not resolved" below 10 blocks; the R2 column is a median and the difference a mean, so the two need not subtract to the same number. The interval covers the spread across blocks only: R1 is one round, and its own spread from run to run is not in it. Where R1's figure is flagged, at least the ceiling or missing, no difference is given.
 
 <!-- serving-headline -->
 | Configuration | R1 | R2 | R2 minus R1 |

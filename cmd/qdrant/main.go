@@ -9,9 +9,11 @@
 //
 // qdrant run sends every test query alone, one after another, and writes the
 // hits as a run file, each score the shortest decimal that reads back as the
-// same float32. Its run of a configuration is the answer cmd/load compares
-// each response under load with (BENCHMARKS.md, Load), and its runs over the
-// ef grid give the loss that D021 selects by.
+// same float32. Its runs over the ef grid give the loss that D021 selects by.
+// The answer cmd/load compares each response under load with (BENCHMARKS.md,
+// Load) is the run cmd/load -target qdrant -check writes, its scores printed
+// with six decimals as sameTop compares them; this run's scores, printed
+// otherwise, would not match.
 package main
 
 import (

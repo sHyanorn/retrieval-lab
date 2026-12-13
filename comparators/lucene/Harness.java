@@ -6,15 +6,21 @@
 //
 //   java -cp anserini-2.3.0-fatjar.jar <flags> Harness.java COMMAND ...
 //
-// index-hnsw --build DIR --kind float32|int8 --seed S --threads N --out DIR
+// index-hnsw --build DIR --kind float32|int8 --seed S --threads N
+//            [--merge-workers W] --out DIR
 //   Indexes the rows of a build directory of cmd/build (vectors.f32 and docid)
 //   as Anserini's IndexHnswDenseVectors does with -M 16 -efC 200 -optimize:
 //   each row a document with the fields of its DenseVectorDocumentGenerator,
 //   Lucene104Codec with the HNSW format of the kind, wrapped as Anserini wraps
 //   it, a default IndexWriterConfig, N threads adding documents, then
-//   forceMerge(1). The levels are drawn from S (HnswGraphBuilder.randSeed).
-//   Writes OUT.json: the seconds of the build, merge included, the JVM's peak
-//   heap and the process's peak RSS.
+//   forceMerge(1). W (default N) threads merge the graphs: with W above 1 the
+//   format gets W merge workers and a pool of W threads, so that every merge,
+//   forceMerge(1)'s included, builds its graph on W threads
+//   (ConcurrentHnswMerger); W = 1 is Lucene's default and Anserini's, one
+//   thread. The levels are drawn from S (HnswGraphBuilder.randSeed), which
+//   each merge worker starts from. Writes OUT.json: the seconds of the build,
+//   of adding the documents and of forceMerge(1), the JVM's peak heap and the
+//   process's peak RSS.
 // index-bm25 --data DIR --out DIR
 //   Indexes a BEIR corpus as Anserini's beir-v1.0.0-<name>.flat regression
 //   does: IndexCollection, BeirFlatCollection, DefaultLuceneDocumentGenerator,
@@ -101,6 +107,7 @@ import org.apache.lucene.store.FSDirectory;
 import org.apache.lucene.util.BytesRef;
 import org.apache.lucene.util.Version;
 import org.apache.lucene.util.hnsw.HnswGraphBuilder;
+import org.apache.lucene.util.quantization.QuantizedByteVectorValues.ScalarEncoding;
 
 public class Harness {
   static final int M = 16;
@@ -159,6 +166,10 @@ public class Harness {
     String kind = need(a, "kind");
     long seed = Long.parseLong(need(a, "seed"));
     int threads = intFlag(a, "threads", 8);
+    int mergeWorkers = intFlag(a, "merge-workers", threads);
+    if (threads < 1 || mergeWorkers < 1) {
+      fail("--threads and --merge-workers must be at least 1");
+    }
     Path out = Path.of(need(a, "out"));
     List<String> ids = Files.readAllLines(build.resolve("docid"), StandardCharsets.UTF_8);
     Path vecPath = build.resolve("vectors.f32");
@@ -167,15 +178,21 @@ public class Harness {
       fail(vecPath + ": " + bytes + " bytes for " + ids.size() + " rows");
     }
     int dim = (int) (bytes / (4L * ids.size()));
+    if (!kind.equals("float32") && !kind.equals("int8")) {
+      fail("kind " + kind + ": want float32 or int8");
+    }
+    // The format refuses a pool with one worker.
+    ExecutorService mergePool = mergeWorkers > 1 ? Executors.newFixedThreadPool(mergeWorkers) : null;
     KnnVectorsFormat format =
-        switch (kind) {
-          case "float32" -> new Lucene99HnswVectorsFormat(M, EF_CONSTRUCTION);
-          case "int8" -> new Lucene104HnswScalarQuantizedVectorsFormat(M, EF_CONSTRUCTION);
-          default -> {
-            fail("kind " + kind + ": want float32 or int8");
-            yield null;
-          }
-        };
+        kind.equals("float32")
+            ? (mergePool == null
+                ? new Lucene99HnswVectorsFormat(M, EF_CONSTRUCTION)
+                : new Lucene99HnswVectorsFormat(M, EF_CONSTRUCTION, mergeWorkers, mergePool))
+            : (mergePool == null
+                ? new Lucene104HnswScalarQuantizedVectorsFormat(M, EF_CONSTRUCTION)
+                // UNSIGNED_BYTE is the encoding of the two-argument constructor.
+                : new Lucene104HnswScalarQuantizedVectorsFormat(
+                    ScalarEncoding.UNSIGNED_BYTE, M, EF_CONSTRUCTION, mergeWorkers, mergePool));
     HnswGraphBuilder.randSeed = seed;
     IndexWriterConfig config =
         new IndexWriterConfig()
@@ -190,6 +207,7 @@ public class Harness {
       fail(out + " exists");
     }
     long start = System.nanoTime();
+    long added;
     try (FSDirectory dir = FSDirectory.open(out);
         IndexWriter writer = new IndexWriter(dir, config);
         FileChannel ch = FileChannel.open(vecPath, StandardOpenOption.READ)) {
@@ -230,19 +248,28 @@ public class Harness {
         // Its threads would keep the JVM alive after a failed document.
         pool.shutdownNow();
       }
+      added = System.nanoTime();
       writer.forceMerge(1);
       writer.commit();
+    } finally {
+      if (mergePool != null) {
+        mergePool.shutdownNow();
+      }
     }
-    double secs = (System.nanoTime() - start) / 1e9;
+    long end = System.nanoTime();
+    double secs = (end - start) / 1e9;
     Map<String, Object> s = new LinkedHashMap<>();
     s.put("kind", kind);
     s.put("seed", seed);
     s.put("m", M);
     s.put("ef_construction", EF_CONSTRUCTION);
     s.put("threads", threads);
+    s.put("merge_workers", mergeWorkers);
     s.put("rows", ids.size());
     s.put("dim", dim);
     s.put("build_s", secs);
+    s.put("add_s", (added - start) / 1e9);
+    s.put("merge_s", (end - added) / 1e9);
     s.putAll(jvm());
     writeJson(Path.of(out + ".json"), s);
   }

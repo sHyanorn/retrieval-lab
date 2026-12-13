@@ -73,6 +73,8 @@ def float_index(data):
 def test_index_summary(data, float_index):
     s = json.load(open(float_index + ".json"))
     assert s["rows"] == N and s["dim"] == DIM and s["seed"] == 1 and s["rand_seed"] == 1
+    assert s["threads"] == 2 and s["merge_workers"] == 2  # --merge-workers defaults to --threads
+    assert abs(s["add_s"] + s["merge_s"] - s["build_s"]) < 1e-3
     assert s["lucene"] == "10.5.0"
     assert "-Xmx1g" in s["jvm_args"]
 
@@ -124,3 +126,29 @@ def test_seed_sets_levels(data):
         runs.append((data["dir"] / (name + "-search") / "ef10.run").read_text())
     assert runs[0] == runs[1]
     assert runs[0] != runs[2]
+
+
+@pytest.mark.parametrize("kind", ["float32", "int8"])
+def test_merge_workers(data, kind):
+    """Merged on one thread or on three, the index holds every row, and with
+    the vectors as they are (float32) a search at full ef is exact."""
+    for w in (1, 3):
+        out = data["dir"] / f"merge-{kind}-{w}"
+        harness("index-hnsw", "--build", data["build"], "--kind", kind, "--seed", "1", "--threads", "3",
+                "--merge-workers", str(w), "--out", str(out))
+        s = json.load(open(str(out) + ".json"))
+        assert s["merge_workers"] == w and s["threads"] == 3 and s["rows"] == N
+        harness("search-hnsw", "--index", str(out), "--queries", data["queries"], "--ef", str(N), "--passes", "1",
+                "--discard", "0", "--out", str(data["dir"] / f"merge-{kind}-{w}-search"))
+        run = read_run(data["dir"] / f"merge-{kind}-{w}-search" / f"ef{N}.run")
+        if kind == "float32":
+            assert {q: [d for d, _ in hs] for q, hs in run.items()} == data["want"]
+        else:
+            found = sum(len(set(d for d, _ in run[q]) & set(data["want"][q])) for q in data["qids"])
+            assert found >= 0.8 * 10 * NQ
+
+
+def test_merge_workers_refused(data):
+    with pytest.raises(subprocess.CalledProcessError):
+        harness("index-hnsw", "--build", data["build"], "--kind", "float32", "--seed", "1", "--threads", "2",
+                "--merge-workers", "0", "--out", str(data["dir"] / "merge-0"))

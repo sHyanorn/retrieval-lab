@@ -18,6 +18,7 @@ import (
 
 	"github.com/sHyanorn/retrieval-lab/internal/bm25"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
+	"github.com/sHyanorn/retrieval-lab/internal/topcheck"
 )
 
 // Vector is a sparse vector, its indices ascending.
@@ -137,10 +138,15 @@ func Invert(docs []Vector, ids []string) (*Postings, error) {
 // summed in float64 and rounded to float32, ordered by that score and then
 // document ID ascending, as BM25 flat orders its hits before it adjusts
 // ties. Documents that share no term with q are left out. After the kth
-// document come all further documents of its score, so that a check of a
-// comparator's list to depth k never meets a document of the kth's score
-// that the reference cut off (D061).
-func (p *Postings) Search(q Vector, k int) []eval.Hit {
+// document come all further documents of its score (CutTies with no
+// tolerance).
+func (p *Postings) Search(q Vector, k int) []eval.Hit { return p.SearchTies(q, k, 0) }
+
+// SearchTies is Search, keeping after the kth document every further
+// document whose score lies within ulps float32 steps of the kth's, so that
+// a check of a comparator's list to depth k with that tolerance never meets
+// a document the reference cut off (D061).
+func (p *Postings) SearchTies(q Vector, k, ulps int) []eval.Hit {
 	sum := map[int32]float64{}
 	for j, t := range q.Indices {
 		w := float64(q.Values[j])
@@ -155,18 +161,20 @@ func (p *Postings) Search(q Vector, k int) []eval.Hit {
 	slices.SortFunc(hits, func(a, b eval.Hit) int {
 		return cmp.Or(cmp.Compare(b.Score, a.Score), strings.Compare(a.DocID, b.DocID))
 	})
-	return hits[:CutTies(hits, k)]
+	return hits[:CutTies(hits, k, ulps)]
 }
 
 // CutTies returns the number of hits to keep for a top k: k, or more while
-// the hits after the kth have the kth's score, or all when there are no more
-// than k. hits are ordered by score, best first.
-func CutTies(hits []eval.Hit, k int) int {
-	if k <= 0 {
+// the hits after the kth have the kth's score or, with ulps above 0, a
+// score within ulps float32 steps of it (topcheck.Steps); all when there are
+// no more than k. hits are ordered by score, best first.
+func CutTies(hits []eval.Hit, k, ulps int) int {
+	if k <= 0 || len(hits) == 0 {
 		return 0
 	}
 	n := min(k, len(hits))
-	for n < len(hits) && hits[n].Score == hits[k-1].Score {
+	last := hits[n-1].Score
+	for n < len(hits) && (hits[n].Score == last || ulps > 0 && topcheck.Steps(hits[n].Score, last) <= ulps) {
 		n++
 	}
 	return n

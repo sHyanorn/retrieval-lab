@@ -88,8 +88,8 @@ func TestSteps(t *testing.T) {
 		a, b float64
 		n    int
 	}{{1, 1, 0}, {up(1, 3), 1, 3}, {1, up(1, 3), 3}, {0, float64(math.SmallestNonzeroFloat32), 1}, {-float64(math.SmallestNonzeroFloat32), float64(math.SmallestNonzeroFloat32), 2}} {
-		if got := steps(c.a, c.b); got != c.n {
-			t.Errorf("steps(%v, %v) = %d, want %d", c.a, c.b, got, c.n)
+		if got := Steps(c.a, c.b); got != c.n {
+			t.Errorf("Steps(%v, %v) = %d, want %d", c.a, c.b, got, c.n)
 		}
 	}
 }

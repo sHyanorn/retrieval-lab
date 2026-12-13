@@ -112,7 +112,7 @@ func query(qid string, ref, got []eval.Hit, ulps, depth int) Query {
 			if out.Outcome == "equal" {
 				out.Outcome = "tie"
 			}
-		case inRef && ulps > 0 && steps(gs, rs) <= ulps:
+		case inRef && ulps > 0 && Steps(gs, rs) <= ulps:
 			out.Outcome = "ulps"
 		default:
 			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: r, Got: g}
@@ -141,7 +141,7 @@ func query(qid string, ref, got []eval.Hit, ulps, depth int) Query {
 			if out.Outcome == "equal" {
 				out.Outcome = "tie"
 			}
-		case lastInRef && ulps > 0 && steps(ls, h.Score) <= ulps:
+		case lastInRef && ulps > 0 && Steps(ls, h.Score) <= ulps:
 			out.Outcome = "ulps"
 		default:
 			return Query{QID: qid, Outcome: "differs", Rank: i + 1, Reference: h.DocID, Got: last.DocID}
@@ -150,9 +150,9 @@ func query(qid string, ref, got []eval.Hit, ulps, depth int) Query {
 	return out
 }
 
-// steps is the number of float32 values from a to b, each rounded to
+// Steps is the number of float32 values from a to b, each rounded to
 // float32.
-func steps(a, b float64) int {
+func Steps(a, b float64) int {
 	d := ordered(float32(a)) - ordered(float32(b))
 	if d < 0 {
 		d = -d

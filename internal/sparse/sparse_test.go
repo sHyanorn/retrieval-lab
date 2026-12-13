@@ -181,33 +181,45 @@ func TestWriteRead(t *testing.T) {
 }
 
 func TestCutTies(t *testing.T) {
-	hits := []eval.Hit{{DocID: "a", Score: 3}, {DocID: "b", Score: 2}, {DocID: "c", Score: 2}, {DocID: "d", Score: 2}, {DocID: "e", Score: 1}}
-	for _, c := range []struct{ k, want int }{{0, 0}, {-1, 0}, {1, 1}, {2, 4}, {3, 4}, {4, 4}, {5, 5}, {9, 5}} {
-		if got := CutTies(hits, c.k); got != c.want {
-			t.Errorf("k %d: %d hits, want %d", c.k, got, c.want)
+	// Scores in float32 steps: 3, then 2 twice, 2 plus 3 steps below, 2 plus
+	// 5 steps below, then 1.
+	below := func(n int) float64 { return float64(math.Float32frombits(math.Float32bits(2) - uint32(n))) }
+	hits := []eval.Hit{{DocID: "a", Score: 3}, {DocID: "b", Score: 2}, {DocID: "c", Score: 2}, {DocID: "d", Score: below(3)}, {DocID: "e", Score: below(5)}, {DocID: "f", Score: 1}}
+	for _, c := range []struct{ k, ulps, want int }{
+		{0, 0, 0}, {-1, 4, 0}, {1, 0, 1}, {1, 4, 1}, {2, 0, 3}, {3, 0, 3}, {2, 4, 4}, {3, 4, 4}, {4, 4, 5}, {4, 2, 5}, {4, 1, 4},
+		{2, 5, 5}, {5, 0, 5}, {6, 4, 6}, {9, 0, 6},
+	} {
+		if got := CutTies(hits, c.k, c.ulps); got != c.want {
+			t.Errorf("k %d, ulps %d: %d hits, want %d", c.k, c.ulps, got, c.want)
 		}
 	}
-	if got := CutTies(nil, 3); got != 0 {
+	if got := CutTies(nil, 3, 4); got != 0 {
 		t.Errorf("no hits: %d", got)
 	}
 }
 
 func TestSearchKeepsTies(t *testing.T) {
-	// Five documents of one term with the same value, one with a higher one.
+	// One document of a higher value, four of 1 and one 4 float32 steps
+	// below 1, all in one term.
+	near := math.Float32frombits(math.Float32bits(1) - 4)
 	docs := []Vector{{Indices: []uint32{7}, Values: []float32{1}}, {Indices: []uint32{7}, Values: []float32{2}}}
-	for range 4 {
+	for range 3 {
 		docs = append(docs, Vector{Indices: []uint32{7}, Values: []float32{1}})
 	}
+	docs = append(docs, Vector{Indices: []uint32{7}, Values: []float32{near}})
 	ids := []string{"d0", "d1", "d2", "d3", "d4", "d5"}
 	p, err := Invert(docs, ids)
 	if err != nil {
 		t.Fatal(err)
 	}
-	hits := p.Search(Vector{Indices: []uint32{7}, Values: []float32{1}}, 2)
-	if len(hits) != 6 || hits[0].DocID != "d1" || hits[1].DocID != "d0" || hits[5].DocID != "d5" {
-		t.Fatalf("hits %v, want d1 then d0, d2, d3, d4, d5", hits)
+	q := Vector{Indices: []uint32{7}, Values: []float32{1}}
+	for _, c := range []struct{ k, ulps, want int }{{2, 0, 5}, {2, 4, 6}, {2, 3, 5}, {1, 4, 1}} {
+		hits := p.SearchTies(q, c.k, c.ulps)
+		if len(hits) != c.want || hits[0].DocID != "d1" {
+			t.Errorf("k %d, ulps %d: %v, want %d hits from d1", c.k, c.ulps, hits, c.want)
+		}
 	}
-	if hits := p.Search(Vector{Indices: []uint32{7}, Values: []float32{1}}, 1); len(hits) != 1 {
-		t.Fatalf("k 1: %v, want d1 alone", hits)
+	if hits := p.Search(q, 2); len(hits) != 5 || hits[1].DocID != "d0" || hits[4].DocID != "d4" {
+		t.Errorf("Search k 2: %v, want d1, then d0 and d2 to d4", hits)
 	}
 }

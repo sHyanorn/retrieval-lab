@@ -3,7 +3,8 @@
 // directory, in its row order (internal/sparse's file); terms.txt, the term
 // of each index, one a line; queries.jsonl, each test query's vector; and
 // exact.run, the top k of the exact sparse search of every test query and
-// every further document of the kth's score (D061), its
+// every further document whose score lies within -tie-ulps float32 steps of
+// the kth's (D061; the rounds pass topcheck's -ulps), its
 // scores printed as the shortest decimals that read back as the same
 // float32, so that the check of D060 can count float32 steps between them.
 package main
@@ -40,17 +41,21 @@ func main() {
 	data := flag.String("data", "", "BEIR dataset directory of the test queries")
 	out := flag.String("out", "", "output directory, which must not exist")
 	k := flag.Int("k", 1000, "hits per query of exact.run, and every further hit of the kth's score")
+	tieULPs := flag.Int("tie-ulps", 0, "also keep after the kth every hit within this many float32 steps of its score; the check's -ulps")
 	tag := flag.String("tag", "sparse", "run tag of exact.run")
 	flag.Parse()
 	if *build == "" || *data == "" || *out == "" {
-		log.Fatal("usage: sparse -build DIR -data DIR -out DIR [-index DIR] [-k N]")
+		log.Fatal("usage: sparse -build DIR -data DIR -out DIR [-index DIR] [-k N] [-tie-ulps U]")
 	}
-	if err := run(*build, *index, *data, *out, *k, *tag); err != nil {
+	if *k < 1 || *tieULPs < 0 {
+		log.Fatal("-k must be at least 1 and -tie-ulps at least 0")
+	}
+	if err := run(*build, *index, *data, *out, *k, *tieULPs, *tag); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(build, indexDir, data, out string, k int, tag string) error {
+func run(build, indexDir, data, out string, k, tieULPs int, tag string) error {
 	if indexDir == "" {
 		indexDir = filepath.Join(build, store.BM25)
 	}
@@ -110,7 +115,7 @@ func run(build, indexDir, data, out string, k int, tag string) error {
 	}
 	return write(filepath.Join(out, "exact.run"), func(w *bufio.Writer) error {
 		for i, q := range qids {
-			if err := WriteRun(w, q, p.Search(vecs[i], k), tag); err != nil {
+			if err := WriteRun(w, q, p.SearchTies(vecs[i], k, tieULPs), tag); err != nil {
 				return err
 			}
 		}

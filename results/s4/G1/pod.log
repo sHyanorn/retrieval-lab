@@ -1,0 +1,308 @@
+{"source":"container","line":"pod inj0ssgnptxk01, round G1, started 2026-12-15T08:47:24Z, deleting itself by 2026-12-15T14:31:00Z","ts":"2026-12-15T08:47:24.473875175Z"}
+{"source":"container","line":"pod inj0ssgnptxk01, round G1, commit dec8009f56074d5b8739c8a3f7fb3355c095abe8, started 2026-12-15T08:47:24Z, nproc 32","ts":"2026-12-15T08:47:26.839285801Z"}
+{"source":"container","line":"Using CPython 3.13.18 interpreter at: /usr/bin/python3.13","ts":"2026-12-15T08:47:33.511786562Z"}
+{"source":"container","line":"Creating virtual environment at: faiss-env","ts":"2026-12-15T08:47:33.511805798Z"}
+{"source":"container","line":"Downloading numpy (15.0MiB)","ts":"2026-12-15T08:47:33.672143334Z"}
+{"source":"container","line":"Downloading faiss-cpu (18.6MiB)","ts":"2026-12-15T08:47:33.672154195Z"}
+{"source":"container","line":" Downloaded numpy","ts":"2026-12-15T08:47:33.999549881Z"}
+{"source":"container","line":" Downloaded faiss-cpu","ts":"2026-12-15T08:47:34.021715285Z"}
+{"source":"container","line":"Prepared 3 packages in 507ms","ts":"2026-12-15T08:47:34.021726706Z"}
+{"source":"container","line":"Installed 3 packages in 88ms","ts":"2026-12-15T08:47:34.110121821Z"}
+{"source":"container","line":" + faiss-cpu==1.16.0","ts":"2026-12-15T08:47:34.110487175Z"}
+{"source":"container","line":" + numpy==2.5.5","ts":"2026-12-15T08:47:34.110497605Z"}
+{"source":"container","line":" + packaging==26.4","ts":"2026-12-15T08:47:34.110500901Z"}
+{"source":"container","line":"{","ts":"2026-12-15T08:47:34.174615795Z"}
+{"source":"container","line":"  \"go\": {\"version\": \"1.27.3\", \"sha256\": \"65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40\"},","ts":"2026-12-15T08:47:34.174644419Z"}
+{"source":"container","line":"  \"jdk\": {\"version\": \"openjdk version \\\"21.0.13.1\\\" 2026-11-17 LTS\", \"sha256\": \"bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e\"},","ts":"2026-12-15T08:47:34.174649869Z"}
+{"source":"container","line":"  \"anserini\": {\"version\": \"2.3.0\", \"lucene\": \"10.5.0\", \"sha256\": \"375848a9bb0a7514d2a8fe13df20086961570991bf20343abf0e5312af977def\"},","ts":"2026-12-15T08:47:34.174654127Z"}
+{"source":"container","line":"  \"uv\": {\"version\": \"0.11.32\", \"sha256\": \"aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967\"},","ts":"2026-12-15T08:47:34.174658245Z"}
+{"source":"container","line":"  \"qdrant\": {\"version\": \"1.20.3\", \"sha256\": \"3d0dc4b50492afa37fb4657a605211e86c8e4c9ba53f31161f72ed5c60fc24a2\"},","ts":"2026-12-15T08:47:34.174662062Z"}
+{"source":"container","line":"  \"python\": \"3.13.18\",","ts":"2026-12-15T08:47:34.174665589Z"}
+{"source":"container","line":"  \"packages\": {\"faiss-cpu\": \"1.16.0\", \"numpy\": \"2.5.5\", \"packaging\": \"26.4\"}","ts":"2026-12-15T08:47:34.174670508Z"}
+{"source":"container","line":"}","ts":"2026-12-15T08:47:34.174677391Z"}
+{"source":"container","line":"job: scripts/s4-g1.sh; deadline 2026-12-15T13:41:00Z","ts":"2026-12-15T08:47:34.186960994Z"}
+{"source":"container","line":"g1: the GPU at 2026-12-15T08:47:34Z","ts":"2026-12-15T08:47:34.226080410Z"}
+{"source":"container","line":"NVIDIA GeForce RTX 5090, 595.112.13, 32607 MiB","ts":"2026-12-15T08:47:34.247928520Z"}
+{"source":"container","line":"g1: NQ at 2026-12-15T08:47:34Z","ts":"2026-12-15T08:47:34.251343470Z"}
+{"source":"container","line":"nq.zip: OK","ts":"2026-12-15T08:48:40.322082550Z"}
+{"source":"container","line":"g1: the encoder's environment at 2026-12-15T08:48:46Z","ts":"2026-12-15T08:48:46.766374692Z"}
+{"source":"container","line":"Using CPython 3.13.18 interpreter at: /usr/bin/python3.13","ts":"2026-12-15T08:48:46.786032143Z"}
+{"source":"container","line":"Creating virtual environment with seed packages at: /root/g1/venv","ts":"2026-12-15T08:48:46.786045738Z"}
+{"source":"container","line":" + pip==26.3.1","ts":"2026-12-15T08:48:47.210189419Z"}
+{"source":"container","line":"Activate with: source /root/g1/venv/bin/activate","ts":"2026-12-15T08:48:47.210211220Z"}
+{"source":"container","line":"{","ts":"2026-12-15T08:49:51.807080537Z"}
+{"source":"container","line":"  \"python\": \"3.13.18\",","ts":"2026-12-15T08:49:51.807114240Z"}
+{"source":"container","line":"  \"executable\": \"/root/g1/venv/bin/python\",","ts":"2026-12-15T08:49:51.807116414Z"}
+{"source":"container","line":"  \"torch\": \"2.15.0+cu132\",","ts":"2026-12-15T08:49:51.807118288Z"}
+{"source":"container","line":"  \"cuda\": \"13.2\",","ts":"2026-12-15T08:49:51.807120121Z"}
+{"source":"container","line":"  \"cudnn\": 92600,","ts":"2026-12-15T08:49:51.807121714Z"}
+{"source":"container","line":"  \"sentence_transformers\": \"6.3.0\",","ts":"2026-12-15T08:49:51.807123327Z"}
+{"source":"container","line":"  \"transformers\": \"5.22.2\",","ts":"2026-12-15T08:49:51.807124870Z"}
+{"source":"container","line":"  \"device\": \"NVIDIA GeForce RTX 5090\"","ts":"2026-12-15T08:49:51.807126323Z"}
+{"source":"container","line":"}","ts":"2026-12-15T08:49:51.807127806Z"}
+{"source":"container","line":"g1: the models at 2026-12-15T08:49:51Z","ts":"2026-12-15T08:49:51.920120796Z"}
+{"source":"container","line":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.","ts":"2026-12-15T08:49:54.175967598Z"}
+{"source":"container","line":"g1: sentence-transformers/all-MiniLM-L6-v2 loaded","ts":"2026-12-15T08:50:00.489691425Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 loaded","ts":"2026-12-15T08:50:09.673529444Z"}
+{"source":"container","line":"g1: BAAI/bge-base-en-v1.5 loaded","ts":"2026-12-15T08:50:14.431979113Z"}
+{"source":"container","line":"[transformers] \u001b[1mBertModel LOAD REPORT\u001b[0m from: Snowflake/snowflake-arctic-embed-m-v1.5","ts":"2026-12-15T08:50:18.982532218Z"}
+{"source":"container","line":"Key                 | Status  | ","ts":"2026-12-15T08:50:18.982555712Z"}
+{"source":"container","line":"--------------------+---------+-","ts":"2026-12-15T08:50:18.982558798Z"}
+{"source":"container","line":"pooler.dense.bias   | MISSING | ","ts":"2026-12-15T08:50:18.982561132Z"}
+{"source":"container","line":"pooler.dense.weight | MISSING | ","ts":"2026-12-15T08:50:18.982563106Z"}
+{"source":"container","line":"","ts":"2026-12-15T08:50:18.982565540Z"}
+{"source":"container","line":"Notes:","ts":"2026-12-15T08:50:18.982567544Z"}
+{"source":"container","line":"- MISSING:\tthose params were newly initialized because missing from the checkpoint. Consider training on your downstream task.","ts":"2026-12-15T08:50:18.982570059Z"}
+{"source":"container","line":"g1: Snowflake/snowflake-arctic-embed-m-v1.5 loaded","ts":"2026-12-15T08:50:22.256871111Z"}
+{"source":"container","line":"g1: cmd/agree at 2026-12-15T08:50:22Z","ts":"2026-12-15T08:50:22.873527511Z"}
+{"source":"container","line":"go: downloading github.com/gomlx/go-huggingface v0.4.30","ts":"2026-12-15T08:50:22.891406244Z"}
+{"source":"container","line":"go: downloading github.com/sHyanorn/vecindex v0.4.0","ts":"2026-12-15T08:50:22.891930264Z"}
+{"source":"container","line":"go: downloading github.com/yalue/onnxruntime_go v1.38.0","ts":"2026-12-15T08:50:22.892347585Z"}
+{"source":"container","line":"go: downloading golang.org/x/sys v0.48.0","ts":"2026-12-15T08:50:23.314020473Z"}
+{"source":"container","line":"go: downloading github.com/pkg/errors v0.9.1","ts":"2026-12-15T08:50:25.220029758Z"}
+{"source":"container","line":"go: downloading github.com/gomlx/compute v0.1.27","ts":"2026-12-15T08:50:25.220369894Z"}
+{"source":"container","line":"go: downloading github.com/google/uuid v1.6.0","ts":"2026-12-15T08:50:25.220389922Z"}
+{"source":"container","line":"go: downloading golang.org/x/text v0.37.0","ts":"2026-12-15T08:50:25.220394711Z"}
+{"source":"container","line":"go: downloading github.com/gofrs/flock v0.13.0","ts":"2026-12-15T08:50:25.220398688Z"}
+{"source":"container","line":"g1: encoding sentence-transformers/all-MiniLM-L6-v2 at 2026-12-15T08:50:29Z","ts":"2026-12-15T08:50:29.391090759Z"}
+{"source":"container","line":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.","ts":"2026-12-15T08:50:32.035264697Z"}
+{"source":"container","line":"g1: sentence-transformers/all-MiniLM-L6-v2: 2681468 documents in 467.6 s, resumed after 0","ts":"2026-12-15T08:59:26.991737295Z"}
+{"source":"container","line":"g1: hashes of sentence-transformers/all-MiniLM-L6-v2 at 2026-12-15T08:59:26Z","ts":"2026-12-15T08:59:26.993817107Z"}
+{"source":"container","line":"g1: sentence-transformers/all-MiniLM-L6-v2: 0 of 4 files differ from the study's","ts":"2026-12-15T08:59:30.722035169Z"}
+{"source":"container","line":"g1: encoding mixedbread-ai/mxbai-embed-large-v1 at 2026-12-15T08:59:30Z","ts":"2026-12-15T08:59:30.723604505Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 241664 of 2681468 documents at 2026-12-15T09:09:30Z","ts":"2026-12-15T09:09:30.739432349Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 524288 of 2681468 documents at 2026-12-15T09:19:30Z","ts":"2026-12-15T09:19:30.746001519Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 802816 of 2681468 documents at 2026-12-15T09:29:30Z","ts":"2026-12-15T09:29:30.751735286Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 1089536 of 2681468 documents at 2026-12-15T09:39:30Z","ts":"2026-12-15T09:39:30.756828217Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 1376256 of 2681468 documents at 2026-12-15T09:49:30Z","ts":"2026-12-15T09:49:30.762794068Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 1662976 of 2681468 documents at 2026-12-15T09:59:30Z","ts":"2026-12-15T09:59:30.768830799Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 1949696 of 2681468 documents at 2026-12-15T10:09:30Z","ts":"2026-12-15T10:09:30.775330469Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 2240512 of 2681468 documents at 2026-12-15T10:19:30Z","ts":"2026-12-15T10:19:30.780465056Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1 2531328 of 2681468 documents at 2026-12-15T10:29:30Z","ts":"2026-12-15T10:29:30.785347452Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1: 2681468 documents in 5641.1 s, resumed after 0","ts":"2026-12-15T10:34:54.065402094Z"}
+{"source":"container","line":"g1: hashes of mixedbread-ai/mxbai-embed-large-v1 at 2026-12-15T10:34:54Z","ts":"2026-12-15T10:34:54.067645451Z"}
+{"source":"container","line":"g1: mixedbread-ai/mxbai-embed-large-v1: 0 of 4 files differ from the study's","ts":"2026-12-15T10:35:03.620014574Z"}
+{"source":"container","line":"g1: encoding BAAI/bge-base-en-v1.5 at 2026-12-15T10:35:03Z","ts":"2026-12-15T10:35:03.622094967Z"}
+{"source":"container","line":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.","ts":"2026-12-15T10:35:06.291663427Z"}
+{"source":"container","line":"g1: BAAI/bge-base-en-v1.5 704512 of 2681468 documents at 2026-12-15T10:45:03Z","ts":"2026-12-15T10:45:03.627659095Z"}
+{"source":"container","line":"g1: BAAI/bge-base-en-v1.5 1523712 of 2681468 documents at 2026-12-15T10:55:03Z","ts":"2026-12-15T10:55:03.632759285Z"}
+{"source":"container","line":"g1: BAAI/bge-base-en-v1.5 2342912 of 2681468 documents at 2026-12-15T11:05:03Z","ts":"2026-12-15T11:05:03.638902900Z"}
+{"source":"container","line":"g1: BAAI/bge-base-en-v1.5: 2681468 documents in 1975.5 s, resumed after 0","ts":"2026-12-15T11:09:15.849583285Z"}
+{"source":"container","line":"g1: hashes of BAAI/bge-base-en-v1.5 at 2026-12-15T11:09:15Z","ts":"2026-12-15T11:09:15.851620467Z"}
+{"source":"container","line":"g1: BAAI/bge-base-en-v1.5: 0 of 4 files differ from the study's","ts":"2026-12-15T11:09:22.752826371Z"}
+{"source":"container","line":"g1: encoding Snowflake/snowflake-arctic-embed-m-v1.5 at 2026-12-15T11:09:22Z","ts":"2026-12-15T11:09:22.754497207Z"}
+{"source":"container","line":"[transformers] \u001b[1mBertModel LOAD REPORT\u001b[0m from: Snowflake/snowflake-arctic-embed-m-v1.5","ts":"2026-12-15T11:09:25.009478196Z"}
+{"source":"container","line":"Key                 | Status  | ","ts":"2026-12-15T11:09:25.009508322Z"}
+{"source":"container","line":"--------------------+---------+-","ts":"2026-12-15T11:09:25.009511849Z"}
+{"source":"container","line":"pooler.dense.weight | MISSING | ","ts":"2026-12-15T11:09:25.009514183Z"}
+{"source":"container","line":"pooler.dense.bias   | MISSING | ","ts":"2026-12-15T11:09:25.009523591Z"}
+{"source":"container","line":"","ts":"2026-12-15T11:09:25.009526005Z"}
+{"source":"container","line":"Notes:","ts":"2026-12-15T11:09:25.009528099Z"}
+{"source":"container","line":"- MISSING:\tthose params were newly initialized because missing from the checkpoint. Consider training on your downstream task.","ts":"2026-12-15T11:09:25.009534050Z"}
+{"source":"container","line":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.","ts":"2026-12-15T11:09:25.545336883Z"}
+{"source":"container","line":"g1: Snowflake/snowflake-arctic-embed-m-v1.5 700416 of 2681468 documents at 2026-12-15T11:19:22Z","ts":"2026-12-15T11:19:22.760835519Z"}
+{"source":"container","line":"g1: Snowflake/snowflake-arctic-embed-m-v1.5 1507328 of 2681468 documents at 2026-12-15T11:29:22Z","ts":"2026-12-15T11:29:22.766197498Z"}
+{"source":"container","line":"g1: Snowflake/snowflake-arctic-embed-m-v1.5 2322432 of 2681468 documents at 2026-12-15T11:39:22Z","ts":"2026-12-15T11:39:22.772073464Z"}
+{"source":"container","line":"g1: Snowflake/snowflake-arctic-embed-m-v1.5: 2681468 documents in 1995.2 s, resumed after 0","ts":"2026-12-15T11:43:54.324050239Z"}
+{"source":"container","line":"g1: hashes of Snowflake/snowflake-arctic-embed-m-v1.5 at 2026-12-15T11:43:54Z","ts":"2026-12-15T11:43:54.325959472Z"}
+{"source":"container","line":"g1: Snowflake/snowflake-arctic-embed-m-v1.5: 0 of 4 files differ from the study's","ts":"2026-12-15T11:44:01.447676645Z"}
+{"source":"container","line":"g1: waiting for the checks at 2026-12-15T11:44:01Z","ts":"2026-12-15T11:44:01.448327844Z"}
+{"source":"container","line":"g1: verdict at 2026-12-15T11:44:01Z","ts":"2026-12-15T11:44:01.449047190Z"}
+{"source":"container","line":"g1: pass","ts":"2026-12-15T11:44:01.548155065Z"}
+{"source":"container","line":"job exit 0 at 2026-12-15T11:44:01Z; copying the results out","ts":"2026-12-15T11:44:01.557952037Z"}
+{"source":"container","line":"results to keep: 16 files, 17497 bytes","ts":"2026-12-15T11:44:01.615484288Z"}
+{"source":"container","line":"=== export6 pack s4-G1 ===","ts":"2026-12-15T11:44:01.715535088Z"}
+{"source":"container","line":"{","ts":"2026-12-15T11:44:01.715562941Z"}
+{"source":"container","line":" \"name\": \"s4-G1\",","ts":"2026-12-15T11:44:01.715566938Z"}
+{"source":"container","line":" \"files\": 16,","ts":"2026-12-15T11:44:01.715570314Z"}
+{"source":"container","line":" \"bytes\": 17497,","ts":"2026-12-15T11:44:01.715573530Z"}
+{"source":"container","line":" \"parts\": [","ts":"2026-12-15T11:44:01.715576516Z"}
+{"source":"container","line":"  {","ts":"2026-12-15T11:44:01.715585473Z"}
+{"source":"container","line":"   \"path\": \"s4-G1.tar.gz.001\",","ts":"2026-12-15T11:44:01.715588839Z"}
+{"source":"container","line":"   \"bytes\": 3523,","ts":"2026-12-15T11:44:01.715591494Z"}
+{"source":"container","line":"   \"sha256\": \"54bd7a12b96162635f8d4ce37f4d7eb7e88cb5eceea0d45974333f9a126bc13a\"","ts":"2026-12-15T11:44:01.715593818Z"}
+{"source":"container","line":"  }","ts":"2026-12-15T11:44:01.715597485Z"}
+{"source":"container","line":" ],","ts":"2026-12-15T11:44:01.715601954Z"}
+{"source":"container","line":" \"extra\": {","ts":"2026-12-15T11:44:01.715607394Z"}
+{"source":"container","line":"  \"count\": 0,","ts":"2026-12-15T11:44:01.715619096Z"}
+{"source":"container","line":"  \"first\": []","ts":"2026-12-15T11:44:01.715621630Z"}
+{"source":"container","line":" }","ts":"2026-12-15T11:44:01.715625508Z"}
+{"source":"container","line":"}","ts":"2026-12-15T11:44:01.715629034Z"}
+{"source":"container","line":"=== end export6 pack s4-G1 ===","ts":"2026-12-15T11:44:01.715632210Z"}
+{"source":"container","line":"manifest.tsv: 2 files","ts":"2026-12-15T11:44:01.757328971Z"}
+{"source":"container","line":"=== s4 manifest ===","ts":"2026-12-15T11:44:01.761341068Z"}
+{"source":"container","line":"path\tbytes\tsha256\tform","ts":"2026-12-15T11:44:01.763066276Z"}
+{"source":"container","line":"s4-G1.contents.tsv\t1659\td3a226abf22e088daec986cc7a3fec3509466f8caebd5499ae8906484b76dae4\ttext","ts":"2026-12-15T11:44:01.763079321Z"}
+{"source":"container","line":"s4-G1.tar.gz.001\t3523\t54bd7a12b96162635f8d4ce37f4d7eb7e88cb5eceea0d45974333f9a126bc13a\tbase64","ts":"2026-12-15T11:44:01.763082026Z"}
+{"source":"container","line":"=== end s4 manifest ===","ts":"2026-12-15T11:44:01.763404660Z"}
+{"source":"container","line":"73f4eb3cf89875e863911ab79f2a5d6bc4bd3b8e487c20e32d07340618b90c60  manifest.tsv","ts":"2026-12-15T11:44:01.768640687Z"}
+{"source":"container","line":"=== carry manifest 73f4eb3cf89875e863911ab79f2a5d6bc4bd3b8e487c20e32d07340618b90c60 files 2 bytes 5182 chunks 1 chunk_bytes 262144 ===","ts":"2026-12-15T11:44:01.804487071Z"}
+{"source":"container","line":"=== begin manifest.tsv ===","ts":"2026-12-15T11:44:01.806937766Z"}
+{"source":"container","line":"path\tbytes\tsha256\tform","ts":"2026-12-15T11:44:01.806956952Z"}
+{"source":"container","line":"s4-G1.contents.tsv\t1659\td3a226abf22e088daec986cc7a3fec3509466f8caebd5499ae8906484b76dae4\ttext","ts":"2026-12-15T11:44:01.806960929Z"}
+{"source":"container","line":"s4-G1.tar.gz.001\t3523\t54bd7a12b96162635f8d4ce37f4d7eb7e88cb5eceea0d45974333f9a126bc13a\tbase64","ts":"2026-12-15T11:44:01.806964065Z"}
+{"source":"container","line":"=== end manifest.tsv 73f4eb3cf89875e863911ab79f2a5d6bc4bd3b8e487c20e32d07340618b90c60 ===","ts":"2026-12-15T11:44:01.806966630Z"}
+{"source":"container","line":"=== report sha256 1b273d5f7d6974445f200257a94509e630300fe1f21d55258a9c22fa9fc17a31 ===","ts":"2026-12-15T11:44:01.806969155Z"}
+{"source":"container","line":"=== lead 1 of 60 2026-12-15T11:44:01.806Z ===","ts":"2026-12-15T11:44:01.816468059Z"}
+{"source":"container","line":"=== lead 2 of 60 2026-12-15T11:44:02.816Z ===","ts":"2026-12-15T11:44:02.816677870Z"}
+{"source":"container","line":"=== lead 3 of 60 2026-12-15T11:44:03.816Z ===","ts":"2026-12-15T11:44:03.816955349Z"}
+{"source":"container","line":"=== lead 4 of 60 2026-12-15T11:44:04.816Z ===","ts":"2026-12-15T11:44:04.817010872Z"}
+{"source":"container","line":"=== lead 5 of 60 2026-12-15T11:44:05.817Z ===","ts":"2026-12-15T11:44:05.817232816Z"}
+{"source":"container","line":"=== lead 6 of 60 2026-12-15T11:44:06.817Z ===","ts":"2026-12-15T11:44:06.817384238Z"}
+{"source":"container","line":"=== lead 7 of 60 2026-12-15T11:44:07.817Z ===","ts":"2026-12-15T11:44:07.817564464Z"}
+{"source":"container","line":"=== lead 8 of 60 2026-12-15T11:44:08.817Z ===","ts":"2026-12-15T11:44:08.817696891Z"}
+{"source":"container","line":"=== lead 9 of 60 2026-12-15T11:44:09.817Z ===","ts":"2026-12-15T11:44:09.817858913Z"}
+{"source":"container","line":"=== lead 10 of 60 2026-12-15T11:44:10.817Z ===","ts":"2026-12-15T11:44:10.818069406Z"}
+{"source":"container","line":"=== lead 11 of 60 2026-12-15T11:44:11.817Z ===","ts":"2026-12-15T11:44:11.818141710Z"}
+{"source":"container","line":"=== lead 12 of 60 2026-12-15T11:44:12.818Z ===","ts":"2026-12-15T11:44:12.818352183Z"}
+{"source":"container","line":"=== lead 13 of 60 2026-12-15T11:44:13.818Z ===","ts":"2026-12-15T11:44:13.818462899Z"}
+{"source":"container","line":"=== lead 14 of 60 2026-12-15T11:44:14.818Z ===","ts":"2026-12-15T11:44:14.818607218Z"}
+{"source":"container","line":"=== lead 15 of 60 2026-12-15T11:44:15.818Z ===","ts":"2026-12-15T11:44:15.818799266Z"}
+{"source":"container","line":"=== lead 16 of 60 2026-12-15T11:44:16.818Z ===","ts":"2026-12-15T11:44:16.818974253Z"}
+{"source":"container","line":"=== lead 17 of 60 2026-12-15T11:44:17.818Z ===","ts":"2026-12-15T11:44:17.819191849Z"}
+{"source":"container","line":"=== lead 18 of 60 2026-12-15T11:44:18.819Z ===","ts":"2026-12-15T11:44:18.819325097Z"}
+{"source":"container","line":"=== lead 19 of 60 2026-12-15T11:44:19.819Z ===","ts":"2026-12-15T11:44:19.819517476Z"}
+{"source":"container","line":"=== lead 20 of 60 2026-12-15T11:44:20.819Z ===","ts":"2026-12-15T11:44:20.819615558Z"}
+{"source":"container","line":"=== lead 21 of 60 2026-12-15T11:44:21.819Z ===","ts":"2026-12-15T11:44:21.819787319Z"}
+{"source":"container","line":"=== lead 22 of 60 2026-12-15T11:44:22.819Z ===","ts":"2026-12-15T11:44:22.820009914Z"}
+{"source":"container","line":"=== lead 23 of 60 2026-12-15T11:44:23.819Z ===","ts":"2026-12-15T11:44:23.820175132Z"}
+{"source":"container","line":"=== lead 24 of 60 2026-12-15T11:44:24.820Z ===","ts":"2026-12-15T11:44:24.820369665Z"}
+{"source":"container","line":"=== lead 25 of 60 2026-12-15T11:44:25.820Z ===","ts":"2026-12-15T11:44:25.820528181Z"}
+{"source":"container","line":"=== lead 26 of 60 2026-12-15T11:44:26.820Z ===","ts":"2026-12-15T11:44:26.820704029Z"}
+{"source":"container","line":"=== lead 27 of 60 2026-12-15T11:44:27.820Z ===","ts":"2026-12-15T11:44:27.820902128Z"}
+{"source":"container","line":"=== lead 28 of 60 2026-12-15T11:44:28.820Z ===","ts":"2026-12-15T11:44:28.821084348Z"}
+{"source":"container","line":"=== lead 29 of 60 2026-12-15T11:44:29.820Z ===","ts":"2026-12-15T11:44:29.821110105Z"}
+{"source":"container","line":"=== lead 30 of 60 2026-12-15T11:44:30.821Z ===","ts":"2026-12-15T11:44:30.821378827Z"}
+{"source":"container","line":"=== lead 31 of 60 2026-12-15T11:44:31.821Z ===","ts":"2026-12-15T11:44:31.821496396Z"}
+{"source":"container","line":"=== lead 32 of 60 2026-12-15T11:44:32.821Z ===","ts":"2026-12-15T11:44:32.821721616Z"}
+{"source":"container","line":"=== lead 33 of 60 2026-12-15T11:44:33.821Z ===","ts":"2026-12-15T11:44:33.821849535Z"}
+{"source":"container","line":"=== lead 34 of 60 2026-12-15T11:44:34.821Z ===","ts":"2026-12-15T11:44:34.821956805Z"}
+{"source":"container","line":"=== lead 35 of 60 2026-12-15T11:44:35.821Z ===","ts":"2026-12-15T11:44:35.822179570Z"}
+{"source":"container","line":"=== lead 36 of 60 2026-12-15T11:44:36.822Z ===","ts":"2026-12-15T11:44:36.822370627Z"}
+{"source":"container","line":"=== lead 37 of 60 2026-12-15T11:44:37.822Z ===","ts":"2026-12-15T11:44:37.822566913Z"}
+{"source":"container","line":"=== lead 38 of 60 2026-12-15T11:44:38.822Z ===","ts":"2026-12-15T11:44:38.822731620Z"}
+{"source":"container","line":"=== lead 39 of 60 2026-12-15T11:44:39.822Z ===","ts":"2026-12-15T11:44:39.822833770Z"}
+{"source":"container","line":"=== lead 40 of 60 2026-12-15T11:44:40.822Z ===","ts":"2026-12-15T11:44:40.823037390Z"}
+{"source":"container","line":"=== lead 41 of 60 2026-12-15T11:44:41.823Z ===","ts":"2026-12-15T11:44:41.823212807Z"}
+{"source":"container","line":"=== lead 42 of 60 2026-12-15T11:44:42.823Z ===","ts":"2026-12-15T11:44:42.823385149Z"}
+{"source":"container","line":"=== lead 43 of 60 2026-12-15T11:44:43.823Z ===","ts":"2026-12-15T11:44:43.823577026Z"}
+{"source":"container","line":"=== lead 44 of 60 2026-12-15T11:44:44.823Z ===","ts":"2026-12-15T11:44:44.823774515Z"}
+{"source":"container","line":"=== lead 45 of 60 2026-12-15T11:44:45.823Z ===","ts":"2026-12-15T11:44:45.823818526Z"}
+{"source":"container","line":"=== lead 46 of 60 2026-12-15T11:44:46.823Z ===","ts":"2026-12-15T11:44:46.824134977Z"}
+{"source":"container","line":"=== lead 47 of 60 2026-12-15T11:44:47.824Z ===","ts":"2026-12-15T11:44:47.824314562Z"}
+{"source":"container","line":"=== lead 48 of 60 2026-12-15T11:44:48.824Z ===","ts":"2026-12-15T11:44:48.824496943Z"}
+{"source":"container","line":"=== lead 49 of 60 2026-12-15T11:44:49.824Z ===","ts":"2026-12-15T11:44:49.824587321Z"}
+{"source":"container","line":"=== lead 50 of 60 2026-12-15T11:44:50.824Z ===","ts":"2026-12-15T11:44:50.824746257Z"}
+{"source":"container","line":"=== lead 51 of 60 2026-12-15T11:44:51.824Z ===","ts":"2026-12-15T11:44:51.824986646Z"}
+{"source":"container","line":"=== lead 52 of 60 2026-12-15T11:44:52.824Z ===","ts":"2026-12-15T11:44:52.825087964Z"}
+{"source":"container","line":"=== lead 53 of 60 2026-12-15T11:44:53.825Z ===","ts":"2026-12-15T11:44:53.825335085Z"}
+{"source":"container","line":"=== lead 54 of 60 2026-12-15T11:44:54.825Z ===","ts":"2026-12-15T11:44:54.825545608Z"}
+{"source":"container","line":"=== lead 55 of 60 2026-12-15T11:44:55.825Z ===","ts":"2026-12-15T11:44:55.825605239Z"}
+{"source":"container","line":"=== lead 56 of 60 2026-12-15T11:44:56.825Z ===","ts":"2026-12-15T11:44:56.825844175Z"}
+{"source":"container","line":"=== lead 57 of 60 2026-12-15T11:44:57.825Z ===","ts":"2026-12-15T11:44:57.826050360Z"}
+{"source":"container","line":"=== lead 58 of 60 2026-12-15T11:44:58.825Z ===","ts":"2026-12-15T11:44:58.826170473Z"}
+{"source":"container","line":"=== lead 59 of 60 2026-12-15T11:44:59.826Z ===","ts":"2026-12-15T11:44:59.826842930Z"}
+{"source":"container","line":"=== lead 60 of 60 2026-12-15T11:45:00.826Z ===","ts":"2026-12-15T11:45:00.827176614Z"}
+{"source":"container","line":"=== phase m73f4eb3cf898 start 2026-12-15T11:45:01.827Z chunks 1 chunk_bytes 262144 pause 0.6 ===","ts":"2026-12-15T11:45:01.827299142Z"}
+{"source":"container","line":"=== begin64 m73f4eb3cf898-c0001.bin ===","ts":"2026-12-15T11:45:01.831587116Z"}
+{"source":"container","line":"OWE1ZGRhZmVhYTBhOGQ2MmM5ODRiMGY5ZTEyZjJhMDhmZDBjZGJhNGYwMzg1MTY2NzQ0MTMwZGJh","ts":"2026-12-15T11:45:01.831604628Z"}
+{"source":"container","line":"N2Q1MDNmZSAgcmVzdWx0cy9jb21wYXJlLnRzdgo1ZTdiMzQyNzgzM2ZkNzM0NTJiOGVjY2VlMzU0","ts":"2026-12-15T11:45:01.831613355Z"}
+{"source":"container","line":"Yjg1MDk3MjRmYmE0YzZiMDRjOGFjMzU2MzAyYTkzZTBlNWIxICByZXN1bHRzL2VuY29kZS9CQUFJ","ts":"2026-12-15T11:45:01.831617462Z"}
+{"source":"container","line":"X2JnZS1iYXNlLWVuLXYxLjUuanNvbgo0ZDVhNDY0Yzk0NmYxMTJjMjUyNTI5MWFmYTAzYWEwNTgw","ts":"2026-12-15T11:45:01.831619406Z"}
+{"source":"container","line":"NTI3MjlmODRjMmJiNjE0OWQ2NjE5YzdiZGVjYzE1ICByZXN1bHRzL2VuY29kZS9Tbm93Zmxha2Vf","ts":"2026-12-15T11:45:01.831621109Z"}
+{"source":"container","line":"c25vd2ZsYWtlLWFyY3RpYy1lbWJlZC1tLXYxLjUuanNvbgowMzJmYTM4YTRhMTA4OWI0ZjJkMGVh","ts":"2026-12-15T11:45:01.831622943Z"}
+{"source":"container","line":"Njg3MjAxYjVhODkxZDhhOWY3OTE4OTc0NmIwOGU5NWE0Y2Y5YjVlZDhhICByZXN1bHRzL2VuY29k","ts":"2026-12-15T11:45:01.831624566Z"}
+{"source":"container","line":"ZS9taXhlZGJyZWFkLWFpX214YmFpLWVtYmVkLWxhcmdlLXYxLmpzb24KM2ZlYmQ5NDQ4NjdhNjI4","ts":"2026-12-15T11:45:01.831626119Z"}
+{"source":"container","line":"YTYxOTkzMjFhMDRmYzBiZjZjODdhZTY2NDBhNzg4Yjg1MjBmODRlYTgxOTUyNzBiYSAgcmVzdWx0","ts":"2026-12-15T11:45:01.831627341Z"}
+{"source":"container","line":"cy9lbmNvZGUvc2VudGVuY2UtdHJhbnNmb3JtZXJzX2FsbC1NaW5pTE0tTDYtdjIuanNvbgphYjcz","ts":"2026-12-15T11:45:01.831628894Z"}
+{"source":"container","line":"MzdiZjVlNDY2YjkwMmI4MzVjZjg0ZTgyZmMxOTE2NWUzZTdlNTc0MDVlNGFjOWIxMDFlNWE3NjM3","ts":"2026-12-15T11:45:01.831629986Z"}
+{"source":"container","line":"ZTUyICByZXN1bHRzL2Vudi5qc29uCmVhOGExNzdlN2ZjZmU4MzI0MGY0YTA0MzNlMGZlNGU1ZDE3","ts":"2026-12-15T11:45:01.831631789Z"}
+{"source":"container","line":"YTNmMmNhYjVkMTY5YWI4M2ZiYjQ3YzRlOWU1Y2UgIHJlc3VsdHMvZnJlZXplLnR4dAphMGY2MGQw","ts":"2026-12-15T11:45:01.831633082Z"}
+{"source":"container","line":"OThkZjk3NmUxZmNlMjFhZDU0YTQ1MTIzZTM3MzFjODEwZDNlMjM4NDE5ZTY5YzlkOGYyNWQwMDcz","ts":"2026-12-15T11:45:01.831634184Z"}
+{"source":"container","line":"ICByZXN1bHRzL2cxLmpzb24KMDFhNTE0Y2MzZmMwMjNmNTcwYWYxNTk2ZGY3NmQyY2U4NTE4NzUx","ts":"2026-12-15T11:45:01.831636718Z"}
+{"source":"container","line":"OWNlNTE2NDgxMGNmMDcyYWRmOWQyMDMyYiAgcmVzdWx0cy9ncHUudHh0CjQ0MjdmOGVmOWIyMTE2","ts":"2026-12-15T11:45:01.831638071Z"}
+{"source":"container","line":"NGRjZDY2YjczZWE4ZWIwMTNmMzAzMmNlMjVlZGQyY2NlZmFiZTQ0Yjk4MzY0MTUyZmYgIHJlc3Vs","ts":"2026-12-15T11:45:01.831639674Z"}
+{"source":"container","line":"dHMvcGxhbi5qc29uCmE1ZTlhYjA5ZThjNGNmMTE3ZGU5Y2EzMWU4NmYzY2QxNTE4NmJlYThmZGIz","ts":"2026-12-15T11:45:01.831641107Z"}
+{"source":"container","line":"NTBkZDg0Y2QyYjM5MDkzMWM1ZmEgIHJlc3VsdHMvc2hhMjU2L0JBQUlfYmdlLWJhc2UtZW4tdjEu","ts":"2026-12-15T11:45:01.831642670Z"}
+{"source":"container","line":"NS5zaGEyNTYKM2VlMjhkYWFmNzIyYWU1MGIzZDY4OGE0ZmM0NjRhNTAxODc0OTY2M2I1Y2JhYmFk","ts":"2026-12-15T11:45:01.831651296Z"}
+{"source":"container","line":"YzY0OTJhMmU4NWE3NTdiYSAgcmVzdWx0cy9zaGEyNTYvU25vd2ZsYWtlX3Nub3dmbGFrZS1hcmN0","ts":"2026-12-15T11:45:01.831652318Z"}
+{"source":"container","line":"aWMtZW1iZWQtbS12MS41LnNoYTI1NgpjNzA5Y2JhZjRiNWFlZGQxZDRjMjM3ZGYwNjQwZWVhOTVi","ts":"2026-12-15T11:45:01.831653330Z"}
+{"source":"container","line":"MzAwM2JlMWMzYjY2OWYxNzg2ZGE5MWU5NjE2MWY2ICByZXN1bHRzL3NoYTI1Ni9taXhlZGJyZWFk","ts":"2026-12-15T11:45:01.831654311Z"}
+{"source":"container","line":"LWFpX214YmFpLWVtYmVkLWxhcmdlLXYxLnNoYTI1NgoyMGQ4MWE0NWQ2YjEyOTQwYjY4OGZlZmU1","ts":"2026-12-15T11:45:01.831655303Z"}
+{"source":"container","line":"MzJmM2ZhNTliYWM0ZGY4ODRhZTZiNDhiOTc4MzQ3M2FjMmY5NjA3ICByZXN1bHRzL3NoYTI1Ni9z","ts":"2026-12-15T11:45:01.831657067Z"}
+{"source":"container","line":"ZW50ZW5jZS10cmFuc2Zvcm1lcnNfYWxsLU1pbmlMTS1MNi12Mi5zaGEyNTYKMjk1NGM0NTQ1NmZi","ts":"2026-12-15T11:45:01.831658549Z"}
+{"source":"container","line":"ZTI1ZTUyOGRjMzNlMjljMjVlODIxZmE3ODJjOTIwMmY3MjJkOTRiMmFmNGNhNzUwNWM2NSAgcmVz","ts":"2026-12-15T11:45:01.831660864Z"}
+{"source":"container","line":"dWx0cy90b29scy1pbmowc3NnbnB0eGswMS5qc29uCmU5MTk4NzE4OTI1NTc4NmM0ODhiYjM5Y2Fk","ts":"2026-12-15T11:45:01.831662527Z"}
+{"source":"container","line":"ZGJkYzAzMmU3NzgxYTNlZDQ3MTdiMDk1N2E4Zjk2OWVkYzk0YjQgIHJlc3VsdHMvdmVjdG9ycy5z","ts":"2026-12-15T11:45:01.831663559Z"}
+{"source":"container","line":"aGEyNTYKH4sIAAAAAAAC/+0ca28jt/G+3v4KQV8brfgmN4CBJigapMgVQVMULdrA4FPe82ql2105","ts":"2026-12-15T11:45:01.831665653Z"}
+{"source":"container","line":"dor89w5Xa9levyRL1rm5pQ3YOySHQ3JmOEMOWfl6VTT11C7mS135tKkv3h06IUiCsfYvpP5fzsUm","ts":"2026-12-15T11:45:01.831666624Z"}
+{"source":"container","line":"bw3HWCD2boTeHSGt6kZXo9G7LzSFvPDv62blrt7P8Hv/aaWLpPw0/fabb74/NTM/Mbr2E19OLnDK","ts":"2026-12-15T11:45:01.831668087Z"}
+{"source":"container","line":"p3np/OV7wig3KAgTjA2aEUctoh6pgDIrmTSZzYxQQmlPBJecGO0lc1YG5DjPFNsfQVOt/ONUuoXN","ts":"2026-12-15T11:45:01.831669079Z"}
+{"source":"container","line":"3fssy6ihgJZjxwz2SjIvQwhCW4qNkpQFQjHxIUNMGWmtdIZLxahQlmU47I/gaSo/rXyV+7obU4Yy","ts":"2026-12-15T11:45:01.831670452Z"}
+{"source":"container","line":"r6jNrKHCYWEUVZjC2FhHOTSWOWkkptoLbLAWkmXMaWd1ALh1UtD9EWxH7XpsnTNaUKecspgFjrkF","ts":"2026-12-15T11:45:01.831671814Z"}
+{"source":"container","line":"IcbcWE1pcI6zYIVwSKjMugwzx6iR1MKsZpxlRKn9EVxT+1O5+CUU+tyf1tf/TXRlm9xO/Nx4N5nf","ts":"2026-12-15T11:45:01.831675401Z"}
+{"source":"container","line":"5lyNCSY641hjobBUjpGQcWiJoqBhCnGgQUplMmopCZ5wH4zCiGpmqORS749gV7rfGi9vS/dd7s6k","ts":"2026-12-15T11:45:01.831676423Z"}
+{"source":"container","line":"pIQ7HzBlilmCgAOVgEEySBtDBDHAB0JjhoizTGHCEJWZUYYHxT1X+yN4Kf1vjd/n+aV3pvLaTXR+","ts":"2026-12-15T11:45:01.831677765Z"}
+{"source":"container","line":"Or80Ou8IL3QFQnuBuyGnFHHkpLOBa+6VA21rjRKaOM+5YlpwFwiCMbUyQ9ZyyzVDWDOPHAqEyP0R","ts":"2026-12-15T11:45:01.831678988Z"}
+{"source":"container","line":"7EDyW+PyLUi+y+DUCCu9N1pmWnJFCEYCOFbizGrsBGRaS6TDRCEcskyKjIgMw1rmggWLx+6P4AWk","ts":"2026-12-15T11:45:01.831679999Z"}
+{"source":"container","line":"vzXern3Z+NL6SVPpsg6Lau6r+lQXxeRDXuY/fJj8ICYX5FqVaxB1p0zA2BubOcEzhylGzCjEQ2aA","ts":"2026-12-15T11:45:01.831682574Z"}
+{"source":"container","line":"SQPToDI81QrY1RDDtQY1kQmGNfH7I9iR7LfG41uSfZfPEXAbRdJTBMPCnKFa4gBsCMaEtYFJncGg","ts":"2026-12-15T11:45:01.831685339Z"}
+{"source":"container","line":"BoRAE2MK/3tpOaEWEyICViLsj+CF5L8pXn9L9n/V+X8wlgvnH7b+0o/1onw9/w9xIXv+HwfY4P8d","ts":"2026-12-15T11:45:01.831686391Z"}
+{"source":"container","line":"I/13PId5L8Zfj8Zx7qf9uR9/NRpX/iKv80UZC2luPKgd6gVYuWDyMm84s8GBcCohgwD1w5DHOtYD","ts":"2026-12-15T11:45:01.831687443Z"}
+{"source":"container","line":"oauhDgFTmQkFgE4aAUYZJy3mejX37lSHxlcARgCrvV2ULhbCmeQp7xCdLn11us6LWZTLlBKVIQWm","ts":"2026-12-15T11:45:01.831688776Z"}
+{"source":"container","line":"IWeCxmJAp/WRyr/+4/s/ff/N6Dv/50Vl/ehvf//niKMMRaKWV83Zuis0xfCrIrCBYmcRRlLMU/QH","ts":"2026-12-15T11:45:01.831692312Z"}
+{"source":"container","line":"u8KUjFti1mrm9LaaiQVFStMWXz+Dp4SkbV2jmxYpLNrwZc9W5Tl8gaMmfkveqvxvaR/vphGek3+B","ts":"2026-12-15T11:45:01.831694366Z"}
+{"source":"container","line":"8V35J0jKYf/n2PK/mfvpk3Pf1wiZ9GAceSyDjfYGOF0GlnPhOZMqU0FjLTSCpf0wGiED+XpEIzCa","ts":"2026-12-15T11:45:01.831695949Z"}
+{"source":"container","line":"Rj9RIaIk5pQNGmF3+X/efXiBMfCs/CPWl39QAIP8H1n+78z99KG5vyf6GeIKeXBMKYlbt0gZKhn2","ts":"2026-12-15T11:45:01.831697853Z"}
+{"source":"container","line":"NgTFlRQeGN0TRA8h+hzcrhQ/KPoMzASQfrAWiBCM80wOov9C+d/OrdpRBzwv/6Iv/4IN9v+x5f/B","ts":"2026-12-15T11:45:01.831699376Z"}
+{"source":"container","line":"uZ/2576vA0DkCc50RjIZN72VBoknQTsbtCLYxP1BLqg4iEPAhEzFgyqAS8pSwgSnkmOMBw2wu/xf","ts":"2026-12-15T11:45:01.831700468Z"}
+{"source":"container","line":"7Ovmv1j+wX/rn/8iSQf5P4r8J6MHhSCC/aW3q0abohWiabVYNNMZnl4Ar0xNXk67am3ZR0QmZtmV","ts":"2026-12-15T11:45:01.831701780Z"}
+{"source":"container","line":"0zEHMN9AythcRgRCLeQ5wWqbeES0Yt7zsp78lrwb0qPyHyrvf/Vpc9kcXf4Jo6Qv/4yiQf6PkXRZ","ts":"2026-12-15T11:45:01.831703223Z"}
+{"source":"container","line":"LhrdgJEPi+rJCUpRKpIbYHO19HUEqxQB+CpfnJywFAv4skVuz09OVMpTDB+LlVsCoPAnJ6BBUpJE","ts":"2026-12-15T11:45:01.831704626Z"}
+{"source":"container","line":"sZ+AmnB5OQMUIP0sZWvoUjdnIZ4oVAAH1B24WSyK87xpy4JkJzE2pVjERmBth0KhrpceiCSIiDQD","ts":"2026-12-15T11:45:01.831706579Z"}
+{"source":"container","line":"Es4wjrS15JyFyaVv1vjgq2mWdlF5AqW7fIBc3vpczWZAWNCgc85WJsIZgHNX6tgBAv+WORgXIZ/F","ts":"2026-12-15T11:45:01.831707621Z"}
+{"source":"container","line":"POhS8pe8/KjJunsi+bgwRW5iexHdXFfnbvFLOcmbyfIqEgxqK/kA0NXyJx3aQUEpTeZuVRUtzdC/","ts":"2026-12-15T11:45:01.831708623Z"}
+{"source":"container","line":"+XIOAxFRxMKlrn4500UdmyOxD6VvfllU55exrkzK1TwiJjDcLCkvcpfriV2ZQl+PLWC5gcNoWmuL","ts":"2026-12-15T11:45:01.831710106Z"}
+{"source":"container","line":"NitmRvrvZK6WTd4NtBJ3ssqLqrEPZ1Wrssnn/qHMspxElX9ykqUwOSjlt9oLIc4L9CrC5S14HrkF","ts":"2026-12-15T11:45:01.831711639Z"}
+{"source":"container","line":"vDoZh4PcZNSL4qLljXUdfAtXvdRV7dssqAV5pJ9XNB0lkWk3NUsYjQ4Os4nSDRnlxce8KfLyvBvG","ts":"2026-12-15T11:45:01.831715967Z"}
+{"source":"container","line":"jNzk1GdzP+9qwRykt7Kay5tRWGp7riM3AW5Yr5JlAcx1FXsmYRqXV07DsNmW9VjM7gCnkUHbGUUw","ts":"2026-12-15T11:45:01.831717079Z"}
+{"source":"container","line":"pT9ezeawCK6nH7f1Gl837YDC149X//rmww8nJ6Jlo8rP/GUnCBinWVLlNjISrLxQtgaGg9W0XlQb","ts":"2026-12-15T11:45:01.831719413Z"}
+{"source":"container","line":"0a1tDpI1KbyuykhYBiMDsGVLJY7j9KD1H9uLvFn7BhgGxBMgEkpH0JkvYNhmZ3oecUSurK/mHcIo","ts":"2026-12-15T11:45:01.831720746Z"}
+{"source":"container","line":"Ss1Z3EpYQiXbFHH8Ih3N4tyX+a9+TRkB5kxay6EdnI3dkDSf3DwKkYQJTu4StF71AZg3izKijYqg","ts":"2026-12-15T11:45:01.831722158Z"}
+{"source":"container","line":"qUCN1007niiyBU+i5qraRmJf4QtoneRl1CBNHmvCoK+LQcapv4wDBvB6o9++rPV/hl/N/H9u/ZdM","ts":"2026-12-15T11:45:01.831723451Z"}
+{"source":"container","line":"9Nd/JAge1v8j2f/jpa6jQR3PpsGYBh9cAydEyL9/jt+6KE7bwNBbZcA+OHWL0m8KtbsIsc5/b5vz","ts":"2026-12-15T11:45:01.831725485Z"}
+{"source":"container","line":"z2wlrEvf9/Bb4P2tgBYcF43rduCzjUvYfAKqGMraHlTuGd/R+hUR4wwfFN3tkWxBv61zxm2IwkM9","ts":"2026-12-15T11:45:01.831726947Z"}
+{"source":"container","line":"2Tfko9eTg6F7tCd3YkYe6tG+USC9Hh0M3bM9enSO9g0M6fXoYOju9yjZdGusZ+D0QWa5Koqkg25z","ts":"2026-12-15T11:45:01.831728210Z"}
+{"source":"container","line":"CnBfbLvN+UPI7b5xh72RPBi6QW5hMPeMUuzPzaHQDXL7WPTOfVHtgmoOIar73uPoDd7B0A2iOhrv","ts":"2026-12-15T11:45:01.831729412Z"}
+{"source":"container","line":"ex+k16ODoRtEdftAm4eEt41/OYh9vOdVlr59fCh0g/DGkKr9rrv0e3QodF+48Cbw+3s7Rdrs/yxX","ts":"2026-12-15T11:45:01.831730494Z"}
+{"source":"container","line":"r3P4s8X5L+L9+G8k2RD/eZT0yHHpVyMOKw3GJMX0qxElAsnRh/zb4Qj197r/uyx0+Vo7wM/IvyD9","ts":"2026-12-15T11:45:01.831731806Z"}
+{"source":"container","line":"+C/gOzrEfx4v/qNarNooqvF3eB1Okc/1rI2mqFblcuGm0af8Op57osnKrMpmBSYC+2N9pgkXX3OX","ts":"2026-12-15T11:45:01.831733940Z"}
+{"source":"container","line":"wXKMNcIevATw041xHn7Af3Mq89ghhq0jljOiBdKWY6W81p4FnDGsuiY3G8j/btfhzoIY7R6edl2x","ts":"2026-12-15T11:45:01.831735984Z"}
+{"source":"container","line":"LlazR+udPlGv8Ut2emtvC4uU3bZ27pO2TeRsn6znI62fIAn835Q/TdMjt3n6ZDx44evxlgmsDal6","ts":"2026-12-15T11:45:01.831737116Z"}
+{"source":"container","line":"uuWt7xH0adny8skT1OF4hrix435eRzG1ka0bxuq+u4DXdHnVoRtPJk43137IeBqP3uultn5aFdOa","ts":"2026-12-15T11:45:01.831738389Z"}
+{"source":"container","line":"TWPmtPx0q/Q65Kj7boOcNnnrWL/uExN1k7OO++s+Y/DfeENo5YOvIqcentYin+fNhp6oZB/tx3L1","ts":"2026-12-15T11:45:01.831740743Z"}
+{"source":"container","line":"CLFQ7YbWtvmvn2l6fOFts1gHa90r2OVtym56f+ry6sEa3+HpzRCto8aie3EKbnDbxPVS1nLFVDeN","ts":"2026-12-15T11:45:01.831742076Z"}
+{"source":"container","line":"ny+bCb1uKV2rq1s1b8Z539Od0WjH+8vXg7qvs7lLw2vnrGt43zOTXRq+6+9eu/N7unAvIeDOCOx7","ts":"2026-12-15T11:45:01.831744400Z"}
+{"source":"container","line":"MtASsO17DAed721fVNj0dM999m0bfb153vVVg+vG991Sbht/4i2kg07rE68Z3Vow9tqGfaKd15u8","ts":"2026-12-15T11:45:01.831745382Z"}
+{"source":"container","line":"LV4Uum5v313Etr2d3gQ66Azu9KrPpuU9d+d2avn1ZvlFL+u0BsUQmf0G/P+1cfTI+w/rzFfb/xOk","ts":"2026-12-15T11:45:01.831747957Z"}
+{"source":"container","line":"f/+DCUEG//8Y6bVXyOS1l8bkWGticqzFMPmM8r/t+w87aYTn5B944N79Tzzs/x/n/sfRLa7k+KZW","ts":"2026-12-15T11:45:01.831749760Z"}
+{"source":"container","line":"8vlsrOTzGVfJC+R/i/cfdjcGnpV/jHrrv5Ro2P8/SjrqLkhy1O2P5LPseySfZcMjOdD6v+X7D7vp","ts":"2026-12-15T11:45:01.831751183Z"}
+{"source":"container","line":"gOfXf9Rf/9nw/tuR1v9j73wnR9/yTj7bXnfy2Ta5k13lv73cN8nLj6iuZ+WyuTxHB7sR9oz8A7v1","ts":"2026-12-15T11:45:01.831752906Z"}
+{"source":"container","line":"z/8ZuKWD/B/t/H+2iDF74wvgq+5VF5wSmbbvNnWnZvEphmj7W4WCA69AE+uIoNhqxw1YzFJKLRQI","ts":"2026-12-15T11:45:01.831753968Z"}
+{"source":"container","line":"M+GBMq+ywEHsQKYlZj7a0gyN19GvH915v7XF0pcAHnWg0X/G8QZs+xTFf8ajeMt1gvEEy9EPf//p","ts":"2026-12-15T11:45:01.831755300Z"}
+{"source":"container","line":"Lk3GKJ3RkIF774EA0CzESAJKhTvjQyBCe6ylZExmimvlpA7WuQxW/iAIIb6jCeQKhKfM+4SR62dd","ts":"2026-12-15T11:45:01.831757695Z"}
+{"source":"container","line":"ipX17W23cbxcuobdUAGekGJAiAF3QnKQY6JV8JhG0wmBnyEwlyjLsIFvyqg2AXkOOk4HcEzAK+mo","ts":"2026-12-15T11:45:01.831758687Z"}
+{"source":"container","line":"WF302493n9Pu6ZlNa6B+M8KC40B/AOURsIUxBw9Ng9QoATqFAXJKbMZMdGcy8HokNpwocNoyIbvW","ts":"2026-12-15T11:45:01.831760290Z"}
+{"source":"container","line":"PjlQJ80DE4/6E08dAjSGI9BJOmgqg2ECfD+BOIFlQwmrPAOlpTkNFGOBgyTecSuAAwjTpGvwkVdG","ts":"2026-12-15T11:45:01.831761843Z"}
+{"source":"container","line":"1ren1zHL46Dzup7EQ+iWlngRN9LSXn5fTwhfv0C4uXPdQkXKxr8N+8h72H93D8mPGv9FGen7fyDy","ts":"2026-12-15T11:45:01.831763185Z"}
+{"source":"container","line":"w/7PsP/7he7/Dntyv989uWG/5fex3zL4zV+23zykIQ1pSEMa0pCG9P+a/gcxWfilAHgAAA==","ts":"2026-12-15T11:45:01.831764417Z"}
+{"source":"container","line":"=== end m73f4eb3cf898-c0001.bin dbd483303861639581184593034e5a50be9a979e5fb3fbaa29152c5e61e95801 ===","ts":"2026-12-15T11:45:01.831766000Z"}
+{"source":"container","line":"=== report sha256 d63c9558af12216e06c5e098eef7b041e4091f04c199aac8d6f680fefcbf1ddb ===","ts":"2026-12-15T11:45:01.831767573Z"}
+{"source":"container","line":"=== phase m73f4eb3cf898 end 2026-12-15T11:45:02.431Z ===","ts":"2026-12-15T11:45:02.431790616Z"}
+{"source":"container","line":"=== begin manifest.tsv ===","ts":"2026-12-15T11:45:02.434833459Z"}
+{"source":"container","line":"path\tbytes\tsha256\tform","ts":"2026-12-15T11:45:02.434858246Z"}
+{"source":"container","line":"s4-G1.contents.tsv\t1659\td3a226abf22e088daec986cc7a3fec3509466f8caebd5499ae8906484b76dae4\ttext","ts":"2026-12-15T11:45:02.434861512Z"}
+{"source":"container","line":"s4-G1.tar.gz.001\t3523\t54bd7a12b96162635f8d4ce37f4d7eb7e88cb5eceea0d45974333f9a126bc13a\tbase64","ts":"2026-12-15T11:45:02.434864688Z"}
+{"source":"container","line":"=== end manifest.tsv 73f4eb3cf89875e863911ab79f2a5d6bc4bd3b8e487c20e32d07340618b90c60 ===","ts":"2026-12-15T11:45:02.434869667Z"}
+{"source":"container","line":"=== report sha256 1b273d5f7d6974445f200257a94509e630300fe1f21d55258a9c22fa9fc17a31 ===","ts":"2026-12-15T11:45:02.434872673Z"}
+{"source":"container","line":"=== carry done === 11161 bytes 2026-12-15T11:45:02.434Z","ts":"2026-12-15T11:45:02.435164158Z"}

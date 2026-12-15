@@ -1,0 +1,84 @@
+{
+ "url": "https://api.runpod.io/v2/pods/inj0ssgnptxk01/logs",
+ "start": "2026-12-15T10:45:45.614Z",
+ "end": "2026-12-15T11:45:02.769Z",
+ "stop": "until",
+ "bytes": 29080,
+ "lines": 221,
+ "events": 221,
+ "first_id": "2026-12-15T10:55:03.632759285Z",
+ "last_id": "2026-12-15T11:45:02.435164158Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 9,
+ "waits": [],
+ "reconnects": [
+  {
+   "at": "2026-12-15T10:55:09.894Z",
+   "resumed_from": "2026-12-15T10:55:03.632759285Z",
+   "events_before": 1,
+   "first_id": "2026-12-15T11:05:03.638902900Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:05:10.044Z",
+   "resumed_from": "2026-12-15T11:05:03.638902900Z",
+   "events_before": 2,
+   "first_id": "2026-12-15T11:09:15.849583285Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:09:22.062Z",
+   "resumed_from": "2026-12-15T11:09:15.851620467Z",
+   "events_before": 4,
+   "first_id": "2026-12-15T11:09:22.752826371Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:09:31.754Z",
+   "resumed_from": "2026-12-15T11:09:25.545336883Z",
+   "events_before": 15,
+   "first_id": "2026-12-15T11:19:22.760835519Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:19:28.953Z",
+   "resumed_from": "2026-12-15T11:19:22.760835519Z",
+   "events_before": 16,
+   "first_id": "2026-12-15T11:29:22.766197498Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:29:28.976Z",
+   "resumed_from": "2026-12-15T11:29:22.766197498Z",
+   "events_before": 17,
+   "first_id": "2026-12-15T11:39:22.772073464Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:39:28.966Z",
+   "resumed_from": "2026-12-15T11:39:22.772073464Z",
+   "events_before": 18,
+   "first_id": "2026-12-15T11:43:54.324050239Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T11:44:00.514Z",
+   "resumed_from": "2026-12-15T11:43:54.325959472Z",
+   "events_before": 20,
+   "first_id": "2026-12-15T11:44:01.447676645Z",
+   "skipped": 0,
+   "ended": "until"
+  }
+ ]
+}

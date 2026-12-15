@@ -1,0 +1,128 @@
+{
+ "url": "https://api.runpod.io/v2/pods/inj0ssgnptxk01/logs",
+ "start": "2026-12-15T09:00:42.723Z",
+ "end": "2026-12-15T10:45:40.315Z",
+ "stop": "interrupted",
+ "bytes": 2387,
+ "lines": 15,
+ "events": 15,
+ "first_id": "2026-12-15T09:09:30.739432349Z",
+ "last_id": "2026-12-15T10:45:03.627659095Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 15,
+ "waits": [
+  {
+   "at": "2026-12-15T09:07:21.511Z",
+   "reason": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  }
+ ],
+ "reconnects": [
+  {
+   "at": "2026-12-15T09:09:36.941Z",
+   "resumed_from": "2026-12-15T09:09:30.739432349Z",
+   "events_before": 1,
+   "first_id": "2026-12-15T09:19:30.746001519Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T09:19:37.001Z",
+   "resumed_from": "2026-12-15T09:19:30.746001519Z",
+   "events_before": 2,
+   "first_id": "2026-12-15T09:29:30.751735286Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T09:29:36.952Z",
+   "resumed_from": "2026-12-15T09:29:30.751735286Z",
+   "events_before": 3,
+   "first_id": "2026-12-15T09:39:30.756828217Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T09:39:36.964Z",
+   "resumed_from": "2026-12-15T09:39:30.756828217Z",
+   "events_before": 4,
+   "first_id": "2026-12-15T09:49:30.762794068Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T09:49:36.985Z",
+   "resumed_from": "2026-12-15T09:49:30.762794068Z",
+   "events_before": 5,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "eof"
+  },
+  {
+   "at": "2026-12-15T09:59:21.874Z",
+   "resumed_from": "2026-12-15T09:49:30.762794068Z",
+   "events_before": 5,
+   "first_id": "2026-12-15T09:59:30.768830799Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T09:59:36.987Z",
+   "resumed_from": "2026-12-15T09:59:30.768830799Z",
+   "events_before": 6,
+   "first_id": "2026-12-15T10:09:30.775330469Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T10:09:36.981Z",
+   "resumed_from": "2026-12-15T10:09:30.775330469Z",
+   "events_before": 7,
+   "first_id": "2026-12-15T10:19:30.780465056Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T10:19:36.995Z",
+   "resumed_from": "2026-12-15T10:19:30.780465056Z",
+   "events_before": 8,
+   "first_id": "2026-12-15T10:29:30.785347452Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T10:29:36.987Z",
+   "resumed_from": "2026-12-15T10:29:30.785347452Z",
+   "events_before": 9,
+   "first_id": "2026-12-15T10:34:54.065402094Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T10:35:00.325Z",
+   "resumed_from": "2026-12-15T10:34:54.067645451Z",
+   "events_before": 11,
+   "first_id": "2026-12-15T10:35:03.620014574Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T10:35:12.501Z",
+   "resumed_from": "2026-12-15T10:35:06.291663427Z",
+   "events_before": 14,
+   "first_id": "2026-12-15T10:45:03.627659095Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T10:45:09.848Z",
+   "resumed_from": "2026-12-15T10:45:03.627659095Z",
+   "events_before": 15,
+   "first_id": null,
+   "skipped": 0
+  }
+ ]
+}

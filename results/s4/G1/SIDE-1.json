@@ -1,0 +1,83 @@
+{
+ "url": "https://api.runpod.io/v2/pods/inj0ssgnptxk01/logs",
+ "start": "2026-12-15T08:47:30.974Z",
+ "end": "2026-12-15T09:00:37.631Z",
+ "stop": "interrupted",
+ "bytes": 8785,
+ "lines": 72,
+ "events": 72,
+ "first_id": "2026-12-15T08:47:24.473875175Z",
+ "last_id": "2026-12-15T08:59:30.723604505Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 9,
+ "waits": [],
+ "reconnects": [
+  {
+   "at": "2026-12-15T08:47:40.434Z",
+   "resumed_from": "2026-12-15T08:47:34.251343470Z",
+   "events_before": 26,
+   "first_id": "2026-12-15T08:48:40.322082550Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T08:48:47.222Z",
+   "resumed_from": "2026-12-15T08:48:40.322082550Z",
+   "events_before": 27,
+   "first_id": "2026-12-15T08:48:46.766374692Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T08:48:54.176Z",
+   "resumed_from": "2026-12-15T08:48:47.210211220Z",
+   "events_before": 32,
+   "first_id": "2026-12-15T08:49:51.807080537Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T08:50:01.183Z",
+   "resumed_from": "2026-12-15T08:49:54.175967598Z",
+   "events_before": 44,
+   "first_id": "2026-12-15T08:50:00.489691425Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T08:50:08.933Z",
+   "resumed_from": "2026-12-15T08:50:00.489691425Z",
+   "events_before": 45,
+   "first_id": "2026-12-15T08:50:09.673529444Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T08:50:38.219Z",
+   "resumed_from": "2026-12-15T08:50:32.035264697Z",
+   "events_before": 68,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  },
+  {
+   "at": "2026-12-15T08:55:59.905Z",
+   "resumed_from": "2026-12-15T08:50:32.035264697Z",
+   "events_before": 68,
+   "first_id": "2026-12-15T08:59:26.991737295Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T08:59:36.906Z",
+   "resumed_from": "2026-12-15T08:59:30.723604505Z",
+   "events_before": 72,
+   "first_id": null,
+   "skipped": 0
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+{"model": "BAAI/bge-base-en-v1.5", "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a", "docs": 2681468, "queries": 3452, "resumed_after": 0, "seconds": 1975.5, "docs_per_second": 1357.3289087735463, "device": "NVIDIA GeForce RTX 5090", "python": "3.13.18", "torch": "2.15.0+cu132", "sentence_transformers": "6.3.0", "transformers": "5.22.2", "batch": 128, "chunk": 4096}

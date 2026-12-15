@@ -1,0 +1,28 @@
+Using CPython 3.13.18 interpreter at: /usr/bin/python3.13
+Creating virtual environment at: /root/r0/quantize-env
+Activate with: source /root/r0/quantize-env/bin/activate
+Using Python 3.13.18 environment at: /root/r0/quantize-env
+Resolved 8 packages in 242ms
+Downloading onnx (8.5MiB)
+Downloading numpy (15.9MiB)
+ Downloaded numpy
+ Downloaded onnx
+Prepared 7 packages in 745ms
+Installed 8 packages in 359ms
+ + flatbuffers==25.12.19
+ + ml-dtypes==0.7.0
+ + numpy==2.5.4
+ + onnx==1.23.2
+ + onnxruntime==1.31.1 (from file:///root/r0/dense/onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl)
+ + packaging==26.4
+ + protobuf==7.36.2
+ + typing-extensions==4.16.0
+Using Python 3.13.18 environment at: /root/r0/quantize-env
+flatbuffers==25.12.19
+ml-dtypes==0.7.0
+numpy==2.5.4
+onnx==1.23.2
+onnxruntime @ file:///root/r0/dense/onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl
+packaging==26.4
+protobuf==7.36.2
+typing-extensions==4.16.0

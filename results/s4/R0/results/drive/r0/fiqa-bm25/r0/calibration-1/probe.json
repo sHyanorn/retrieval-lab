@@ -1,0 +1,47 @@
+{
+  "dir": "/workspace/rl/s4/R0/results/drive/r0/fiqa-bm25/r0/calibration-1",
+  "config": "fiqa-bm25",
+  "rate": 241.68760789085874,
+  "seed": 1,
+  "attempt": 1,
+  "idle_wait_ns": 1002949259,
+  "idle": true,
+  "cpu_before_ns": 218933129,
+  "cpu_after_ns": 214375007,
+  "memory_before_ns": 145.87056871639786,
+  "memory_after_ns": 146.57849179710948,
+  "steal": 0,
+  "throttled": false,
+  "throttle_counted": true,
+  "stalls": {
+    "sleeps": 74880,
+    "longest_ns": 3646452,
+    "over_5ms": 0
+  },
+  "server": {
+    "pid": 6622,
+    "start_ticks": 460810576,
+    "majflt": 0,
+    "cpu_ticks": 9615,
+    "vm_swap_kb": 0,
+    "affinity": [
+      1,
+      14,
+      15,
+      20,
+      97,
+      110,
+      111,
+      116
+    ],
+    "pinned": true
+  },
+  "p50_ms": 4.312112,
+  "p99_ms": 14.510056,
+  "overloaded": false,
+  "server_cpu_s": 72.02,
+  "responses_in_window": 14513,
+  "invalid": [],
+  "flags": [],
+  "meets": true
+}

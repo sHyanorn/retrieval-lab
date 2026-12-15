@@ -1,0 +1,22 @@
+{
+  "rate": 20000,
+  "seed": 1,
+  "window_s": 60,
+  "requests": 1200018,
+  "achieved_rate": 20000.383333333335,
+  "p50_ms": 0.162976,
+  "p99_ms": 5.558335,
+  "p999_ms": 16.12059,
+  "lag_p99_ms": 1.03585,
+  "statuses": {
+    "200": 1200018
+  },
+  "mismatches": 0,
+  "overloaded": false,
+  "new_conns": 0,
+  "responses_in_window": 1200072,
+  "sent_in_window": 1200023,
+  "invalid": [
+    "p99 of the send lag 1.036 ms, above 1 ms"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "rate": 16000,
+  "seed": 1,
+  "window_s": 60,
+  "requests": 959822,
+  "achieved_rate": 15997.05,
+  "p50_ms": 0.163761,
+  "p99_ms": 0.37904,
+  "p999_ms": 1.668779,
+  "lag_p99_ms": 0.098536,
+  "statuses": {
+    "200": 959822
+  },
+  "mismatches": 0,
+  "overloaded": false,
+  "new_conns": 0,
+  "responses_in_window": 959826,
+  "sent_in_window": 959823,
+  "invalid": []
+}

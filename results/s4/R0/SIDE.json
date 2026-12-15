@@ -1,0 +1,572 @@
+{
+ "url": "https://api.runpod.io/v2/pods/qjcmzh4ggwzeml/logs",
+ "start": "2026-12-15T04:12:59.933Z",
+ "end": "2026-12-15T05:13:47.105Z",
+ "stop": "until",
+ "bytes": 346621,
+ "lines": 2402,
+ "events": 2402,
+ "first_id": "2026-12-15T04:12:55.188025834Z",
+ "last_id": "2026-12-15T05:13:46.907919854Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 70,
+ "waits": [],
+ "reconnects": [
+  {
+   "at": "2026-12-15T04:13:06.955Z",
+   "resumed_from": "2026-12-15T04:12:58.058105130Z",
+   "events_before": 2,
+   "first_id": "2026-12-15T04:13:12.754659800Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:13:28.558Z",
+   "resumed_from": "2026-12-15T04:13:21.512076963Z",
+   "events_before": 59,
+   "first_id": "2026-12-15T04:13:30.200310500Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:13:36.400Z",
+   "resumed_from": "2026-12-15T04:13:30.222538000Z",
+   "events_before": 61,
+   "first_id": "2026-12-15T04:13:37.240256086Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:13:43.442Z",
+   "resumed_from": "2026-12-15T04:13:37.240256086Z",
+   "events_before": 62,
+   "first_id": "2026-12-15T04:13:43.660311076Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:13:50.113Z",
+   "resumed_from": "2026-12-15T04:13:43.883307595Z",
+   "events_before": 66,
+   "first_id": "2026-12-15T04:14:05.995030965Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:14:15.598Z",
+   "resumed_from": "2026-12-15T04:14:09.414436917Z",
+   "events_before": 68,
+   "first_id": "2026-12-15T04:14:23.181389157Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:14:29.384Z",
+   "resumed_from": "2026-12-15T04:14:23.181389157Z",
+   "events_before": 69,
+   "first_id": "2026-12-15T04:14:43.897198228Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:14:51.477Z",
+   "resumed_from": "2026-12-15T04:14:43.897198228Z",
+   "events_before": 70,
+   "first_id": "2026-12-15T04:15:03.178669253Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:15:13.469Z",
+   "resumed_from": "2026-12-15T04:15:03.178669253Z",
+   "events_before": 71,
+   "first_id": "2026-12-15T04:15:22.011938786Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:15:28.220Z",
+   "resumed_from": "2026-12-15T04:15:22.011938786Z",
+   "events_before": 72,
+   "first_id": "2026-12-15T04:15:41.650535415Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:15:50.110Z",
+   "resumed_from": "2026-12-15T04:15:41.650535415Z",
+   "events_before": 73,
+   "first_id": "2026-12-15T04:16:00.334715476Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:16:06.525Z",
+   "resumed_from": "2026-12-15T04:16:00.334715476Z",
+   "events_before": 74,
+   "first_id": "2026-12-15T04:16:19.368480121Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:16:28.413Z",
+   "resumed_from": "2026-12-15T04:16:19.368480121Z",
+   "events_before": 75,
+   "first_id": "2026-12-15T04:16:38.752226932Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:16:44.950Z",
+   "resumed_from": "2026-12-15T04:16:38.752226932Z",
+   "events_before": 76,
+   "first_id": "2026-12-15T04:16:57.684012561Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:17:06.810Z",
+   "resumed_from": "2026-12-15T04:16:57.684012561Z",
+   "events_before": 77,
+   "first_id": "2026-12-15T04:17:17.890386475Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:17:28.643Z",
+   "resumed_from": "2026-12-15T04:17:17.890386475Z",
+   "events_before": 78,
+   "first_id": "2026-12-15T04:17:36.729568144Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:17:42.954Z",
+   "resumed_from": "2026-12-15T04:17:36.729568144Z",
+   "events_before": 79,
+   "first_id": "2026-12-15T04:17:56.141577472Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:18:04.836Z",
+   "resumed_from": "2026-12-15T04:17:56.141577472Z",
+   "events_before": 80,
+   "first_id": "2026-12-15T04:18:15.175596028Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:18:21.365Z",
+   "resumed_from": "2026-12-15T04:18:15.175596028Z",
+   "events_before": 81,
+   "first_id": "2026-12-15T04:18:35.114725740Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:18:43.208Z",
+   "resumed_from": "2026-12-15T04:18:35.114725740Z",
+   "events_before": 82,
+   "first_id": "2026-12-15T04:18:54.114116282Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:19:05.107Z",
+   "resumed_from": "2026-12-15T04:18:54.114116282Z",
+   "events_before": 83,
+   "first_id": "2026-12-15T04:19:13.609930536Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:19:19.813Z",
+   "resumed_from": "2026-12-15T04:19:13.609930536Z",
+   "events_before": 84,
+   "first_id": "2026-12-15T04:19:33.456818478Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:19:41.823Z",
+   "resumed_from": "2026-12-15T04:19:33.456818478Z",
+   "events_before": 85,
+   "first_id": "2026-12-15T04:19:52.851157328Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:20:03.677Z",
+   "resumed_from": "2026-12-15T04:19:52.851157328Z",
+   "events_before": 86,
+   "first_id": "2026-12-15T04:20:11.929212533Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:20:18.130Z",
+   "resumed_from": "2026-12-15T04:20:11.929212533Z",
+   "events_before": 87,
+   "first_id": "2026-12-15T04:20:31.557790275Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:20:39.988Z",
+   "resumed_from": "2026-12-15T04:20:31.557790275Z",
+   "events_before": 88,
+   "first_id": "2026-12-15T04:20:50.711252484Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:21:01.874Z",
+   "resumed_from": "2026-12-15T04:20:50.711252484Z",
+   "events_before": 89,
+   "first_id": "2026-12-15T04:21:10.069417826Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:21:16.265Z",
+   "resumed_from": "2026-12-15T04:21:10.069417826Z",
+   "events_before": 90,
+   "first_id": "2026-12-15T04:21:28.120045083Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:21:38.124Z",
+   "resumed_from": "2026-12-15T04:21:28.120045083Z",
+   "events_before": 91,
+   "first_id": "2026-12-15T04:21:47.465257500Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:21:53.678Z",
+   "resumed_from": "2026-12-15T04:21:47.465257500Z",
+   "events_before": 92,
+   "first_id": "2026-12-15T04:22:06.547113504Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:22:15.773Z",
+   "resumed_from": "2026-12-15T04:22:06.547113504Z",
+   "events_before": 93,
+   "first_id": "2026-12-15T04:22:25.236464938Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:22:31.438Z",
+   "resumed_from": "2026-12-15T04:22:25.236464938Z",
+   "events_before": 94,
+   "first_id": "2026-12-15T04:22:44.326485906Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:22:53.293Z",
+   "resumed_from": "2026-12-15T04:22:44.326485906Z",
+   "events_before": 95,
+   "first_id": "2026-12-15T04:23:04.471665554Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:23:15.129Z",
+   "resumed_from": "2026-12-15T04:23:04.471665554Z",
+   "events_before": 96,
+   "first_id": "2026-12-15T04:23:24.275356481Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:23:30.851Z",
+   "resumed_from": "2026-12-15T04:23:24.275356481Z",
+   "events_before": 97,
+   "first_id": "2026-12-15T04:23:44.058367011Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:23:52.734Z",
+   "resumed_from": "2026-12-15T04:23:44.058367011Z",
+   "events_before": 98,
+   "first_id": "2026-12-15T04:24:02.775359799Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:24:09.002Z",
+   "resumed_from": "2026-12-15T04:24:02.775359799Z",
+   "events_before": 99,
+   "first_id": "2026-12-15T04:24:21.878260081Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:24:30.822Z",
+   "resumed_from": "2026-12-15T04:24:21.878260081Z",
+   "events_before": 100,
+   "first_id": "2026-12-15T04:24:41.438096818Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:24:47.636Z",
+   "resumed_from": "2026-12-15T04:24:41.438096818Z",
+   "events_before": 101,
+   "first_id": "2026-12-15T04:25:00.127493533Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:25:09.512Z",
+   "resumed_from": "2026-12-15T04:25:00.127493533Z",
+   "events_before": 102,
+   "first_id": "2026-12-15T04:25:19.204524924Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:25:25.389Z",
+   "resumed_from": "2026-12-15T04:25:19.204524924Z",
+   "events_before": 103,
+   "first_id": "2026-12-15T04:25:38.387895344Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:25:47.254Z",
+   "resumed_from": "2026-12-15T04:25:38.387895344Z",
+   "events_before": 104,
+   "first_id": "2026-12-15T04:25:57.780021377Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:26:03.966Z",
+   "resumed_from": "2026-12-15T04:25:57.780021377Z",
+   "events_before": 105,
+   "first_id": "2026-12-15T04:26:16.592282074Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:26:26.619Z",
+   "resumed_from": "2026-12-15T04:26:16.592282074Z",
+   "events_before": 106,
+   "first_id": "2026-12-15T04:26:36.302310737Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:26:42.512Z",
+   "resumed_from": "2026-12-15T04:26:36.302310737Z",
+   "events_before": 107,
+   "first_id": "2026-12-15T04:26:55.309181079Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:27:04.462Z",
+   "resumed_from": "2026-12-15T04:26:55.309181079Z",
+   "events_before": 108,
+   "first_id": "2026-12-15T04:27:14.094820703Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:27:20.302Z",
+   "resumed_from": "2026-12-15T04:27:14.094820703Z",
+   "events_before": 109,
+   "first_id": "2026-12-15T04:27:34.314620114Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:27:42.117Z",
+   "resumed_from": "2026-12-15T04:27:34.314620114Z",
+   "events_before": 110,
+   "first_id": "2026-12-15T04:27:53.260159361Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:28:03.791Z",
+   "resumed_from": "2026-12-15T04:27:53.260159361Z",
+   "events_before": 111,
+   "first_id": "2026-12-15T04:28:13.342793970Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:28:19.583Z",
+   "resumed_from": "2026-12-15T04:28:13.342793970Z",
+   "events_before": 112,
+   "first_id": "2026-12-15T04:28:33.398795248Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:28:41.412Z",
+   "resumed_from": "2026-12-15T04:28:33.398795248Z",
+   "events_before": 113,
+   "first_id": "2026-12-15T04:28:52.564681460Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:29:03.220Z",
+   "resumed_from": "2026-12-15T04:28:52.564681460Z",
+   "events_before": 114,
+   "first_id": "2026-12-15T04:29:12.994347778Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:29:19.194Z",
+   "resumed_from": "2026-12-15T04:29:12.994347778Z",
+   "events_before": 115,
+   "first_id": "2026-12-15T04:29:32.491415926Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:29:40.997Z",
+   "resumed_from": "2026-12-15T04:29:32.491415926Z",
+   "events_before": 116,
+   "first_id": "2026-12-15T04:29:52.190158168Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:30:02.936Z",
+   "resumed_from": "2026-12-15T04:29:52.190158168Z",
+   "events_before": 117,
+   "first_id": "2026-12-15T04:30:11.365377945Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:30:17.624Z",
+   "resumed_from": "2026-12-15T04:30:11.365377945Z",
+   "events_before": 118,
+   "first_id": "2026-12-15T04:30:29.766840431Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:30:39.525Z",
+   "resumed_from": "2026-12-15T04:30:29.766840431Z",
+   "events_before": 119,
+   "first_id": "2026-12-15T04:30:48.752535816Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:30:54.942Z",
+   "resumed_from": "2026-12-15T04:30:48.752535816Z",
+   "events_before": 120,
+   "first_id": "2026-12-15T04:31:08.223925244Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:31:16.797Z",
+   "resumed_from": "2026-12-15T04:31:08.223925244Z",
+   "events_before": 121,
+   "first_id": "2026-12-15T04:31:27.296383483Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:31:33.491Z",
+   "resumed_from": "2026-12-15T04:31:27.296383483Z",
+   "events_before": 122,
+   "first_id": "2026-12-15T04:31:46.542086443Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:31:55.651Z",
+   "resumed_from": "2026-12-15T04:31:46.542086443Z",
+   "events_before": 123,
+   "first_id": "2026-12-15T04:32:05.057443881Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:32:11.247Z",
+   "resumed_from": "2026-12-15T04:32:05.057443881Z",
+   "events_before": 124,
+   "first_id": "2026-12-15T04:32:23.994224506Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:32:33.150Z",
+   "resumed_from": "2026-12-15T04:32:23.994224506Z",
+   "events_before": 125,
+   "first_id": "2026-12-15T04:32:43.528686756Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:32:49.762Z",
+   "resumed_from": "2026-12-15T04:32:43.528686756Z",
+   "events_before": 126,
+   "first_id": "2026-12-15T04:32:55.787326772Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:33:02.306Z",
+   "resumed_from": "2026-12-15T04:32:56.113062811Z",
+   "events_before": 128,
+   "first_id": "2026-12-15T04:33:13.001869438Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:33:24.170Z",
+   "resumed_from": "2026-12-15T04:33:13.001869438Z",
+   "events_before": 129,
+   "first_id": "2026-12-15T04:55:18.855591769Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T04:55:25.051Z",
+   "resumed_from": "2026-12-15T04:55:18.855591769Z",
+   "events_before": 130,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  },
+  {
+   "at": "2026-12-15T05:11:34.097Z",
+   "resumed_from": "2026-12-15T04:55:18.855591769Z",
+   "events_before": 130,
+   "first_id": "2026-12-15T05:12:40.080862665Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-15T05:12:46.283Z",
+   "resumed_from": "2026-12-15T05:12:40.087886454Z",
+   "events_before": 132,
+   "first_id": "2026-12-15T05:12:45.620454286Z",
+   "skipped": 0,
+   "ended": "until"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+  "dir": "/workspace/rl/s4/R0/results/drive/r0/fiqa-bm25/r0/rate-1-rep-3-1",
+  "config": "fiqa-bm25",
+  "rate": 403.0269369619551,
+  "seed": 3,
+  "attempt": 1,
+  "idle_wait_ns": 1002423238,
+  "idle": true,
+  "cpu_before_ns": 242006592,
+  "cpu_after_ns": 209370631,
+  "memory_before_ns": 147.3522465947024,
+  "memory_after_ns": 148.37756789053003,
+  "steal": 0,
+  "throttled": false,
+  "throttle_counted": true,
+  "stalls": {
+    "sleeps": 74951,
+    "longest_ns": 3682243,
+    "over_5ms": 0
+  },
+  "server": {
+    "pid": 6622,
+    "start_ticks": 460810576,
+    "majflt": 0,
+    "cpu_ticks": 153693,
+    "vm_swap_kb": 0,
+    "affinity": [
+      1,
+      14,
+      15,
+      20,
+      97,
+      110,
+      111,
+      116
+    ],
+    "pinned": true
+  },
+  "p50_ms": 4.140598,
+  "p99_ms": 14.962954,
+  "overloaded": false,
+  "server_cpu_s": 115.21,
+  "responses_in_window": 24282,
+  "invalid": [],
+  "flags": [
+    "the slowest server vCPU took 242.006592ms, more than 10% above the reference 216.443774ms"
+  ],
+  "meets": true
+}

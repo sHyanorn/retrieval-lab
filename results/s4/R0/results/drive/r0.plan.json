@@ -1,0 +1,34 @@
+{
+  "round": "R0",
+  "out": "/workspace/rl/s4/R0/results/drive/r0",
+  "probe": "/root/rl/bin/probe",
+  "serve_bin": "/root/rl/bin/serve",
+  "load_bin": "/root/rl/bin/load",
+  "server_cpus": 8,
+  "load_cpus": 8,
+  "ceiling": 0,
+  "image": "runpod/base:3.1.0-ubuntu2404@sha256:5d9dba1a01e09e997bbdededd3cd89e1d041cd2c542a60ac5188eaae4f194181",
+  "configs": [{
+    "name": "fiqa-bm25",
+    "groups": ["fiqa-bm25"],
+    "serve": ["-dir", "/root/r0/build", "-model", "BAAI/bge-base-en-v1.5", "-no-encoder", "-addr", "127.0.0.1:8080"],
+    "load": ["-data", "/root/r0/fiqa", "-mode", "bm25", "-expect", "/workspace/rl/s4/R0/results/fiqa/bm25.run"],
+    "addr": "127.0.0.1:8080",
+    "files": ["/root/r0/build"],
+    "times": "/workspace/rl/s4/R0/results/drive/r0/timings/fiqa-bm25/times.jsonl",
+    "slo_ms": 100
+  }],
+  "timings": [{
+    "name": "fiqa-bm25",
+    "serve": ["-dir", "/root/r0/build", "-model", "BAAI/bge-base-en-v1.5", "-no-encoder", "-data", "/root/r0/fiqa", "-mode", "bm25",
+      "-times", "/workspace/rl/s4/R0/results/drive/r0/timings/fiqa-bm25/times.jsonl"]
+  }],
+  "headroom": {
+    "stub_bin": "/root/rl/bin/stub",
+    "addr": "127.0.0.1:8081",
+    "load": ["-mode", "dense", "-data", "/root/r0/stub/data", "-queries", "/root/r0/stub/vectors"],
+    "load_cpus": [8, 4],
+    "rates": []
+  },
+  "r0": {"config": "fiqa-bm25"}
+}

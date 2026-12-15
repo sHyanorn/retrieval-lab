@@ -1,0 +1,1 @@
+{"model":"BAAI/bge-base-en-v1.5","docs":57638,"dim":768,"m":16,"ef_construction":200,"workers":8,"bm25_seconds":9.007776289,"graphs":[{"seed":1,"seconds":4.814575919,"sha256":"c63e4789d20fc300157d2cb745b28b3689522e84aeea6d44e1d34123e52c6396"}],"constant_bits":3}

@@ -1,0 +1,47 @@
+{
+  "dir": "/workspace/rl/s4/R0/results/drive/r0/fiqa-bm25/r0/rate-3-rep-2-1",
+  "config": "fiqa-bm25",
+  "rate": 1209.0808108858653,
+  "seed": 2,
+  "attempt": 1,
+  "idle_wait_ns": 1002458958,
+  "idle": true,
+  "cpu_before_ns": 220629594,
+  "cpu_after_ns": 209372973,
+  "memory_before_ns": 150.2634911358173,
+  "memory_after_ns": 147.32222762302035,
+  "steal": 0,
+  "throttled": false,
+  "throttle_counted": true,
+  "stalls": {
+    "sleeps": 74565,
+    "longest_ns": 7072882,
+    "over_5ms": 2
+  },
+  "server": {
+    "pid": 6622,
+    "start_ticks": 460810576,
+    "majflt": 0,
+    "cpu_ticks": 138161,
+    "vm_swap_kb": 0,
+    "affinity": [
+      1,
+      14,
+      15,
+      20,
+      97,
+      110,
+      111,
+      116
+    ],
+    "pinned": true
+  },
+  "p50_ms": 2.239384,
+  "p99_ms": 10.222307,
+  "overloaded": false,
+  "server_cpu_s": 186.89,
+  "responses_in_window": 72416,
+  "invalid": [],
+  "flags": [],
+  "meets": true
+}

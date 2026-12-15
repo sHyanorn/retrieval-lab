@@ -1,0 +1,172 @@
+{
+  "assignment": {
+    "server": [
+      1,
+      14,
+      15,
+      20,
+      97,
+      110,
+      111,
+      116
+    ],
+    "load": [
+      24,
+      26,
+      34,
+      35,
+      120,
+      122,
+      130,
+      131
+    ],
+    "probe": 42,
+    "smt_pairs": true
+  },
+  "binaries_sha256": {
+    "/root/rl/bin/drive": "0e6346deff0400c6c26ea5b1c01a3b20c840cf599da4f220ba13200c2eb5acad",
+    "/root/rl/bin/load": "6e21b103fdfb11d0e4746b38ff2b53c00c41361df599afeda4d0581198a1dc92",
+    "/root/rl/bin/probe": "2446e0831cd52d43592ffb295a4b3c877bca384c602a32d4fbc4c4c15087c7be",
+    "/root/rl/bin/serve": "6cb4ceb28aab07d34fb896f4a26ab7fbc665baacb9bbe0bb138e23841d5bd300",
+    "/root/rl/bin/stub": "c8cb8627061581ed6280b182be80ca578b5fe5d64205965cf28e59819f9e5aa9"
+  },
+  "builds": {
+    "/root/rl/bin/drive": {
+      "go": "go1.27.3",
+      "vcs_revision": "b18c76a0b9af690e78430200dce5ccf3847bacae",
+      "vcs_time": "2026-12-15T03:43:54Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/load": {
+      "go": "go1.27.3",
+      "vcs_revision": "b18c76a0b9af690e78430200dce5ccf3847bacae",
+      "vcs_time": "2026-12-15T03:43:54Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/probe": {
+      "go": "go1.27.3",
+      "vcs_revision": "b18c76a0b9af690e78430200dce5ccf3847bacae",
+      "vcs_time": "2026-12-15T03:43:54Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/serve": {
+      "go": "go1.27.3",
+      "vcs_revision": "b18c76a0b9af690e78430200dce5ccf3847bacae",
+      "vcs_time": "2026-12-15T03:43:54Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/stub": {
+      "go": "go1.27.3",
+      "vcs_revision": "b18c76a0b9af690e78430200dce5ccf3847bacae",
+      "vcs_time": "2026-12-15T03:43:54Z",
+      "vcs_modified": "false"
+    }
+  },
+  "commit": "b18c76a0b9af690e78430200dce5ccf3847bacae",
+  "image": "runpod/base:3.1.0-ubuntu2404@sha256:5d9dba1a01e09e997bbdededd3cd89e1d041cd2c542a60ac5188eaae4f194181",
+  "machine": {
+    "cpu_model": "AMD EPYC 9654 96-Core Processor",
+    "cpu_flags_sha256": "05d84b7851e679dbbc2bdfad03246507e46a31aaa391b11103892fb1935915cc",
+    "cpus": [
+      1,
+      14,
+      15,
+      20,
+      24,
+      26,
+      34,
+      35,
+      42,
+      43,
+      55,
+      57,
+      69,
+      72,
+      76,
+      86,
+      97,
+      110,
+      111,
+      116,
+      120,
+      122,
+      130,
+      131,
+      138,
+      139,
+      151,
+      153,
+      165,
+      168,
+      172,
+      182
+    ],
+    "thread_siblings": {
+      "1": "1,97",
+      "110": "14,110",
+      "111": "15,111",
+      "116": "20,116",
+      "120": "24,120",
+      "122": "26,122",
+      "130": "34,130",
+      "131": "35,131",
+      "138": "42,138",
+      "139": "43,139",
+      "14": "14,110",
+      "15": "15,111",
+      "151": "55,151",
+      "153": "57,153",
+      "165": "69,165",
+      "168": "72,168",
+      "172": "76,172",
+      "182": "86,182",
+      "20": "20,116",
+      "24": "24,120",
+      "26": "26,122",
+      "34": "34,130",
+      "35": "35,131",
+      "42": "42,138",
+      "43": "43,139",
+      "55": "55,151",
+      "57": "57,153",
+      "69": "69,165",
+      "72": "72,168",
+      "76": "76,172",
+      "86": "86,182",
+      "97": "1,97"
+    },
+    "cgroup": {
+      "version": 1,
+      "limits": {
+        "cpu.cfs_period_us": "100000",
+        "cpu.cfs_quota_us": "-1",
+        "memory.limit_in_bytes": "128000000000"
+      },
+      "cpuset": "1,14-15,20,24,26,34-35,42-43,55,57,69,72,76,86,97,110-111,116,120,122,130-131,138-139,151,153,165,168,172,182"
+    },
+    "kernel": "6.8.0-138-generic",
+    "mem_total_kb": 791806616,
+    "swap_total_kb": 0,
+    "host": {
+      "boot_id": "30d5f06c-ee80-42f0-b958-67b6b292daea",
+      "btime": "1792702413",
+      "cpus_online": "0-191",
+      "cpus_possible": "0-191",
+      "dmi_bios_version": "R17_F34",
+      "dmi_board_name": "MZ33-DC0-000",
+      "dmi_board_serial": "NHENDW00107",
+      "dmi_chassis_serial": "01234567890123456789AB",
+      "dmi_product_name": "R263-Z32-AAD1-000",
+      "dmi_product_serial": "GNGEPPR12A0009",
+      "dmi_product_uuid": "f69d0000-f592-11f0-8000-010000000000",
+      "dmi_sys_vendor": "Giga Computing",
+      "hostname": "6cbc125c12ab",
+      "microcode": "0xa101154"
+    }
+  },
+  "pod": {
+    "RUNPOD_DC_ID": "EU-RO-1",
+    "RUNPOD_POD_HOSTNAME": "qjcmzh4ggwzeml-644113f4",
+    "RUNPOD_POD_ID": "qjcmzh4ggwzeml"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "fiqa-bm25",
+  "args": [
+    "/root/rl/bin/serve",
+    "-dir",
+    "/root/r0/build",
+    "-model",
+    "BAAI/bge-base-en-v1.5",
+    "-no-encoder",
+    "-data",
+    "/root/r0/fiqa",
+    "-mode",
+    "bm25",
+    "-times",
+    "/workspace/rl/s4/R0/results/drive/r0/timings/fiqa-bm25/times.jsonl"
+  ],
+  "gomaxprocs": 1,
+  "cpu": 1,
+  "cpus_allowed": [
+    1
+  ],
+  "pinned": true,
+  "other_measured_processes": [],
+  "seconds": 5.460713377
+}

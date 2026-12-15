@@ -1,0 +1,54 @@
+{
+  "attempts": 12,
+  "attempts_flagged": 2,
+  "ceiling": 24000,
+  "ceiling_cpus": 8,
+  "failed": [
+    "a probe's three reference runs are not within half its flag threshold of their median"
+  ],
+  "flag_rate": 0.16666666666666666,
+  "outcome": {
+    "name": "fiqa-bm25",
+    "common_group": "",
+    "c_inproc": 4833.7521578171745,
+    "calibration": {
+      "rate": 241.68760789085874,
+      "cpu_s": 72.02,
+      "responses": 14513,
+      "meets": true,
+      "flagged": false,
+      "dir": "/workspace/rl/s4/R0/results/drive/r0/fiqa-bm25/r0/calibration-1"
+    },
+    "c_est": 1612.1077478478203,
+    "p99_in_process_above_slo": false,
+    "capacity": 0,
+    "at_least_ceiling": false,
+    "capacity_flagged": false
+  },
+  "p99_ms": [
+    [
+      14.808629,
+      14.705711,
+      14.814876
+    ],
+    [
+      13.478802,
+      12.836325,
+      13.571844
+    ],
+    [
+      10.258455,
+      10.222307,
+      10.828224
+    ]
+  ],
+  "pass": false,
+  "rates": [
+    403.0269369619551,
+    806.0538739239101,
+    1209.0808108858653
+  ],
+  "references_steady": false,
+  "runs_counted": 10,
+  "runs_counted_flagged": 0
+}

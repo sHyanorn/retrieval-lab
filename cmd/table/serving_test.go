@@ -69,14 +69,15 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 	root := t.TempDir()
 	r1 := filepath.Join(root, "r1")
 	machine(t, r1, "pod1", "boot-a")
+	writeJSONFile(t, filepath.Join(r1, "reference.json"), map[string]any{"reference_unsteady": true})
 	out := func(name, served string, capacity float64, mod func(*roundOutcome)) roundOutcome {
 		o := roundOutcome{Outcome: driver.Outcome{Name: name, Served: served, CommonGroup: "g", Capacity: capacity}, Common: [2]float64{400, 600}, Resident: 1000, PageBytes: 4096}
 		mod(&o)
 		return o
 	}
 	writeJSONFile(t, filepath.Join(r1, "round.json"), map[string]any{"round": "R1", "outcomes": []roundOutcome{
-		out("A", denseBGE, 800, func(o *roundOutcome) { o.CommonFlagged[1] = true }),
-		out("B", e2eBGE, 0, func(o *roundOutcome) { o.Reason = driver.MissesAtCalibration }),
+		out("A", denseBGE, 800, func(o *roundOutcome) { o.CommonFlagged[1] = true; o.MissedBelow = 160 }),
+		out("B", e2eBGE, 0, func(o *roundOutcome) { o.Reason = driver.CalibrationNoCEst }),
 		out("C", e2eMx, 1600, func(o *roundOutcome) { o.Flagged = true }),
 	}})
 	// A at its lower common rate: three runs, the second counted on its
@@ -141,7 +142,7 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 			b := driver.BlockOutcome{Outcome: driver.Outcome{Name: "B", Served: e2eBGE, CommonGroup: "g", Capacity: 800},
 				Common: []driver.CommonRun{{Group: "g", Index: 1, Rate: 400, Valid: true, P99ms: f64(16)}}}
 			if n == 2 {
-				b.Capacity, b.Reason = 0, driver.MissesAtCalibration
+				b.Capacity, b.Reason = 0, driver.CalibrationNoCEst
 			}
 			blocks = append(blocks, map[string]any{"number": n, "held": held, "outcomes": []driver.BlockOutcome{c, b}})
 		}
@@ -227,6 +228,9 @@ func TestServingTables(t *testing.T) {
 
 	env := section(t, text, "serving-environment")
 	check("environment", row(t, env, "| R1 "), "R1", "pod1", "Test CPU", "32", "16", "6.8.0", "128.0 GiB", "0.0400 USD (cpu3g), 2026-12-20T10:00:00Z")
+	if strings.Count(env, "reference runs were still not steady") != 1 || !strings.Contains(env, "\nR1's reference runs were still not steady in their third set; its references are that set's medians.\n") {
+		t.Errorf("environment: R1's reference runs not marked once\n%s", env)
+	}
 	if strings.Contains(env, "different hosts") {
 		t.Errorf("environment: every pair has a different boot ID, yet\n%s", env)
 	}
@@ -237,14 +241,14 @@ func TestServingTables(t *testing.T) {
 	dense := section(t, text, "serving-dense")
 	// p50 and p99 at 400/s: medians of 1, 2, 1.5 and 2, 4, 3; at 600/s
 	// one run counts flagged and round.json marks the rate flagged.
-	check("dense", row(t, dense, "| "+bgeBase+" | 0.5000 | float32"), bgeBase, "0.5000", "float32", "64", "0.0012 [-0.0003, 0.0030]", "0.0011", "1.235", "100.0",
+	check("dense", row(t, dense, "| "+bgeBase+" | 0.5000 | float32"), bgeBase, "0.5000", "float32", "64", "0.0012 [-0.0003, 0.0030]", "0.0011", "1.235", "100.0 (missed its SLO at 20.0)",
 		"400/s: 1.50 [1.00, 2.00] / 3.00 [2.00, 4.00]; 600/s: 3.00 [2.00, 4.00] / 6.00 [4.00, 8.00] *", "120 [120, 121] MiB", "4 MiB", "361")
 	check("dense binary", row(t, dense, "| "+bgeBase+" | 0.5000 | binary"), bgeBase, "0.5000", "binary", "no configuration within δ on A", "–", "–", "–", "–", "–", "–", "–", "361")
 
 	e2e := section(t, text, "serving-e2e")
 	// No capacity: the reason; the common rates still run.
 	check("e2e BGE", row(t, e2e, "| "+bgeBase), bgeBase, "0.5500", "int8", "int8-float32-ef40-d100-b1000", "0.0020 [0.0010, 0.0040] above δ",
-		"no capacity: "+driver.MissesAtCalibration, "400/s: 1.00 [1.00, 1.00] / 16.00 [15.00, 17.00] / 9.50 [9.50, 9.50]; 600/s: invalid", "120 [120, 120] MiB", "4 MiB", "–")
+		"no capacity: "+driver.CalibrationNoCEst, "400/s: 1.00 [1.00, 1.00] / 16.00 [15.00, 17.00] / 9.50 [9.50, 9.50]; 600/s: invalid", "120 [120, 120] MiB", "4 MiB", "–")
 	// A flagged capacity is marked; 10^6 × 0.04 / (3,600 × 200) and the
 	// cheapest type holding 4 MiB, cpu3c.
 	check("e2e mxbai", row(t, e2e, "| mixedbread"), "mixedbread-ai/mxbai-embed-large-v1", "0.6000", "float32", "float32-int8-ef30-d50-b200", "0.0000 [0.0000, 0.0000]",
@@ -271,12 +275,12 @@ func TestServingTables(t *testing.T) {
 		fmt.Sprintf("R1 flagged; %.2f [%.2f, %.2f]", cmp.Mean, cmp.Low, cmp.High))
 	// B: no capacity in R1, and none in one block of R2; ten held blocks
 	// give its p99, so the difference is resolved: 16 − 16 = 0.
-	check("headline B", row(t, head, "| "+e2eBGE), e2eBGE, "no capacity: "+driver.MissesAtCalibration+"; 16.00 [15.00, 17.00] ms",
+	check("headline B", row(t, head, "| "+e2eBGE), e2eBGE, "no capacity: "+driver.CalibrationNoCEst+"; 16.00 [15.00, 17.00] ms",
 		"100.0 [pods 100.0 to 100.0], 9 blocks, 1 without; 16.00 ms [pods 16.00 to 16.00], 10 blocks", "R1 has no capacity; 0.00 [0.00, 0.00]")
 	if !strings.Contains(head, "R2d ran on Other CPU, not R1's Test CPU: its blocks are left out of this table.") {
 		t.Errorf("headline: no note of R2d's CPU model\n%s", head)
 	}
-	check("headline A", row(t, head, "| "+denseBGE), denseBGE, "100.0; 3.00 [2.00, 4.00] ms", "–; –", "–; –")
+	check("headline A", row(t, head, "| "+denseBGE), denseBGE, "100.0 (missed its SLO at 20.0); 3.00 [2.00, 4.00] ms", "–; –", "–; –")
 
 	inv := section(t, text, "serving-invalid")
 	check("invalid", row(t, inv, "| R1"), "R1", "A", "960/s", "lag p99 1.2 ms; sent 98%")
@@ -299,6 +303,8 @@ func TestHeadlineNotResolved(t *testing.T) {
 func TestSameHost(t *testing.T) {
 	root := t.TempDir()
 	machine(t, filepath.Join(root, "a"), "a", "boot")
+	// R0's reference.json, before D062: not steady, and no mark.
+	writeJSONFile(t, filepath.Join(root, "a", "reference.json"), map[string]any{"steady": false, "cpu_ns": []int{246, 216, 210}})
 	machine(t, filepath.Join(root, "b"), "b", "boot")
 	var rs []*round
 	for _, n := range []string{"a", "b"} {
@@ -308,7 +314,7 @@ func TestSameHost(t *testing.T) {
 		}
 		rs = append(rs, r)
 	}
-	if got := environmentTable(rs, nil); !strings.Contains(got, "No identifier of the host shows that a and b ran on different hosts.") {
+	if got := environmentTable(rs, nil); !strings.Contains(got, "No identifier of the host shows that a and b ran on different hosts.") || strings.Contains(got, "not steady") {
 		t.Fatalf("%s", got)
 	}
 }

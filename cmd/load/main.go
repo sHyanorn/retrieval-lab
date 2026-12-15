@@ -274,7 +274,7 @@ func (l *load) searchCapacity(dir string, cest, ceiling float64, slo time.Durati
 		}
 		return false
 	}
-	c, reason := driver.Capacity(cest, ceiling, meets)
+	c, reason, missed := driver.Capacity(cest, ceiling, meets)
 	if failed != nil {
 		return failed
 	}
@@ -285,8 +285,9 @@ func (l *load) searchCapacity(dir string, cest, ceiling float64, slo time.Durati
 		Capacity float64   `json:"capacity"`
 		AtLeast  bool      `json:"at_least"` // the capacity is at least the ceiling
 		Reason   string    `json:"reason,omitempty"`
+		Missed   float64   `json:"missed_below,omitempty"` // the highest rate below the capacity that missed the SLO
 		Runs     []attempt `json:"runs"`
-	}{cest, ceiling, float64(slo.Nanoseconds()) / 1e6, c, reason == driver.AtLeastCeiling, reason, runs})
+	}{cest, ceiling, float64(slo.Nanoseconds()) / 1e6, c, reason == driver.AtLeastCeiling, reason, missed, runs})
 }
 
 func writeJSON(path string, v any) error {

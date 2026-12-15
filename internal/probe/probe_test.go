@@ -3,10 +3,12 @@ package probe
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 )
@@ -273,12 +275,17 @@ func TestLive(t *testing.T) {
 		t.Fatalf("%+v (%v)", p, err)
 	}
 	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
-	times, err := CPUProbe(aff, 1<<16)
+	var after [2][]int
+	var mu sync.Mutex
+	first, second, err := CPUProbe(aff, 1<<16, func(i, pass int) { mu.Lock(); after[pass] = append(after[pass], i); mu.Unlock() })
 	if runtime.GOMAXPROCS(0) != 1 {
 		t.Fatal("CPUProbe left GOMAXPROCS changed")
 	}
-	if err != nil || len(times) != len(aff) || Slowest(times) <= 0 {
-		t.Fatalf("CPU probe %v (%v)", times, err)
+	if err != nil || len(first) != len(aff) || len(second) != len(aff) || slices.Min(first) <= 0 || slices.Min(second) <= 0 {
+		t.Fatalf("CPU probe %v %v (%v)", first, second, err)
+	}
+	if len(after[0]) != len(aff) || len(after[1]) != len(aff) {
+		t.Fatalf("after each pass: %v", after)
 	}
 	ns, err := Chase(aff[0], 8<<20, 50*time.Millisecond)
 	if err != nil || ns <= 0 {
@@ -305,5 +312,42 @@ func TestLive(t *testing.T) {
 	}()
 	if got := <-done; !slices.Equal(got, aff[:1]) {
 		t.Fatalf("pinned to %v, want %v", got, aff[:1])
+	}
+}
+
+// TestCPUState reads a tree with one vCPU's files and none of another's:
+// what is missing is null.
+func TestCPUState(t *testing.T) {
+	root := t.TempDir()
+	for p, v := range map[string]string{
+		"cpufreq/scaling_cur_freq": "3100000", "cpufreq/scaling_driver": "acpi-cpufreq", "cpufreq/scaling_governor": "performance",
+		"cpuidle/state0/name": "POLL", "cpuidle/state0/time": "12", "cpuidle/state0/usage": "3",
+		"cpuidle/state1/name": "C1", "cpuidle/state1/time": "x",
+	} {
+		path := filepath.Join(root, "sys/devices/system/cpu/cpu2", p)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(v+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, c := range map[string]struct {
+		got  any
+		want string
+	}{
+		"state": {ReadCPUState(Root(root), []int{2, 3}), `[{"cpu":2,"scaling_cur_freq_khz":3100000,` +
+			`"cpuidle":[{"name":"POLL","time_us":12,"usage":3},{"name":"C1","time_us":null,"usage":null}]},` +
+			`{"cpu":3,"scaling_cur_freq_khz":null,"cpuidle":null}]`},
+		"policy": {ReadCPUPolicy(Root(root), []int{2, 3}), `[{"cpu":2,"scaling_driver":"acpi-cpufreq","scaling_governor":"performance"},` +
+			`{"cpu":3,"scaling_driver":null,"scaling_governor":null}]`},
+	} {
+		b, err := json.Marshal(c.got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(b) != c.want {
+			t.Errorf("%s: got  %s\nwant %s", name, b, c.want)
+		}
 	}
 }

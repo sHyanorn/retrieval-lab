@@ -1,13 +1,13 @@
 // Command drive runs one round of the serving protocol on a pod from a plan
 // (docs/BENCHMARKS.md, Serving protocol): it records the machine and assigns
-// the vCPUs, runs the probes' three reference runs, starts each
+// the vCPUs, runs the probes' reference runs, starts each
 // configuration's server once on the server's vCPUs, and for each
 // configuration runs its calibration run at 0.05 times C_inproc, from its
 // mean time in process on half A, which gives C_est (D050), then its
 // capacity search from C_est, or, when its p99 in process exceeds its SLO,
-// one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est; otherwise a
-// configuration that misses its SLO at the calibration rate gets no
-// further capacity run, and a comparator without a time in process takes the C_est of the
+// one run at each of 0.4, 0.6, 0.8 and 1.0 times C_est; a calibration
+// run that gives no C_est ends the configuration's capacity step, and a
+// comparator without a time in process takes the C_est of the
 // configuration it is compared with;
 // then each group's two common rates, three times each, interleaved across
 // the group's configurations; then each configuration's working-set run at
@@ -292,12 +292,10 @@ func (p *pod) probeJSON(v any, args ...string) error {
 	return json.Unmarshal(out, v)
 }
 
-func (p *pod) CPU() (time.Duration, error) {
-	var r struct {
-		Slowest time.Duration `json:"slowest_ns"`
-	}
+func (p *pod) CPU() (probe.CPUReading, error) {
+	var r probe.CPUReading
 	err := p.probeJSON(&r, "cpu", "-cpus", probe.FormatList(p.assign.Server))
-	return r.Slowest, err
+	return r, err
 }
 
 func (p *pod) Memory() (float64, error) {
@@ -578,11 +576,17 @@ func run(planPath string) error {
 		"binaries_sha256": sums, "builds": builds, "commit": commit, "image": plan.Image, "pod": pod}); err != nil {
 		return err
 	}
-	ref, cpu3, mem3, steady, err := driver.Reference(p)
+	// The server vCPUs' cpufreq driver and governor, once per round, and
+	// every set of reference runs; a round whose last set is not steady
+	// goes on, marked (D062).
+	cpufreq := probe.ReadCPUPolicy("/", p.assign.Server)
+	ref, sets, err := driver.Reference(p)
 	if err != nil {
 		return err
 	}
-	if err := write(filepath.Join(plan.Out, "reference.json"), map[string]any{"reference": ref, "cpu_ns": cpu3, "memory_ns": mem3, "steady": steady}); err != nil {
+	steady := sets[0].Steady // R0's test (D051)
+	if err := write(filepath.Join(plan.Out, "reference.json"), map[string]any{"reference": ref, "sets": sets,
+		"reference_unsteady": !sets[len(sets)-1].Steady, "cpufreq": cpufreq}); err != nil {
 		return err
 	}
 	// The ceiling, measured before the timings (D051).

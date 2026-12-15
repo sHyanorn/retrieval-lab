@@ -10,41 +10,68 @@ import (
 	"github.com/sHyanorn/retrieval-lab/internal/probe"
 )
 
-// Reference runs the CPU and memory probes three times at the round's
-// start and returns their medians, the round's references, with whether
-// both are steady as R0 requires: each probe's three runs within half its
-// flag threshold of their median.
-func Reference(env Env) (ref References, cpu3 []time.Duration, mem3 []float64, steady bool, err error) {
-	var c, m []float64
-	for range 3 {
-		ct, err := env.CPU()
-		if err != nil {
-			return ref, nil, nil, false, err
+// ReferenceSets is the most sets of reference runs a round takes (D062).
+const ReferenceSets = 3
+
+// ReferenceSet is one set of a round's reference runs: three runs of the
+// CPU probe, each followed by one of the memory probe, and whether both
+// probes are steady, each probe's three runs within half its flag
+// threshold of their median.
+type ReferenceSet struct {
+	CPU    []probe.CPUReading `json:"cpu"`
+	CPUns  []time.Duration    `json:"cpu_ns"` // the CPU probe's figures
+	Memory []float64          `json:"memory_ns"`
+	Steady bool               `json:"steady"`
+}
+
+// Reference runs the round's reference runs (D062): a set at the round's
+// start and, while the last set is not steady, another, at most
+// ReferenceSets in all. It returns the round's references, each probe's
+// median in the last set, and every set. A round whose last set is still
+// not steady goes on with them; R0's test reads the first set (D051).
+func Reference(env Env) (ref References, sets []ReferenceSet, err error) {
+	for len(sets) == 0 || len(sets) < ReferenceSets && !sets[len(sets)-1].Steady {
+		var s ReferenceSet
+		for range 3 {
+			ct, err := env.CPU()
+			if err != nil {
+				return ref, nil, err
+			}
+			mt, err := env.Memory()
+			if err != nil {
+				return ref, nil, err
+			}
+			s.CPU, s.CPUns, s.Memory = append(s.CPU, ct), append(s.CPUns, ct.Slowest), append(s.Memory, mt)
 		}
-		mt, err := env.Memory()
+		sc, err := probe.Steady(durations(s.CPUns), probe.CPUThreshold)
 		if err != nil {
-			return ref, nil, nil, false, err
+			return ref, nil, err
 		}
-		cpu3, mem3 = append(cpu3, ct), append(mem3, mt)
-		c, m = append(c, float64(ct)), append(m, mt)
+		sm, err := probe.Steady(s.Memory, probe.MemoryThreshold)
+		if err != nil {
+			return ref, nil, err
+		}
+		s.Steady = sc && sm
+		sets = append(sets, s)
 	}
-	rc, err := probe.Reference(c)
+	last := sets[len(sets)-1]
+	rc, err := probe.Reference(durations(last.CPUns))
 	if err != nil {
-		return ref, nil, nil, false, err
+		return ref, nil, err
 	}
-	rm, err := probe.Reference(m)
+	rm, err := probe.Reference(last.Memory)
 	if err != nil {
-		return ref, nil, nil, false, err
+		return ref, nil, err
 	}
-	sc, err := probe.Steady(c, probe.CPUThreshold)
-	if err != nil {
-		return ref, nil, nil, false, err
+	return References{time.Duration(rc), rm}, sets, nil
+}
+
+func durations(ds []time.Duration) []float64 {
+	out := make([]float64, len(ds))
+	for i, d := range ds {
+		out[i] = float64(d)
 	}
-	sm, err := probe.Steady(m, probe.MemoryThreshold)
-	if err != nil {
-		return ref, nil, nil, false, err
-	}
-	return References{time.Duration(rc), rm}, cpu3, mem3, sc && sm, nil
+	return out
 }
 
 // ServerCPUs is the server's vCPUs, by which C_inproc and C_est divide.

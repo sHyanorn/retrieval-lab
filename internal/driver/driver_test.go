@@ -74,8 +74,13 @@ func (f *fake) Load(dir string, rate float64, seed uint64) (LoadSummary, error) 
 	return LoadSummary{Rate: rate, P99ms: &p, Overloaded: f.overload(rate), Invalid: f.invalid(f.runs), ServerCPUs: &cpu, Responses: n}, nil
 }
 
-func (f *fake) CPU() (time.Duration, error) { c, _ := f.cpu(f.runs); return c, nil }
-func (f *fake) Memory() (float64, error)    { _, m := f.cpu(f.runs); return m, nil }
+// CPU gives the first pass 20% slower than the second, whose slowest is
+// the figure: a flag from the first pass would show in TestOnce.
+func (f *fake) CPU() (probe.CPUReading, error) {
+	c, _ := f.cpu(f.runs)
+	return probe.CPUReading{CPUs: []int{0, 1}, First: []time.Duration{c * 12 / 10, c}, Second: []time.Duration{c, c * 9 / 10}, Slowest: c}, nil
+}
+func (f *fake) Memory() (float64, error) { _, m := f.cpu(f.runs); return m, nil }
 func (f *fake) Stall() (func() (probe.Stalls, error), error) {
 	return func() (probe.Stalls, error) { return probe.Stalls{Sleeps: 1}, nil }, nil
 }
@@ -150,8 +155,11 @@ func TestOnce(t *testing.T) {
 		if r.Meets != tc.meets {
 			t.Errorf("%s: meets %v", name, r.Meets)
 		}
-		if _, err := os.Stat(filepath.Join(r.Dir, "probe.json")); err != nil {
-			t.Errorf("%s: %v", name, err)
+		var rec Run
+		if b, err := os.ReadFile(filepath.Join(r.Dir, "probe.json")); err != nil || json.Unmarshal(b, &rec) != nil {
+			t.Errorf("%s: probe.json %v", name, err)
+		} else if len(rec.CPUBeforeProbe.First) != 2 || len(rec.CPUAfterProbe.Second) != 2 || rec.CPUBefore != rec.CPUBeforeProbe.Slowest || rec.CPUAfter != rec.CPUAfterProbe.Slowest {
+			t.Errorf("%s: probe.json's CPU readings %+v %+v", name, rec.CPUBeforeProbe, rec.CPUAfterProbe)
 		}
 	}
 }
@@ -311,7 +319,7 @@ func TestMeasureCounts(t *testing.T) {
 // TestCapacityFlagged tests (d): a capacity is flagged when a run that
 // confirms it counts flagged, and only then.
 func TestCapacityFlagged(t *testing.T) {
-	want, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
+	want, _, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
 	for name, tc := range map[string]struct {
 		stealAt func(float64) bool
 		flagged bool
@@ -330,7 +338,7 @@ func TestCapacityFlagged(t *testing.T) {
 		}
 		f.stealAt = tc.stealAt
 		d := newDriver(f)
-		c, _, flagged, err := d.Capacity("A", t.TempDir(), 100, 0)
+		c, _, _, flagged, err := d.Capacity("A", t.TempDir(), 100, 0)
 		if err != nil || c != want || flagged != tc.flagged {
 			t.Errorf("%s: capacity %v flagged %v (%v), want %v flagged %v", name, c, flagged, err, want, tc.flagged)
 		}
@@ -339,7 +347,7 @@ func TestCapacityFlagged(t *testing.T) {
 	f := newFake(t)
 	f.stealAt = func(r float64) bool { return r == 150 }
 	d := newDriver(f)
-	c, reason, flagged, err := d.Capacity("A", t.TempDir(), 100, 150)
+	c, reason, _, flagged, err := d.Capacity("A", t.TempDir(), 100, 150)
 	if err != nil || c != 150 || reason != AtLeastCeiling || !flagged {
 		t.Errorf("at the ceiling: %v %q flagged %v (%v)", c, reason, flagged, err)
 	}
@@ -356,8 +364,8 @@ func TestDriverCapacity(t *testing.T) {
 	}
 	f.overload = func(r float64) bool { return r > 300 }
 	d := newDriver(f)
-	c, reason, _, err := d.Capacity("A", t.TempDir(), 100, 0)
-	want, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
+	c, reason, _, _, err := d.Capacity("A", t.TempDir(), 100, 0)
+	want, _, _ := Capacity(100, 0, func(r float64, _ int) bool { return r <= 230 })
 	if err != nil || reason != "" || c != want {
 		t.Fatalf("capacity %v (%q, %v), want %v", c, reason, err, want)
 	}
@@ -399,20 +407,25 @@ func TestRound(t *testing.T) {
 }
 
 func TestReference(t *testing.T) {
-	// Reference calls CPU, then Memory, three times: the fake's n-th call
-	// returns the n-th pair, of which CPU keeps the first and Memory the
-	// second. The medians differ from the first, the last and the mean.
+	// Reference calls CPU, then Memory, three times a set: the fake's n-th
+	// call returns the n-th pair, of which CPU keeps the first and Memory
+	// the second. The medians differ from the first, the last and the
+	// mean. A set that is not steady is taken again, at most twice, and
+	// the references are the last set's medians (D062).
+	steadyC, steadyM := []time.Duration{104, 100, 101}, []float64{90, 96, 93}
 	for name, tc := range map[string]struct {
 		cpu     []time.Duration
 		mem     []float64
 		ref     References
-		steady  bool
+		steady  []bool
 		comment string
 	}{
-		"steady":   {[]time.Duration{104, 100, 101}, []float64{90, 96, 93}, References{101, 93}, true, ""},
-		"cpu off":  {[]time.Duration{130, 100, 110}, []float64{90, 96, 93}, References{110, 93}, false, "a run 18% above"},
-		"mem off":  {[]time.Duration{104, 100, 101}, []float64{80, 96, 93}, References{101, 93}, false, "a run 14% below"},
-		"mem 7.5%": {[]time.Duration{104, 100, 101}, []float64{86.1, 99.9, 93}, References{101, 93}, true, "memory's half threshold"},
+		"steady":          {steadyC, steadyM, References{101, 93}, []bool{true}, ""},
+		"mem 7.5%":        {steadyC, []float64{86.1, 99.9, 93}, References{101, 93}, []bool{true}, "memory's half threshold"},
+		"cpu off once":    {append([]time.Duration{130, 100, 110}, steadyC...), append([]float64{90, 96, 93}, steadyM...), References{101, 93}, []bool{false, true}, "a run 18% above, then steady"},
+		"mem off once":    {append([]time.Duration{104, 100, 101}, steadyC...), append([]float64{80, 96, 93}, steadyM...), References{101, 93}, []bool{false, true}, "a run 14% below, then steady"},
+		"off twice":       {append([]time.Duration{130, 100, 110, 104, 100, 120}, steadyC...), append([]float64{90, 96, 93, 90, 96, 93}, steadyM...), References{101, 93}, []bool{false, false, true}, ""},
+		"off three times": {[]time.Duration{130, 100, 110, 104, 100, 120, 120, 100, 110}, []float64{90, 96, 93, 90, 96, 93, 90, 96, 93}, References{110, 93}, []bool{false, false, false}, "the last set's medians"},
 	} {
 		f := newFake(t)
 		n := 0
@@ -421,10 +434,20 @@ func TestReference(t *testing.T) {
 			n++
 			return tc.cpu[i] * time.Millisecond, tc.mem[i]
 		}
-		ref, cpu3, mem3, steady, err := Reference(f)
+		ref, sets, err := Reference(f)
 		want := References{tc.ref.CPU * time.Millisecond, tc.ref.Memory}
-		if err != nil || ref != want || steady != tc.steady || len(cpu3) != 3 || len(mem3) != 3 || cpu3[0] != tc.cpu[0]*time.Millisecond || mem3[2] != tc.mem[2] {
-			t.Errorf("%s (%s): %+v %v %v %v, want %+v %v", name, tc.comment, ref, cpu3, steady, err, want, tc.steady)
+		var steady []bool
+		for _, s := range sets {
+			steady = append(steady, s.Steady)
+		}
+		if err != nil || ref != want || !slices.Equal(steady, tc.steady) || n != 6*len(tc.steady) {
+			t.Errorf("%s (%s): %+v %v (%v) after %d probe runs, want %+v %v", name, tc.comment, ref, steady, err, n, want, tc.steady)
+			continue
+		}
+		last := sets[len(sets)-1]
+		k := 3 * (len(sets) - 1)
+		if len(last.CPU) != 3 || last.CPUns[0] != tc.cpu[k]*time.Millisecond || last.CPU[0].Slowest != last.CPUns[0] || len(last.CPU[0].First) != 2 || last.Memory[2] != tc.mem[k+2] {
+			t.Errorf("%s: last set %+v", name, last)
 		}
 	}
 }
@@ -517,7 +540,7 @@ func TestCalibration(t *testing.T) {
 	if len(f.rates) < 3 || f.rates[0] != 400 || math.Abs(f.rates[1]-640) > 1e-9 || math.Abs(f.rates[2]-960) > 1e-9 {
 		t.Fatalf("rates %v, want 400, then 640 and 960", f.rates)
 	}
-	want, _ := Capacity(1600, 0, func(r float64, _ int) bool { return r <= 1000 })
+	want, _, _ := Capacity(1600, 0, func(r float64, _ int) bool { return r <= 1000 })
 	if o.Capacity != want || o.Reason != "" {
 		t.Fatalf("capacity %v (%q), want %v", o.Capacity, o.Reason, want)
 	}
@@ -537,28 +560,54 @@ func TestCalibration(t *testing.T) {
 }
 
 // TestCalibrationMisses: a configuration that misses its SLO at the
-// calibration rate gets no capacity and no further capacity run; one
-// whose p99 in process exceeds its SLO still runs its four rates, from
-// the calibrated C_est.
+// calibration rate and has a C_est runs its capacity search (D062): here
+// p99 falls with the rate, missing the SLO up to 640 per second and
+// meeting it above, so the search finds no rate that misses above 640 up
+// to 3 times C_est; with a ceiling its capacity is at least the ceiling,
+// with 640 as the highest rate below it that missed. One whose p99 in
+// process exceeds its SLO still runs its four rates, from the calibrated
+// C_est.
 func TestCalibrationMisses(t *testing.T) {
 	f := newFake(t)
 	f.perResponse = 0.005
-	f.p99 = func(float64) float64 { return 20 }
+	f.p99 = func(r float64) float64 {
+		if r <= 640 {
+			return 20
+		}
+		return 5
+	}
 	d := newDriver(f)
 	o := &Outcome{Name: "A", CInProc: 8000}
 	dir := t.TempDir()
 	if err := d.Calibrated(o, dir, 8); err != nil {
 		t.Fatal(err)
 	}
+	if o.Calibration.Meets || o.CEst != 1600 {
+		t.Fatalf("calibration %+v, C_est %v", *o.Calibration, o.CEst)
+	}
 	if err := d.Search(o, dir); err != nil {
 		t.Fatal(err)
 	}
-	if o.Capacity != 0 || o.Reason != MissesAtCalibration || f.runs != 1 || o.Calibration.Meets {
-		t.Fatalf("capacity %v (%q) after %d runs, calibration %+v", o.Capacity, o.Reason, f.runs, *o.Calibration)
+	if o.Capacity != 0 || o.Reason != "no rate up to 3 times the estimate misses the SLO above the lowest that met it" || o.MissedBelow != 0 {
+		t.Fatalf("capacity %v (%q), missed at %v", o.Capacity, o.Reason, o.MissedBelow)
 	}
-	entries, err := os.ReadDir(dir)
-	if err != nil || len(entries) != 2 { // calibration-1 and calibration.json
-		t.Fatalf("%d files in the capacity directory (%v)", len(entries), err)
+	if f.rates[1] != 640 || slices.Min(f.rates[1:]) != 640 {
+		t.Fatalf("rates %v: want 640 first and none lower", f.rates)
+	}
+	// With a ceiling of 2,000, the capacity is at least the ceiling and
+	// comes with the rate that missed.
+	f.rates, f.runs = nil, 0
+	d = newDriver(f)
+	d.Ceiling = 2000
+	o = &Outcome{Name: "A", CInProc: 8000}
+	if err := d.Calibrated(o, t.TempDir(), 8); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Search(o, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if o.Capacity != 2000 || !o.AtLeast || o.MissedBelow != 640 {
+		t.Fatalf("capacity %v at least %v, missed at %v; want 2000, true, 640", o.Capacity, o.AtLeast, o.MissedBelow)
 	}
 
 	o = &Outcome{Name: "B", CInProc: 8000, InProcess: true}
@@ -590,6 +639,21 @@ func TestCEstFrom(t *testing.T) {
 	if err := d.Search(o, t.TempDir()); err != nil || f.rates[0] != 400 {
 		t.Fatalf("rates %v (%v), want 400 first", f.rates, err)
 	}
+	// Qdrant goes through the same search (D062): missing its SLO at 0.4
+	// times the estimate and meeting it from 0.6 to 1.3, it has a
+	// capacity, given with the rate that missed below it.
+	f = newFake(t)
+	f.p99 = func(r float64) float64 {
+		if r >= 600 && r <= 1300 {
+			return 5
+		}
+		return 20
+	}
+	d = newDriver(f)
+	q := &Outcome{Name: "Q", CEstFrom: "A", CEst: 1000}
+	if err := d.Search(q, t.TempDir()); err != nil || q.Capacity != 1300 || q.MissedBelow != 400 || slices.Min(f.rates) != 400 {
+		t.Fatalf("comparator: capacity %v, missed at %v, rates %v (%v)", q.Capacity, q.MissedBelow, f.rates, err)
+	}
 	if err := d.Calibrated(&Outcome{Name: "Q", CEstFrom: "A", CEst: 1000}, t.TempDir(), 8); err == nil {
 		t.Error("a calibration run for a configuration with C_est from another")
 	}
@@ -612,7 +676,7 @@ func TestCalibrationNoResponse(t *testing.T) {
 		if err := d.Calibrated(o, dir, 8); err != nil || o.CEst != 0 || o.Calibration.Meets {
 			t.Fatalf("calibration %+v, C_est %v (%v)", *o.Calibration, o.CEst, err)
 		}
-		if err := d.Search(o, dir); err != nil || o.Reason != MissesAtCalibration || f.runs != 1 {
+		if err := d.Search(o, dir); err != nil || o.Reason != CalibrationNoCEst || f.runs != 1 {
 			t.Fatalf("in process above the SLO %v: %q after %d runs (%v)", inProcess, o.Reason, f.runs, err)
 		}
 		q := &Outcome{Name: "Q", CEstFrom: "Z", CEst: o.CEst}

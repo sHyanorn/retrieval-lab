@@ -31,6 +31,9 @@ type Outcome struct {
 	// marks the capacity and leaves it out of comparisons.
 	Flagged bool   `json:"capacity_flagged"`
 	Reason  string `json:"reason,omitempty"`
+	// MissedBelow is the highest rate run below the capacity that missed
+	// the SLO, 0 if none did (D062).
+	MissedBelow float64 `json:"missed_below,omitempty"`
 }
 
 // NoCEstFrom is the reason given with no capacity to a comparator whose
@@ -53,18 +56,19 @@ func (d *Driver) Calibrated(o *Outcome, dir string, vcpus int) error {
 	return err
 }
 
-// Search runs o's capacity step after its C_est is set (D050): a p99 in
-// process above the SLO runs once at each of InProcessRates times C_est;
-// a calibration run that missed its SLO ends the step with no capacity
-// and no further run; otherwise the capacity search runs from C_est.
-// Every rate is held to the ceiling.
+// Search runs o's capacity step after its C_est is set (D050): a
+// calibration run that gave no C_est ends the step with no capacity and
+// no further run; a p99 in process above the SLO runs once at each of
+// InProcessRates times C_est; otherwise the capacity search runs from
+// C_est, whether the calibration run met its SLO or not (D062). Every
+// rate is held to the ceiling.
 func (d *Driver) Search(o *Outcome, dir string) error {
 	switch {
-	case o.CEst <= 0 && o.Calibration != nil && !o.Calibration.Meets:
+	case o.CEst <= 0 && o.Calibration != nil:
 		// No response or no CPU time in the calibration run's window: no
 		// C_est, so no rate to run, the four of a p99 in process above
 		// the SLO included.
-		o.Reason = MissesAtCalibration
+		o.Reason = CalibrationNoCEst
 		return nil
 	case o.CEst <= 0 && o.CEstFrom != "":
 		o.Reason = NoCEstFrom
@@ -81,14 +85,11 @@ func (d *Driver) Search(o *Outcome, dir string) error {
 			}
 		}
 		return nil
-	case o.Calibration != nil && !o.Calibration.Meets:
-		o.Reason = MissesAtCalibration
-		return nil
 	case o.Calibration == nil && o.CEstFrom == "":
 		return errors.New("driver: " + o.Name + " has neither a calibration run nor a C_est from another configuration")
 	}
 	var err error
-	o.Capacity, o.Reason, o.Flagged, err = d.Capacity(o.Name, dir, o.CEst, d.Ceiling)
+	o.Capacity, o.Reason, o.MissedBelow, o.Flagged, err = d.Capacity(o.Name, dir, o.CEst, d.Ceiling)
 	o.AtLeast = o.Reason == AtLeastCeiling
 	return err
 }

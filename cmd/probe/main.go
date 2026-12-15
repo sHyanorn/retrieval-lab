@@ -2,7 +2,7 @@
 // Serving protocol, Machine and Noise), one binary for every run of a round:
 //
 //	probe machine                       the machine record and the vCPUs' assignment (-server, -load)
-//	probe cpu -cpus 0-7                 the single-thread workload on each vCPU at once
+//	probe cpu -cpus 0-7                 the single-thread workload twice on each vCPU at once
 //	probe mem -cpu 16                   2 s of random pointer chasing
 //	probe stall -cpu 16                 1 ms sleeps until SIGINT or SIGTERM, then their overruns
 //	probe exec -cpus 0-7 -- prog args   prog run pinned to the vCPUs
@@ -73,11 +73,16 @@ func run(args []string) error {
 		if len(cpus) == 0 {
 			return errors.New("cpu: -cpus")
 		}
-		times, err := probe.CPUProbe(cpus, *rounds)
+		r := probe.Root(*root)
+		state := probe.ReadCPUState(r, cpus)
+		// Each thread reads its own vCPU's files right after each pass.
+		after := [2][]probe.CPUState{make([]probe.CPUState, len(cpus)), make([]probe.CPUState, len(cpus))}
+		first, second, err := probe.CPUProbe(cpus, *rounds, func(i, pass int) { after[pass][i] = probe.ReadCPUState(r, cpus[i:i+1])[0] })
 		if err != nil {
 			return err
 		}
-		return emit(map[string]any{"cpus": cpus, "rounds": *rounds, "times_ns": times, "slowest_ns": probe.Slowest(times)})
+		return emit(probe.CPUReading{CPUs: cpus, Rounds: *rounds, First: first, Second: second, Slowest: probe.Slowest(second),
+			State: state, StateAfterFirst: after[0], StateAfterSecond: after[1]})
 	case "mem":
 		if *cpu < 0 {
 			return errors.New("mem: -cpu")

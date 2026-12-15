@@ -108,6 +108,9 @@ type round struct {
 	machine  machineFile
 	outcomes []roundOutcome // round.json's, if any
 	blocks   *blocksFile    // blocks.json's, if any
+	// unsteady: reference.json marks the round's last set of reference
+	// runs as not steady (D062).
+	unsteady bool
 }
 
 func readJSON(path string, v any) error {
@@ -132,6 +135,15 @@ func readRound(rd roundDir) (*round, error) {
 	switch err := readJSON(filepath.Join(rd.dir, "round.json"), &rj); {
 	case err == nil:
 		r.outcomes = rj.Outcomes
+	case !errors.Is(err, fs.ErrNotExist):
+		return nil, err
+	}
+	var ref struct {
+		Unsteady bool `json:"reference_unsteady"`
+	}
+	switch err := readJSON(filepath.Join(rd.dir, "reference.json"), &ref); {
+	case err == nil:
+		r.unsteady = ref.Unsteady
 	case !errors.Is(err, fs.ErrNotExist):
 		return nil, err
 	}
@@ -278,7 +290,8 @@ func ms(v *float64) float64 {
 }
 
 // perVCPU is a capacity per server vCPU, as the tables print it: with *
-// when flagged, ≥ when at least the ceiling, or the reason it has none.
+// when flagged, ≥ when at least the ceiling, and the highest lower rate
+// that missed the SLO, if any; or the reason it has none.
 func perVCPU(o driver.Outcome, vcpus int) string {
 	if o.Capacity <= 0 {
 		if strings.Contains(o.Reason, "no capacity") {
@@ -295,6 +308,9 @@ func perVCPU(o driver.Outcome, vcpus int) string {
 	}
 	if o.Flagged {
 		s += " *"
+	}
+	if o.MissedBelow > 0 {
+		s += fmt.Sprintf(" (missed its SLO at %.1f)", o.MissedBelow/float64(vcpus))
 	}
 	return s
 }
@@ -448,6 +464,13 @@ func environmentTable(rounds []*round, price *priceFile) string {
 			cost = fmt.Sprintf("%.4f USD (cpu3g), %s", price.Types["cpu3g"].USD, price.ReadAt)
 		}
 		fmt.Fprintf(&t, "| %s | %s | %s | %d | %s | %s | %.1f GiB | %s |\n", r.name, pod, m.CPUModel, len(m.CPUs), smt, m.Kernel, float64(m.MemTotalKB)/(1<<20), cost)
+	}
+	// A round whose reference runs were still not steady in their last set
+	// (D062).
+	for _, r := range rounds {
+		if r.unsteady {
+			fmt.Fprintf(&t, "\n%s's reference runs were still not steady in their third set; its references are that set's medians.\n", r.name)
+		}
 	}
 	// Host identifiers (D046): a pair of rounds is shown on different hosts
 	// only by an identifier both read and that differs.

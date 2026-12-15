@@ -17,8 +17,9 @@ const AtLeastCeiling = "every run at the ceiling met the SLO: the capacity is at
 // whether it met the SLO; it runs an invalid run again itself, and a rate
 // invalid three times misses. Capacity returns the capacity, or 0 and the
 // reason there is none; a capacity of at least the ceiling comes with
-// AtLeastCeiling.
-func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (float64, string) {
+// AtLeastCeiling. With a capacity it also returns the highest rate run
+// below it that missed the SLO, 0 if none did (D062).
+func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (capacity float64, reason string, missed float64) {
 	bound := 3 * cest
 	if ceiling > 0 && ceiling < bound {
 		bound = ceiling
@@ -32,6 +33,9 @@ func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (fl
 		met[r] = meets(r, 1)
 		return met[r]
 	}
+	// lowest is the index in rates of the lowest rate run that met the
+	// SLO, -1 if none did.
+	lowest := func(rates []float64) int { return slices.IndexFunc(rates, func(r float64) bool { return met[r] }) }
 	// Factors of cest in fifths, so that 3 is reached exactly: 0.4 to 1.2
 	// once each, then upward by 0.2 while the highest run meets the SLO, up
 	// to 3, each rate held to the bound.
@@ -42,29 +46,45 @@ func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (fl
 	for n := 7; highest && slices.Max(keys(met)) < bound; n++ {
 		highest = try(float64(n) / 5 * cest)
 	}
-	// Downward while the lowest run misses it, halving down to 0.05.
-	for f := 0.2; f >= 0.05 && !met[slices.Min(keys(met))]; f /= 2 {
+	// Downward while no rate run meets it, halving down to 0.05 (D062).
+	for f := 0.2; f >= 0.05 && lowest(keys(met)) < 0; f /= 2 {
 		try(f * cest)
 	}
 	rates := keys(met)
-	i := slices.IndexFunc(rates, func(r float64) bool { return !met[r] })
+	lo := lowest(rates)
+	if lo < 0 {
+		return 0, "no rate down to 0.05 times the estimate meets the SLO", 0
+	}
+	// r1 is the lowest rate run that misses the SLO above the lowest that
+	// meets it (D062).
+	i := slices.IndexFunc(rates[lo:], func(r float64) bool { return !met[r] })
+	if i >= 0 {
+		i += lo
+	}
 	if i < 0 && bound < 3*cest {
-		// Every rate up to the ceiling met the SLO: three more runs there.
+		// Every rate from the lowest that met the SLO up to the ceiling met
+		// it: three more runs there.
 		all := true
 		for rep := range 3 {
 			all = meets(bound, rep+1) && all
 		}
 		if all {
-			return bound, AtLeastCeiling
+			return bound, AtLeastCeiling, missedBelow(met, bound)
 		}
 		met[bound] = false
 		i = len(rates) - 1
 	}
+	// Where a lower rate missed the SLO (lo > 0), the reasons say what
+	// held above it.
 	switch {
+	case i < 0 && lo > 0:
+		return 0, "no rate up to 3 times the estimate misses the SLO above the lowest that met it", 0
 	case i < 0:
-		return 0, "no rate up to 3 times the estimate misses the SLO"
-	case i == 0:
-		return 0, "no rate down to 0.05 times the estimate meets the SLO"
+		return 0, "no rate up to 3 times the estimate misses the SLO", 0
+	case i == lo && lo > 0:
+		return 0, "no rate at or below the highest that met the SLO met it in three more runs", 0
+	case i == lo:
+		return 0, "no rate down to 0.05 times the estimate meets the SLO", 0
 	}
 	r0, r1 := rates[i-1], rates[i]
 	for range 2 {
@@ -74,17 +94,31 @@ func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (fl
 			r1 = mid
 		}
 	}
+	// Confirmation, from r0 down to the lowest rate run that met the SLO.
+	floor := rates[lo]
 	rates = keys(met)
-	for j := slices.Index(rates, r0); j >= 0; j-- {
+	for j := slices.Index(rates, r0); j >= 0 && rates[j] >= floor; j-- {
 		all := true
 		for rep := range 3 {
 			all = meets(rates[j], rep+1) && all
 		}
 		if all {
-			return rates[j], ""
+			return rates[j], "", missedBelow(met, rates[j])
 		}
 	}
-	return 0, "no rate at or below the highest that met the SLO met it in three more runs"
+	return 0, "no rate at or below the highest that met the SLO met it in three more runs", 0
+}
+
+// missedBelow is the highest rate of met below c whose run missed the SLO,
+// 0 if none did.
+func missedBelow(met map[float64]bool, c float64) float64 {
+	out := 0.0
+	for r, m := range met {
+		if !m && r < c && r > out {
+			out = r
+		}
+	}
+	return out
 }
 
 // keys returns the rates of met in ascending order.

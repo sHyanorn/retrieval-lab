@@ -80,15 +80,19 @@ func Work(n int) uint64 {
 // WorkRounds is the rounds of one run of Work: about 0.2 s on a 2 GHz core.
 const WorkRounds = 1 << 26
 
-// CPUProbe runs Work(rounds) on each of cpus at once, each on a thread
-// pinned to its vCPU, and returns the time each took.
-func CPUProbe(cpus []int, rounds int) ([]time.Duration, error) {
+// CPUProbe runs Work(rounds) twice in a row on each of cpus at once, each
+// on a thread pinned to its vCPU, and returns the time each vCPU took on
+// the first pass and on the second. The first takes the vCPUs from idle to
+// work; the second is the probe's figure (D062). When after is set, each
+// thread calls after(i, pass) for cpus[i] right after each pass, pass 0 or
+// 1, outside the pass's time.
+func CPUProbe(cpus []int, rounds int, after func(i, pass int)) (first, second []time.Duration, err error) {
 	// A process started under a narrower affinity has a smaller GOMAXPROCS,
 	// and its pinned goroutines would take turns.
 	if n := len(cpus) + 1; runtime.GOMAXPROCS(0) < n {
 		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(n))
 	}
-	out := make([]time.Duration, len(cpus))
+	first, second = make([]time.Duration, len(cpus)), make([]time.Duration, len(cpus))
 	errs := make([]error, len(cpus))
 	var ready, done sync.WaitGroup
 	start := make(chan struct{})
@@ -105,9 +109,14 @@ func CPUProbe(cpus []int, rounds int) ([]time.Duration, error) {
 			if errs[i] != nil {
 				return
 			}
-			t := time.Now()
-			sink(Work(rounds))
-			out[i] = time.Since(t)
+			for pass, out := range [][]time.Duration{first, second} {
+				t := time.Now()
+				sink(Work(rounds))
+				out[i] = time.Since(t)
+				if after != nil {
+					after(i, pass)
+				}
+			}
 		}()
 	}
 	ready.Wait()
@@ -115,10 +124,10 @@ func CPUProbe(cpus []int, rounds int) ([]time.Duration, error) {
 	done.Wait()
 	for _, err := range errs {
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
-	return out, nil
+	return first, second, nil
 }
 
 // sunk keeps the workloads' results, so that the compiler keeps their work.

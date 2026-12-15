@@ -36,9 +36,10 @@ type LoadSummary struct {
 type Env interface {
 	// Load runs cmd/load once at rate with seed, writing into dir.
 	Load(dir string, rate float64, seed uint64) (LoadSummary, error)
-	// CPU runs the single-thread workload on each of the server's vCPUs
-	// at once and returns the slowest time.
-	CPU() (time.Duration, error)
+	// CPU runs the single-thread workload twice on each of the server's
+	// vCPUs at once and returns both passes' times; the slowest of the
+	// second is the probe's figure (D062).
+	CPU() (probe.CPUReading, error)
 	// Memory runs the pointer chase and returns the time of one step, in
 	// nanoseconds.
 	Memory() (float64, error)
@@ -89,6 +90,11 @@ type Run struct {
 	Invalid    []string      `json:"invalid"`
 	Flags      []string      `json:"flags"`
 	Meets      bool          `json:"meets"`
+
+	// The CPU probes' readings: both passes on every vCPU, and the vCPUs'
+	// clock and idle states (D062).
+	CPUBeforeProbe probe.CPUReading `json:"cpu_before"`
+	CPUAfterProbe  probe.CPUReading `json:"cpu_after"`
 }
 
 // Valid reports whether the run is valid.
@@ -142,9 +148,10 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 	if err != nil {
 		return r, err
 	}
-	if r.CPUBefore, err = d.Env.CPU(); err != nil {
+	if r.CPUBeforeProbe, err = d.Env.CPU(); err != nil {
 		return r, err
 	}
+	r.CPUBefore = r.CPUBeforeProbe.Slowest
 	if r.MemBefore, err = d.Env.Memory(); err != nil {
 		return r, err
 	}
@@ -171,9 +178,10 @@ func (d *Driver) Once(cfg, dir string, rate float64, seed uint64, attempt int) (
 	if err != nil {
 		return r, err
 	}
-	if r.CPUAfter, err = d.Env.CPU(); err != nil {
+	if r.CPUAfterProbe, err = d.Env.CPU(); err != nil {
 		return r, err
 	}
+	r.CPUAfter = r.CPUAfterProbe.Slowest
 	if r.MemAfter, err = d.Env.Memory(); err != nil {
 		return r, err
 	}
@@ -320,8 +328,9 @@ func (d *Driver) Measure(cfg, dir, name string, rate float64, seed uint64) (Run,
 // Capacity runs the capacity search of cfg from cest up to the ceiling,
 // each run through Measure in dir. A capacity is flagged when any of the
 // three runs that confirm it, the last three of the search, counts
-// flagged (D049, amendment of 2026-12-13).
-func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity float64, reason string, flagged bool, err error) {
+// flagged (D049, amendment of 2026-12-13); it comes with the highest rate
+// run below it that missed the SLO, 0 if none did (D062).
+func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity float64, reason string, missed float64, flagged bool, err error) {
 	type call struct {
 		rate    float64
 		flagged bool
@@ -336,29 +345,29 @@ func (d *Driver) Capacity(cfg, dir string, cest, ceiling float64) (capacity floa
 		calls = append(calls, call{rate, r.Flagged()})
 		return err == nil && r.Meets
 	}
-	capacity, reason = Capacity(cest, ceiling, meets)
+	capacity, reason, missed = Capacity(cest, ceiling, meets)
 	if err != nil || capacity == 0 {
-		return capacity, reason, false, err
+		return capacity, reason, missed, false, err
 	}
 	if len(calls) < 3 {
-		return 0, "", false, fmt.Errorf("driver: capacity %v of %s confirmed by %d runs", capacity, cfg, len(calls))
+		return 0, "", 0, false, fmt.Errorf("driver: capacity %v of %s confirmed by %d runs", capacity, cfg, len(calls))
 	}
 	for _, c := range calls[len(calls)-3:] {
 		if c.rate != capacity {
-			return 0, "", false, fmt.Errorf("driver: capacity %v of %s, but a confirming run at %v", capacity, cfg, c.rate)
+			return 0, "", 0, false, fmt.Errorf("driver: capacity %v of %s, but a confirming run at %v", capacity, cfg, c.rate)
 		}
 		flagged = flagged || c.flagged
 	}
-	return capacity, reason, flagged, nil
+	return capacity, reason, missed, flagged, nil
 }
 
 // CalibrationFactor is the calibration run's rate as a factor of C_inproc
 // (D050).
 const CalibrationFactor = 0.05
 
-// MissesAtCalibration is the reason given with no capacity when the
-// calibration run misses its SLO.
-const MissesAtCalibration = "misses its SLO at the calibration rate"
+// CalibrationNoCEst is the reason given with no capacity when the
+// calibration run gives no C_est (D050, Limits; D062).
+const CalibrationNoCEst = "the calibration run gave no C_est: no response with status 200 or no CPU time in its window"
 
 // Calibration is what round.json records of a configuration's calibration
 // run (D050).

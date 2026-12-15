@@ -239,6 +239,9 @@ type Plan struct {
 	R0 *R0 `json:"r0,omitempty"`
 	// Blocks, when set, runs D046's blocks in place of the round (D052).
 	Blocks *Blocks `json:"blocks,omitempty"`
+	// Deadline, Unix seconds, when set, holds the round's capacity steps
+	// to the time left (D064); 0 for none.
+	Deadline int64 `json:"deadline,omitempty"`
 }
 
 // Timing is one single-thread timing: cmd/serve's arguments, -times among
@@ -269,8 +272,13 @@ func main() {
 	flag.Parse()
 	if err := run(*planPath); err != nil {
 		fmt.Fprintln(os.Stderr, "drive:", err)
-		if errors.Is(err, errR0) {
+		switch {
+		case errors.Is(err, errR0):
 			os.Exit(3)
+		case errors.Is(err, errMismatch):
+			os.Exit(4)
+		case errors.Is(err, errTime):
+			os.Exit(5)
 		}
 		os.Exit(1)
 	}
@@ -409,7 +417,9 @@ func (p *pod) timing(t Timing, dir string) error {
 	go func() { done <- cmd.Wait() }()
 	r.Pinned = true
 	seen := map[int]bool{}
-	tick := time.NewTicker(time.Second)
+	// The threads are read 0.1 s after the start, then every second: a
+	// timing on a small corpus can end within its first second.
+	tick := time.NewTimer(100 * time.Millisecond)
 	defer tick.Stop()
 	for {
 		select {
@@ -433,6 +443,7 @@ func (p *pod) timing(t Timing, dir string) error {
 					seen[c] = true
 				}
 			}
+			tick.Reset(time.Second)
 		}
 	}
 }
@@ -507,6 +518,12 @@ func run(planPath string) error {
 	}
 	if err := os.Mkdir(plan.Out, 0o755); err != nil {
 		return err
+	}
+	// A round's round.json, written on a signal too (D064).
+	var rec *record
+	if plan.R0 == nil && plan.Blocks == nil {
+		rec = newRecord(plan)
+		rec.onSignal()
 	}
 	p := &pod{plan: plan, procs: map[string]*exec.Cmd{}}
 	m, err := p.Machine()
@@ -609,13 +626,6 @@ func run(planPath string) error {
 			}
 		}
 	}()
-	// No run of the round goes above its ceiling (D048).
-	clamp := func(r float64) float64 {
-		if plan.Ceiling > 0 {
-			return min(r, plan.Ceiling)
-		}
-		return r
-	}
 	if plan.Blocks != nil {
 		return p.blocks(d)
 	}
@@ -626,137 +636,7 @@ func run(planPath string) error {
 		}
 		return p.r0(d, c, steady, plan.Ceiling)
 	}
-	outcomes := map[string]*Outcome{}
-	groups := map[string][]*Config{}
-	var order []string
-	for i := range plan.Configs {
-		c := &plan.Configs[i]
-		if err := p.start(c); err != nil {
-			return err
-		}
-		for _, g := range c.Groups {
-			if _, ok := groups[g]; !ok {
-				order = append(order, g)
-			}
-			groups[g] = append(groups[g], c)
-		}
-	}
-	// Capacity steps (D050): the calibration run, then the capacity search,
-	// or the four rates of a p99 in process above the SLO; a comparator
-	// takes the C_est of the configuration it is compared with.
-	for i := range plan.Configs {
-		c := &plan.Configs[i]
-		p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-		o := &Outcome{Outcome: driver.Outcome{Name: c.Name, CommonGroup: c.Groups[0], CEstFrom: c.CEstFrom}}
-		if c.Selection != "" {
-			if o.Served, err = c.served(); err != nil {
-				return err
-			}
-		}
-		outcomes[c.Name] = o
-		dir := filepath.Join(plan.Out, c.Name, "capacity")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
-		if c.CEstFrom != "" {
-			o.CEst = outcomes[c.CEstFrom].CEst
-		} else {
-			mean, p99, err := c.inProcess()
-			if err != nil {
-				return err
-			}
-			o.CInProc, o.InProcess = driver.CInProc(len(p.assign.Server), time.Duration(mean*1e6)), p99 > c.SLOMS
-			if err := d.Calibrated(&o.Outcome, dir, len(p.assign.Server)); err != nil {
-				return err
-			}
-		}
-		if err := d.Search(&o.Outcome, dir); err != nil {
-			return err
-		}
-	}
-	// Common rates, interleaved within each group.
-	for _, g := range order {
-		var caps, cests []float64
-		byName := map[string]*Config{}
-		var names []string
-		for _, c := range groups[g] {
-			caps, cests = append(caps, outcomes[c.Name].Capacity), append(cests, outcomes[c.Name].CEst)
-			byName[c.Name] = c
-			names = append(names, c.Name)
-		}
-		rates, err := driver.CommonRates(caps, cests)
-		if err != nil {
-			return err
-		}
-		rates = [2]float64{clamp(rates[0]), clamp(rates[1])}
-		for ri, rate := range rates {
-			seen := map[string]int{}
-			for _, name := range driver.Interleaved(names) {
-				c := byName[name]
-				p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-				first := g == byName[name].Groups[0]
-				if first {
-					outcomes[name].Common = rates
-				}
-				seen[name]++
-				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%s-%d", g, ri+1))
-				r, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name]))
-				if err != nil {
-					return err
-				}
-				if first && r.Flagged() {
-					outcomes[name].CommonFlagged[ri] = true
-				}
-			}
-		}
-	}
-	// Working sets at the lower common rate, after every timed run, each
-	// server alone: a page another process maps stays in the page cache.
-	for i := range plan.Configs {
-		if err := p.stop(&plan.Configs[i]); err != nil {
-			return err
-		}
-	}
-	for i := range plan.Configs {
-		c := &plan.Configs[i]
-		o := outcomes[c.Name]
-		files, err := driver.Files(c.Files...)
-		if err != nil {
-			return err
-		}
-		if err := driver.DropCache(files); err != nil {
-			return err
-		}
-		if err := p.start(c); err != nil {
-			return err
-		}
-		p.cur, d.SLO = c, time.Duration(c.SLOMS*1e6)
-		dir := filepath.Join(plan.Out, c.Name, "working-set")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
-		// A configuration name of its own: the restart rule does not hold.
-		// The pages are counted as soon as the window ends, before the
-		// probes after the run.
-		d.AfterLoad = func() (err error) {
-			o.Resident, o.FilePages, err = driver.Resident(files)
-			return err
-		}
-		_, err = d.Once(c.Name+"#working-set", dir, o.Common[0], 1, 1)
-		d.AfterLoad = nil
-		if err != nil {
-			return err
-		}
-		if err := p.stop(c); err != nil {
-			return err
-		}
-		o.PageBytes = os.Getpagesize()
-	}
-	var list []*Outcome
-	for _, c := range plan.Configs {
-		list = append(list, outcomes[c.Name])
-	}
-	return write(filepath.Join(plan.Out, "round.json"), map[string]any{"round": plan.Round, "outcomes": list, "runs": len(d.Runs)})
+	return round(plan, d, p, len(p.assign.Server), rec, time.Now)
 }
 
 // validate refuses a plan with a field left out that would give a silent
@@ -764,6 +644,9 @@ func run(planPath string) error {
 func validate(plan Plan) error {
 	if plan.Out == "" || plan.Probe == "" || plan.ServeBin == "" || plan.LoadBin == "" || plan.Image == "" || plan.Server < 1 || plan.LoadN < 1 || plan.Ceiling < 0 {
 		return errors.New("the plan needs out, probe, serve_bin, load_bin, image, server_cpus and load_cpus, and no negative ceiling")
+	}
+	if plan.Deadline < 0 || plan.Deadline > 0 && (plan.R0 != nil || plan.Blocks != nil) {
+		return errors.New("a deadline is a round's, and not negative")
 	}
 	if h := plan.Headroom; h != nil {
 		switch {
@@ -792,6 +675,9 @@ func validate(plan Plan) error {
 			return fmt.Errorf("configuration %s needs a positive slo_ms", c.Name)
 		case names[c.Name]:
 			return fmt.Errorf("configuration %s twice", c.Name)
+		}
+		if _, err := loadTimes(&c, 1); err != nil {
+			return err
 		}
 		// Exactly one source of its C_est (D050).
 		switch {

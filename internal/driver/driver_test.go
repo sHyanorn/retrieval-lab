@@ -594,6 +594,32 @@ func TestCalibrationMisses(t *testing.T) {
 	if f.rates[1] != 640 || slices.Min(f.rates[1:]) != 640 {
 		t.Fatalf("rates %v: want 640 first and none lower", f.rates)
 	}
+	// The calibration run alone missed below the capacity: it is the rate
+	// beside it.
+	f.rates, f.runs = nil, 0
+	f.p99 = func(r float64) float64 {
+		if r < 640 || r > 960 {
+			return 20
+		}
+		return 5
+	}
+	d = newDriver(f)
+	o = &Outcome{Name: "A", CInProc: 8000}
+	if err := d.Calibrated(o, dir, 8); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Search(o, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if o.Calibration.Rate != 400 || o.Calibration.Meets || o.Capacity != 960 || o.MissedBelow != 400 {
+		t.Fatalf("calibration at %v meets %v, capacity %v, missed at %v; want 400, false, 960, 400", o.Calibration.Rate, o.Calibration.Meets, o.Capacity, o.MissedBelow)
+	}
+	f.p99 = func(r float64) float64 {
+		if r <= 640 {
+			return 20
+		}
+		return 5
+	}
 	// With a ceiling of 2,000, the capacity is at least the ceiling and
 	// comes with the rate that missed.
 	f.rates, f.runs = nil, 0

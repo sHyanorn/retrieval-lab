@@ -309,8 +309,8 @@ func perVCPU(o driver.Outcome, vcpus int) string {
 	if o.Flagged {
 		s += " *"
 	}
-	if o.MissedBelow > 0 {
-		s += fmt.Sprintf(" (missed its SLO at %.1f)", o.MissedBelow/float64(vcpus))
+	if m := o.Missed(); m > 0 {
+		s += fmt.Sprintf(" (missed its SLO at %.1f)", m/float64(vcpus))
 	}
 	return s
 }
@@ -660,7 +660,11 @@ func e2eTable(sels []selFile, r1 *round, price *priceFile) (string, error) {
 	var t strings.Builder
 	t.WriteString("| Model | Exact nDCG@10 | Encoder | Configuration | Loss on B [95%] | Throughput per vCPU | p50 / p99 / p99.9 at the common rates | RSS | Working set | USD per million queries |\n|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, s := range sels {
-		if s.Tier != "e2e" || s.Selected == nil {
+		if s.Tier != "e2e" {
+			continue
+		}
+		if s.Selected == nil {
+			fmt.Fprintf(&t, "| %s | %.4f | – | no configuration within δ on A | – | – | – | – | – | – |\n", s.Model, s.ExactNDCG10)
 			continue
 		}
 		c, err := selection.ParseConfig(s.Selected.Config)

@@ -474,8 +474,8 @@ func round(plan Plan, d *driver.Driver, s servers, vcpus int, rec *record, now f
 			return err
 		}
 		// A configuration name of its own: the restart rule does not hold.
-		// The pages are counted as soon as the window ends, before the
-		// probes after the run.
+		// The pages are counted as soon as cmd/load returns, after the
+		// window's last request is answered, before the probes after the run.
 		d.AfterLoad = func() (err error) {
 			o.Resident, o.FilePages, err = driver.Resident(files)
 			return err

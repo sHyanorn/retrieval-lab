@@ -157,6 +157,7 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 	writeJSONFile(t, filepath.Join(sel, "dense-f32.json"), map[string]any{"model": bgeBase, "tier": "dense", "code": "float32", "selected": map[string]any{"config": "float32-float32-ef64"},
 		"mean_ns": 1234567, "b": map[string]any{"loss": 0.0012, "low": -0.0003, "high": 0.003, "build1": 0.0011}, "exact_ndcg10": 0.5})
 	writeJSONFile(t, filepath.Join(sel, "dense-bin.json"), map[string]any{"model": bgeBase, "tier": "dense", "code": "binary", "none": true, "exact_ndcg10": 0.5})
+	writeJSONFile(t, filepath.Join(sel, "e2e-arctic.json"), map[string]any{"model": "Snowflake/snowflake-arctic-embed-m-v1.5", "tier": "e2e", "none": true, "exact_ndcg10": 0.52})
 	stage := func(m int64) map[string]int64 {
 		return map[string]int64{"median_ns": m, "min_ns": m - 1000, "max_ns": m + 2000}
 	}
@@ -282,6 +283,9 @@ func TestServingTables(t *testing.T) {
 	}
 	check("headline A", row(t, head, "| "+denseBGE), denseBGE, "100.0 (missed its SLO at 20.0); 3.00 [2.00, 4.00] ms", "–; –", "–; –")
 
+	// No end-to-end configuration within δ: the table says so.
+	check("e2e arctic", row(t, e2e, "| Snowflake"), "Snowflake/snowflake-arctic-embed-m-v1.5", "0.5200", "–", "no configuration within δ on A", "–", "–", "–", "–", "–", "–")
+
 	inv := section(t, text, "serving-invalid")
 	check("invalid", row(t, inv, "| R1"), "R1", "A", "960/s", "lag p99 1.2 ms; sent 98%")
 	if strings.Count(inv, "\n") != 3 {
@@ -330,5 +334,25 @@ func TestBlockTwice(t *testing.T) {
 	}
 	if _, err := servingTables(string(b), sf); err == nil || !strings.Contains(err.Error(), "held in both R2a and R2a-again") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// TestMissedAtCalibration: a calibration run that missed the SLO below the
+// capacity is the rate beside it when no higher rate below it missed (D062).
+func TestMissedAtCalibration(t *testing.T) {
+	o := driver.Outcome{Capacity: 800, Calibration: &driver.Calibration{Rate: 40}}
+	for _, c := range []struct {
+		missed float64
+		meets  bool
+		want   string
+	}{
+		{0, false, "100.0 (missed its SLO at 5.0)"},
+		{160, false, "100.0 (missed its SLO at 20.0)"},
+		{0, true, "100.0"},
+	} {
+		o.MissedBelow, o.Calibration.Meets = c.missed, c.meets
+		if got := perVCPU(o, 8); got != c.want {
+			t.Errorf("missed at %v, calibration meets %v: got %q, want %q", c.missed, c.meets, got, c.want)
+		}
 	}
 }

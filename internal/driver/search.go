@@ -91,7 +91,19 @@ func (d *Driver) Search(o *Outcome, dir string) error {
 	var err error
 	o.Capacity, o.Reason, o.MissedBelow, o.Flagged, err = d.Capacity(o.Name, dir, o.CEst, d.Ceiling)
 	o.AtLeast = o.Reason == AtLeastCeiling
+	o.MissedBelow = o.Missed()
 	return err
+}
+
+// Missed is the highest rate run below the capacity that missed the SLO,
+// the calibration run's included (D062), 0 if none did or there is no
+// capacity.
+func (o Outcome) Missed() float64 {
+	m := o.MissedBelow
+	if c := o.Calibration; o.Capacity > 0 && c != nil && !c.Meets && c.Rate < o.Capacity && c.Rate > m {
+		m = c.Rate
+	}
+	return m
 }
 
 // Clamp holds rate to the round's ceiling, when it has one (D048).

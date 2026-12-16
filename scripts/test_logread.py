@@ -26,8 +26,9 @@ def encode(eid, data):
 
 class Feed:
     """A log stream as Runpod serves it: events with timestamp ids, resumed after Last-Event-ID, never ending.
-    plans[n] is how connection n behaves: (events to send, then "drop" | "partial" | "stall" | "hold"),
-    with "replay" k to start k events before the id asked for and "repeat" i to send event i twice."""
+    plans[n] is how connection n behaves: (events to send, then "drop" | "partial" | "stall" | "hold" | "ping"),
+    with "replay" k to start k events before the id asked for and "repeat" i to send event i twice; "ping" holds
+    the connection open with a comment line every 0.1 s and no event."""
 
     def __init__(self, events, plans):
         self.events, self.plans, self.asked, self.stop = events, plans, [], threading.Event()
@@ -69,6 +70,10 @@ class Feed:
                     elif end in ("stall", "hold"):
                         while not feed.stop.wait(0.05):
                             pass
+                    elif end == "ping":
+                        while not feed.stop.wait(0.1):
+                            self.wfile.write(b": ping\n\n")
+                            self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError):
                     pass
 
@@ -101,6 +106,17 @@ def args(tmp_path, url, **kw):
              until=LR.DONE, max_min=1, timeout=0.5, connect_timeout=5, retry_s=0.01)
     a.update(kw)
     return SimpleNamespace(**a)
+
+
+def follow_in_time(a, limit, err=None):
+    """follow(a) in a thread, so that a reader that does not stop fails the test instead of stalling it:
+    its exit code and the seconds it took."""
+    got, t = [], time.monotonic()
+    th = threading.Thread(target=lambda: got.append(LR.follow(a, err or io.StringIO())), daemon=True)
+    th.start()
+    th.join(limit)
+    assert not th.is_alive(), f"follow still running {limit:.1f} s after it started, --max-min {a.max_min * 60:.1f} s"
+    return got[0], time.monotonic() - t
 
 
 def lines_events(n, done=True):
@@ -156,6 +172,34 @@ def test_stops_after_max_min_without_the_done_line(tmp_path, feed):
     side = json.loads((tmp_path / "side.json").read_text())
     assert side["stop"] == "max-min" and side["lines"] == 10 and time.time() - t < 10
     assert side["start"] < side["end"]
+
+
+def test_a_silent_reconnect_stops_at_max_min_not_at_the_connect_timeout(tmp_path, feed):
+    """A reconnect with Last-Event-ID during a quiet log: the server holds the connection open and sends no event,
+    and --connect-timeout, the wait for its first event, is far past --max-min. The read stops at --max-min."""
+    f = feed(lines_events(10, done=False), [{"then": "hold"}])
+    a = args(tmp_path, f.url, max_min=0.03, timeout=0.3, connect_timeout=60)
+    err = io.StringIO()
+    code, s = follow_in_time(a, a.max_min * 60 + 5, err)
+    side = json.loads((tmp_path / "side.json").read_text())
+    assert code == 1 and side["stop"] == "max-min" and s < a.max_min * 60 + 1.5
+    # One reconnect, after the mid-stream silence, from the last event; the deadline ended it, not a timeout.
+    assert [x[0] for x in f.asked] == [None, stamp(9)] and side["lines"] == 10
+    assert [(r["resumed_from"], r["first_id"], r["ended"]) for r in side["reconnects"]] == [(stamp(9), None, "max-min")]
+    assert err.getvalue().count("connection ended") == 1
+
+
+@pytest.mark.parametrize("n", [0, 10], ids=["from-the-start", "after-events"])
+def test_comment_lines_alone_stop_at_max_min(tmp_path, feed, n):
+    """A connection that sends only comment lines, forever, from the start or after n events: no event to check
+    the deadline at and no silence to time out on. The read stops at --max-min."""
+    f = feed(lines_events(n, done=False), [{"then": "ping"}])
+    a = args(tmp_path, f.url, max_min=0.03, timeout=0.3, connect_timeout=60)
+    code, s = follow_in_time(a, a.max_min * 60 + 5)
+    side = json.loads((tmp_path / "side.json").read_text())
+    assert code == 1 and side["stop"] == "max-min" and s < a.max_min * 60 + 1.5
+    # The comments, closer than --timeout, keep the one connection open: no reconnect.
+    assert side["connections"] == 1 and side["reconnects"] == [] and side["waits"] == [] and side["lines"] == n
 
 
 def test_waits_for_a_log_that_is_not_there_yet(tmp_path):

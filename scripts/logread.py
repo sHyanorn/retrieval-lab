@@ -49,10 +49,12 @@ def order(eid):
     return (0, int(t.timestamp()) * 10**9 + int((m[2] or "0").ljust(9, "0")))
 
 
-def events(resp, last_id):
-    """(id, [data lines]) of every complete event of an event stream; an event without an id field keeps the last id."""
+def events(resp, last_id, wait):
+    """(id, [data lines]) of every complete event of an event stream; an event without an id field keeps the last id.
+    wait() comes before every line read, comment lines included: the read's socket timeout, or None to end the stream."""
     data, eid = [], last_id
-    while True:
+    while (t := wait()) is not None:
+        set_read_timeout(resp, t)
         raw = resp.readline()
         if not raw:
             return  # a partial event at the end is dropped
@@ -75,7 +77,7 @@ def events(resp, last_id):
 
 
 def set_read_timeout(resp, t):
-    """Lower the connection's socket timeout to t once data flows; True if it took."""
+    """Set the connection's socket timeout to t; True if it took."""
     try:
         resp.fp.raw._sock.settimeout(t)
         return True
@@ -107,9 +109,15 @@ def follow(a, err=sys.stderr):
         with open(a.side, "w") as f:
             json.dump(side, f, indent=1)
 
+    def wait():
+        """The socket timeout of the next line read, idle capped at the time left; None once the deadline has come."""
+        left = deadline - time.monotonic()
+        return min(idle, left) if left > 0 else None
+
     try:
         while side["stop"] is None:
-            if time.monotonic() >= deadline:
+            left = deadline - time.monotonic()
+            if left <= 0:
                 side["stop"] = "max-min"
                 break
             head = {"Accept": "text/event-stream", "Cache-Control": "no-cache"}
@@ -119,13 +127,13 @@ def follow(a, err=sys.stderr):
             if side["events"]:
                 side["reconnects"].append(conn)
             side["connections"] += 1
-            reason = "eof"
+            reason, idle = "eof", a.connect_timeout
             try:
-                with urllib.request.urlopen(urllib.request.Request(a.url, headers=head), timeout=a.connect_timeout) as resp:
-                    for eid, data in events(resp, last_id):
+                with urllib.request.urlopen(urllib.request.Request(a.url, headers=head), timeout=min(idle, left)) as resp:
+                    for eid, data in events(resp, last_id, wait):
                         if conn["first_id"] is None:
                             conn["first_id"] = eid
-                            set_read_timeout(resp, a.timeout)  # a tight idle timeout once the stream flows
+                            idle = a.timeout  # a tight idle timeout once the stream flows
                         key = hashlib.blake2b((f"{eid}\n" + "\n".join(data)).encode(), digest_size=12).digest()
                         if key in seen:
                             side["skipped"] += 1
@@ -165,15 +173,14 @@ def follow(a, err=sys.stderr):
                             next_note = now + 60
                             print(f"{utc()} progress: {side['events']} events, {side['bytes']} bytes, last id {last_id}, "
                                   f"{len(side['reconnects'])} reconnects", file=err, flush=True)
-                        if now >= deadline:
-                            side["stop"] = "max-min"
-                            break
             except urllib.error.HTTPError as e:
                 reason = f"http {e.code}"
             except (TimeoutError, socket.timeout):
                 reason = "timeout"
             except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
                 reason = f"error {type(e).__name__}: {e}"[:200]
+            if side["stop"] is None and time.monotonic() >= deadline:
+                side["stop"] = "max-min"  # every wait ends at the deadline: a read it cut short is not a drop
             conn["ended"] = side["stop"] or reason
             out.flush()
             if side["stop"] is None:

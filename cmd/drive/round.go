@@ -109,9 +109,9 @@ type roundFile struct {
 	Stopped string `json:"stopped,omitempty"`
 }
 
-// record holds round.json. The round sets it as each step ends; on
-// SIGTERM, SIGINT or SIGHUP drive writes what it holds, with the reason,
-// and exits.
+// record holds round.json. The round sets it as each step ends and after
+// each run at a common rate; on SIGTERM, SIGINT or SIGHUP drive writes what
+// it holds, with the reason, and exits.
 type record struct {
 	mu   sync.Mutex
 	path string
@@ -417,6 +417,14 @@ func round(plan Plan, d *driver.Driver, s servers, vcpus int, rec *record, now f
 			return err
 		}
 		rates = [2]float64{clamp(rates[0]), clamp(rates[1])}
+		// The record takes the group's rates before its first run and each
+		// run as it ends, so that a signal keeps what the group has run.
+		for _, c := range groups[g] {
+			if g == c.Groups[0] {
+				outcomes[c.Name].Common = rates
+			}
+		}
+		rec.set(list(), len(d.Runs))
 		for ri, rate := range rates {
 			seen := map[string]int{}
 			for _, name := range driver.Interleaved(names) {
@@ -424,9 +432,6 @@ func round(plan Plan, d *driver.Driver, s servers, vcpus int, rec *record, now f
 				s.choose(c)
 				d.SLO = time.Duration(c.SLOMS * 1e6)
 				first := g == c.Groups[0]
-				if first {
-					outcomes[name].Common = rates
-				}
 				seen[name]++
 				dir := filepath.Join(plan.Out, name, fmt.Sprintf("common-%s-%d", g, ri+1))
 				r, err := d.Measure(name, dir, fmt.Sprintf("rep-%d", seen[name]), rate, uint64(seen[name]))
@@ -439,9 +444,9 @@ func round(plan Plan, d *driver.Driver, s servers, vcpus int, rec *record, now f
 				if first && r.Flagged() {
 					outcomes[name].CommonFlagged[ri] = true
 				}
+				rec.set(list(), len(d.Runs))
 			}
 		}
-		rec.set(list(), len(d.Runs))
 	}
 	// Working sets at the lower common rate, after every timed run, each
 	// server alone: a page another process maps stays in the page cache.

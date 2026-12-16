@@ -450,3 +450,57 @@ func TestSignalWritesRound(t *testing.T) {
 		t.Errorf("round.json %+v", got)
 	}
 }
+
+// signalAt is a fakePod that, at the start of the first run whose
+// directory holds at, writes round.json as drive does on a signal, and
+// keeps the number of runs ended then.
+type signalAt struct {
+	*fakePod
+	rec   *record
+	at    string
+	ended int // -1 until the signal
+}
+
+func (s *signalAt) Load(dir string, rate float64, seed uint64) (driver.LoadSummary, error) {
+	if s.ended < 0 && strings.Contains(dir, s.at) {
+		s.ended = len(s.runs)
+		if err := s.rec.finish("stopped by signal terminated at T"); err != nil {
+			return driver.LoadSummary{}, err
+		}
+	}
+	return s.fakePod.Load(dir, rate, seed)
+}
+
+// TestSignalDuringCommonRates: a signal at the first run of group d's
+// common rates, or of its upper rate, writes round.json with the group's
+// rates for each of its configurations and the runs ended by then.
+func TestSignalDuringCommonRates(t *testing.T) {
+	full, err := fakeRound(t, basePlan(t), newFakePod())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, at := range []string{"common-d-1", "common-d-2"} {
+		plan := basePlan(t)
+		plan.Out = t.TempDir()
+		f := newFakePod()
+		f.t, f.running = t, map[string]bool{}
+		rec := newRecord(plan)
+		env := &signalAt{fakePod: f, rec: rec, at: at, ended: -1}
+		d := &driver.Driver{Env: env, Ref: driver.References{CPU: 100 * time.Millisecond, Memory: 100}, Machine: probe.Machine{CPUModel: "M", CPUs: []int{0}}}
+		if err := round(plan, d, f, 8, rec, func() time.Time { return f.now }); err != nil {
+			t.Fatal(err)
+		}
+		var got roundFile
+		if err := readJSON(filepath.Join(plan.Out, "round.json"), &got); err != nil {
+			t.Fatal(err)
+		}
+		if env.ended < 0 || !strings.HasPrefix(got.Stopped, "stopped by signal") || got.Runs != env.ended || len(got.Outcomes) != len(full.Outcomes) {
+			t.Fatalf("%s: round.json stopped %q with %d runs and %d outcomes; want the signal's, %d runs and %d outcomes", at, got.Stopped, got.Runs, len(got.Outcomes), env.ended, len(full.Outcomes))
+		}
+		for i, o := range got.Outcomes {
+			if o.CommonGroup == "d" && o.Common != full.Outcomes[i].Common {
+				t.Errorf("%s: %s has common rates %v, want the group's %v", at, o.Name, o.Common, full.Outcomes[i].Common)
+			}
+		}
+	}
+}

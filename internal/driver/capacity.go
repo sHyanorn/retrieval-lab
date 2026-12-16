@@ -81,10 +81,10 @@ func Capacity(cest, ceiling float64, meets func(rate float64, rep int) bool) (ca
 		return 0, "no rate up to 3 times the estimate misses the SLO above the lowest that met it", 0
 	case i < 0:
 		return 0, "no rate up to 3 times the estimate misses the SLO", 0
-	case i == lo && lo > 0:
-		return 0, "no rate at or below the highest that met the SLO met it in three more runs", 0
 	case i == lo:
-		return 0, "no rate down to 0.05 times the estimate meets the SLO", 0
+		// The ceiling, the highest rate that met the SLO, missed it in its
+		// three more runs, and no lower rate that met it is left.
+		return 0, "no rate at or below the highest that met the SLO met it in three more runs", 0
 	}
 	r0, r1 := rates[i-1], rates[i]
 	for range 2 {

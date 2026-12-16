@@ -70,7 +70,8 @@ func TestCapacity(t *testing.T) {
 // TestCapacityCeiling holds the search to a ceiling of 150 with an estimate
 // of 100: no run goes above 150, a server that meets the SLO there has a
 // capacity of at least 150, and one that misses it there gets the usual
-// search below it.
+// search below it. A ceiling of 30, the only rate run, that misses in its
+// three more runs gives no capacity, for that reason.
 func TestCapacityCeiling(t *testing.T) {
 	for name, c := range map[string]struct {
 		ceiling, t, failRate float64
@@ -93,6 +94,10 @@ func TestCapacityCeiling(t *testing.T) {
 			{40, 1}, {60, 1}, {70, 1}, {70, 1}, {70, 2}, {70, 3},
 		}},
 		"ceiling above three times the estimate": {ceiling: 1000, t: 1e9, reason: "no rate up to 3 times the estimate misses the SLO"},
+		"the only rate, the ceiling, misses in its three more runs": {ceiling: 30, t: 35, failRate: 30, failRep: 2,
+			reason: "no rate at or below the highest that met the SLO met it in three more runs", calls: []call{
+				{30, 1}, {30, 1}, {30, 2}, {30, 3},
+			}},
 	} {
 		var calls []call
 		got, reason, missed := Capacity(100, c.ceiling, threshold(c.t, c.failRate, c.failRep, &calls))
@@ -114,7 +119,10 @@ func TestCapacityCeiling(t *testing.T) {
 // gives what D050's gave. Each profile meets the SLO in a single run up to
 // a threshold and in the confirming runs up to it or 0.8 of it, with and
 // without a ceiling. The lines were written by the search before D062:
-// its capacity, its reason and every run, as rate/repetition.
+// its capacity, its reason and every run, as rate/repetition; but for the
+// reason of a ceiling that is the only rate run and misses in its three
+// more runs, which named rates down to 0.05 times the estimate that never
+// ran.
 func TestCapacityMonotone(t *testing.T) {
 	want := []string{
 		"ceiling 0, single runs meet to 1, repetitions 2 and 3 to 1: 0 \"no rate down to 0.05 times the estimate meets the SLO\"; 40/1 60/1 80/1 100/1 120/1 20/1 10/1 5/1",
@@ -148,7 +156,7 @@ func TestCapacityMonotone(t *testing.T) {
 		"ceiling 30, single runs meet to 15, repetitions 2 and 3 to 15: 15 \"\"; 30/1 20/1 10/1 15/1 17.5/1 15/1 15/2 15/3",
 		"ceiling 30, single runs meet to 15, repetitions 2 and 3 to 12: 10 \"\"; 30/1 20/1 10/1 15/1 17.5/1 15/1 15/2 15/3 10/1 10/2 10/3",
 		"ceiling 30, single runs meet to 35, repetitions 2 and 3 to 35: 30 \"every run at the ceiling met the SLO: the capacity is at least the ceiling\"; 30/1 30/1 30/2 30/3",
-		"ceiling 30, single runs meet to 35, repetitions 2 and 3 to 28: 0 \"no rate down to 0.05 times the estimate meets the SLO\"; 30/1 30/1 30/2 30/3",
+		"ceiling 30, single runs meet to 35, repetitions 2 and 3 to 28: 0 \"no rate at or below the highest that met the SLO met it in three more runs\"; 30/1 30/1 30/2 30/3",
 		"ceiling 30, single runs meet to 45, repetitions 2 and 3 to 45: 30 \"every run at the ceiling met the SLO: the capacity is at least the ceiling\"; 30/1 30/1 30/2 30/3",
 		"ceiling 30, single runs meet to 45, repetitions 2 and 3 to 36: 30 \"every run at the ceiling met the SLO: the capacity is at least the ceiling\"; 30/1 30/1 30/2 30/3",
 		"ceiling 30, single runs meet to 90, repetitions 2 and 3 to 90: 30 \"every run at the ceiling met the SLO: the capacity is at least the ceiling\"; 30/1 30/1 30/2 30/3",

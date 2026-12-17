@@ -27,7 +27,8 @@ func (c Client) Search(r Request) (Response, error) {
 
 // SearchContext sends r under ctx and returns the server's response and
 // status, 0 when none came; a status other than 200 is an error that holds
-// the status and the body.
+// the status and the body, and a degraded response is an error returned
+// with the response.
 func (c Client) SearchContext(ctx context.Context, r Request) (Response, int, error) {
 	body, err := json.Marshal(r)
 	if err != nil {
@@ -57,7 +58,13 @@ func (c Client) SearchBody(ctx context.Context, body []byte) (Response, int, err
 	if res.StatusCode != http.StatusOK {
 		return resp, res.StatusCode, fmt.Errorf("status %d: %s", res.StatusCode, bytes.TrimSpace(raw))
 	}
-	return resp, res.StatusCode, json.Unmarshal(raw, &resp)
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return resp, res.StatusCode, err
+	}
+	if resp.Degraded != "" {
+		return resp, res.StatusCode, fmt.Errorf("degraded: %s", resp.Degraded)
+	}
+	return resp, res.StatusCode, nil
 }
 
 // EvalHits returns resp's hits as eval hits.

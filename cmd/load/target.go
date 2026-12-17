@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -28,6 +29,10 @@ type target struct {
 	decode func(raw []byte) ([]eval.Hit, error)
 }
 
+// errDegraded is the error of a response of cmd/serve that answers a
+// hybrid search from one branch (D067); its hits come with it.
+var errDegraded = errors.New("degraded response")
+
 // serveTarget is cmd/serve: POST /search with a serve.Request.
 func serveTarget(k int, mode string) target {
 	return target{
@@ -39,6 +44,9 @@ func serveTarget(k int, mode string) target {
 			var resp serve.Response
 			if err := json.Unmarshal(raw, &resp); err != nil {
 				return nil, err
+			}
+			if resp.Degraded != "" {
+				return resp.EvalHits(), fmt.Errorf("%w: %s", errDegraded, resp.Degraded)
 			}
 			return resp.EvalHits(), nil
 		},

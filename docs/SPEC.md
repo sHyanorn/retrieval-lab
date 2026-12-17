@@ -151,7 +151,7 @@ Expected before any serving result: for every model but MiniLM, the float32 enco
 | `cmd/load`: open-loop load (D026) | net/http | each response's top 10 against the in-process result |
 | Comparators (D027) | Anserini 2.3.0 on Lucene 10.5.0, faiss 1.16.0, Qdrant | their exact search over the same vectors |
 
-`POST /search` takes `{"query": text, "vector": [optional], "k": n, "mode": "hybrid" | "dense" | "bm25"}` and returns `{"hits": [{"id", "score"}], "stages_us": {"encode", "bm25", "dense", "fuse"}}`; a request with a vector skips the encoder. `GET /healthz` reports readiness. Profiling listens on a separate port, off by default.
+`POST /search` takes `{"query": text, "vector": [optional], "k": n, "mode": "hybrid" | "dense" | "bm25"}` and returns `{"hits": [{"id", "score"}], "stages_us": {"encode", "bm25", "dense", "fuse", "wait"}}`, `wait` being the time its searches waited for a slot; a request with a vector skips the encoder. A hybrid request one of whose branches fails is answered with the other branch's hits and `"degraded"`, which names the failed branch and its error. A request whose client has gone leaves the queue without running. `GET /healthz` reports readiness. Profiling listens on a separate port, off by default.
 
 Out of scope: updating or deleting documents; gRPC; hnswlib; batching queries in the encoder; serving from several nodes.
 

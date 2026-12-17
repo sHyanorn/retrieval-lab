@@ -8,7 +8,8 @@
 // take, at most -max-window. Latency runs from a request's due time; a
 // request without a 200 within -timeout of it counts as infinitely slow.
 // Each response's top 10 is compared with -expect, the in-process run of
-// cmd/serve. It writes every request to OUT/records.tsv and the run's
+// cmd/serve; a degraded response, which answers a hybrid search from one
+// branch, counts as one whose top 10 differs (D067). It writes every request to OUT/records.tsv and the run's
 // percentiles, by nearest rank, and the conditions that make it invalid to
 // OUT/summary.json; with -server-pid also the server's major page faults
 // in the window and its resident memory at the window's end.

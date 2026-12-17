@@ -18,6 +18,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -161,7 +162,7 @@ func run(o options) error {
 	}
 	if o.run != "" {
 		search := func(r serve.Request) ([]eval.Hit, error) {
-			hits, _, err := s.Search(r)
+			hits, _, err := s.Search(context.Background(), r)
 			return hits, err
 		}
 		if err := writeFile(o.run, func(w io.Writer) error { return serve.WriteRun(w, queries, vectors, o.mode, o.k, o.tag, search) }); err != nil {
@@ -229,12 +230,12 @@ func passes(w io.Writer, s *serve.Searcher, queries map[string]string, qids []st
 	for p := range o.passes {
 		for _, qid := range qids {
 			start := time.Now()
-			_, st, err := s.Search(serve.Request{Query: queries[qid], Vector: vectors[qid], K: o.k, Mode: o.mode})
+			_, st, err := s.Search(context.Background(), serve.Request{Query: queries[qid], Vector: vectors[qid], K: o.k, Mode: o.mode})
 			total := time.Since(start)
 			if err != nil {
 				return fmt.Errorf("query %s: %w", qid, err)
 			}
-			r := serve.TimeRecord{Config: label(o), Seed: o.seed, Pass: p, Query: qid, Total: total.Nanoseconds(), Encode: st.Encode.Nanoseconds(), BM25: st.BM25.Nanoseconds(), Dense: st.Dense.Nanoseconds(), Fuse: st.Fuse.Nanoseconds()}
+			r := serve.TimeRecord{Config: label(o), Seed: o.seed, Pass: p, Query: qid, Total: total.Nanoseconds(), Encode: st.Encode.Nanoseconds(), BM25: st.BM25.Nanoseconds(), Dense: st.Dense.Nanoseconds(), Fuse: st.Fuse.Nanoseconds(), Wait: st.Wait.Nanoseconds()}
 			if err := enc.Encode(r); err != nil {
 				return err
 			}

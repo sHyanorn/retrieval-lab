@@ -79,7 +79,7 @@ type request struct {
 	latency  time.Duration
 	status   int  // 0 when no response came
 	inWindow bool // due within the window
-	mismatch bool // its top 10 differs from the in-process one
+	mismatch bool // its top 10 differs from the in-process one, or it is degraded
 }
 
 // summary is the outcome of one run.
@@ -237,11 +237,15 @@ func (l *load) send(c serve.Client, rec *request, q query, start time.Time) {
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { rec.lag = time.Since(dueAt) }})
 	hits, status, err := l.target.post(ctx, c.HTTP, c.URL, q.body)
 	rec.status = status
-	if err != nil || status != http.StatusOK {
+	// A degraded response answers from one branch of the hybrid search, so
+	// it is not the in-process answer, whatever its hits (D067).
+	degraded := errors.Is(err, errDegraded)
+	if err != nil && !degraded || status != http.StatusOK {
 		return
 	}
 	rec.latency = time.Since(dueAt)
-	if l.expect != nil {
+	rec.mismatch = degraded
+	if l.expect != nil && !degraded {
 		// A query the in-process run has no line for expects no hits.
 		rec.mismatch = !sameTop(hits, l.expect[q.id])
 	}

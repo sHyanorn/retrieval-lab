@@ -49,8 +49,9 @@ func TestNearest(t *testing.T) {
 }
 
 // TestRun runs a short run against a server that answers q1 as expected,
-// q2 with other hits, q3 with a 503, q4 too late and q5 as expected, so
-// that three in five are answered and the median is finite.
+// q2 with other hits, q3 with a 503, q4 too late, q5 as expected and q6
+// degraded with the expected hits, so that four in six are answered and
+// the median is finite.
 func TestRun(t *testing.T) {
 	hits := []serve.Hit{{ID: "a", Score: 0.5}, {ID: "b", Score: 0.25}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -70,6 +71,8 @@ func TestRun(t *testing.T) {
 			return
 		case "four":
 			time.Sleep(1300 * time.Millisecond)
+		case "six":
+			resp.Degraded = "dense: encoder failed"
 		}
 		json.NewEncoder(w).Encode(resp) //nolint:errcheck // the test fails on the client's side
 	}))
@@ -77,9 +80,9 @@ func TestRun(t *testing.T) {
 	expect := []eval.Hit{{DocID: "a", Score: 0.5}, {DocID: "b", Score: 0.25}}
 	l := load{
 		url:     srv.URL,
-		queries: queriesOf(t, 10, "bm25", "q1", "one", "q2", "two", "q3", "three", "q4", "four", "q5", "five"),
+		queries: queriesOf(t, 10, "bm25", "q1", "one", "q2", "two", "q3", "three", "q4", "four", "q5", "five", "q6", "six"),
 		k:       10, mode: "bm25",
-		expect:    map[string][]eval.Hit{"q1": expect, "q2": expect, "q3": expect, "q4": expect, "q5": expect},
+		expect:    map[string][]eval.Hit{"q1": expect, "q2": expect, "q3": expect, "q4": expect, "q5": expect, "q6": expect},
 		warmup:    200 * time.Millisecond,
 		minWindow: time.Second, maxWindow: time.Second, minCount: 1,
 		timeout: time.Second, conns: 4,
@@ -118,9 +121,9 @@ func TestRun(t *testing.T) {
 			if r.status != 200 || r.latency < 0 || r.mismatch {
 				t.Errorf("%s: %+v", r.query, r)
 			}
-		case "q2":
+		case "q2", "q6":
 			if r.status != 200 || !r.mismatch {
-				t.Errorf("q2: %+v, want a mismatch", r)
+				t.Errorf("%s: %+v, want a mismatch", r.query, r)
 			}
 		case "q3":
 			if r.status != http.StatusServiceUnavailable || r.latency >= 0 {
@@ -132,7 +135,7 @@ func TestRun(t *testing.T) {
 			}
 		}
 	}
-	if s.Requests != want["q1"]+want["q2"]+want["q3"]+want["q4"]+want["q5"] || s.Mismatches != mismatches || mismatches <= want["q2"] || s.Statuses["503"] != want["q3"] || s.Statuses["0"] != want["q4"] {
+	if s.Requests != want["q1"]+want["q2"]+want["q3"]+want["q4"]+want["q5"]+want["q6"] || s.Mismatches != mismatches || mismatches <= want["q2"]+want["q6"] || s.Statuses["503"] != want["q3"] || s.Statuses["0"] != want["q4"] {
 		t.Errorf("summary %+v for requests %v", s, want)
 	}
 	if s.P99ms != nil || s.P50ms == nil {

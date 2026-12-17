@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
@@ -208,7 +209,7 @@ func TestGridEqualsSearcher(t *testing.T) {
 						if c.DenseDepth == 0 {
 							req.K, req.Mode = 10, "dense"
 						}
-						hits, _, err := s.Search(req)
+						hits, _, err := s.Search(context.Background(), req)
 						if err != nil {
 							t.Fatal(err)
 						}

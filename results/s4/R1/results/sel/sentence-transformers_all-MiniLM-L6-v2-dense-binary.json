@@ -1,0 +1,29 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "tier": "dense",
+  "code": "binary",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-binary-ef200",
+      "loss_a": 0.004455929367228191
+    }
+  ],
+  "selected": {
+    "config": "float32-binary-ef200",
+    "loss_a": 0.004455929367228191
+  },
+  "mean_ns": 488212,
+  "p99_ns": 674892,
+  "exact_ndcg10": 0.43868727683916187,
+  "b": {
+    "loss": 0.006897071075272603,
+    "low": 0.004067550432406651,
+    "high": 0.010219123805200596,
+    "build1": 0.007977077075282718,
+    "above_delta": true,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

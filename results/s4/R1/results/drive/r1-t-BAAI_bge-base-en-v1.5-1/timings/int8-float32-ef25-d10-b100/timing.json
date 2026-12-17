@@ -1,0 +1,43 @@
+{
+  "name": "int8-float32-ef25-d10-b100",
+  "args": [
+    "/root/rl/bin/serve",
+    "-dir",
+    "/root/r1/build/BAAI_bge-base-en-v1.5",
+    "-model",
+    "BAAI/bge-base-en-v1.5",
+    "-seed",
+    "1",
+    "-encoder",
+    "int8",
+    "-code",
+    "float32",
+    "-ef",
+    "25",
+    "-dense-depth",
+    "10",
+    "-bm25-depth",
+    "100",
+    "-data",
+    "/root/r1/nq",
+    "-mode",
+    "hybrid",
+    "-half",
+    "A",
+    "-passes",
+    "5",
+    "-times",
+    "/workspace/rl/s4/R1/results/drive/r1-t-BAAI_bge-base-en-v1.5-1/timings/int8-float32-ef25-d10-b100/times.jsonl",
+    "-no-encoder",
+    "-queries",
+    "/root/r1/queries/BAAI_bge-base-en-v1.5/int8"
+  ],
+  "gomaxprocs": 1,
+  "cpu": 10,
+  "cpus_allowed": [
+    10
+  ],
+  "pinned": true,
+  "other_measured_processes": [],
+  "seconds": 183.946495976
+}

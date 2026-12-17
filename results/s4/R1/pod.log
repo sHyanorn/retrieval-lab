@@ -1,0 +1,334 @@
+{"source":"container","line":"pod za22nubcinw9nf, round R1, started 2026-12-16T03:40:50Z, deleting itself by 2026-12-17T15:24:50Z","ts":"2026-12-16T03:40:50.663976568Z"}
+{"source":"container","line":"pod za22nubcinw9nf, round R1, commit 487ecd2d94db4317d8f71fef99dfe79ac1debcb3, started 2026-12-16T03:40:50Z, nproc 32","ts":"2026-12-16T03:40:53.588537336Z"}
+{"source":"container","line":"Using CPython 3.13.18 interpreter at: /usr/bin/python3.13","ts":"2026-12-16T03:41:05.055734190Z"}
+{"source":"container","line":"Creating virtual environment at: faiss-env","ts":"2026-12-16T03:41:05.055777715Z"}
+{"source":"container","line":"Downloading numpy (15.0MiB)","ts":"2026-12-16T03:41:05.174610931Z"}
+{"source":"container","line":"Downloading faiss-cpu (18.6MiB)","ts":"2026-12-16T03:41:05.222600321Z"}
+{"source":"container","line":" Downloaded faiss-cpu","ts":"2026-12-16T03:41:05.538006841Z"}
+{"source":"container","line":" Downloaded numpy","ts":"2026-12-16T03:41:05.730123801Z"}
+{"source":"container","line":"Prepared 3 packages in 670ms","ts":"2026-12-16T03:41:05.730163982Z"}
+{"source":"container","line":"Installed 3 packages in 324ms","ts":"2026-12-16T03:41:06.055220659Z"}
+{"source":"container","line":" + faiss-cpu==1.16.0","ts":"2026-12-16T03:41:06.055257193Z"}
+{"source":"container","line":" + numpy==2.5.5","ts":"2026-12-16T03:41:06.055264865Z"}
+{"source":"container","line":" + packaging==26.4","ts":"2026-12-16T03:41:06.055271395Z"}
+{"source":"container","line":"{","ts":"2026-12-16T03:41:06.194014277Z"}
+{"source":"container","line":"  \"go\": {\"version\": \"1.27.3\", \"sha256\": \"65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40\"},","ts":"2026-12-16T03:41:06.194056791Z"}
+{"source":"container","line":"  \"jdk\": {\"version\": \"openjdk version \\\"21.0.13.1\\\" 2026-11-17 LTS\", \"sha256\": \"bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e\"},","ts":"2026-12-16T03:41:06.194069720Z"}
+{"source":"container","line":"  \"anserini\": {\"version\": \"2.3.0\", \"lucene\": \"10.5.0\", \"sha256\": \"375848a9bb0a7514d2a8fe13df20086961570991bf20343abf0e5312af977def\"},","ts":"2026-12-16T03:41:06.194083200Z"}
+{"source":"container","line":"  \"uv\": {\"version\": \"0.11.32\", \"sha256\": \"aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967\"},","ts":"2026-12-16T03:41:06.194094197Z"}
+{"source":"container","line":"  \"qdrant\": {\"version\": \"1.20.3\", \"sha256\": \"3d0dc4b50492afa37fb4657a605211e86c8e4c9ba53f31161f72ed5c60fc24a2\"},","ts":"2026-12-16T03:41:06.194104192Z"}
+{"source":"container","line":"  \"python\": \"3.13.18\",","ts":"2026-12-16T03:41:06.194114467Z"}
+{"source":"container","line":"  \"packages\": {\"faiss-cpu\": \"1.16.0\", \"numpy\": \"2.5.5\", \"packaging\": \"26.4\"}","ts":"2026-12-16T03:41:06.194125804Z"}
+{"source":"container","line":"}","ts":"2026-12-16T03:41:06.194136641Z"}
+{"source":"container","line":"job: scripts/s4-r1.sh; deadline 2026-12-17T14:34:50Z","ts":"2026-12-16T03:41:06.215198416Z"}
+{"source":"container","line":"r1: make build at 2026-12-16T03:41:06Z","ts":"2026-12-16T03:41:06.338668106Z"}
+{"source":"container","line":"go build -o bin/ ./cmd/...","ts":"2026-12-16T03:41:06.341817271Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/bleve/v2 v2.6.3","ts":"2026-12-16T03:41:06.391115284Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/bleve_index_api v1.4.1","ts":"2026-12-16T03:41:06.393489986Z"}
+{"source":"container","line":"go: downloading github.com/sHyanorn/vecindex v0.4.0","ts":"2026-12-16T03:41:06.409324751Z"}
+{"source":"container","line":"go: downloading github.com/gomlx/go-huggingface v0.4.30","ts":"2026-12-16T03:41:06.412927265Z"}
+{"source":"container","line":"go: downloading github.com/yalue/onnxruntime_go v1.38.0","ts":"2026-12-16T03:41:06.414123369Z"}
+{"source":"container","line":"go: downloading golang.org/x/text v0.37.0","ts":"2026-12-16T03:41:06.414817610Z"}
+{"source":"container","line":"go: downloading golang.org/x/sys v0.48.0","ts":"2026-12-16T03:41:06.844087691Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/geo v0.2.8","ts":"2026-12-16T03:41:07.019082786Z"}
+{"source":"container","line":"go: downloading go.etcd.io/bbolt v1.4.0","ts":"2026-12-16T03:41:07.019124028Z"}
+{"source":"container","line":"go: downloading github.com/RoaringBitmap/roaring/v2 v2.14.5","ts":"2026-12-16T03:41:07.019479932Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/gtreap v0.1.1","ts":"2026-12-16T03:41:07.019505250Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/upsidedown_store_api v1.0.2","ts":"2026-12-16T03:41:07.019513823Z"}
+{"source":"container","line":"go: downloading google.golang.org/protobuf v1.36.11","ts":"2026-12-16T03:41:07.019521164Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/snowballstem v0.9.0","ts":"2026-12-16T03:41:07.019526832Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/segment v0.9.1","ts":"2026-12-16T03:41:07.019532250Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/go-porterstemmer v1.0.3","ts":"2026-12-16T03:41:07.019543678Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/scorch_segment_api/v2 v2.4.11","ts":"2026-12-16T03:41:07.019549887Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v12 v12.4.3","ts":"2026-12-16T03:41:07.019874604Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/vellum v1.2.1","ts":"2026-12-16T03:41:07.020382456Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v15 v15.4.3","ts":"2026-12-16T03:41:07.020413613Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v11 v11.4.3","ts":"2026-12-16T03:41:07.020424289Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v14 v14.4.3","ts":"2026-12-16T03:41:07.020434264Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v17 v17.2.5","ts":"2026-12-16T03:41:07.020443898Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v13 v13.4.3","ts":"2026-12-16T03:41:07.020455545Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/zapx/v16 v16.3.4","ts":"2026-12-16T03:41:07.020465530Z"}
+{"source":"container","line":"go: downloading github.com/golang/snappy v1.0.0","ts":"2026-12-16T03:41:07.118109359Z"}
+{"source":"container","line":"go: downloading github.com/blevesearch/mmap-go v1.2.0","ts":"2026-12-16T03:41:07.118600796Z"}
+{"source":"container","line":"go: downloading github.com/bits-and-blooms/bitset v1.24.2","ts":"2026-12-16T03:41:07.131767478Z"}
+{"source":"container","line":"go: downloading github.com/json-iterator/go v0.0.0-20171115153421-f7279a603ede","ts":"2026-12-16T03:41:07.183515757Z"}
+{"source":"container","line":"go: downloading github.com/pkg/errors v0.9.1","ts":"2026-12-16T03:41:09.178658889Z"}
+{"source":"container","line":"go: downloading github.com/gomlx/compute v0.1.27","ts":"2026-12-16T03:41:09.179080201Z"}
+{"source":"container","line":"go: downloading github.com/google/uuid v1.6.0","ts":"2026-12-16T03:41:09.179102925Z"}
+{"source":"container","line":"go: downloading github.com/gofrs/flock v0.13.0","ts":"2026-12-16T03:41:09.179113401Z"}
+{"source":"container","line":"go: downloading github.com/mschoch/smat v0.2.0","ts":"2026-12-16T03:41:13.327603461Z"}
+{"source":"container","line":"r1: vCPUs at 2026-12-16T03:41:23Z","ts":"2026-12-16T03:41:23.418381629Z"}
+{"source":"container","line":"r1: probes' vCPU 42; grids and untimed jobs on 10,13,14,29,35,36,37,38,45,49,53,61,76,79,91,106,109,110,125,131,132,133,134,138,141,145,149,157,172,175,187","ts":"2026-12-16T03:41:23.436398707Z"}
+{"source":"container","line":"r1: inputs at 2026-12-16T03:41:23Z","ts":"2026-12-16T03:41:23.443324787Z"}
+{"source":"container","line":"r1: assets at 2026-12-16T03:41:48Z","ts":"2026-12-16T03:41:48.783228410Z"}
+{"source":"container","line":"r1: install dense","ts":"2026-12-16T03:41:48.784720698Z"}
+{"source":"container","line":"r1: install serving","ts":"2026-12-16T03:41:54.247831850Z"}
+{"source":"container","line":"r1: install quantize-env","ts":"2026-12-16T03:42:13.050504083Z"}
+{"source":"container","line":"r1: install int8","ts":"2026-12-16T03:42:14.625133730Z"}
+{"source":"container","line":"r1: query vectors at 2026-12-16T03:42:28Z","ts":"2026-12-16T03:42:28.654367240Z"}
+{"source":"container","line":"r1: criterion 4 at 2026-12-16T03:52:44Z","ts":"2026-12-16T03:52:44.975150411Z"}
+{"source":"container","line":"r1: sentence-transformers/all-MiniLM-L6-v2: query cosines min 0.999999999999523","ts":"2026-12-16T03:52:45.014877837Z"}
+{"source":"container","line":"r1: BAAI/bge-base-en-v1.5: query cosines min 0.9999999999954668","ts":"2026-12-16T03:52:45.065013868Z"}
+{"source":"container","line":"r1: Snowflake/snowflake-arctic-embed-m-v1.5: query cosines min 0.9999999999991349","ts":"2026-12-16T03:52:45.119056459Z"}
+{"source":"container","line":"r1: mixedbread-ai/mxbai-embed-large-v1: query cosines min 0.9999999999832074","ts":"2026-12-16T03:52:45.190987354Z"}
+{"source":"container","line":"r1: build sentence-transformers/all-MiniLM-L6-v2 at 2026-12-16T03:52:45Z","ts":"2026-12-16T03:52:45.197420134Z"}
+{"source":"container","line":"r1: build BAAI/bge-base-en-v1.5 at 2026-12-16T04:11:50Z","ts":"2026-12-16T04:11:50.869226792Z"}
+{"source":"container","line":"r1: build Snowflake/snowflake-arctic-embed-m-v1.5 at 2026-12-16T04:42:42Z","ts":"2026-12-16T04:42:42.598901881Z"}
+{"source":"container","line":"r1: build mixedbread-ai/mxbai-embed-large-v1 at 2026-12-16T05:13:56Z","ts":"2026-12-16T05:13:56.612620188Z"}
+{"source":"container","line":"r1: keep at 2026-12-16T05:40:52Z","ts":"2026-12-16T05:40:52.178995120Z"}
+{"source":"container","line":"r1: grid sentence-transformers/all-MiniLM-L6-v2 float32 at 2026-12-16T05:43:04Z","ts":"2026-12-16T05:43:04.369886079Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 279 s","ts":"2026-12-16T05:47:44.437250803Z"}
+{"source":"container","line":"grid: float32-float32-1.tsv, 219 configurations, in 13 s","ts":"2026-12-16T05:47:57.793088692Z"}
+{"source":"container","line":"grid: float32-float32-2.tsv, 219 configurations, in 14 s","ts":"2026-12-16T05:48:11.651405145Z"}
+{"source":"container","line":"grid: float32-float32-3.tsv, 219 configurations, in 14 s","ts":"2026-12-16T05:48:25.394375836Z"}
+{"source":"container","line":"grid: float32-int8-1.tsv, 219 configurations, in 13 s","ts":"2026-12-16T05:48:38.865796132Z"}
+{"source":"container","line":"grid: float32-int8-2.tsv, 219 configurations, in 13 s","ts":"2026-12-16T05:48:51.860626226Z"}
+{"source":"container","line":"grid: float32-int8-3.tsv, 219 configurations, in 13 s","ts":"2026-12-16T05:49:04.813023669Z"}
+{"source":"container","line":"grid: float32-binary-1.tsv, 219 configurations, in 13 s","ts":"2026-12-16T05:49:17.556225293Z"}
+{"source":"container","line":"grid: float32-binary-2.tsv, 219 configurations, in 14 s","ts":"2026-12-16T05:49:31.119766664Z"}
+{"source":"container","line":"grid: float32-binary-3.tsv, 219 configurations, in 14 s","ts":"2026-12-16T05:49:44.771141568Z"}
+{"source":"container","line":"r1: grid sentence-transformers/all-MiniLM-L6-v2 int8 at 2026-12-16T05:49:44Z","ts":"2026-12-16T05:49:44.925857269Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 296 s","ts":"2026-12-16T05:54:42.568264271Z"}
+{"source":"container","line":"grid: int8-float32-1.tsv, 154 configurations, in 15 s","ts":"2026-12-16T05:54:58.053113311Z"}
+{"source":"container","line":"grid: int8-float32-2.tsv, 154 configurations, in 15 s","ts":"2026-12-16T05:55:12.969618025Z"}
+{"source":"container","line":"grid: int8-float32-3.tsv, 154 configurations, in 16 s","ts":"2026-12-16T05:55:29.048911829Z"}
+{"source":"container","line":"grid: int8-int8-1.tsv, 154 configurations, in 16 s","ts":"2026-12-16T05:55:44.966535484Z"}
+{"source":"container","line":"grid: int8-int8-2.tsv, 154 configurations, in 16 s","ts":"2026-12-16T05:56:01.135539317Z"}
+{"source":"container","line":"grid: int8-int8-3.tsv, 154 configurations, in 16 s","ts":"2026-12-16T05:56:17.215283667Z"}
+{"source":"container","line":"grid: int8-binary-1.tsv, 154 configurations, in 13 s","ts":"2026-12-16T05:56:30.458149004Z"}
+{"source":"container","line":"grid: int8-binary-2.tsv, 154 configurations, in 12 s","ts":"2026-12-16T05:56:42.941407309Z"}
+{"source":"container","line":"grid: int8-binary-3.tsv, 154 configurations, in 12 s","ts":"2026-12-16T05:56:55.091137207Z"}
+{"source":"container","line":"r1: grid BAAI/bge-base-en-v1.5 float32 at 2026-12-16T05:56:55Z","ts":"2026-12-16T05:56:55.238491979Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 399 s","ts":"2026-12-16T06:03:35.403403953Z"}
+{"source":"container","line":"grid: float32-float32-1.tsv, 219 configurations, in 18 s","ts":"2026-12-16T06:03:53.840743131Z"}
+{"source":"container","line":"grid: float32-float32-2.tsv, 219 configurations, in 21 s","ts":"2026-12-16T06:04:14.665475589Z"}
+{"source":"container","line":"grid: float32-float32-3.tsv, 219 configurations, in 21 s","ts":"2026-12-16T06:04:35.835115517Z"}
+{"source":"container","line":"grid: float32-int8-1.tsv, 219 configurations, in 18 s","ts":"2026-12-16T06:04:53.784165111Z"}
+{"source":"container","line":"grid: float32-int8-2.tsv, 219 configurations, in 18 s","ts":"2026-12-16T06:05:11.835765540Z"}
+{"source":"container","line":"grid: float32-int8-3.tsv, 219 configurations, in 18 s","ts":"2026-12-16T06:05:29.671287720Z"}
+{"source":"container","line":"grid: float32-binary-1.tsv, 219 configurations, in 15 s","ts":"2026-12-16T06:05:45.135834270Z"}
+{"source":"container","line":"grid: float32-binary-2.tsv, 219 configurations, in 15 s","ts":"2026-12-16T06:06:00.542176448Z"}
+{"source":"container","line":"grid: float32-binary-3.tsv, 219 configurations, in 15 s","ts":"2026-12-16T06:06:15.214205206Z"}
+{"source":"container","line":"r1: grid BAAI/bge-base-en-v1.5 int8 at 2026-12-16T06:06:15Z","ts":"2026-12-16T06:06:15.371057020Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 401 s","ts":"2026-12-16T06:12:57.456248603Z"}
+{"source":"container","line":"grid: int8-float32-1.tsv, 154 configurations, in 23 s","ts":"2026-12-16T06:13:20.291087145Z"}
+{"source":"container","line":"grid: int8-float32-2.tsv, 154 configurations, in 23 s","ts":"2026-12-16T06:13:43.019405801Z"}
+{"source":"container","line":"grid: int8-float32-3.tsv, 154 configurations, in 23 s","ts":"2026-12-16T06:14:06.143778235Z"}
+{"source":"container","line":"grid: int8-int8-1.tsv, 154 configurations, in 19 s","ts":"2026-12-16T06:14:25.475095594Z"}
+{"source":"container","line":"grid: int8-int8-2.tsv, 154 configurations, in 19 s","ts":"2026-12-16T06:14:44.553071494Z"}
+{"source":"container","line":"grid: int8-int8-3.tsv, 154 configurations, in 19 s","ts":"2026-12-16T06:15:03.705246045Z"}
+{"source":"container","line":"grid: int8-binary-1.tsv, 154 configurations, in 16 s","ts":"2026-12-16T06:15:19.344377869Z"}
+{"source":"container","line":"grid: int8-binary-2.tsv, 154 configurations, in 16 s","ts":"2026-12-16T06:15:35.407417350Z"}
+{"source":"container","line":"grid: int8-binary-3.tsv, 154 configurations, in 16 s","ts":"2026-12-16T06:15:51.208649190Z"}
+{"source":"container","line":"r1: grid Snowflake/snowflake-arctic-embed-m-v1.5 float32 at 2026-12-16T06:15:51Z","ts":"2026-12-16T06:15:51.350692950Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 398 s","ts":"2026-12-16T06:22:30.890041829Z"}
+{"source":"container","line":"grid: float32-float32-1.tsv, 219 configurations, in 17 s","ts":"2026-12-16T06:22:48.226236297Z"}
+{"source":"container","line":"grid: float32-float32-2.tsv, 219 configurations, in 17 s","ts":"2026-12-16T06:23:05.451133580Z"}
+{"source":"container","line":"grid: float32-float32-3.tsv, 219 configurations, in 18 s","ts":"2026-12-16T06:23:23.018405808Z"}
+{"source":"container","line":"grid: float32-int8-1.tsv, 219 configurations, in 15 s","ts":"2026-12-16T06:23:37.916877313Z"}
+{"source":"container","line":"grid: float32-int8-2.tsv, 219 configurations, in 15 s","ts":"2026-12-16T06:23:53.033990199Z"}
+{"source":"container","line":"grid: float32-int8-3.tsv, 219 configurations, in 15 s","ts":"2026-12-16T06:24:07.860227956Z"}
+{"source":"container","line":"grid: float32-binary-1.tsv, 219 configurations, in 13 s","ts":"2026-12-16T06:24:20.856945394Z"}
+{"source":"container","line":"grid: float32-binary-2.tsv, 219 configurations, in 13 s","ts":"2026-12-16T06:24:34.071984745Z"}
+{"source":"container","line":"grid: float32-binary-3.tsv, 219 configurations, in 13 s","ts":"2026-12-16T06:24:47.055784112Z"}
+{"source":"container","line":"r1: grid Snowflake/snowflake-arctic-embed-m-v1.5 int8 at 2026-12-16T06:24:47Z","ts":"2026-12-16T06:24:47.212036849Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 394 s","ts":"2026-12-16T06:31:21.766508456Z"}
+{"source":"container","line":"grid: int8-float32-1.tsv, 154 configurations, in 17 s","ts":"2026-12-16T06:31:39.102888081Z"}
+{"source":"container","line":"grid: int8-float32-2.tsv, 154 configurations, in 17 s","ts":"2026-12-16T06:31:56.602566997Z"}
+{"source":"container","line":"grid: int8-float32-3.tsv, 154 configurations, in 17 s","ts":"2026-12-16T06:32:13.928642408Z"}
+{"source":"container","line":"grid: int8-int8-1.tsv, 154 configurations, in 15 s","ts":"2026-12-16T06:32:28.885933015Z"}
+{"source":"container","line":"grid: int8-int8-2.tsv, 154 configurations, in 15 s","ts":"2026-12-16T06:32:43.892117157Z"}
+{"source":"container","line":"grid: int8-int8-3.tsv, 154 configurations, in 15 s","ts":"2026-12-16T06:32:58.954559005Z"}
+{"source":"container","line":"grid: int8-binary-1.tsv, 154 configurations, in 13 s","ts":"2026-12-16T06:33:12.132059543Z"}
+{"source":"container","line":"grid: int8-binary-2.tsv, 154 configurations, in 13 s","ts":"2026-12-16T06:33:25.135757379Z"}
+{"source":"container","line":"grid: int8-binary-3.tsv, 154 configurations, in 13 s","ts":"2026-12-16T06:33:38.420809438Z"}
+{"source":"container","line":"r1: grid mixedbread-ai/mxbai-embed-large-v1 float32 at 2026-12-16T06:33:38Z","ts":"2026-12-16T06:33:38.544089081Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 462 s","ts":"2026-12-16T06:41:21.290238980Z"}
+{"source":"container","line":"grid: float32-float32-1.tsv, 219 configurations, in 19 s","ts":"2026-12-16T06:41:40.644099137Z"}
+{"source":"container","line":"grid: float32-float32-2.tsv, 219 configurations, in 20 s","ts":"2026-12-16T06:42:00.227896647Z"}
+{"source":"container","line":"grid: float32-float32-3.tsv, 219 configurations, in 19 s","ts":"2026-12-16T06:42:19.640087268Z"}
+{"source":"container","line":"grid: float32-int8-1.tsv, 219 configurations, in 16 s","ts":"2026-12-16T06:42:35.768547992Z"}
+{"source":"container","line":"grid: float32-int8-2.tsv, 219 configurations, in 16 s","ts":"2026-12-16T06:42:51.791076784Z"}
+{"source":"container","line":"grid: float32-int8-3.tsv, 219 configurations, in 16 s","ts":"2026-12-16T06:43:07.726977805Z"}
+{"source":"container","line":"grid: float32-binary-1.tsv, 219 configurations, in 13 s","ts":"2026-12-16T06:43:21.147013233Z"}
+{"source":"container","line":"grid: float32-binary-2.tsv, 219 configurations, in 13 s","ts":"2026-12-16T06:43:34.514596030Z"}
+{"source":"container","line":"grid: float32-binary-3.tsv, 219 configurations, in 13 s","ts":"2026-12-16T06:43:47.961486372Z"}
+{"source":"container","line":"r1: grid mixedbread-ai/mxbai-embed-large-v1 int8 at 2026-12-16T06:43:48Z","ts":"2026-12-16T06:43:48.096546847Z"}
+{"source":"container","line":"grid: BM25 and the exact run of 3452 queries in 469 s","ts":"2026-12-16T06:51:37.817145946Z"}
+{"source":"container","line":"grid: int8-float32-1.tsv, 154 configurations, in 21 s","ts":"2026-12-16T06:51:58.564987209Z"}
+{"source":"container","line":"grid: int8-float32-2.tsv, 154 configurations, in 21 s","ts":"2026-12-16T06:52:19.556718981Z"}
+{"source":"container","line":"grid: int8-float32-3.tsv, 154 configurations, in 21 s","ts":"2026-12-16T06:52:40.319520666Z"}
+{"source":"container","line":"grid: int8-int8-1.tsv, 154 configurations, in 17 s","ts":"2026-12-16T06:52:57.488269442Z"}
+{"source":"container","line":"grid: int8-int8-2.tsv, 154 configurations, in 17 s","ts":"2026-12-16T06:53:14.685633574Z"}
+{"source":"container","line":"grid: int8-int8-3.tsv, 154 configurations, in 17 s","ts":"2026-12-16T06:53:31.994354204Z"}
+{"source":"container","line":"grid: int8-binary-1.tsv, 154 configurations, in 14 s","ts":"2026-12-16T06:53:46.334912868Z"}
+{"source":"container","line":"grid: int8-binary-2.tsv, 154 configurations, in 14 s","ts":"2026-12-16T06:54:00.323527527Z"}
+{"source":"container","line":"grid: int8-binary-3.tsv, 154 configurations, in 14 s","ts":"2026-12-16T06:54:14.386434480Z"}
+{"source":"container","line":"r1: grids kept at 2026-12-16T06:54:14Z","ts":"2026-12-16T06:54:14.496462796Z"}
+{"source":"container","line":"r1: selection sentence-transformers/all-MiniLM-L6-v2 pass 1 at 2026-12-16T06:54:16Z","ts":"2026-12-16T06:54:16.696826345Z"}
+{"source":"container","line":"r1: timings sentence-transformers/all-MiniLM-L6-v2 pass 1 (24) at 2026-12-16T06:54:19Z","ts":"2026-12-16T06:54:19.627317737Z"}
+{"source":"container","line":"r1: selection sentence-transformers/all-MiniLM-L6-v2 pass 2 at 2026-12-16T08:22:25Z","ts":"2026-12-16T08:22:25.985137527Z"}
+{"source":"container","line":"r1: timings sentence-transformers/all-MiniLM-L6-v2 pass 2 (2) at 2026-12-16T08:22:30Z","ts":"2026-12-16T08:22:30.762869631Z"}
+{"source":"container","line":"r1: selection sentence-transformers/all-MiniLM-L6-v2 pass 3 at 2026-12-16T08:31:00Z","ts":"2026-12-16T08:31:00.617971892Z"}
+{"source":"container","line":"r1: selection BAAI/bge-base-en-v1.5 pass 1 at 2026-12-16T08:31:02Z","ts":"2026-12-16T08:31:02.742376409Z"}
+{"source":"container","line":"r1: timings BAAI/bge-base-en-v1.5 pass 1 (31) at 2026-12-16T08:31:05Z","ts":"2026-12-16T08:31:05.986087596Z"}
+{"source":"container","line":"r1: selection BAAI/bge-base-en-v1.5 pass 2 at 2026-12-16T10:24:55Z","ts":"2026-12-16T10:24:55.659802253Z"}
+{"source":"container","line":"r1: timings BAAI/bge-base-en-v1.5 pass 2 (2) at 2026-12-16T10:25:00Z","ts":"2026-12-16T10:25:00.279843682Z"}
+{"source":"container","line":"r1: selection BAAI/bge-base-en-v1.5 pass 3 at 2026-12-16T10:38:45Z","ts":"2026-12-16T10:38:45.993055800Z"}
+{"source":"container","line":"r1: selection Snowflake/snowflake-arctic-embed-m-v1.5 pass 1 at 2026-12-16T10:38:48Z","ts":"2026-12-16T10:38:48.225139763Z"}
+{"source":"container","line":"r1: timings Snowflake/snowflake-arctic-embed-m-v1.5 pass 1 (27) at 2026-12-16T10:38:51Z","ts":"2026-12-16T10:38:51.252262706Z"}
+{"source":"container","line":"r1: selection Snowflake/snowflake-arctic-embed-m-v1.5 pass 2 at 2026-12-16T12:24:37Z","ts":"2026-12-16T12:24:37.314530175Z"}
+{"source":"container","line":"r1: timings Snowflake/snowflake-arctic-embed-m-v1.5 pass 2 (2) at 2026-12-16T12:24:40Z","ts":"2026-12-16T12:24:40.753690300Z"}
+{"source":"container","line":"r1: selection Snowflake/snowflake-arctic-embed-m-v1.5 pass 3 at 2026-12-16T12:38:44Z","ts":"2026-12-16T12:38:44.341370006Z"}
+{"source":"container","line":"r1: selection mixedbread-ai/mxbai-embed-large-v1 pass 1 at 2026-12-16T12:38:46Z","ts":"2026-12-16T12:38:46.657401267Z"}
+{"source":"container","line":"r1: timings mixedbread-ai/mxbai-embed-large-v1 pass 1 (36) at 2026-12-16T12:38:49Z","ts":"2026-12-16T12:38:49.757701205Z"}
+max stream duration reached
+{"source":"container","line":"r1: selection mixedbread-ai/mxbai-embed-large-v1 pass 2 at 2026-12-16T14:47:05Z","ts":"2026-12-16T14:47:05.276002078Z"}
+{"source":"container","line":"r1: timings mixedbread-ai/mxbai-embed-large-v1 pass 2 (2) at 2026-12-16T14:47:10Z","ts":"2026-12-16T14:47:10.217585679Z"}
+{"source":"container","line":"r1: selection mixedbread-ai/mxbai-embed-large-v1 pass 3 at 2026-12-16T15:20:08Z","ts":"2026-12-16T15:20:08.741169969Z"}
+{"source":"container","line":"r1: expected runs at 2026-12-16T15:20:11Z","ts":"2026-12-16T15:20:11.098601346Z"}
+{"source":"container","line":"r1: Snowflake_snowflake-arctic-embed-m-v1.5-dense-float32: the selection has no configuration; not in the round","ts":"2026-12-16T15:20:11.236176525Z"}
+{"source":"container","line":"r1: Snowflake_snowflake-arctic-embed-m-v1.5-dense-int8: the selection has no configuration; not in the round","ts":"2026-12-16T15:20:11.236570075Z"}
+{"source":"container","line":"r1: Snowflake_snowflake-arctic-embed-m-v1.5-dense-binary: the selection has no configuration; not in the round","ts":"2026-12-16T15:20:11.236593310Z"}
+{"source":"container","line":"r1: warm at 2026-12-16T15:22:52Z","ts":"2026-12-16T15:22:52.915298185Z"}
+{"source":"container","line":"r1: round at 2026-12-16T15:22:59Z","ts":"2026-12-16T15:22:59.195142263Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8101","ts":"2026-12-16T15:34:02.474448171Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8102","ts":"2026-12-16T15:34:04.446410634Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8103","ts":"2026-12-16T15:34:06.993444649Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8104","ts":"2026-12-16T15:34:08.340356104Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8105","ts":"2026-12-16T15:34:10.240305530Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8106","ts":"2026-12-16T15:34:12.151268807Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8107","ts":"2026-12-16T15:34:14.120106376Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8108","ts":"2026-12-16T15:34:16.189724248Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8109","ts":"2026-12-16T15:34:18.194582887Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8110","ts":"2026-12-16T15:34:20.161140507Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8111","ts":"2026-12-16T15:34:22.174936264Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8112","ts":"2026-12-16T15:34:24.205266028Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8113","ts":"2026-12-16T15:34:26.141355543Z"}
+max stream duration reached
+max stream duration reached
+max stream duration reached
+{"source":"container","line":"serve: listening on 127.0.0.1:8101","ts":"2026-12-16T22:38:05.212387748Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8102","ts":"2026-12-16T22:41:36.089110757Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8103","ts":"2026-12-16T22:45:07.802583329Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8104","ts":"2026-12-16T22:48:37.931731025Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8105","ts":"2026-12-16T22:52:07.684043139Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8106","ts":"2026-12-16T22:53:39.185810243Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8107","ts":"2026-12-16T22:55:10.904440092Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8108","ts":"2026-12-16T22:56:40.882334312Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8109","ts":"2026-12-16T22:58:12.891378384Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8110","ts":"2026-12-16T22:59:44.070752750Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8111","ts":"2026-12-16T23:01:14.366428186Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8112","ts":"2026-12-16T23:02:44.451836599Z"}
+{"source":"container","line":"serve: listening on 127.0.0.1:8113","ts":"2026-12-16T23:04:14.359336107Z"}
+{"source":"container","line":"r1: done at 2026-12-16T23:05:42Z","ts":"2026-12-16T23:05:42.441443859Z"}
+{"source":"container","line":"job exit 0 at 2026-12-16T23:05:42Z; copying the results out","ts":"2026-12-16T23:05:42.466766531Z"}
+{"source":"container","line":"results to keep: 1144 files, 75047977 bytes","ts":"2026-12-16T23:05:48.736251614Z"}
+{"source":"container","line":"=== export6 pack s4-R1 ===","ts":"2026-12-16T23:05:54.783138524Z"}
+{"source":"container","line":"{","ts":"2026-12-16T23:05:54.783193856Z"}
+{"source":"container","line":" \"name\": \"s4-R1\",","ts":"2026-12-16T23:05:54.783204763Z"}
+{"source":"container","line":" \"files\": 1144,","ts":"2026-12-16T23:05:54.783214698Z"}
+{"source":"container","line":" \"bytes\": 75047977,","ts":"2026-12-16T23:05:54.783224072Z"}
+{"source":"container","line":" \"parts\": [","ts":"2026-12-16T23:05:54.783232935Z"}
+{"source":"container","line":"  {","ts":"2026-12-16T23:05:54.783241888Z"}
+{"source":"container","line":"   \"path\": \"s4-R1.tar.gz.001\",","ts":"2026-12-16T23:05:54.783274377Z"}
+{"source":"container","line":"   \"bytes\": 67158332,","ts":"2026-12-16T23:05:54.783283361Z"}
+{"source":"container","line":"   \"sha256\": \"eb9f8652d7dc36e263d8b08881f3c24bde5b6c28186c595a39a6c48feaa409ec\"","ts":"2026-12-16T23:05:54.783293916Z"}
+{"source":"container","line":"  }","ts":"2026-12-16T23:05:54.783303811Z"}
+{"source":"container","line":" ],","ts":"2026-12-16T23:05:54.783314157Z"}
+{"source":"container","line":" \"extra\": {","ts":"2026-12-16T23:05:54.783408528Z"}
+{"source":"container","line":"  \"count\": 259,","ts":"2026-12-16T23:05:54.783481107Z"}
+{"source":"container","line":"  \"first\": [","ts":"2026-12-16T23:05:54.783518303Z"}
+{"source":"container","line":"   \"results/drive/r1/BAAI_bge-base-en-v1.5-dense-binary/capacity/calibration-1/load/records.tsv\",","ts":"2026-12-16T23:05:54.783529660Z"}
+{"source":"container","line":"   \"results/drive/r1/BAAI_bge-base-en-v1.5-dense-binary/capacity/run-001-1/load/records.tsv\",","ts":"2026-12-16T23:05:54.783543380Z"}
+{"source":"container","line":"   \"results/drive/r1/BAAI_bge-base-en-v1.5-dense-binary/capacity/run-002-1/load/records.tsv\",","ts":"2026-12-16T23:05:54.783556059Z"}
+{"source":"container","line":"   \"results/drive/r1/BAAI_bge-base-en-v1.5-dense-binary/capacity/run-003-1/load/records.tsv\",","ts":"2026-12-16T23:05:54.783569189Z"}
+{"source":"container","line":"   \"results/drive/r1/BAAI_bge-base-en-v1.5-dense-binary/capacity/run-004-1/load/records.tsv\"","ts":"2026-12-16T23:05:54.783581307Z"}
+{"source":"container","line":"  ]","ts":"2026-12-16T23:05:54.783599685Z"}
+{"source":"container","line":" }","ts":"2026-12-16T23:05:54.783610411Z"}
+{"source":"container","line":"}","ts":"2026-12-16T23:05:54.783625093Z"}
+{"source":"container","line":"=== end export6 pack s4-R1 ===","ts":"2026-12-16T23:05:54.783635308Z"}
+{"source":"container","line":"manifest.tsv: 2 files","ts":"2026-12-16T23:05:55.054045118Z"}
+{"source":"container","line":"=== s4 manifest ===","ts":"2026-12-16T23:05:55.062920940Z"}
+{"source":"container","line":"path\tbytes\tsha256\tform","ts":"2026-12-16T23:05:55.065112955Z"}
+{"source":"container","line":"s4-R1.contents.tsv\t177431\tcab2d0eaa16ca03028f31dc322b2ad84f389123f11730ebf80cdeaef73082b05\ttext","ts":"2026-12-16T23:05:55.065133155Z"}
+{"source":"container","line":"s4-R1.tar.gz.001\t67158332\teb9f8652d7dc36e263d8b08881f3c24bde5b6c28186c595a39a6c48feaa409ec\tbase64","ts":"2026-12-16T23:05:55.065139605Z"}
+{"source":"container","line":"=== end s4 manifest ===","ts":"2026-12-16T23:05:55.065686445Z"}
+{"source":"container","line":"8b78197f95e9d56b1d70fe0027a5b322fec82a9dbc22057b9089b31168826bdf  manifest.tsv","ts":"2026-12-16T23:05:55.071399888Z"}
+{"source":"container","line":"=== carry manifest 8b78197f95e9d56b1d70fe0027a5b322fec82a9dbc22057b9089b31168826bdf files 2 bytes 67335763 chunks 257 chunk_bytes 262144 ===","ts":"2026-12-16T23:05:55.169120023Z"}
+{"source":"container","line":"=== begin manifest.tsv ===","ts":"2026-12-16T23:05:55.171490506Z"}
+{"source":"container","line":"path\tbytes\tsha256\tform","ts":"2026-12-16T23:05:55.171518678Z"}
+{"source":"container","line":"s4-R1.contents.tsv\t177431\tcab2d0eaa16ca03028f31dc322b2ad84f389123f11730ebf80cdeaef73082b05\ttext","ts":"2026-12-16T23:05:55.171525398Z"}
+{"source":"container","line":"s4-R1.tar.gz.001\t67158332\teb9f8652d7dc36e263d8b08881f3c24bde5b6c28186c595a39a6c48feaa409ec\tbase64","ts":"2026-12-16T23:05:55.171531427Z"}
+{"source":"container","line":"=== end manifest.tsv 8b78197f95e9d56b1d70fe0027a5b322fec82a9dbc22057b9089b31168826bdf ===","ts":"2026-12-16T23:05:55.171537236Z"}
+{"source":"container","line":"=== report sha256 79d66fd259993c219a02dd241803e7168dc4da5bae95a210d4690108cd11bf9b ===","ts":"2026-12-16T23:05:55.171552569Z"}
+{"source":"container","line":"=== lead 1 of 60 2026-12-16T23:05:55.171Z ===","ts":"2026-12-16T23:05:55.172100610Z"}
+{"source":"container","line":"=== lead 2 of 60 2026-12-16T23:05:56.171Z ===","ts":"2026-12-16T23:05:56.171837900Z"}
+{"source":"container","line":"=== lead 3 of 60 2026-12-16T23:05:57.171Z ===","ts":"2026-12-16T23:05:57.171935028Z"}
+{"source":"container","line":"=== lead 4 of 60 2026-12-16T23:05:58.171Z ===","ts":"2026-12-16T23:05:58.172132748Z"}
+{"source":"container","line":"=== lead 5 of 60 2026-12-16T23:05:59.172Z ===","ts":"2026-12-16T23:05:59.172287823Z"}
+{"source":"container","line":"=== lead 6 of 60 2026-12-16T23:06:00.172Z ===","ts":"2026-12-16T23:06:00.172460315Z"}
+{"source":"container","line":"=== lead 7 of 60 2026-12-16T23:06:01.172Z ===","ts":"2026-12-16T23:06:01.172630023Z"}
+{"source":"container","line":"=== lead 8 of 60 2026-12-16T23:06:02.172Z ===","ts":"2026-12-16T23:06:02.172756235Z"}
+{"source":"container","line":"=== lead 9 of 60 2026-12-16T23:06:03.172Z ===","ts":"2026-12-16T23:06:03.172929859Z"}
+{"source":"container","line":"=== lead 10 of 60 2026-12-16T23:06:04.172Z ===","ts":"2026-12-16T23:06:04.173122280Z"}
+{"source":"container","line":"=== lead 11 of 60 2026-12-16T23:06:05.172Z ===","ts":"2026-12-16T23:06:05.173208713Z"}
+{"source":"container","line":"=== lead 12 of 60 2026-12-16T23:06:06.173Z ===","ts":"2026-12-16T23:06:06.173406793Z"}
+{"source":"container","line":"=== lead 13 of 60 2026-12-16T23:06:07.173Z ===","ts":"2026-12-16T23:06:07.173598754Z"}
+{"source":"container","line":"=== lead 14 of 60 2026-12-16T23:06:08.173Z ===","ts":"2026-12-16T23:06:08.173734551Z"}
+{"source":"container","line":"=== lead 15 of 60 2026-12-16T23:06:09.173Z ===","ts":"2026-12-16T23:06:09.173798209Z"}
+{"source":"container","line":"=== lead 16 of 60 2026-12-16T23:06:10.173Z ===","ts":"2026-12-16T23:06:10.174042799Z"}
+{"source":"container","line":"=== lead 17 of 60 2026-12-16T23:06:11.173Z ===","ts":"2026-12-16T23:06:11.174194720Z"}
+{"source":"container","line":"=== lead 18 of 60 2026-12-16T23:06:12.174Z ===","ts":"2026-12-16T23:06:12.174360011Z"}
+{"source":"container","line":"=== lead 19 of 60 2026-12-16T23:06:13.174Z ===","ts":"2026-12-16T23:06:13.174536068Z"}
+{"source":"container","line":"=== lead 20 of 60 2026-12-16T23:06:14.174Z ===","ts":"2026-12-16T23:06:14.174705295Z"}
+{"source":"container","line":"=== lead 21 of 60 2026-12-16T23:06:15.174Z ===","ts":"2026-12-16T23:06:15.174871407Z"}
+{"source":"container","line":"=== lead 22 of 60 2026-12-16T23:06:16.174Z ===","ts":"2026-12-16T23:06:16.175010779Z"}
+{"source":"container","line":"=== lead 23 of 60 2026-12-16T23:06:17.174Z ===","ts":"2026-12-16T23:06:17.175198354Z"}
+{"source":"container","line":"=== lead 24 of 60 2026-12-16T23:06:18.175Z ===","ts":"2026-12-16T23:06:18.175418727Z"}
+{"source":"container","line":"=== lead 25 of 60 2026-12-16T23:06:19.175Z ===","ts":"2026-12-16T23:06:19.175590928Z"}
+{"source":"container","line":"=== lead 26 of 60 2026-12-16T23:06:20.175Z ===","ts":"2026-12-16T23:06:20.175775809Z"}
+{"source":"container","line":"=== lead 27 of 60 2026-12-16T23:06:21.175Z ===","ts":"2026-12-16T23:06:21.175945656Z"}
+{"source":"container","line":"=== lead 28 of 60 2026-12-16T23:06:22.175Z ===","ts":"2026-12-16T23:06:22.176107672Z"}
+{"source":"container","line":"=== lead 29 of 60 2026-12-16T23:06:23.176Z ===","ts":"2026-12-16T23:06:23.176235077Z"}
+{"source":"container","line":"=== lead 30 of 60 2026-12-16T23:06:24.176Z ===","ts":"2026-12-16T23:06:24.176428730Z"}
+{"source":"container","line":"=== lead 31 of 60 2026-12-16T23:06:25.176Z ===","ts":"2026-12-16T23:06:25.176627471Z"}
+{"source":"container","line":"=== lead 32 of 60 2026-12-16T23:06:26.176Z ===","ts":"2026-12-16T23:06:26.176791180Z"}
+{"source":"container","line":"=== lead 33 of 60 2026-12-16T23:06:27.176Z ===","ts":"2026-12-16T23:06:27.176982900Z"}
+{"source":"container","line":"=== lead 34 of 60 2026-12-16T23:06:28.176Z ===","ts":"2026-12-16T23:06:28.177135375Z"}
+{"source":"container","line":"=== lead 35 of 60 2026-12-16T23:06:29.177Z ===","ts":"2026-12-16T23:06:29.177314631Z"}
+{"source":"container","line":"=== lead 36 of 60 2026-12-16T23:06:30.177Z ===","ts":"2026-12-16T23:06:30.177473746Z"}
+{"source":"container","line":"=== lead 37 of 60 2026-12-16T23:06:31.177Z ===","ts":"2026-12-16T23:06:31.177600994Z"}
+{"source":"container","line":"=== lead 38 of 60 2026-12-16T23:06:32.177Z ===","ts":"2026-12-16T23:06:32.177768302Z"}
+{"source":"container","line":"=== lead 39 of 60 2026-12-16T23:06:33.177Z ===","ts":"2026-12-16T23:06:33.177973206Z"}
+{"source":"container","line":"=== lead 40 of 60 2026-12-16T23:06:34.177Z ===","ts":"2026-12-16T23:06:34.178084820Z"}
+{"source":"container","line":"=== lead 41 of 60 2026-12-16T23:06:35.178Z ===","ts":"2026-12-16T23:06:35.178359619Z"}
+{"source":"container","line":"=== lead 42 of 60 2026-12-16T23:06:36.178Z ===","ts":"2026-12-16T23:06:36.178484753Z"}
+{"source":"container","line":"=== lead 43 of 60 2026-12-16T23:06:37.178Z ===","ts":"2026-12-16T23:06:37.178673363Z"}
+{"source":"container","line":"=== lead 44 of 60 2026-12-16T23:06:38.178Z ===","ts":"2026-12-16T23:06:38.178902543Z"}
+{"source":"container","line":"=== lead 45 of 60 2026-12-16T23:06:39.178Z ===","ts":"2026-12-16T23:06:39.178941709Z"}
+{"source":"container","line":"=== lead 46 of 60 2026-12-16T23:06:40.178Z ===","ts":"2026-12-16T23:06:40.179080313Z"}
+{"source":"container","line":"=== lead 47 of 60 2026-12-16T23:06:41.179Z ===","ts":"2026-12-16T23:06:41.179386349Z"}
+{"source":"container","line":"=== lead 48 of 60 2026-12-16T23:06:42.179Z ===","ts":"2026-12-16T23:06:42.179530983Z"}
+{"source":"container","line":"=== lead 49 of 60 2026-12-16T23:06:43.179Z ===","ts":"2026-12-16T23:06:43.179630689Z"}
+{"source":"container","line":"=== lead 50 of 60 2026-12-16T23:06:44.179Z ===","ts":"2026-12-16T23:06:44.179842473Z"}
+{"source":"container","line":"=== lead 51 of 60 2026-12-16T23:06:45.179Z ===","ts":"2026-12-16T23:06:45.179934728Z"}
+{"source":"container","line":"=== lead 52 of 60 2026-12-16T23:06:46.179Z ===","ts":"2026-12-16T23:06:46.180134084Z"}
+{"source":"container","line":"=== lead 53 of 60 2026-12-16T23:06:47.180Z ===","ts":"2026-12-16T23:06:47.180300380Z"}
+{"source":"container","line":"=== lead 54 of 60 2026-12-16T23:06:48.180Z ===","ts":"2026-12-16T23:06:48.180481008Z"}
+{"source":"container","line":"=== lead 55 of 60 2026-12-16T23:06:49.180Z ===","ts":"2026-12-16T23:06:49.180621395Z"}
+{"source":"container","line":"=== lead 56 of 60 2026-12-16T23:06:50.180Z ===","ts":"2026-12-16T23:06:50.180772118Z"}
+{"source":"container","line":"=== lead 57 of 60 2026-12-16T23:06:51.180Z ===","ts":"2026-12-16T23:06:51.180906857Z"}
+{"source":"container","line":"=== lead 58 of 60 2026-12-16T23:06:52.180Z ===","ts":"2026-12-16T23:06:52.181138341Z"}
+{"source":"container","line":"=== lead 59 of 60 2026-12-16T23:06:53.181Z ===","ts":"2026-12-16T23:06:53.181272980Z"}
+{"source":"container","line":"=== lead 60 of 60 2026-12-16T23:06:54.181Z ===","ts":"2026-12-16T23:06:54.181485725Z"}
+{"source":"container","line":"=== begin manifest.tsv ===","ts":"2026-12-16T23:09:35.174715696Z"}
+{"source":"container","line":"path\tbytes\tsha256\tform","ts":"2026-12-16T23:09:35.174752691Z"}
+{"source":"container","line":"s4-R1.contents.tsv\t177431\tcab2d0eaa16ca03028f31dc322b2ad84f389123f11730ebf80cdeaef73082b05\ttext","ts":"2026-12-16T23:09:35.174759371Z"}
+{"source":"container","line":"s4-R1.tar.gz.001\t67158332\teb9f8652d7dc36e263d8b08881f3c24bde5b6c28186c595a39a6c48feaa409ec\tbase64","ts":"2026-12-16T23:09:35.174765791Z"}
+{"source":"container","line":"=== end manifest.tsv 8b78197f95e9d56b1d70fe0027a5b322fec82a9dbc22057b9089b31168826bdf ===","ts":"2026-12-16T23:09:35.174782816Z"}
+{"source":"container","line":"=== report sha256 79d66fd259993c219a02dd241803e7168dc4da5bae95a210d4690108cd11bf9b ===","ts":"2026-12-16T23:09:35.174788765Z"}
+{"source":"container","line":"=== carry done === 91025827 bytes 2026-12-16T23:09:35.174Z","ts":"2026-12-16T23:09:35.174988224Z"}
+{"source":"container","line":"=== s4 copy done ===","ts":"2026-12-16T23:09:35.179923531Z"}
+{"source":"container","line":"exit 0 in 1800 s","ts":"2026-12-16T23:09:35.183949875Z"}
+{"source":"container","line":"exit: deleting the pod","ts":"2026-12-16T23:39:35.186640017Z"}

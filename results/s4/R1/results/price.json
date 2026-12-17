@@ -1,0 +1,17 @@
+{
+  "read_at": "2026-12-16T03:40:11Z",
+  "types": {
+    "cpu3g": {
+      "usd_per_vcpu_hour": 0.04,
+      "memory_gb_per_vcpu": 4
+    },
+    "cpu3c": {
+      "usd_per_vcpu_hour": 0.03,
+      "memory_gb_per_vcpu": 2
+    },
+    "cpu3m": {
+      "usd_per_vcpu_hour": 0.055,
+      "memory_gb_per_vcpu": 8
+    }
+  }
+}

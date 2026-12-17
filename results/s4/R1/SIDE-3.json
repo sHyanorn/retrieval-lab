@@ -1,0 +1,56 @@
+{
+ "url": "https://api.runpod.io/v2/pods/za22nubcinw9nf/logs",
+ "start": "2026-12-16T07:31:34.693Z",
+ "end": "2026-12-16T09:21:34.603Z",
+ "stop": "interrupted",
+ "bytes": 741,
+ "lines": 5,
+ "events": 5,
+ "first_id": "2026-12-16T08:22:25.985137527Z",
+ "last_id": "2026-12-16T08:31:05.986087596Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 6,
+ "waits": [
+  {
+   "at": "2026-12-16T08:03:25.114Z",
+   "reason": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  }
+ ],
+ "reconnects": [
+  {
+   "at": "2026-12-16T08:22:36.949Z",
+   "resumed_from": "2026-12-16T08:22:30.762869631Z",
+   "events_before": 2,
+   "first_id": "2026-12-16T08:31:00.617971892Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T08:31:13.810Z",
+   "resumed_from": "2026-12-16T08:31:05.986087596Z",
+   "events_before": 5,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "eof"
+  },
+  {
+   "at": "2026-12-16T09:11:43.895Z",
+   "resumed_from": "2026-12-16T08:31:05.986087596Z",
+   "events_before": 5,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  },
+  {
+   "at": "2026-12-16T09:19:05.306Z",
+   "resumed_from": "2026-12-16T08:31:05.986087596Z",
+   "events_before": 5,
+   "first_id": null,
+   "skipped": 0
+  }
+ ]
+}

@@ -1,0 +1,165 @@
+{
+  "assignment": {
+    "server": [
+      10,
+      13,
+      14,
+      29,
+      106,
+      109,
+      110,
+      125
+    ],
+    "load": [
+      35,
+      36,
+      37,
+      38,
+      131,
+      132,
+      133,
+      134
+    ],
+    "probe": 42,
+    "smt_pairs": true
+  },
+  "binaries_sha256": {
+    "/root/rl/bin/drive": "58edcab96d767fe9bb97147731ca614ccbd14cd51235186a37f67ee761679a3a",
+    "/root/rl/bin/load": "c6b0131b7742dc7a6f1c8e530e24e94d390df7374c70e652da73c6726a12ca6e",
+    "/root/rl/bin/probe": "0496b7428662b95c672add3724635ffce9886068712e895d8a195981469aea14",
+    "/root/rl/bin/serve": "80a0cdfd62e853539a944a552bdd40644d8f9405b19291370e972280e20662aa"
+  },
+  "builds": {
+    "/root/rl/bin/drive": {
+      "go": "go1.27.3",
+      "vcs_revision": "487ecd2d94db4317d8f71fef99dfe79ac1debcb3",
+      "vcs_time": "2026-12-16T03:08:30Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/load": {
+      "go": "go1.27.3",
+      "vcs_revision": "487ecd2d94db4317d8f71fef99dfe79ac1debcb3",
+      "vcs_time": "2026-12-16T03:08:30Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/probe": {
+      "go": "go1.27.3",
+      "vcs_revision": "487ecd2d94db4317d8f71fef99dfe79ac1debcb3",
+      "vcs_time": "2026-12-16T03:08:30Z",
+      "vcs_modified": "false"
+    },
+    "/root/rl/bin/serve": {
+      "go": "go1.27.3",
+      "vcs_revision": "487ecd2d94db4317d8f71fef99dfe79ac1debcb3",
+      "vcs_time": "2026-12-16T03:08:30Z",
+      "vcs_modified": "false"
+    }
+  },
+  "commit": "487ecd2d94db4317d8f71fef99dfe79ac1debcb3",
+  "image": "runpod/base:3.1.0-ubuntu2404@sha256:5d9dba1a01e09e997bbdededd3cd89e1d041cd2c542a60ac5188eaae4f194181",
+  "machine": {
+    "cpu_model": "AMD EPYC 9654 96-Core Processor",
+    "cpu_flags_sha256": "05d84b7851e679dbbc2bdfad03246507e46a31aaa391b11103892fb1935915cc",
+    "cpus": [
+      10,
+      13,
+      14,
+      29,
+      35,
+      36,
+      37,
+      38,
+      42,
+      45,
+      49,
+      53,
+      61,
+      76,
+      79,
+      91,
+      106,
+      109,
+      110,
+      125,
+      131,
+      132,
+      133,
+      134,
+      138,
+      141,
+      145,
+      149,
+      157,
+      172,
+      175,
+      187
+    ],
+    "thread_siblings": {
+      "10": "10,106",
+      "106": "10,106",
+      "109": "13,109",
+      "110": "14,110",
+      "125": "29,125",
+      "13": "13,109",
+      "131": "35,131",
+      "132": "36,132",
+      "133": "37,133",
+      "134": "38,134",
+      "138": "42,138",
+      "14": "14,110",
+      "141": "45,141",
+      "145": "49,145",
+      "149": "53,149",
+      "157": "61,157",
+      "172": "76,172",
+      "175": "79,175",
+      "187": "91,187",
+      "29": "29,125",
+      "35": "35,131",
+      "36": "36,132",
+      "37": "37,133",
+      "38": "38,134",
+      "42": "42,138",
+      "45": "45,141",
+      "49": "49,145",
+      "53": "53,149",
+      "61": "61,157",
+      "76": "76,172",
+      "79": "79,175",
+      "91": "91,187"
+    },
+    "cgroup": {
+      "version": 2,
+      "limits": {
+        "cpu.max": "max 100000",
+        "memory.max": "128000000000",
+        "memory.swap.max": "max"
+      },
+      "cpuset": "10,13-14,29,35-38,42,45,49,53,61,76,79,91,106,109-110,125,131-134,138,141,145,149,157,172,175,187"
+    },
+    "kernel": "6.8.0-147-generic",
+    "mem_total_kb": 791851228,
+    "swap_total_kb": 0,
+    "host": {
+      "boot_id": "022b493e-01b0-4e1e-a04e-3574a53b7c41",
+      "btime": "1792702325",
+      "cpus_online": "0-191",
+      "cpus_possible": "0-191",
+      "dmi_bios_version": "3.6",
+      "dmi_board_name": "H13SSL-NT",
+      "dmi_board_serial": "IM251S603598",
+      "dmi_chassis_serial": "0123456789",
+      "dmi_product_name": "Super Server",
+      "dmi_product_serial": "0123456789",
+      "dmi_product_uuid": "03000200-0400-0500-0006-000700080009",
+      "dmi_sys_vendor": "Supermicro",
+      "hostname": "a3f744623a41",
+      "microcode": "0xa101154"
+    }
+  },
+  "pod": {
+    "RUNPOD_DC_ID": "EU-RO-1",
+    "RUNPOD_POD_HOSTNAME": "za22nubcinw9nf-64411db9",
+    "RUNPOD_POD_ID": "za22nubcinw9nf"
+  }
+}

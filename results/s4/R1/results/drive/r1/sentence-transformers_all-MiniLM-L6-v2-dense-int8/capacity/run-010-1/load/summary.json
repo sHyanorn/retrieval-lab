@@ -1,0 +1,24 @@
+{
+  "rate": 5548.230824032296,
+  "seed": 3,
+  "window_s": 60,
+  "requests": 333772,
+  "achieved_rate": 5562.866666666667,
+  "p50_ms": 0.800641,
+  "p99_ms": 5.696096,
+  "p999_ms": 18.395612,
+  "lag_p99_ms": 0.048674,
+  "statuses": {
+    "200": 333772
+  },
+  "mismatches": 0,
+  "overloaded": false,
+  "new_conns": 0,
+  "major_faults": 0,
+  "server_cpu_s": 248.13,
+  "responses_in_window": 333773,
+  "sent_in_window": 333772,
+  "anon_kb": 494416,
+  "file_kb": 2483888,
+  "invalid": []
+}

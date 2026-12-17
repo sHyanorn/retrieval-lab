@@ -1,0 +1,8 @@
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+onnxruntime 1.31.1: all-MiniLM-L6-v2/model.onnx -> all-MiniLM-L6-v2/model_int8.onnx.part.onnx
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+onnxruntime 1.31.1: bge-base-en-v1.5-optimized.onnx -> bge-base-en-v1.5-optimized-int8.onnx.part.onnx
+snowflake-arctic-embed-m-v1.5/model_int8.onnx: OK
+mxbai-embed-large-v1/model_quantized.onnx: OK
+all-MiniLM-L6-v2/model_int8.onnx: OK
+bge-base-en-v1.5-optimized-int8.onnx: OK

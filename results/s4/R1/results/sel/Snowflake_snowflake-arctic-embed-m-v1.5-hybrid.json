@@ -1,0 +1,104 @@
+{
+  "model": "Snowflake/snowflake-arctic-embed-m-v1.5",
+  "tier": "hybrid",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-binary-ef45-d10-b100",
+      "loss_a": 0.004864765139861221,
+      "time_ns": 20026479,
+      "bytes": 9527534420
+    },
+    {
+      "config": "float32-binary-ef44-d10-b1000",
+      "loss_a": 0.0049047627070367295,
+      "time_ns": 28546623,
+      "bytes": 9527534420
+    },
+    {
+      "config": "float32-binary-ef800-d100-b1000",
+      "loss_a": 0.0036266289978857786,
+      "time_ns": 30856118,
+      "bytes": 9527534420
+    },
+    {
+      "config": "float32-float32-ef25-d10-b100",
+      "loss_a": 0.004529360207213947,
+      "time_ns": 20486015,
+      "bytes": 9270107348
+    },
+    {
+      "config": "float32-float32-ef26-d10-b1000",
+      "loss_a": 0.0038654003481697844,
+      "time_ns": 28659535,
+      "bytes": 9270107348
+    },
+    {
+      "config": "float32-float32-ef800-d100-b100",
+      "loss_a": 0.00390672953951669,
+      "time_ns": 23657036,
+      "bytes": 9270107348
+    },
+    {
+      "config": "float32-float32-ef400-d100-b1000",
+      "loss_a": 0.00464769332168427,
+      "time_ns": 30329239,
+      "bytes": 9270107348
+    },
+    {
+      "config": "float32-float32-ef1000-d1000-b1000",
+      "loss_a": 0.0037270447761029025,
+      "time_ns": 33640736,
+      "bytes": 9270107348
+    },
+    {
+      "config": "float32-int8-ef25-d10-b100",
+      "loss_a": 0.0037676360335254216,
+      "time_ns": 20159455,
+      "bytes": 11329480916
+    },
+    {
+      "config": "float32-int8-ef25-d10-b1000",
+      "loss_a": 0.00493262040551151,
+      "time_ns": 28917288,
+      "bytes": 11329480916
+    },
+    {
+      "config": "float32-int8-ef800-d100-b100",
+      "loss_a": 0.00406327176185116,
+      "time_ns": 23328037,
+      "bytes": 11329480916
+    },
+    {
+      "config": "float32-int8-ef400-d100-b1000",
+      "loss_a": 0.004600752418952989,
+      "time_ns": 29980500,
+      "bytes": 11329480916
+    },
+    {
+      "config": "float32-int8-ef1000-d1000-b1000",
+      "loss_a": 0.003658078603950961,
+      "time_ns": 32511986,
+      "bytes": 11329480916
+    }
+  ],
+  "selected": {
+    "config": "float32-binary-ef45-d10-b100",
+    "loss_a": 0.004864765139861221,
+    "time_ns": 20026479,
+    "bytes": 9527534420
+  },
+  "mean_ns": 20026479,
+  "p99_ns": 55214449,
+  "exact_ndcg10": 0.49265833644548523,
+  "b": {
+    "loss": 0.00930161423426945,
+    "low": -0.00022087995018932135,
+    "high": 0.01880185631315809,
+    "build1": 0.006911194017010416,
+    "above_delta": true,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

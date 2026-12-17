@@ -1,0 +1,116 @@
+{
+  "model": "BAAI/bge-base-en-v1.5",
+  "tier": "hybrid",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-binary-ef50-d10-b100",
+      "loss_a": 0.004958401346497028,
+      "time_ns": 20074039,
+      "bytes": 9527537437
+    },
+    {
+      "config": "float32-binary-ef51-d10-b1000",
+      "loss_a": 0.004366946098191876,
+      "time_ns": 28308476,
+      "bytes": 9527537437
+    },
+    {
+      "config": "float32-binary-ef500-d100-b100",
+      "loss_a": 0.004118609810564956,
+      "time_ns": 24756729,
+      "bytes": 9527537437
+    },
+    {
+      "config": "float32-binary-ef300-d100-b1000",
+      "loss_a": 0.004417333055203692,
+      "time_ns": 29342771,
+      "bytes": 9527537437
+    },
+    {
+      "config": "float32-binary-ef1000-d1000-b1000",
+      "loss_a": 0.0013085061196107123,
+      "time_ns": 31763701,
+      "bytes": 9527537437
+    },
+    {
+      "config": "float32-float32-ef22-d10-b100",
+      "loss_a": 0.004641236621935521,
+      "time_ns": 20104860,
+      "bytes": 9270110365
+    },
+    {
+      "config": "float32-float32-ef22-d10-b1000",
+      "loss_a": 0.0040494711983826304,
+      "time_ns": 28486769,
+      "bytes": 9270110365
+    },
+    {
+      "config": "float32-float32-ef600-d100-b100",
+      "loss_a": 0.003828777531131716,
+      "time_ns": 23082422,
+      "bytes": 9270110365
+    },
+    {
+      "config": "float32-float32-ef200-d100-b1000",
+      "loss_a": 0.0043006253850359265,
+      "time_ns": 29408278,
+      "bytes": 9270110365
+    },
+    {
+      "config": "float32-float32-ef1000-d1000-b1000",
+      "loss_a": 0.0026085720067441464,
+      "time_ns": 34766206,
+      "bytes": 9270110365
+    },
+    {
+      "config": "float32-int8-ef22-d10-b100",
+      "loss_a": 0.004116660245254152,
+      "time_ns": 20094024,
+      "bytes": 11329483933
+    },
+    {
+      "config": "float32-int8-ef21-d10-b1000",
+      "loss_a": 0.004802413664908097,
+      "time_ns": 28475132,
+      "bytes": 11329483933
+    },
+    {
+      "config": "float32-int8-ef500-d100-b100",
+      "loss_a": 0.00491823622427568,
+      "time_ns": 22500229,
+      "bytes": 11329483933
+    },
+    {
+      "config": "float32-int8-ef200-d100-b1000",
+      "loss_a": 0.004196817883996164,
+      "time_ns": 29548486,
+      "bytes": 11329483933
+    },
+    {
+      "config": "float32-int8-ef1000-d1000-b1000",
+      "loss_a": 0.00266439758154482,
+      "time_ns": 33624852,
+      "bytes": 11329483933
+    }
+  ],
+  "selected": {
+    "config": "float32-binary-ef50-d10-b100",
+    "loss_a": 0.004958401346497028,
+    "time_ns": 20074039,
+    "bytes": 9527537437
+  },
+  "mean_ns": 20074039,
+  "p99_ns": 55959922,
+  "exact_ndcg10": 0.48288870904231657,
+  "b": {
+    "loss": 0.004154509417560618,
+    "low": -0.004955992876674599,
+    "high": 0.01308994382654953,
+    "build1": 0.00468540013771907,
+    "above_delta": false,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

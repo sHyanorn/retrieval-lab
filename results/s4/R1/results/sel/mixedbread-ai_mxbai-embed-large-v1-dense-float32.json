@@ -1,0 +1,29 @@
+{
+  "model": "mixedbread-ai/mxbai-embed-large-v1",
+  "tier": "dense",
+  "code": "float32",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-float32-ef200",
+      "loss_a": 0.004913660969641996
+    }
+  ],
+  "selected": {
+    "config": "float32-float32-ef200",
+    "loss_a": 0.004913660969641996
+  },
+  "mean_ns": 1460144,
+  "p99_ns": 2208850,
+  "exact_ndcg10": 0.5580437475309112,
+  "b": {
+    "loss": 0.005132938740404166,
+    "low": 0.0026178782874605364,
+    "high": 0.007953866143443948,
+    "build1": 0.004475060803489278,
+    "above_delta": true,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

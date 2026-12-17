@@ -1,0 +1,43 @@
+{
+  "name": "float32-int8-ef1000-d1000-b1000",
+  "args": [
+    "/root/rl/bin/serve",
+    "-dir",
+    "/root/r1/build/Snowflake_snowflake-arctic-embed-m-v1.5",
+    "-model",
+    "Snowflake/snowflake-arctic-embed-m-v1.5",
+    "-seed",
+    "1",
+    "-encoder",
+    "float32",
+    "-code",
+    "int8",
+    "-ef",
+    "1000",
+    "-dense-depth",
+    "1000",
+    "-bm25-depth",
+    "1000",
+    "-data",
+    "/root/r1/nq",
+    "-mode",
+    "hybrid",
+    "-half",
+    "A",
+    "-passes",
+    "5",
+    "-times",
+    "/workspace/rl/s4/R1/results/drive/r1-t-Snowflake_snowflake-arctic-embed-m-v1.5-1/timings/float32-int8-ef1000-d1000-b1000/times.jsonl",
+    "-no-encoder",
+    "-queries",
+    "/root/r1/queries/Snowflake_snowflake-arctic-embed-m-v1.5/float32"
+  ],
+  "gomaxprocs": 1,
+  "cpu": 10,
+  "cpus_allowed": [
+    10
+  ],
+  "pinned": true,
+  "other_measured_processes": [],
+  "seconds": 285.194053262
+}

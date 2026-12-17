@@ -1,0 +1,29 @@
+{
+  "model": "BAAI/bge-base-en-v1.5",
+  "tier": "dense",
+  "code": "binary",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-binary-ef800",
+      "loss_a": 0.003623503503953918
+    }
+  ],
+  "selected": {
+    "config": "float32-binary-ef800",
+    "loss_a": 0.003623503503953918
+  },
+  "mean_ns": 3146064,
+  "p99_ns": 4157623,
+  "exact_ndcg10": 0.5411957052517927,
+  "b": {
+    "loss": 0.0046473154037022105,
+    "low": 0.002183904636424588,
+    "high": 0.007404154347279988,
+    "build1": 0.003748353924933193,
+    "above_delta": false,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

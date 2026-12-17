@@ -1,0 +1,43 @@
+{
+  "name": "float32-int8-ef250-d10-b100",
+  "args": [
+    "/root/rl/bin/serve",
+    "-dir",
+    "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2",
+    "-model",
+    "sentence-transformers/all-MiniLM-L6-v2",
+    "-seed",
+    "1",
+    "-encoder",
+    "float32",
+    "-code",
+    "int8",
+    "-ef",
+    "250",
+    "-dense-depth",
+    "10",
+    "-bm25-depth",
+    "100",
+    "-data",
+    "/root/r1/nq",
+    "-mode",
+    "hybrid",
+    "-half",
+    "A",
+    "-passes",
+    "5",
+    "-times",
+    "/workspace/rl/s4/R1/results/drive/r1-t-sentence-transformers_all-MiniLM-L6-v2-1/timings/float32-int8-ef250-d10-b100/times.jsonl",
+    "-no-encoder",
+    "-queries",
+    "/root/r1/queries/sentence-transformers_all-MiniLM-L6-v2/float32"
+  ],
+  "gomaxprocs": 1,
+  "cpu": 10,
+  "cpus_allowed": [
+    10
+  ],
+  "pinned": true,
+  "other_measured_processes": [],
+  "seconds": 181.504040082
+}

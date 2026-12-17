@@ -1,0 +1,10 @@
+{
+  "model": "Snowflake/snowflake-arctic-embed-m-v1.5",
+  "tier": "dense",
+  "code": "float32",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [],
+  "exact_ndcg10": 0.6245241681337428,
+  "none": true
+}

@@ -50,6 +50,22 @@ go run ./cmd/gate -qrels qrels.txt -baseline serving.run -candidate candidate.ru
 | ms-marco-MiniLM-L6-v2 reranking BM25 multifield's top 100 | BEIR's BM25+CE | nDCG@10 within 0.0005 on the six datasets and NQ; on ArguAna the first stage keeps each query's own document ([D041](docs/DECISIONS.md)); with the standard first stage, ArguAna gives 0.4172 against BEIR's 0.311 |
 | Reranking the hybrid, RRF of BM25 and BGE-base | the hybrid, no pass threshold | gte-reranker-modernbert-base, top 20: nDCG@10 gain with its 95% interval above 0 on six of seven datasets, up to +0.1123 on NQ, for 697 to 2,030 GFLOP a query; MiniLM, top 100: above 0 on NQ alone (+0.0974), below 0 on five, for 358 to 1,096 GFLOP |
 
+### Serving
+
+Round R1 served NQ on 8 vCPUs of a Runpod cpu3g pod with an AMD EPYC 9654, in EU-RO-1: each model's hybrid retrieval from the query text, and BGE-base's dense search with the query vector given, each within 0.005 of its exact pipeline's nDCG@10 on half A of the queries. Capacity is the highest arrival rate whose three runs keep p99 within 100 ms from the text, 10 ms with the vector given. A name gives the query encoder, the code, ef and, in the hybrid, the depths fused: float32-int8-ef250-d10-b100 encodes the query in float32, searches int8 codes at ef 250, rescores the candidates in float32 and fuses the dense top 10 with BM25's top 100. The figures come from `results/s4/R1/results/`: capacities from `drive/r1/round.json`, p99 from the runs under `drive/r1/`, mxbai's p99 in process and the nDCG@10 and losses from `sel/`, prices from `price.json`; [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every configuration.
+
+| Configuration | Exact pipeline's nDCG@10 on all test queries; the configuration's loss on half B | Capacity on 8 vCPUs, queries/s | Per vCPU | p99 at the lower common rate | USD per million queries at cpu3g's price |
+|---|---|---|---|---|---|
+| MiniLM end to end, float32-int8-ef250-d10-b100 | 0.4486; 0.0010 | 117.7 | 14.7 | 64.03 ms at 41/s | 0.7551 |
+| BGE-base end to end, int8-binary-ef54-d10-b100 | 0.4829; -0.0003 | 92.9 | 11.6 | 69.39 ms at 41/s | 0.9569 |
+| Arctic end to end, int8-binary-ef49-d10-b100 | 0.4927; 0.0113, above 0.005 | 82.6 | 10.3 | 67.17 ms at 41/s | 1.0760 |
+| mxbai end to end, int8-binary-ef21-d10-b100 | 0.4919; 0.0023 | none: p99 in process 101.7 ms | – | 130.59 ms at 41/s | – |
+| BGE-base dense, float32-float32-ef400 | 0.5412; 0.0049 | 1,146.6 | 143.3 | 5.26 ms at 573/s | – |
+
+BGE-base's dense configuration missed 10 ms in one of its three runs at 917 queries/s, 0.8 times its capacity (p99 10.42 ms).
+
+This is one round on one pod, so the spread across pods and CPU models is not measured, and R2, the comparison with Lucene, faiss and Qdrant, was not run ([D066](docs/DECISIONS.md)). The dollars assume the server runs at its capacity all the time.
+
 ### Study
 
 A pre-registered study compared eight embedding models on seven BEIR datasets, searching four HNSW graphs per model and dataset. A model's loss is its nDCG@10 under exact search minus that under HNSW, and a difference below 0.005 counts as negligible.

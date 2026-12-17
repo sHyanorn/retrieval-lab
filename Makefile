@@ -17,9 +17,10 @@ DENSE_DATASETS ?= scifact nfcorpus arguana
 VARIANTS ?= sqrt-tf avgdl idf-twice coord k1 exact-length bleve-length all-docs all
 ORT_LIB   = $(DENSE)/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1
 PYTHON   ?= python3
+R1        = results/s4/R1/results
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check step5-runs hybrid rerank-assets rerank-minilm rerank-gte rerank-check rerank-table table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table
+.PHONY: help build test lint fmt data trec-eval bm25 bm25-step5 check multifield multifield-nq multifield-check step5-runs hybrid rerank-assets rerank-minilm rerank-gte rerank-check rerank-table table reproduce reference variants dense-assets serve-assets int8-assets embed dense dense-table dense-check serve-check ann ann-table fuse fusion-table anchor-build-table serving-table
 
 help: ## Show available targets
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -211,3 +212,6 @@ fusion-table: build ## Write the fusion tables into docs/BENCHMARKS.md from RUNS
 
 anchor-build-table: build ## Write the tables of the study's anchor build into docs/BENCHMARKS.md from study/results
 	bin/table -anchor-build -anchors results/anchors-hnsw.tsv -data study/results
+
+serving-table: build ## Write the serving tables into docs/BENCHMARKS.md from round R1's files in results/s4/R1/results
+	bin/table -serving -round R1=$(R1)/drive/r1 -sel $(R1)/sel -price $(R1)/price.json -builds $(R1)/build

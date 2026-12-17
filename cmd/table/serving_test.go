@@ -298,6 +298,26 @@ func TestServingTables(t *testing.T) {
 	}
 }
 
+func TestServingTablesMatchTheDocument(t *testing.T) {
+	doc, err := os.ReadFile("../../docs/BENCHMARKS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r1 := "../../results/s4/R1/results"
+	got, err := servingTables(string(doc), servingFiles{
+		rounds: []roundDir{{"R1", r1 + "/drive/r1"}},
+		sel:    r1 + "/sel",
+		price:  r1 + "/price.json",
+		builds: r1 + "/build",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != string(doc) {
+		t.Fatal("the serving tables in docs/BENCHMARKS.md differ from those of results/s4/R1; run make serving-table")
+	}
+}
+
 // TestHeadlineNotResolved: below 10 held blocks the difference reads not
 // resolved.
 func TestHeadlineNotResolved(t *testing.T) {

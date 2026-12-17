@@ -1,6 +1,6 @@
 # Benchmarks
 
-This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. BM25 multifield is within 0.0001 of Pyserini's nDCG@10 on the six datasets and NQ, and ms-marco-MiniLM-L6-v2 over its top 100 within 0.0005 of BEIR's BM25+CE on every first stage within 0.005 of BEIR's BM25. Over the hybrid's top 20, gte's gain in nDCG@10 has its 95% interval above 0 on six of the seven datasets; MiniLM's over the top 100 on NQ alone. The serving protocol has no results yet: its tables are empty.
+This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. BM25 multifield is within 0.0001 of Pyserini's nDCG@10 on the six datasets and NQ, and ms-marco-MiniLM-L6-v2 over its top 100 within 0.0005 of BEIR's BM25+CE on every first stage within 0.005 of BEIR's BM25. Over the hybrid's top 20, gte's gain in nDCG@10 has its 95% interval above 0 on six of the seven datasets; MiniLM's over the top 100 on NQ alone. Round R1 served NQ on 8 vCPUs of one Runpod cpu3g pod with an AMD EPYC 9654. From the query text, with p99 within 100 ms, MiniLM's end-to-end configuration serves 14.7 queries per second per vCPU, BGE-base's 11.6 and Arctic's 10.3, at 0.7551 to 1.0760 USD per million queries at cpu3g's price; mxbai's has no capacity, since its p99 on one thread in process is 101.7 ms. With the query vector given and p99 within 10 ms, the dense configurations of BGE-base, mxbai and MiniLM serve 143.3 to 693.5 queries per second per vCPU, and Arctic has none within δ on half A.
 
 The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion, serving, BM25 multifield and reranking protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
 
@@ -510,7 +510,7 @@ SPEC §7 sets the questions, the rule of equal quality (D021) and the completion
 
 R0, R1 and R2 each run on their own Runpod cpu3g pod with 32 vCPUs in EU-RO-1 (D028). R0 measures the probes' spread and the load generator's headroom (Load), rehearses every install, downloads Qdrant's binary once onto the network volume, and serves BM25 on FiQA at three rates, three runs each, to see their spread; it reports no result, and the protocol changes only between R0 and R1, each change recorded in DECISIONS.md. R1 measures this system. R2 measures the comparators and, on the same pod, the configurations of this system that the comparators' tables hold: the three BM25 evaluations, the one of 9195dc3 built from that commit and timed for the top 1000 alone (SPEC §7, question 2), BGE-base's dense configuration in each code and its hybrid configuration with the query vector given, and the headline configurations, which are each model's end-to-end configuration and BGE-base's float32 dense configuration. R2 serves R1's graph files, kept on the network volume and checked by SHA-256, and runs the headline configurations at R1's lower common rate, in queries per second. The comparisons with other systems and the headline configurations run in blocks over at least three pods (Comparisons in blocks): R2's pods R2a, R2b and R2c, the second and third running only those blocks. Each pod measures its own headroom and has its own ceiling.
 
-R0 passes when every probe's three reference runs lie within half its flag threshold of their median and, at each of FiQA's three rates, 0.25, 0.5 and 0.75 times its C_est, the three runs' p99 lie within 20% of their median (D049, D051). Its ceiling on 8 vCPUs is recorded, not judged, and read before R1. Otherwise the protocol is changed and recorded before R1. R0 ran once and failed on the CPU probe's reference runs; D062 records what changed before R1.
+R0 passes when every probe's three reference runs lie within half its flag threshold of their median and, at each of FiQA's three rates, 0.25, 0.5 and 0.75 times its C_est, the three runs' p99 lie within 20% of their median (D049, D051). Its ceiling on 8 vCPUs is recorded, not judged, and read before R1. Otherwise the protocol is changed and recorded before R1. R0 ran once and failed on the CPU probe's reference runs; D062 records what changed before R1. R1 ran once (D065). R2 was not run, and comparisons with other systems are not part of the results (D066).
 
 ### Two tiers
 
@@ -581,13 +581,20 @@ On BGE-base's NQ vectors, with the settings of D027.
 
 ### Results
 
-Filled from committed result files by a command, as the tables above are. `cmd/table -serving` fills Environment, Cost by stage, Dense retrieval at equal quality, End to end, Headline configurations and Invalid runs from the rounds' directories of `cmd/drive`, the files of `cmd/selection`, the records of `cmd/build` and a file of Runpod's prices with the time they were read; the markers of BM25 evaluation, Comparators and Hybrid wait for the comparators' files, which no command reads yet. A figure at a common rate is the median of its runs that count [lowest, highest], the rate before it; a run invalid three times is left out of it and listed under Invalid runs. p99.9 is given only when every run's window held at least 10,000 requests. A figure marked * comes from a capacity or a run that counts flagged and is left out of comparisons. Throughput per vCPU is the capacity divided by the server's 8 vCPUs; a configuration without a capacity gives the reason, one with a lower rate that missed the SLO gives the highest such rate, per vCPU, beside its capacity, and one at least the ceiling is marked ≥. Exact nDCG@10 is the mean over every test query of the exact run that the tier's losses are held to.
+Filled from committed result files by a command, as the tables above are. `cmd/table -serving` fills Environment, Cost by stage, Dense retrieval at equal quality, End to end, Headline configurations and Invalid runs from the rounds' directories of `cmd/drive`, the files of `cmd/selection`, the records of `cmd/build` and a file of Runpod's prices with the time they were read; the tables of BM25 evaluation, Comparators and Hybrid and the R2 columns of the headline table stay empty, since R2 was not run. A figure at a common rate is the median of its runs that count [lowest, highest], the rate before it; a run invalid three times is left out of it and listed under Invalid runs. p99.9 is given only when every run's window held at least 10,000 requests. A figure marked * comes from a capacity or a run that counts flagged and is left out of comparisons. Throughput per vCPU is the capacity divided by the server's 8 vCPUs; a configuration without a capacity gives the reason, one with a lower rate that missed the SLO gives the highest such rate, per vCPU, beside its capacity, and one at least the ceiling is marked ≥. Exact nDCG@10 is the mean over every test query of the exact run that the tier's losses are held to.
+
+R1's files are in `results/s4/R1/results/`: the round's directory `drive/r1/`, the selections in `sel/`, the builds in `build/` and `price.json`; `make serving-table` writes the tables below from them. R1's job ran on 2026-12-16 from 03:41:06Z to 23:05:42Z on pod za22nubcinw9nf, its served round from 15:22:59Z, from the binaries of 487ecd2 (D065). It served 13 configurations: each model's end-to-end configuration and the three dense configurations of BGE-base, mxbai and MiniLM. Arctic has no dense configuration within δ on half A up to ef 1000, the grid's largest. Its 227 timed runs took 238 attempts. Twenty-two runs were flagged in their first attempt: twelve were overloaded and not run again (Runs, Overload), and the other ten each counted from a later attempt that was neither flagged nor invalid. The working-set runs of BGE-base's end-to-end and binary dense configurations were flagged, so their working sets are marked *. No configuration was skipped, and no response's top 10 differed from the in-process run.
+
+From the query text, MiniLM's end-to-end configuration serves 14.7 queries per second per vCPU with p99 within 100 ms, BGE-base's 11.6 and Arctic's 10.3: 117.7, 92.9 and 82.6 on the server's 8 vCPUs (`round.json`). At cpu3g's price they cost 0.7551, 0.9569 and 1.0760 USD per million queries, and 0.5663, 0.7176 and 0.8070 at cpu3c's, whose 2 GB per vCPU (`price.json`) holds each working set on the server's 8 vCPUs. mxbai's has no capacity: its p99 on one thread in process is 101.7 ms (`sel/`), and served at 41 queries per second its p99 is 130.59 ms. BM25 takes 20.0 to 20.1 ms of each end-to-end query on one thread, more than the encoder of every model but mxbai, whose encoder takes 43.1 ms. With the query vector given and p99 within 10 ms, the dense configurations serve 143.3 to 354.1 queries per second per vCPU for BGE-base and mxbai, and 668.7 to 693.5 for MiniLM. BGE-base's float32 dense configuration missed 10 ms in one of its three runs at 917 queries/s, 0.8 times its capacity (p99 10.42 ms). On half B, six of the nine dense configurations lose 0.0051 to 0.0069 and Arctic's end-to-end configuration 0.0113, more than δ; the tables mark them above δ.
 
 #### Environment
+
+Memory is the host's; R1's cgroup allowed 128 GB (`machine.json`).
 
 <!-- serving-environment -->
 | Round | Pod | CPU model | vCPUs | SMT pairs | Kernel | Memory | Price per vCPU-hour, read at |
 |---|---|---|---|---|---|---|---|
+| R1 | za22nubcinw9nf | AMD EPYC 9654 96-Core Processor | 32 | 16 | 6.8.0-147-generic | 755.2 GiB | 0.0400 USD (cpu3g), 2026-12-16T03:40:11Z |
 <!-- /serving-environment -->
 
 #### Cost by stage, R1
@@ -597,6 +604,10 @@ Mean milliseconds per query on one thread, timed from the query text on half A (
 <!-- serving-stages -->
 | Model | Exact nDCG@10 | Configuration | Encode | BM25 | HNSW | Fusion | Total |
 |---|---|---|---|---|---|---|---|
+| BAAI/bge-base-en-v1.5 | 0.4829 | int8-binary-ef54-d10-b100 | 14.262 [14.105, 14.364] | 20.038 [19.897, 20.222] | 0.298 [0.294, 0.303] | 0.025 [0.024, 0.025] | 34.653 [34.346, 34.945] |
+| Snowflake/snowflake-arctic-embed-m-v1.5 | 0.4927 | int8-binary-ef49-d10-b100 | 15.021 [14.885, 15.065] | 20.089 [19.972, 20.111] | 0.279 [0.277, 0.280] | 0.027 [0.027, 0.027] | 35.394 [35.308, 35.513] |
+| mixedbread-ai/mxbai-embed-large-v1 | 0.4919 | int8-binary-ef21-d10-b100 | 43.058 [42.950, 43.172] | 20.128 [20.092, 20.168] | 0.155 [0.154, 0.155] | 0.026 [0.026, 0.026] | 63.388 [63.272, 63.513] |
+| sentence-transformers/all-MiniLM-L6-v2 | 0.4486 | float32-int8-ef250-d10-b100 | 4.583 [4.511, 4.624] | 20.005 [19.962, 20.075] | 1.069 [1.056, 1.081] | 0.032 [0.032, 0.032] | 25.741 [25.636, 25.839] |
 <!-- /serving-stages -->
 
 #### BM25 evaluation, R2
@@ -615,6 +626,18 @@ Query vector given. Mean ms, one thread, is the median of four passes on half A;
 <!-- serving-dense -->
 | Model | Exact nDCG@10 | Code | ef | Loss on B [95%] | Loss of build 1 on B | Mean ms, one thread | Throughput per vCPU | p50 / p99 at the common rates | RSS | Working set | Build 1, s |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| BAAI/bge-base-en-v1.5 | 0.5412 | float32 | 400 | 0.0049 [0.0020, 0.0081] | 0.0040 | 2.778 | 143.3 | 573/s: 3.03 [3.02, 3.11] / 5.26 [5.16, 5.59]; 917/s: 3.51 [3.50, 3.54] / 9.20 [8.06, 10.42] | 8615 [8591, 8633] MiB | 8190 MiB | 523 |
+| BAAI/bge-base-en-v1.5 | 0.5412 | int8 | 400 | 0.0052 [0.0023, 0.0084] above δ | 0.0042 | 2.474 | 189.4 | 573/s: 2.50 [2.49, 2.50] / 3.69 [3.66, 3.72]; 917/s: 2.69 [2.59, 2.71] / 5.55 [4.42, 5.89] | 6368 [6350, 6395] MiB | 10102 MiB | 523 |
+| BAAI/bge-base-en-v1.5 | 0.5412 | binary | 800 | 0.0046 [0.0022, 0.0074] | 0.0037 | 3.146 | 148.7 | 573/s: 3.13 [3.12, 3.14] / 5.11 [4.97, 5.30]; 917/s: 3.29 [3.29, 3.37] / 7.11 [6.72, 7.63] | 6233 [6214, 6234] MiB | 8481 MiB * | 523 |
+| Snowflake/snowflake-arctic-embed-m-v1.5 | 0.6245 | float32 | no configuration within δ on A | – | – | – | – | – | – | – | 561 |
+| Snowflake/snowflake-arctic-embed-m-v1.5 | 0.6245 | int8 | no configuration within δ on A | – | – | – | – | – | – | – | 561 |
+| Snowflake/snowflake-arctic-embed-m-v1.5 | 0.6245 | binary | no configuration within δ on A | – | – | – | – | – | – | – | 561 |
+| mixedbread-ai/mxbai-embed-large-v1 | 0.5580 | float32 | 200 | 0.0051 [0.0026, 0.0080] above δ | 0.0045 | 1.460 | 245.5 | 573/s: 1.92 [1.90, 1.94] / 3.22 [3.14, 3.23]; 917/s: 2.03 [2.03, 2.08] / 3.92 [3.65, 3.98] | 9875 [9874, 9896] MiB | 9486 MiB | 529 |
+| mixedbread-ai/mxbai-embed-large-v1 | 0.5580 | int8 | 200 | 0.0051 [0.0026, 0.0079] above δ | 0.0045 | 1.142 | 354.1 | 573/s: 1.56 [1.54, 1.56] / 2.34 [2.31, 2.36]; 917/s: 1.57 [1.56, 1.59] / 2.64 [2.39, 2.72] | 5387 [5378, 5442] MiB | 5262 MiB | 529 |
+| mixedbread-ai/mxbai-embed-large-v1 | 0.5580 | binary | 400 | 0.0038 [0.0016, 0.0063] | 0.0022 | 1.397 | 206.2 | 573/s: 1.82 [1.80, 1.87] / 2.75 [2.74, 2.93]; 917/s: 1.82 [1.81, 1.87] / 3.20 [3.01, 3.47] | 4415 [4397, 4421] MiB | 4582 MiB | 529 |
+| sentence-transformers/all-MiniLM-L6-v2 | 0.4387 | float32 | 120 | 0.0055 [0.0030, 0.0084] above δ | 0.0055 | 0.501 | 676.0 | 573/s: 0.78 [0.77, 0.80] / 1.17 [1.17, 1.23]; 917/s: 0.78 [0.77, 0.79] / 1.24 [1.22, 1.33] | 4634 [4631, 4665] MiB | 4215 MiB | 294 |
+| sentence-transformers/all-MiniLM-L6-v2 | 0.4387 | int8 | 120 | 0.0054 [0.0029, 0.0082] above δ | 0.0054 | 0.412 | 693.5 | 573/s: 0.70 [0.69, 0.72] / 1.09 [1.06, 1.11]; 917/s: 0.69 [0.69, 0.72] / 1.12 [1.11, 1.17] | 2836 [2826, 2837] MiB | 5085 MiB | 294 |
+| sentence-transformers/all-MiniLM-L6-v2 | 0.4387 | binary | 200 | 0.0069 [0.0041, 0.0102] above δ | 0.0080 | 0.488 | 668.7 | 573/s: 0.78 [0.77, 0.80] / 1.17 [1.17, 1.19]; 917/s: 0.77 [0.76, 0.77] / 1.21 [1.17, 1.22] | 2539 [2534, 2554] MiB | 4397 MiB | 294 |
 <!-- /serving-dense -->
 
 #### Comparators, R2
@@ -642,6 +665,10 @@ USD per million queries at cpu3g's price, then at the cheapest of cpu3c, cpu3g a
 <!-- serving-e2e -->
 | Model | Exact nDCG@10 | Encoder | Configuration | Loss on B [95%] | Throughput per vCPU | p50 / p99 / p99.9 at the common rates | RSS | Working set | USD per million queries |
 |---|---|---|---|---|---|---|---|---|---|
+| BAAI/bge-base-en-v1.5 | 0.4829 | int8 | int8-binary-ef54-d10-b100 | -0.0003 [-0.0095, 0.0089] | 11.6 | 41/s: 22.74 [22.57, 22.81] / 69.39 [68.99, 69.61] / –; 66/s: 24.57 [24.49, 24.93] / 75.99 [74.80, 76.31] / – | 2552 [2533, 2557] MiB | 6778 MiB * | 0.9569 (cpu3g); 0.7176 (cpu3c) |
+| Snowflake/snowflake-arctic-embed-m-v1.5 | 0.4927 | int8 | int8-binary-ef49-d10-b100 | 0.0113 [0.0012, 0.0213] above δ | 10.3 | 41/s: 22.40 [22.25, 22.64] / 67.17 [66.55, 70.67] / –; 66/s: 24.62 [24.41, 24.68] / 74.93 [73.72, 75.49] / – | 2489 [2478, 2496] MiB | 6254 MiB | 1.0760 (cpu3g); 0.8070 (cpu3c) |
+| mixedbread-ai/mxbai-embed-large-v1 | 0.4919 | int8 | int8-binary-ef21-d10-b100 | 0.0023 [-0.0071, 0.0116] | p99 in process above the SLO: no capacity | 41/s: 56.94 [56.65, 57.72] / 130.59 [129.53, 137.38] / –; 66/s: 87.17 [85.82, 97.23] / 323.84 [285.23, 411.56] / – | 2468 [2447, 2473] MiB | 1908 MiB | – |
+| sentence-transformers/all-MiniLM-L6-v2 | 0.4486 | float32 | float32-int8-ef250-d10-b100 | 0.0010 [-0.0065, 0.0085] | 14.7 | 41/s: 20.61 [20.42, 20.78] / 64.03 [63.47, 64.85] / –; 66/s: 21.03 [20.94, 21.22] / 67.14 [66.30, 67.26] / – | 4175 [4161, 4187] MiB | 5898 MiB | 0.7551 (cpu3g); 0.5663 (cpu3c) |
 <!-- /serving-e2e -->
 
 #### Headline configurations in R1 and R2
@@ -651,9 +678,16 @@ Throughput per vCPU and p99 at the lower common rate. R1 gives the capacity and 
 <!-- serving-headline -->
 | Configuration | R1 | R2 | R2 minus R1 |
 |---|---|---|---|
+| BAAI/bge-base-en-v1.5 e2e int8-binary-ef54-d10-b100 | 11.6; 69.39 [68.99, 69.61] ms | –; – | –; – |
+| Snowflake/snowflake-arctic-embed-m-v1.5 e2e int8-binary-ef49-d10-b100 | 10.3; 67.17 [66.55, 70.67] ms | –; – | –; – |
+| mixedbread-ai/mxbai-embed-large-v1 e2e int8-binary-ef21-d10-b100 | p99 in process above the SLO: no capacity; 130.59 [129.53, 137.38] ms | –; – | R1 has no capacity; – |
+| sentence-transformers/all-MiniLM-L6-v2 e2e float32-int8-ef250-d10-b100 | 14.7; 64.03 [63.47, 64.85] ms | –; – | –; – |
+| BAAI/bge-base-en-v1.5 dense float32-float32-ef400 | 143.3; 5.26 [5.16, 5.59] ms | –; – | –; – |
 <!-- /serving-headline -->
 
 #### Invalid runs
+
+No run of R1 was invalid three times. The records of six of the 13 working-set runs name major page faults of the server; that run starts with its files dropped from the page cache and is exempt from the rule (Memory).
 
 <!-- serving-invalid -->
 | Round | Configuration | Rate | Reason |
@@ -662,7 +696,7 @@ Throughput per vCPU and p99 at the lower common rate. R1 gives the capacity and 
 
 ## Reproduce
 
-`make reproduce` downloads the six datasets, builds their BM25 flat and multifield indexes, writes the runs, checks each against its SHA-256 in `results/` and trec_eval, regenerates the BM25 and index-statistics tables, and fails if any differs from the committed text; CI runs it on every push. `make reference` and `make variants` need only the BM25 index and runs. The BGE, HNSW and fusion tables need the model and Pyserini's indexes (`make dense-assets`) and hours of encoding: `make embed dense dense-table`, `make ann ann-table`, `make fuse fusion-table`; `DENSE_DATASETS` defaults to SciFact, NFCorpus and ArguAna, so the six-row tables need it set. The BM25 multifield and reranking tables need NQ, step 5's runs and the two rerankers: RERUN.md lists the steps. `make anchor-build-table` needs only `study/results/`, and a CI test requires its tables to equal what that directory gives. `make help` lists the targets.
+`make reproduce` downloads the six datasets, builds their BM25 flat and multifield indexes, writes the runs, checks each against its SHA-256 in `results/` and trec_eval, regenerates the BM25 and index-statistics tables, and fails if any differs from the committed text; CI runs it on every push. `make reference` and `make variants` need only the BM25 index and runs. The BGE, HNSW and fusion tables need the model and Pyserini's indexes (`make dense-assets`) and hours of encoding: `make embed dense dense-table`, `make ann ann-table`, `make fuse fusion-table`; `DENSE_DATASETS` defaults to SciFact, NFCorpus and ArguAna, so the six-row tables need it set. The BM25 multifield and reranking tables need NQ, step 5's runs and the two rerankers: RERUN.md lists the steps. `make anchor-build-table` needs only `study/results/`, and a CI test requires its tables to equal what that directory gives. `make serving-table` needs only `results/s4/R1/results/`, and a CI test requires the serving tables to equal what it gives. `make help` lists the targets.
 
 ## Limits
 
@@ -672,3 +706,7 @@ Throughput per vCPU and p99 at the lower common rate. R1 gives the capacity and 
 - Bleve's reference runs are not deterministic across index builds (D008; its two builds differ on up to 10,845 run lines, `results/bleve-variants.md`) and are not checked in CI.
 - The anchor build's comparison with Lucene's HNSW is exploratory: the implementations differ and no threshold applies.
 - Pyserini's run files were not compared line by line. The comparison covers the published metrics, the queries and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.0814%.
+- The serving figures come from one round on one pod, R1 on an AMD EPYC 9654 in EU-RO-1, so their spread across pods and CPU models is not measured, and no other system is measured beside them.
+- End to end, at each common rate at least one window held fewer than 10,000 requests, so the tables give no p99.9.
+- The working set counts the pages of a configuration's files resident after one window at its lower common rate that started with them dropped from the page cache, readahead included.
+- Dollars per million queries assume the server runs at its capacity all the time, at Runpod's prices read at 2026-12-16T03:40:11Z.

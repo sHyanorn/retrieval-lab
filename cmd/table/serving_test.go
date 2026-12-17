@@ -101,6 +101,11 @@ func servingFixture(t *testing.T) (servingFiles, string) {
 	// C's third run at 400/s has an infinite p99.9, which cmd/load leaves
 	// out of a window of 20,000 requests.
 	writeJSONFile(t, filepath.Join(r1, "C", "common-g-1", "rep-3-1", "load", "summary.json"), map[string]any{"requests": 20000, "anon_kb": 1024 * 100, "file_kb": 1024 * 20})
+	// The working-set runs, which run once: A's flagged; B's flagged and
+	// naming page faults, which that run is exempt from; C's neither.
+	writeJSONFile(t, filepath.Join(r1, "A", "working-set", "probe.json"), driver.Run{Rate: 400, Invalid: []string{}, Flags: []string{"memory latency"}})
+	writeJSONFile(t, filepath.Join(r1, "B", "working-set", "probe.json"), driver.Run{Rate: 400, Invalid: []string{"12 major page faults of the server in the window"}, Flags: []string{"cpu"}})
+	writeJSONFile(t, filepath.Join(r1, "C", "working-set", "probe.json"), driver.Run{Rate: 400, Invalid: []string{"12 major page faults of the server in the window"}, Flags: []string{}})
 	// A capacity run invalid three times.
 	testRun(t, filepath.Join(r1, "A", "capacity"), "rate-3", 0, false, 20000,
 		driver.Run{Rate: 960, Invalid: []string{"lag p99 1.2 ms"}}, driver.Run{Rate: 960, Invalid: []string{"lag p99 1.2 ms", "sent 98%"}}, driver.Run{Rate: 960, Invalid: []string{"sent 98%"}})
@@ -243,13 +248,13 @@ func TestServingTables(t *testing.T) {
 	// p50 and p99 at 400/s: medians of 1, 2, 1.5 and 2, 4, 3; at 600/s
 	// one run counts flagged and round.json marks the rate flagged.
 	check("dense", row(t, dense, "| "+bgeBase+" | 0.5000 | float32"), bgeBase, "0.5000", "float32", "64", "0.0012 [-0.0003, 0.0030]", "0.0011", "1.235", "100.0 (missed its SLO at 20.0)",
-		"400/s: 1.50 [1.00, 2.00] / 3.00 [2.00, 4.00]; 600/s: 3.00 [2.00, 4.00] / 6.00 [4.00, 8.00] *", "120 [120, 121] MiB", "4 MiB", "361")
+		"400/s: 1.50 [1.00, 2.00] / 3.00 [2.00, 4.00]; 600/s: 3.00 [2.00, 4.00] / 6.00 [4.00, 8.00] *", "120 [120, 121] MiB", "4 MiB *", "361")
 	check("dense binary", row(t, dense, "| "+bgeBase+" | 0.5000 | binary"), bgeBase, "0.5000", "binary", "no configuration within δ on A", "–", "–", "–", "–", "–", "–", "–", "361")
 
 	e2e := section(t, text, "serving-e2e")
 	// No capacity: the reason; the common rates still run.
 	check("e2e BGE", row(t, e2e, "| "+bgeBase), bgeBase, "0.5500", "int8", "int8-float32-ef40-d100-b1000", "0.0020 [0.0010, 0.0040] above δ",
-		"no capacity: "+driver.CalibrationNoCEst, "400/s: 1.00 [1.00, 1.00] / 16.00 [15.00, 17.00] / 9.50 [9.50, 9.50]; 600/s: invalid", "120 [120, 120] MiB", "4 MiB", "–")
+		"no capacity: "+driver.CalibrationNoCEst, "400/s: 1.00 [1.00, 1.00] / 16.00 [15.00, 17.00] / 9.50 [9.50, 9.50]; 600/s: invalid", "120 [120, 120] MiB", "4 MiB *", "–")
 	// A flagged capacity is marked; 10^6 × 0.04 / (3,600 × 200) and the
 	// cheapest type holding 4 MiB, cpu3c.
 	check("e2e mxbai", row(t, e2e, "| mixedbread"), "mixedbread-ai/mxbai-embed-large-v1", "0.6000", "float32", "float32-int8-ef30-d50-b200", "0.0000 [0.0000, 0.0000]",

@@ -589,6 +589,15 @@ func (r *round) loadCells(o *roundOutcome, p999 bool) (loadCells, error) {
 	if o.PageBytes > 0 {
 		c.wsBytes = float64(o.Resident * o.PageBytes)
 		c.workingSet = fmt.Sprintf("%.0f MiB", c.wsBytes/(1<<20))
+		// The working-set run runs once and is exempt from the page-fault
+		// rule, so a flag in its record marks it whatever faults it names.
+		var ws driver.Run
+		if err := readJSON(filepath.Join(r.dir, o.Name, "working-set", "probe.json"), &ws); err != nil {
+			return c, err
+		}
+		if len(ws.Flags) > 0 {
+			c.workingSet += " *"
+		}
 	}
 	return c, nil
 }

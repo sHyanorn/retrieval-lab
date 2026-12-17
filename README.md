@@ -34,6 +34,8 @@ flowchart LR
 go run ./cmd/gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
 ```
 
+The default `-max-drops` of 0 holds for a deterministic pipeline such as exact search; with an approximate index a rebuild alone moves queries, so build the serving index four times with different seeds, run the gate on every ordered pair of builds, and set `-max-drops` to the largest count it reports. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed (12 ordered pairs; 5 to 48 over all eight models), against 83 for gte reranking the top 20 of BM25 fused with exact BGE-base search.
+
 ## Results
 
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every table and bootstrap interval.

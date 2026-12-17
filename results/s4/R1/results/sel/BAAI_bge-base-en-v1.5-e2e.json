@@ -1,0 +1,222 @@
+{
+  "model": "BAAI/bge-base-en-v1.5",
+  "tier": "e2e",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-binary-ef50-d10-b100",
+      "loss_a": 0.004958401346497028,
+      "time_ns": 20039145,
+      "bytes": 9965502542
+    },
+    {
+      "config": "float32-binary-ef51-d10-b1000",
+      "loss_a": 0.004366946098191876,
+      "time_ns": 28227833,
+      "bytes": 9965502542
+    },
+    {
+      "config": "float32-binary-ef500-d100-b100",
+      "loss_a": 0.004118609810564956,
+      "time_ns": 24710107,
+      "bytes": 9965502542
+    },
+    {
+      "config": "float32-binary-ef300-d100-b1000",
+      "loss_a": 0.004417333055203692,
+      "time_ns": 29242204,
+      "bytes": 9965502542
+    },
+    {
+      "config": "float32-binary-ef1000-d1000-b1000",
+      "loss_a": 0.0013085061196107123,
+      "time_ns": 31667253,
+      "bytes": 9965502542
+    },
+    {
+      "config": "float32-float32-ef22-d10-b100",
+      "loss_a": 0.004641236621935521,
+      "time_ns": 20078039,
+      "bytes": 9708075470
+    },
+    {
+      "config": "float32-float32-ef22-d10-b1000",
+      "loss_a": 0.0040494711983826304,
+      "time_ns": 28413756,
+      "bytes": 9708075470
+    },
+    {
+      "config": "float32-float32-ef600-d100-b100",
+      "loss_a": 0.003828777531131716,
+      "time_ns": 23043665,
+      "bytes": 9708075470
+    },
+    {
+      "config": "float32-float32-ef200-d100-b1000",
+      "loss_a": 0.0043006253850359265,
+      "time_ns": 29334117,
+      "bytes": 9708075470
+    },
+    {
+      "config": "float32-float32-ef1000-d1000-b1000",
+      "loss_a": 0.0026085720067441464,
+      "time_ns": 34643534,
+      "bytes": 9708075470
+    },
+    {
+      "config": "float32-int8-ef22-d10-b100",
+      "loss_a": 0.004116660245254152,
+      "time_ns": 20069825,
+      "bytes": 11767449038
+    },
+    {
+      "config": "float32-int8-ef21-d10-b1000",
+      "loss_a": 0.004802413664908097,
+      "time_ns": 28403475,
+      "bytes": 11767449038
+    },
+    {
+      "config": "float32-int8-ef500-d100-b100",
+      "loss_a": 0.00491823622427568,
+      "time_ns": 22460147,
+      "bytes": 11767449038
+    },
+    {
+      "config": "float32-int8-ef200-d100-b1000",
+      "loss_a": 0.004196817883996164,
+      "time_ns": 29441451,
+      "bytes": 11767449038
+    },
+    {
+      "config": "float32-int8-ef1000-d1000-b1000",
+      "loss_a": 0.00266439758154482,
+      "time_ns": 33490991,
+      "bytes": 11767449038
+    },
+    {
+      "config": "int8-binary-ef54-d10-b100",
+      "loss_a": 0.0048036724798452045,
+      "time_ns": 20126050,
+      "bytes": 9637896869
+    },
+    {
+      "config": "int8-binary-ef58-d10-b1000",
+      "loss_a": 0.00457110540976163,
+      "time_ns": 28731872,
+      "bytes": 9637896869
+    },
+    {
+      "config": "int8-binary-ef1000-d100-b100",
+      "loss_a": 0.004768665998966945,
+      "time_ns": 23574643,
+      "bytes": 9637896869
+    },
+    {
+      "config": "int8-binary-ef400-d100-b1000",
+      "loss_a": 0.004459573431915863,
+      "time_ns": 30017199,
+      "bytes": 9637896869
+    },
+    {
+      "config": "int8-binary-ef1000-d1000-b1000",
+      "loss_a": 0.004082239175085683,
+      "time_ns": 32075177,
+      "bytes": 9637896869
+    },
+    {
+      "config": "int8-float32-ef25-d10-b100",
+      "loss_a": 0.004146855786263387,
+      "time_ns": 20652277,
+      "bytes": 9380469797
+    },
+    {
+      "config": "int8-float32-ef25-d10-b1000",
+      "loss_a": 0.004748929468668449,
+      "time_ns": 29674940,
+      "bytes": 9380469797
+    },
+    {
+      "config": "int8-float32-ef250-d100-b1000",
+      "loss_a": 0.004973426575344038,
+      "time_ns": 30322710,
+      "bytes": 9380469797
+    },
+    {
+      "config": "int8-float32-ef1000-d1000-b1000",
+      "loss_a": 0.0033556034892936602,
+      "time_ns": 34519631,
+      "bytes": 9380469797
+    },
+    {
+      "config": "int8-int8-ef24-d10-b100",
+      "loss_a": 0.004893392655515869,
+      "time_ns": 20367817,
+      "bytes": 11439843365
+    },
+    {
+      "config": "int8-int8-ef26-d10-b1000",
+      "loss_a": 0.004134684724733849,
+      "time_ns": 28537797,
+      "bytes": 11439843365
+    },
+    {
+      "config": "int8-int8-ef250-d100-b1000",
+      "loss_a": 0.004964143199427171,
+      "time_ns": 29536678,
+      "bytes": 11439843365
+    },
+    {
+      "config": "int8-int8-ef1000-d1000-b1000",
+      "loss_a": 0.0033556034892936602,
+      "time_ns": 33097250,
+      "bytes": 11439843365
+    }
+  ],
+  "selected": {
+    "config": "int8-binary-ef54-d10-b100",
+    "loss_a": 0.0048036724798452045,
+    "time_ns": 20126050,
+    "bytes": 9637896869
+  },
+  "whole_ns": 34652708,
+  "mean_ns": 34652708,
+  "p99_ns": 71079872,
+  "stages": {
+    "bm25": {
+      "median_ns": 20038414,
+      "min_ns": 19896610,
+      "max_ns": 20221556
+    },
+    "encode": {
+      "median_ns": 14262354,
+      "min_ns": 14105118,
+      "max_ns": 14364436
+    },
+    "fusion": {
+      "median_ns": 24672,
+      "min_ns": 24244,
+      "max_ns": 24879
+    },
+    "hnsw": {
+      "median_ns": 298462,
+      "min_ns": 294335,
+      "max_ns": 303449
+    },
+    "total": {
+      "median_ns": 34652708,
+      "min_ns": 34346004,
+      "max_ns": 34944600
+    }
+  },
+  "exact_ndcg10": 0.48288870904231657,
+  "b": {
+    "loss": -0.00027280549386885915,
+    "low": -0.0094624339523062,
+    "high": 0.008920241011765253,
+    "build1": 0.0028969226988076694,
+    "above_delta": false,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

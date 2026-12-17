@@ -1,0 +1,70 @@
+{
+  "ceiling": 24000,
+  "ceiling_cpus": 8,
+  "runs": [
+    {
+      "load_cpus": 8,
+      "rate": 1000,
+      "lag_p99_ms": 0.036684,
+      "requests": 60161,
+      "sent_in_window": 60161,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-1000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 2000,
+      "lag_p99_ms": 0.037057,
+      "requests": 120204,
+      "sent_in_window": 120204,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-2000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 4000,
+      "lag_p99_ms": 0.045948,
+      "requests": 239379,
+      "sent_in_window": 239379,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-4000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 8000,
+      "lag_p99_ms": 0.057199,
+      "requests": 478947,
+      "sent_in_window": 478946,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-8000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 12000,
+      "lag_p99_ms": 0.060903,
+      "requests": 718915,
+      "sent_in_window": 718913,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-12000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 16000,
+      "lag_p99_ms": 0.063926,
+      "requests": 959822,
+      "sent_in_window": 959822,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-16000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 20000,
+      "lag_p99_ms": 0.06704,
+      "requests": 1200018,
+      "sent_in_window": 1200018,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-20000"
+    },
+    {
+      "load_cpus": 8,
+      "rate": 24000,
+      "lag_p99_ms": 0.072082,
+      "requests": 1440738,
+      "sent_in_window": 1440737,
+      "dir": "/workspace/rl/s4/R1/results/drive/r1/headroom/cpus-8-rate-24000"
+    }
+  ]
+}

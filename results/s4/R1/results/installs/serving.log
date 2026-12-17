@@ -1,0 +1,9 @@
+bge-base-en-v1.5-optimized.onnx: OK
+tokenizer.json: OK
+onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl: OK
+all-MiniLM-L6-v2/model.onnx: OK
+all-MiniLM-L6-v2/tokenizer.json: OK
+snowflake-arctic-embed-m-v1.5/model.onnx: OK
+snowflake-arctic-embed-m-v1.5/tokenizer.json: OK
+mxbai-embed-large-v1/model.onnx: OK
+mxbai-embed-large-v1/tokenizer.json: OK

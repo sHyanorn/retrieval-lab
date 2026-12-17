@@ -1,0 +1,399 @@
+{
+  "round": "R1",
+  "deadline": "2026-12-17T14:34:50Z",
+  "outcomes": [
+    {
+      "name": "BAAI_bge-base-en-v1.5-e2e",
+      "served": "BAAI/bge-base-en-v1.5 e2e int8-binary-ef54-d10-b100",
+      "common_group": "d",
+      "c_inproc": 230.86218831728823,
+      "calibration": {
+        "rate": 11.543109415864413,
+        "cpu_s": 79.56,
+        "responses": 2053,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/BAAI_bge-base-en-v1.5-e2e/capacity/calibration-1"
+      },
+      "c_est": 206.4353946706888,
+      "p99_in_process_above_slo": false,
+      "capacity": 92.89592760180996,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        41.3041810510165,
+        66.0866896816264
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1735121,
+      "file_pages": 3041118,
+      "page_bytes": 4096
+    },
+    {
+      "name": "Snowflake_snowflake-arctic-embed-m-v1.5-e2e",
+      "served": "Snowflake/snowflake-arctic-embed-m-v1.5 e2e int8-binary-ef49-d10-b100",
+      "common_group": "d",
+      "c_inproc": 226.02976263851775,
+      "calibration": {
+        "rate": 11.301488131925888,
+        "cpu_s": 78.21,
+        "responses": 2019,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/Snowflake_snowflake-arctic-embed-m-v1.5-e2e/capacity/calibration-1"
+      },
+      "c_est": 206.52090525508248,
+      "p99_in_process_above_slo": false,
+      "capacity": 82.608362102033,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        41.3041810510165,
+        66.0866896816264
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1600901,
+      "file_pages": 3041064,
+      "page_bytes": 4096
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-e2e",
+      "served": "mixedbread-ai/mxbai-embed-large-v1 e2e int8-binary-ef21-d10-b100",
+      "common_group": "d",
+      "c_inproc": 126.20755586652395,
+      "calibration": {
+        "rate": 6.3103777933261975,
+        "cpu_s": 81.98,
+        "responses": 1134,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/mixedbread-ai_mxbai-embed-large-v1-e2e/capacity/calibration-1"
+      },
+      "c_est": 110.66113686264941,
+      "p99_in_process_above_slo": true,
+      "capacity": 0,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "reason": "p99 in process above the SLO: no capacity",
+      "common_rates": [
+        41.3041810510165,
+        66.0866896816264
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 488560,
+      "file_pages": 3955514,
+      "page_bytes": 4096
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-e2e",
+      "served": "sentence-transformers/all-MiniLM-L6-v2 e2e float32-int8-ef250-d10-b100",
+      "common_group": "d",
+      "c_inproc": 310.78759676226144,
+      "calibration": {
+        "rate": 15.539379838113073,
+        "cpu_s": 75.46,
+        "responses": 2776,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/sentence-transformers_all-MiniLM-L6-v2-e2e/capacity/calibration-2"
+      },
+      "c_est": 294.30161675059634,
+      "p99_in_process_above_slo": false,
+      "capacity": 117.72064670023855,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        41.3041810510165,
+        66.0866896816264
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1509903,
+      "file_pages": 1748051,
+      "page_bytes": 4096
+    },
+    {
+      "name": "BAAI_bge-base-en-v1.5-dense-float32",
+      "served": "BAAI/bge-base-en-v1.5 dense float32-float32-ef400",
+      "common_group": "a",
+      "c_inproc": 2880.0298371091126,
+      "calibration": {
+        "rate": 144.00149185545564,
+        "cpu_s": 31.69,
+        "responses": 10093,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/BAAI_bge-base-en-v1.5-dense-float32/capacity/calibration-1"
+      },
+      "c_est": 2547.933101924897,
+      "p99_in_process_above_slo": false,
+      "capacity": 1146.5698958662038,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 2096607,
+      "file_pages": 3014174,
+      "page_bytes": 4096
+    },
+    {
+      "name": "BAAI_bge-base-en-v1.5-dense-int8",
+      "served": "BAAI/bge-base-en-v1.5 dense float32-int8-ef400",
+      "common_group": "a",
+      "c_inproc": 3233.5304170122504,
+      "calibration": {
+        "rate": 161.67652085061252,
+        "cpu_s": 26.47,
+        "responses": 10025,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/BAAI_bge-base-en-v1.5-dense-int8/capacity/calibration-1"
+      },
+      "c_est": 3029.8451076690594,
+      "p99_in_process_above_slo": false,
+      "capacity": 1514.9225538345297,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 2586080,
+      "file_pages": 3014174,
+      "page_bytes": 4096
+    },
+    {
+      "name": "BAAI_bge-base-en-v1.5-dense-binary",
+      "served": "BAAI/bge-base-en-v1.5 dense float32-binary-ef800",
+      "common_group": "a",
+      "c_inproc": 2542.8599036764667,
+      "calibration": {
+        "rate": 127.14299518382334,
+        "cpu_s": 33.9,
+        "responses": 10079,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/BAAI_bge-base-en-v1.5-dense-binary/capacity/calibration-1"
+      },
+      "c_est": 2378.525073746313,
+      "p99_in_process_above_slo": false,
+      "capacity": 1189.2625368731565,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 2171229,
+      "file_pages": 3014174,
+      "page_bytes": 4096
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-dense-float32",
+      "served": "mixedbread-ai/mxbai-embed-large-v1 dense float32-float32-ef200",
+      "common_group": "a",
+      "c_inproc": 5478.911668986072,
+      "calibration": {
+        "rate": 273.9455834493036,
+        "cpu_s": 33.4,
+        "responses": 16400,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/mixedbread-ai_mxbai-embed-large-v1-dense-float32/capacity/calibration-1"
+      },
+      "c_est": 3928.1437125748503,
+      "p99_in_process_above_slo": false,
+      "capacity": 1964.0718562874251,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 2428484,
+      "file_pages": 3873242,
+      "page_bytes": 4096
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-dense-int8",
+      "served": "mixedbread-ai/mxbai-embed-large-v1 dense float32-int8-ef200",
+      "common_group": "a",
+      "c_inproc": 7002.555932915514,
+      "calibration": {
+        "rate": 350.12779664577573,
+        "cpu_s": 35.4,
+        "responses": 20893,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/mixedbread-ai_mxbai-embed-large-v1-dense-int8/capacity/calibration-1"
+      },
+      "c_est": 4721.581920903955,
+      "p99_in_process_above_slo": false,
+      "capacity": 2832.9491525423728,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1347029,
+      "file_pages": 3873242,
+      "page_bytes": 4096
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-dense-binary",
+      "served": "mixedbread-ai/mxbai-embed-large-v1 dense float32-binary-ef400",
+      "common_group": "a",
+      "c_inproc": 5725.823248130698,
+      "calibration": {
+        "rate": 286.2911624065349,
+        "cpu_s": 33.27,
+        "responses": 17149,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/mixedbread-ai_mxbai-embed-large-v1-dense-binary/capacity/calibration-1"
+      },
+      "c_est": 4123.594830177337,
+      "p99_in_process_above_slo": false,
+      "capacity": 1649.437932070935,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1173115,
+      "file_pages": 3873242,
+      "page_bytes": 4096
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-dense-float32",
+      "served": "sentence-transformers/all-MiniLM-L6-v2 dense float32-float32-ef120",
+      "common_group": "a",
+      "c_inproc": 15975.078876951953,
+      "calibration": {
+        "rate": 798.7539438475977,
+        "cpu_s": 39,
+        "responses": 47938,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/sentence-transformers_all-MiniLM-L6-v2-dense-float32/capacity/calibration-1"
+      },
+      "c_est": 9833.435897435897,
+      "p99_in_process_above_slo": false,
+      "capacity": 5408.389743589743,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1079163,
+      "file_pages": 1725973,
+      "page_bytes": 4096
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-dense-int8",
+      "served": "sentence-transformers/all-MiniLM-L6-v2 dense float32-int8-ef120",
+      "common_group": "a",
+      "c_inproc": 19432.191368220592,
+      "calibration": {
+        "rate": 971.6095684110296,
+        "cpu_s": 42.11,
+        "responses": 58409,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/sentence-transformers_all-MiniLM-L6-v2-dense-int8/capacity/calibration-1"
+      },
+      "c_est": 11096.461648064593,
+      "p99_in_process_above_slo": false,
+      "capacity": 5548.230824032296,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1301694,
+      "file_pages": 1725973,
+      "page_bytes": 4096
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-dense-binary",
+      "served": "sentence-transformers/all-MiniLM-L6-v2 dense float32-binary-ef200",
+      "common_group": "a",
+      "c_inproc": 16386.32397401129,
+      "calibration": {
+        "rate": 819.3161987005647,
+        "cpu_s": 40.47,
+        "responses": 49206,
+        "meets": true,
+        "flagged": false,
+        "dir": "/workspace/rl/s4/R1/results/drive/r1/sentence-transformers_all-MiniLM-L6-v2-dense-binary/capacity/calibration-1"
+      },
+      "c_est": 9726.908821349147,
+      "p99_in_process_above_slo": false,
+      "capacity": 5349.799851742031,
+      "at_least_ceiling": false,
+      "capacity_flagged": false,
+      "common_rates": [
+        573.2849479331019,
+        917.2559166929631
+      ],
+      "common_flagged": [
+        false,
+        false
+      ],
+      "working_set_pages": 1125576,
+      "file_pages": 1725973,
+      "page_bytes": 4096
+    }
+  ],
+  "runs": 251,
+  "skipped": []
+}

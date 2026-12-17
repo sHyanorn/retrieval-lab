@@ -1,0 +1,180 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "tier": "e2e",
+  "queries_a": 1726,
+  "queries_b": 1726,
+  "finalists": [
+    {
+      "config": "float32-binary-ef300-d10-b100",
+      "loss_a": 0.004903847139666773,
+      "time_ns": 20738192,
+      "bytes": 5371182244
+    },
+    {
+      "config": "float32-binary-ef200-d10-b1000",
+      "loss_a": 0.00458916325088437,
+      "time_ns": 28838525,
+      "bytes": 5371182244
+    },
+    {
+      "config": "float32-binary-ef200-d100-b1000",
+      "loss_a": 0.0031597279419020843,
+      "time_ns": 28761342,
+      "bytes": 5371182244
+    },
+    {
+      "config": "float32-binary-ef1000-d1000-b1000",
+      "loss_a": 0.0013618367400796052,
+      "time_ns": 30804843,
+      "bytes": 5371182244
+    },
+    {
+      "config": "float32-float32-ef250-d10-b100",
+      "loss_a": 0.004687787238685444,
+      "time_ns": 20803735,
+      "bytes": 5242468708
+    },
+    {
+      "config": "float32-float32-ef150-d10-b1000",
+      "loss_a": 0.004768497088800737,
+      "time_ns": 28777412,
+      "bytes": 5242468708
+    },
+    {
+      "config": "float32-float32-ef100-d100-b1000",
+      "loss_a": 0.004343518835386988,
+      "time_ns": 28801056,
+      "bytes": 5242468708
+    },
+    {
+      "config": "float32-float32-ef1000-d1000-b1000",
+      "loss_a": 0.0008905362902596371,
+      "time_ns": 31853776,
+      "bytes": 5242468708
+    },
+    {
+      "config": "float32-int8-ef250-d10-b100",
+      "loss_a": 0.004683369731197092,
+      "time_ns": 20682928,
+      "bytes": 6272155492
+    },
+    {
+      "config": "float32-int8-ef150-d10-b1000",
+      "loss_a": 0.004818820826919869,
+      "time_ns": 28704450,
+      "bytes": 6272155492
+    },
+    {
+      "config": "float32-int8-ef100-d100-b1000",
+      "loss_a": 0.0043312147044422865,
+      "time_ns": 28565856,
+      "bytes": 6272155492
+    },
+    {
+      "config": "float32-int8-ef1000-d1000-b1000",
+      "loss_a": 0.000887748557327666,
+      "time_ns": 31603902,
+      "bytes": 6272155492
+    },
+    {
+      "config": "int8-binary-ef250-d10-b1000",
+      "loss_a": 0.004961271517633742,
+      "time_ns": 28824979,
+      "bytes": 5303797276
+    },
+    {
+      "config": "int8-binary-ef200-d100-b1000",
+      "loss_a": 0.0041282196755985335,
+      "time_ns": 28754267,
+      "bytes": 5303797276
+    },
+    {
+      "config": "int8-binary-ef1000-d1000-b1000",
+      "loss_a": 0.00317017441308505,
+      "time_ns": 30940953,
+      "bytes": 5303797276
+    },
+    {
+      "config": "int8-float32-ef250-d10-b1000",
+      "loss_a": 0.004950472837294401,
+      "time_ns": 29135007,
+      "bytes": 5175083740
+    },
+    {
+      "config": "int8-float32-ef200-d100-b1000",
+      "loss_a": 0.004102482202614356,
+      "time_ns": 29087967,
+      "bytes": 5175083740
+    },
+    {
+      "config": "int8-float32-ef1000-d1000-b1000",
+      "loss_a": 0.003589081700829428,
+      "time_ns": 32244591,
+      "bytes": 5175083740
+    },
+    {
+      "config": "int8-int8-ef250-d10-b1000",
+      "loss_a": 0.004950472837294401,
+      "time_ns": 29131835,
+      "bytes": 6204770524
+    },
+    {
+      "config": "int8-int8-ef200-d100-b1000",
+      "loss_a": 0.00400591982331733,
+      "time_ns": 29014121,
+      "bytes": 6204770524
+    },
+    {
+      "config": "int8-int8-ef1000-d1000-b1000",
+      "loss_a": 0.003580532356098751,
+      "time_ns": 32795173,
+      "bytes": 6204770524
+    }
+  ],
+  "selected": {
+    "config": "float32-int8-ef250-d10-b100",
+    "loss_a": 0.004683369731197092,
+    "time_ns": 20682928,
+    "bytes": 6272155492
+  },
+  "whole_ns": 25741053,
+  "mean_ns": 25741053,
+  "p99_ns": 61823906,
+  "stages": {
+    "bm25": {
+      "median_ns": 20004900,
+      "min_ns": 19961975,
+      "max_ns": 20074816
+    },
+    "encode": {
+      "median_ns": 4582661,
+      "min_ns": 4510862,
+      "max_ns": 4623910
+    },
+    "fusion": {
+      "median_ns": 32141,
+      "min_ns": 31673,
+      "max_ns": 32330
+    },
+    "hnsw": {
+      "median_ns": 1069415,
+      "min_ns": 1056468,
+      "max_ns": 1081145
+    },
+    "total": {
+      "median_ns": 25741053,
+      "min_ns": 25636353,
+      "max_ns": 25838501
+    }
+  },
+  "exact_ndcg10": 0.4485855873039284,
+  "b": {
+    "loss": 0.000986722726109488,
+    "low": -0.006454526195633101,
+    "high": 0.008500307658529485,
+    "build1": 0.0014711233633713085,
+    "above_delta": false,
+    "seed": 20261111,
+    "draws": 10000
+  }
+}

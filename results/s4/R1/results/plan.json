@@ -1,0 +1,97 @@
+{
+  "round": "R1",
+  "image": "runpod/base:3.1.0-ubuntu2404@sha256:5d9dba1a01e09e997bbdededd3cd89e1d041cd2c542a60ac5188eaae4f194181",
+  "models": [
+    {
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "slug": "sentence-transformers_all-MiniLM-L6-v2"
+    },
+    {
+      "model": "BAAI/bge-base-en-v1.5",
+      "slug": "BAAI_bge-base-en-v1.5"
+    },
+    {
+      "model": "Snowflake/snowflake-arctic-embed-m-v1.5",
+      "slug": "Snowflake_snowflake-arctic-embed-m-v1.5"
+    },
+    {
+      "model": "mixedbread-ai/mxbai-embed-large-v1",
+      "slug": "mixedbread-ai_mxbai-embed-large-v1"
+    }
+  ],
+  "deadline": 1797518090,
+  "volume": "/workspace/rl",
+  "keep": "/workspace/rl/s4/R1",
+  "work": "/root/r1",
+  "inputs": {
+    "data": "/workspace/rl/s4/data/nq",
+    "vectors": "/workspace/rl/s4/vectors/nq",
+    "vectors_sha256": "/workspace/rl/s4/vectors/vectors.sha256"
+  },
+  "server_cpus": 8,
+  "load_cpus": 8,
+  "build": [
+    "-seeds",
+    "1,2,3",
+    "-workers",
+    "8"
+  ],
+  "grid": "both encoders, one at a time, on every vCPU but the probes'",
+  "selection": [
+    {
+      "tier": "dense",
+      "code": "float32"
+    },
+    {
+      "tier": "dense",
+      "code": "int8"
+    },
+    {
+      "tier": "dense",
+      "code": "binary"
+    },
+    {
+      "tier": "hybrid",
+      "code": ""
+    },
+    {
+      "tier": "e2e",
+      "code": ""
+    }
+  ],
+  "timing": [
+    "-seed",
+    "1",
+    "-half",
+    "A",
+    "-passes",
+    "5"
+  ],
+  "round_order": [
+    "BAAI_bge-base-en-v1.5-e2e",
+    "Snowflake_snowflake-arctic-embed-m-v1.5-e2e",
+    "mixedbread-ai_mxbai-embed-large-v1-e2e",
+    "sentence-transformers_all-MiniLM-L6-v2-e2e",
+    "BAAI_bge-base-en-v1.5-dense-float32",
+    "BAAI_bge-base-en-v1.5-dense-int8",
+    "BAAI_bge-base-en-v1.5-dense-binary",
+    "Snowflake_snowflake-arctic-embed-m-v1.5-dense-float32",
+    "Snowflake_snowflake-arctic-embed-m-v1.5-dense-int8",
+    "Snowflake_snowflake-arctic-embed-m-v1.5-dense-binary",
+    "mixedbread-ai_mxbai-embed-large-v1-dense-float32",
+    "mixedbread-ai_mxbai-embed-large-v1-dense-int8",
+    "mixedbread-ai_mxbai-embed-large-v1-dense-binary",
+    "sentence-transformers_all-MiniLM-L6-v2-dense-float32",
+    "sentence-transformers_all-MiniLM-L6-v2-dense-int8",
+    "sentence-transformers_all-MiniLM-L6-v2-dense-binary"
+  ],
+  "groups": {
+    "a": "dense",
+    "d": "e2e"
+  },
+  "slo_ms": {
+    "dense": 10,
+    "e2e": 100
+  },
+  "rehearsal": {}
+}

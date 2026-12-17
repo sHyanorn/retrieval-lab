@@ -1,0 +1,43 @@
+{
+  "name": "int8-binary-ef100-d100-b100",
+  "args": [
+    "/root/rl/bin/serve",
+    "-dir",
+    "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1",
+    "-model",
+    "mixedbread-ai/mxbai-embed-large-v1",
+    "-seed",
+    "1",
+    "-encoder",
+    "int8",
+    "-code",
+    "binary",
+    "-ef",
+    "100",
+    "-dense-depth",
+    "100",
+    "-bm25-depth",
+    "100",
+    "-data",
+    "/root/r1/nq",
+    "-mode",
+    "hybrid",
+    "-half",
+    "A",
+    "-passes",
+    "5",
+    "-times",
+    "/workspace/rl/s4/R1/results/drive/r1-t-mixedbread-ai_mxbai-embed-large-v1-1/timings/int8-binary-ef100-d100-b100/times.jsonl",
+    "-no-encoder",
+    "-queries",
+    "/root/r1/queries/mixedbread-ai_mxbai-embed-large-v1/int8"
+  ],
+  "gomaxprocs": 1,
+  "cpu": 10,
+  "cpus_allowed": [
+    10
+  ],
+  "pinned": true,
+  "other_measured_processes": [],
+  "seconds": 178.997550303
+}

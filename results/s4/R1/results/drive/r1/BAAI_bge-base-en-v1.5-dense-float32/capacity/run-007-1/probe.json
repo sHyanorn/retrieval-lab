@@ -1,0 +1,1135 @@
+{
+  "dir": "/workspace/rl/s4/R1/results/drive/r1/BAAI_bge-base-en-v1.5-dense-float32/capacity/run-007-1",
+  "config": "BAAI_bge-base-en-v1.5-dense-float32",
+  "rate": 1146.5698958662038,
+  "seed": 1,
+  "attempt": 1,
+  "idle_wait_ns": 1001801644,
+  "idle": true,
+  "cpu_before_ns": 190655218,
+  "cpu_after_ns": 190598983,
+  "memory_before_ns": 128.09509994650938,
+  "memory_after_ns": 130.01428885657947,
+  "steal": 0,
+  "throttled": false,
+  "throttle_counted": true,
+  "stalls": {
+    "sleeps": 75442,
+    "longest_ns": 3114648,
+    "over_5ms": 0
+  },
+  "server": {
+    "pid": 11654,
+    "start_ticks": 473292353,
+    "majflt": 0,
+    "cpu_ticks": 344040,
+    "vm_swap_kb": 0,
+    "affinity": [
+      10,
+      13,
+      14,
+      29,
+      106,
+      109,
+      110,
+      125
+    ],
+    "pinned": true
+  },
+  "p50_ms": 3.566791,
+  "p99_ms": 9.104064,
+  "overloaded": false,
+  "server_cpu_s": 242.18,
+  "responses_in_window": 69003,
+  "invalid": [],
+  "flags": [],
+  "meets": true,
+  "cpu_before": {
+    "cpus": [
+      10,
+      13,
+      14,
+      29,
+      106,
+      109,
+      110,
+      125
+    ],
+    "rounds": 67108864,
+    "first_pass_ns": [
+      191011883,
+      190732714,
+      190826765,
+      190858092,
+      190813406,
+      190673155,
+      190632373,
+      190846275
+    ],
+    "second_pass_ns": [
+      190560185,
+      190287437,
+      190548508,
+      190655218,
+      190507347,
+      190269139,
+      190429740,
+      190521257
+    ],
+    "slowest_ns": 190655218,
+    "cpu_state": [
+      {
+        "cpu": 10,
+        "scaling_cur_freq_khz": 2136120,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 209412212,
+            "usage": 23555913
+          },
+          {
+            "name": "C1",
+            "time_us": 294810807174,
+            "usage": 2016737893
+          },
+          {
+            "name": "C2",
+            "time_us": 3494577853994,
+            "usage": 780594645
+          }
+        ]
+      },
+      {
+        "cpu": 13,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 175560795,
+            "usage": 20688770
+          },
+          {
+            "name": "C1",
+            "time_us": 257580783295,
+            "usage": 1621532808
+          },
+          {
+            "name": "C2",
+            "time_us": 3276541154992,
+            "usage": 759609962
+          }
+        ]
+      },
+      {
+        "cpu": 14,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 151417478,
+            "usage": 9282255
+          },
+          {
+            "name": "C1",
+            "time_us": 242124058885,
+            "usage": 1570175620
+          },
+          {
+            "name": "C2",
+            "time_us": 3184262054919,
+            "usage": 797486852
+          }
+        ]
+      },
+      {
+        "cpu": 29,
+        "scaling_cur_freq_khz": 2821863,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 239994340,
+            "usage": 30196543
+          },
+          {
+            "name": "C1",
+            "time_us": 315955755820,
+            "usage": 3076208696
+          },
+          {
+            "name": "C2",
+            "time_us": 3473337131793,
+            "usage": 811154263
+          }
+        ]
+      },
+      {
+        "cpu": 106,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 163042735,
+            "usage": 23680420
+          },
+          {
+            "name": "C1",
+            "time_us": 259881211744,
+            "usage": 1759897029
+          },
+          {
+            "name": "C2",
+            "time_us": 3662267947106,
+            "usage": 343730667
+          }
+        ]
+      },
+      {
+        "cpu": 109,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 129964839,
+            "usage": 20189952
+          },
+          {
+            "name": "C1",
+            "time_us": 215827042319,
+            "usage": 1377621035
+          },
+          {
+            "name": "C2",
+            "time_us": 3429121832079,
+            "usage": 345248936
+          }
+        ]
+      },
+      {
+        "cpu": 110,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 109765739,
+            "usage": 8993571
+          },
+          {
+            "name": "C1",
+            "time_us": 202103606453,
+            "usage": 1325589238
+          },
+          {
+            "name": "C2",
+            "time_us": 3350658877310,
+            "usage": 429263845
+          }
+        ]
+      },
+      {
+        "cpu": 125,
+        "scaling_cur_freq_khz": 3408909,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 197945620,
+            "usage": 33667196
+          },
+          {
+            "name": "C1",
+            "time_us": 272986079820,
+            "usage": 2818800262
+          },
+          {
+            "name": "C2",
+            "time_us": 3630512810153,
+            "usage": 336792321
+          }
+        ]
+      }
+    ],
+    "cpu_state_after_first_pass": [
+      {
+        "cpu": 10,
+        "scaling_cur_freq_khz": 3694520,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 209412212,
+            "usage": 23555913
+          },
+          {
+            "name": "C1",
+            "time_us": 294810807218,
+            "usage": 2016737897
+          },
+          {
+            "name": "C2",
+            "time_us": 3494577868477,
+            "usage": 780594654
+          }
+        ]
+      },
+      {
+        "cpu": 13,
+        "scaling_cur_freq_khz": 3694516,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 175560795,
+            "usage": 20688770
+          },
+          {
+            "name": "C1",
+            "time_us": 257580783386,
+            "usage": 1621532813
+          },
+          {
+            "name": "C2",
+            "time_us": 3276541192791,
+            "usage": 759609969
+          }
+        ]
+      },
+      {
+        "cpu": 14,
+        "scaling_cur_freq_khz": 3694454,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 151417478,
+            "usage": 9282255
+          },
+          {
+            "name": "C1",
+            "time_us": 242124058947,
+            "usage": 1570175624
+          },
+          {
+            "name": "C2",
+            "time_us": 3184262146895,
+            "usage": 797486859
+          }
+        ]
+      },
+      {
+        "cpu": 29,
+        "scaling_cur_freq_khz": 3694461,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 239994340,
+            "usage": 30196543
+          },
+          {
+            "name": "C1",
+            "time_us": 315955755821,
+            "usage": 3076208697
+          },
+          {
+            "name": "C2",
+            "time_us": 3473337140784,
+            "usage": 811154267
+          }
+        ]
+      },
+      {
+        "cpu": 106,
+        "scaling_cur_freq_khz": 3694532,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 163042735,
+            "usage": 23680420
+          },
+          {
+            "name": "C1",
+            "time_us": 259881212090,
+            "usage": 1759897035
+          },
+          {
+            "name": "C2",
+            "time_us": 3662268142995,
+            "usage": 343730674
+          }
+        ]
+      },
+      {
+        "cpu": 109,
+        "scaling_cur_freq_khz": 3694424,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 129964839,
+            "usage": 20189952
+          },
+          {
+            "name": "C1",
+            "time_us": 215827042319,
+            "usage": 1377621035
+          },
+          {
+            "name": "C2",
+            "time_us": 3429121913636,
+            "usage": 345248944
+          }
+        ]
+      },
+      {
+        "cpu": 110,
+        "scaling_cur_freq_khz": 3694463,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 109765739,
+            "usage": 8993571
+          },
+          {
+            "name": "C1",
+            "time_us": 202103606537,
+            "usage": 1325589243
+          },
+          {
+            "name": "C2",
+            "time_us": 3350659065428,
+            "usage": 429263852
+          }
+        ]
+      },
+      {
+        "cpu": 125,
+        "scaling_cur_freq_khz": 3694473,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 197945620,
+            "usage": 33667196
+          },
+          {
+            "name": "C1",
+            "time_us": 272986079820,
+            "usage": 2818800262
+          },
+          {
+            "name": "C2",
+            "time_us": 3630512813403,
+            "usage": 336792330
+          }
+        ]
+      }
+    ],
+    "cpu_state_after_second_pass": [
+      {
+        "cpu": 10,
+        "scaling_cur_freq_khz": 3694384,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 209412212,
+            "usage": 23555913
+          },
+          {
+            "name": "C1",
+            "time_us": 294810807320,
+            "usage": 2016737908
+          },
+          {
+            "name": "C2",
+            "time_us": 3494577868477,
+            "usage": 780594654
+          }
+        ]
+      },
+      {
+        "cpu": 13,
+        "scaling_cur_freq_khz": 3694482,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 175560795,
+            "usage": 20688770
+          },
+          {
+            "name": "C1",
+            "time_us": 257580783494,
+            "usage": 1621532823
+          },
+          {
+            "name": "C2",
+            "time_us": 3276541192791,
+            "usage": 759609969
+          }
+        ]
+      },
+      {
+        "cpu": 14,
+        "scaling_cur_freq_khz": 3694361,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 151417478,
+            "usage": 9282255
+          },
+          {
+            "name": "C1",
+            "time_us": 242124059099,
+            "usage": 1570175634
+          },
+          {
+            "name": "C2",
+            "time_us": 3184262146895,
+            "usage": 797486859
+          }
+        ]
+      },
+      {
+        "cpu": 29,
+        "scaling_cur_freq_khz": 3694423,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 239994352,
+            "usage": 30196544
+          },
+          {
+            "name": "C1",
+            "time_us": 315955755901,
+            "usage": 3076208700
+          },
+          {
+            "name": "C2",
+            "time_us": 3473337140813,
+            "usage": 811154271
+          }
+        ]
+      },
+      {
+        "cpu": 106,
+        "scaling_cur_freq_khz": 3694437,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 163042735,
+            "usage": 23680420
+          },
+          {
+            "name": "C1",
+            "time_us": 259881212190,
+            "usage": 1759897045
+          },
+          {
+            "name": "C2",
+            "time_us": 3662268142995,
+            "usage": 343730674
+          }
+        ]
+      },
+      {
+        "cpu": 109,
+        "scaling_cur_freq_khz": 3694424,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 129964839,
+            "usage": 20189952
+          },
+          {
+            "name": "C1",
+            "time_us": 215827042389,
+            "usage": 1377621045
+          },
+          {
+            "name": "C2",
+            "time_us": 3429121913636,
+            "usage": 345248944
+          }
+        ]
+      },
+      {
+        "cpu": 110,
+        "scaling_cur_freq_khz": 3694409,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 109765739,
+            "usage": 8993571
+          },
+          {
+            "name": "C1",
+            "time_us": 202103606610,
+            "usage": 1325589252
+          },
+          {
+            "name": "C2",
+            "time_us": 3350659065428,
+            "usage": 429263852
+          }
+        ]
+      },
+      {
+        "cpu": 125,
+        "scaling_cur_freq_khz": 3694419,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 197945627,
+            "usage": 33667197
+          },
+          {
+            "name": "C1",
+            "time_us": 272986079940,
+            "usage": 2818800271
+          },
+          {
+            "name": "C2",
+            "time_us": 3630512813403,
+            "usage": 336792330
+          }
+        ]
+      }
+    ]
+  },
+  "cpu_after": {
+    "cpus": [
+      10,
+      13,
+      14,
+      29,
+      106,
+      109,
+      110,
+      125
+    ],
+    "rounds": 67108864,
+    "first_pass_ns": [
+      190775108,
+      190669951,
+      190966255,
+      190641668,
+      190633336,
+      190669249,
+      191031973,
+      190922179
+    ],
+    "second_pass_ns": [
+      190498763,
+      190598983,
+      190484632,
+      190261869,
+      190389800,
+      190272584,
+      190370542,
+      190125624
+    ],
+    "slowest_ns": 190598983,
+    "cpu_state": [
+      {
+        "cpu": 10,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 209415003,
+            "usage": 23556000
+          },
+          {
+            "name": "C1",
+            "time_us": 294818847004,
+            "usage": 2016797497
+          },
+          {
+            "name": "C2",
+            "time_us": 3494611407370,
+            "usage": 780623094
+          }
+        ]
+      },
+      {
+        "cpu": 13,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 175563781,
+            "usage": 20688850
+          },
+          {
+            "name": "C1",
+            "time_us": 257587489381,
+            "usage": 1621586937
+          },
+          {
+            "name": "C2",
+            "time_us": 3276575953695,
+            "usage": 759641943
+          }
+        ]
+      },
+      {
+        "cpu": 14,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 151419708,
+            "usage": 9282317
+          },
+          {
+            "name": "C1",
+            "time_us": 242130143276,
+            "usage": 1570224526
+          },
+          {
+            "name": "C2",
+            "time_us": 3184296896632,
+            "usage": 797517197
+          }
+        ]
+      },
+      {
+        "cpu": 29,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 239998546,
+            "usage": 30196650
+          },
+          {
+            "name": "C1",
+            "time_us": 315964830680,
+            "usage": 3076283415
+          },
+          {
+            "name": "C2",
+            "time_us": 3473372312402,
+            "usage": 811187740
+          }
+        ]
+      },
+      {
+        "cpu": 106,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 163044024,
+            "usage": 23680482
+          },
+          {
+            "name": "C1",
+            "time_us": 259886670990,
+            "usage": 1759941194
+          },
+          {
+            "name": "C2",
+            "time_us": 3662304254462,
+            "usage": 343760430
+          }
+        ]
+      },
+      {
+        "cpu": 109,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 129967872,
+            "usage": 20190008
+          },
+          {
+            "name": "C1",
+            "time_us": 215832520738,
+            "usage": 1377665482
+          },
+          {
+            "name": "C2",
+            "time_us": 3429158384893,
+            "usage": 345278028
+          }
+        ]
+      },
+      {
+        "cpu": 110,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 109767487,
+            "usage": 8993623
+          },
+          {
+            "name": "C1",
+            "time_us": 202109161012,
+            "usage": 1325634971
+          },
+          {
+            "name": "C2",
+            "time_us": 3350694663444,
+            "usage": 429293268
+          }
+        ]
+      },
+      {
+        "cpu": 125,
+        "scaling_cur_freq_khz": 400000,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 197948716,
+            "usage": 33667304
+          },
+          {
+            "name": "C1",
+            "time_us": 272993445322,
+            "usage": 2818857560
+          },
+          {
+            "name": "C2",
+            "time_us": 3630549010575,
+            "usage": 336818362
+          }
+        ]
+      }
+    ],
+    "cpu_state_after_first_pass": [
+      {
+        "cpu": 10,
+        "scaling_cur_freq_khz": 3694487,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 209415003,
+            "usage": 23556000
+          },
+          {
+            "name": "C1",
+            "time_us": 294818847176,
+            "usage": 2016797498
+          },
+          {
+            "name": "C2",
+            "time_us": 3494611416579,
+            "usage": 780623102
+          }
+        ]
+      },
+      {
+        "cpu": 13,
+        "scaling_cur_freq_khz": 3694476,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 175563781,
+            "usage": 20688850
+          },
+          {
+            "name": "C1",
+            "time_us": 257587489529,
+            "usage": 1621586938
+          },
+          {
+            "name": "C2",
+            "time_us": 3276576070687,
+            "usage": 759641950
+          }
+        ]
+      },
+      {
+        "cpu": 14,
+        "scaling_cur_freq_khz": 3694460,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 151419708,
+            "usage": 9282317
+          },
+          {
+            "name": "C1",
+            "time_us": 242130143321,
+            "usage": 1570224527
+          },
+          {
+            "name": "C2",
+            "time_us": 3184297019767,
+            "usage": 797517205
+          }
+        ]
+      },
+      {
+        "cpu": 29,
+        "scaling_cur_freq_khz": 3694464,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 239998546,
+            "usage": 30196650
+          },
+          {
+            "name": "C1",
+            "time_us": 315964830680,
+            "usage": 3076283415
+          },
+          {
+            "name": "C2",
+            "time_us": 3473372318337,
+            "usage": 811187745
+          }
+        ]
+      },
+      {
+        "cpu": 106,
+        "scaling_cur_freq_khz": 3694455,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 163044024,
+            "usage": 23680482
+          },
+          {
+            "name": "C1",
+            "time_us": 259886670990,
+            "usage": 1759941194
+          },
+          {
+            "name": "C2",
+            "time_us": 3662304371608,
+            "usage": 343760438
+          }
+        ]
+      },
+      {
+        "cpu": 109,
+        "scaling_cur_freq_khz": 3694470,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 129967872,
+            "usage": 20190008
+          },
+          {
+            "name": "C1",
+            "time_us": 215832520738,
+            "usage": 1377665482
+          },
+          {
+            "name": "C2",
+            "time_us": 3429158504069,
+            "usage": 345278034
+          }
+        ]
+      },
+      {
+        "cpu": 110,
+        "scaling_cur_freq_khz": 3694447,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 109767487,
+            "usage": 8993623
+          },
+          {
+            "name": "C1",
+            "time_us": 202109161066,
+            "usage": 1325634973
+          },
+          {
+            "name": "C2",
+            "time_us": 3350694785609,
+            "usage": 429293276
+          }
+        ]
+      },
+      {
+        "cpu": 125,
+        "scaling_cur_freq_khz": 3694406,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 197948716,
+            "usage": 33667304
+          },
+          {
+            "name": "C1",
+            "time_us": 272993445385,
+            "usage": 2818857563
+          },
+          {
+            "name": "C2",
+            "time_us": 3630549129572,
+            "usage": 336818371
+          }
+        ]
+      }
+    ],
+    "cpu_state_after_second_pass": [
+      {
+        "cpu": 10,
+        "scaling_cur_freq_khz": 3694470,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 209415003,
+            "usage": 23556000
+          },
+          {
+            "name": "C1",
+            "time_us": 294818847257,
+            "usage": 2016797507
+          },
+          {
+            "name": "C2",
+            "time_us": 3494611416579,
+            "usage": 780623102
+          }
+        ]
+      },
+      {
+        "cpu": 13,
+        "scaling_cur_freq_khz": 3694481,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 175563789,
+            "usage": 20688851
+          },
+          {
+            "name": "C1",
+            "time_us": 257587489562,
+            "usage": 1621586945
+          },
+          {
+            "name": "C2",
+            "time_us": 3276576070687,
+            "usage": 759641950
+          }
+        ]
+      },
+      {
+        "cpu": 14,
+        "scaling_cur_freq_khz": 3694460,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 151419708,
+            "usage": 9282317
+          },
+          {
+            "name": "C1",
+            "time_us": 242130143387,
+            "usage": 1570224535
+          },
+          {
+            "name": "C2",
+            "time_us": 3184297019767,
+            "usage": 797517205
+          }
+        ]
+      },
+      {
+        "cpu": 29,
+        "scaling_cur_freq_khz": 3694454,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 239998546,
+            "usage": 30196650
+          },
+          {
+            "name": "C1",
+            "time_us": 315964830724,
+            "usage": 3076283423
+          },
+          {
+            "name": "C2",
+            "time_us": 3473372318337,
+            "usage": 811187745
+          }
+        ]
+      },
+      {
+        "cpu": 106,
+        "scaling_cur_freq_khz": 3694446,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 163044024,
+            "usage": 23680482
+          },
+          {
+            "name": "C1",
+            "time_us": 259886671050,
+            "usage": 1759941202
+          },
+          {
+            "name": "C2",
+            "time_us": 3662304371608,
+            "usage": 343760438
+          }
+        ]
+      },
+      {
+        "cpu": 109,
+        "scaling_cur_freq_khz": 3694483,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 129967872,
+            "usage": 20190008
+          },
+          {
+            "name": "C1",
+            "time_us": 215832520795,
+            "usage": 1377665487
+          },
+          {
+            "name": "C2",
+            "time_us": 3429158504071,
+            "usage": 345278035
+          }
+        ]
+      },
+      {
+        "cpu": 110,
+        "scaling_cur_freq_khz": 3694453,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 109767498,
+            "usage": 8993625
+          },
+          {
+            "name": "C1",
+            "time_us": 202109161078,
+            "usage": 1325634979
+          },
+          {
+            "name": "C2",
+            "time_us": 3350694785609,
+            "usage": 429293276
+          }
+        ]
+      },
+      {
+        "cpu": 125,
+        "scaling_cur_freq_khz": 3694461,
+        "cpuidle": [
+          {
+            "name": "POLL",
+            "time_us": 197948716,
+            "usage": 33667304
+          },
+          {
+            "name": "C1",
+            "time_us": 272993445412,
+            "usage": 2818857569
+          },
+          {
+            "name": "C2",
+            "time_us": 3630549129572,
+            "usage": 336818371
+          }
+        ]
+      }
+    ]
+  }
+}

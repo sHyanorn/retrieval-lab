@@ -1,0 +1,500 @@
+{
+ "url": "https://api.runpod.io/v2/pods/za22nubcinw9nf/logs",
+ "start": "2026-12-16T22:12:32.399Z",
+ "end": "2026-12-17T00:00:32.400Z",
+ "stop": "max-min",
+ "bytes": 173801218,
+ "lines": 1182478,
+ "events": 1182478,
+ "first_id": "2026-12-16T22:38:05.212387748Z",
+ "last_id": "2026-12-16T23:39:35.186640017Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 61,
+ "waits": [],
+ "reconnects": [
+  {
+   "at": "2026-12-16T22:38:11.420Z",
+   "resumed_from": "2026-12-16T22:38:05.212387748Z",
+   "events_before": 1,
+   "first_id": "2026-12-16T22:41:36.089110757Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:41:42.283Z",
+   "resumed_from": "2026-12-16T22:41:36.089110757Z",
+   "events_before": 2,
+   "first_id": "2026-12-16T22:45:07.802583329Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:45:13.996Z",
+   "resumed_from": "2026-12-16T22:45:07.802583329Z",
+   "events_before": 3,
+   "first_id": "2026-12-16T22:48:37.931731025Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:48:44.124Z",
+   "resumed_from": "2026-12-16T22:48:37.931731025Z",
+   "events_before": 4,
+   "first_id": "2026-12-16T22:52:07.684043139Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:52:13.876Z",
+   "resumed_from": "2026-12-16T22:52:07.684043139Z",
+   "events_before": 5,
+   "first_id": "2026-12-16T22:53:39.185810243Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:53:45.378Z",
+   "resumed_from": "2026-12-16T22:53:39.185810243Z",
+   "events_before": 6,
+   "first_id": "2026-12-16T22:55:10.904440092Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:55:17.094Z",
+   "resumed_from": "2026-12-16T22:55:10.904440092Z",
+   "events_before": 7,
+   "first_id": "2026-12-16T22:56:40.882334312Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:56:47.061Z",
+   "resumed_from": "2026-12-16T22:56:40.882334312Z",
+   "events_before": 8,
+   "first_id": "2026-12-16T22:58:12.891378384Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:58:23.948Z",
+   "resumed_from": "2026-12-16T22:58:12.891378384Z",
+   "events_before": 9,
+   "first_id": "2026-12-16T22:59:44.070752750Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T22:59:50.288Z",
+   "resumed_from": "2026-12-16T22:59:44.070752750Z",
+   "events_before": 10,
+   "first_id": "2026-12-16T23:01:14.366428186Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T23:01:20.564Z",
+   "resumed_from": "2026-12-16T23:01:14.366428186Z",
+   "events_before": 11,
+   "first_id": "2026-12-16T23:02:44.451836599Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T23:02:50.655Z",
+   "resumed_from": "2026-12-16T23:02:44.451836599Z",
+   "events_before": 12,
+   "first_id": "2026-12-16T23:04:14.359336107Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T23:04:20.677Z",
+   "resumed_from": "2026-12-16T23:04:14.359336107Z",
+   "events_before": 13,
+   "first_id": "2026-12-16T23:05:42.441443859Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T23:05:48.639Z",
+   "resumed_from": "2026-12-16T23:05:42.466766531Z",
+   "events_before": 15,
+   "first_id": "2026-12-16T23:05:48.736251614Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T23:09:41.358Z",
+   "resumed_from": "2026-12-16T23:09:35.183949875Z",
+   "events_before": 1182477,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  },
+  {
+   "at": "2026-12-16T23:18:19.920Z",
+   "resumed_from": "2026-12-16T23:09:35.183949875Z",
+   "events_before": 1182477,
+   "first_id": "2026-12-16T23:39:35.186640017Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-16T23:39:41.727Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:39:44.168Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:39:48.400Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:39:56.563Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:40:12.809Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:40:43.276Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:41:13.735Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:41:44.168Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:42:14.652Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:42:45.108Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:43:15.577Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:43:46.046Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:44:16.588Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:44:47.054Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:45:17.649Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:45:48.205Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:46:18.702Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:46:49.167Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:47:19.672Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:47:50.187Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:48:20.654Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:48:51.119Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:49:21.540Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:49:52.029Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:50:22.491Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:50:52.961Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:51:23.414Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:51:53.961Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:52:24.423Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:52:54.868Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:53:25.309Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:53:55.757Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:54:26.241Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:54:56.754Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:55:27.210Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:55:57.688Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:56:28.149Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:56:58.615Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:57:29.102Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:57:59.566Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:58:30.007Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:59:00.471Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-16T23:59:30.966Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  },
+  {
+   "at": "2026-12-17T00:00:01.408Z",
+   "resumed_from": "2026-12-16T23:39:35.186640017Z",
+   "events_before": 1182478,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "http 404"
+  }
+ ]
+}

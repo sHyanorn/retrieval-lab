@@ -1,0 +1,28 @@
+{
+ "url": "https://api.runpod.io/v2/pods/za22nubcinw9nf/logs",
+ "start": "2026-12-16T20:22:53.673Z",
+ "end": "2026-12-16T22:12:16.987Z",
+ "stop": "max-min",
+ "bytes": 28,
+ "lines": 1,
+ "events": 1,
+ "first_id": "2026-12-16T15:34:26.141355543Z",
+ "last_id": "2026-12-16T15:34:26.141355543Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 3,
+ "waits": [
+  {
+   "at": "2026-12-16T21:01:30.218Z",
+   "reason": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  },
+  {
+   "at": "2026-12-16T21:12:14.234Z",
+   "reason": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  }
+ ],
+ "reconnects": []
+}

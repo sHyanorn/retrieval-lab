@@ -1,0 +1,580 @@
+{
+  "round": "R1",
+  "out": "/workspace/rl/s4/R1/results/drive/r1",
+  "probe": "/root/rl/bin/probe",
+  "serve_bin": "/root/rl/bin/serve",
+  "load_bin": "/root/rl/bin/load",
+  "server_cpus": 8,
+  "load_cpus": 8,
+  "ceiling": 0,
+  "image": "runpod/base:3.1.0-ubuntu2404@sha256:5d9dba1a01e09e997bbdededd3cd89e1d041cd2c542a60ac5188eaae4f194181",
+  "configs": [
+    {
+      "name": "BAAI_bge-base-en-v1.5-e2e",
+      "groups": [
+        "d"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/BAAI_bge-base-en-v1.5",
+        "-model",
+        "BAAI/bge-base-en-v1.5",
+        "-seed",
+        "1",
+        "-encoder",
+        "int8",
+        "-code",
+        "binary",
+        "-ef",
+        "54",
+        "-dense-depth",
+        "10",
+        "-bm25-depth",
+        "100",
+        "-assets",
+        "/root/r1/dense",
+        "-ort",
+        "/root/r1/dense/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1",
+        "-addr",
+        "127.0.0.1:8101"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "hybrid",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/BAAI_bge-base-en-v1.5-e2e.run"
+      ],
+      "addr": "127.0.0.1:8101",
+      "files": [
+        "/root/r1/build/BAAI_bge-base-en-v1.5",
+        "/root/r1/dense/bge-base-en-v1.5-optimized-int8.onnx"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/BAAI_bge-base-en-v1.5-e2e.json",
+      "slo_ms": 100
+    },
+    {
+      "name": "Snowflake_snowflake-arctic-embed-m-v1.5-e2e",
+      "groups": [
+        "d"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/Snowflake_snowflake-arctic-embed-m-v1.5",
+        "-model",
+        "Snowflake/snowflake-arctic-embed-m-v1.5",
+        "-seed",
+        "1",
+        "-encoder",
+        "int8",
+        "-code",
+        "binary",
+        "-ef",
+        "49",
+        "-dense-depth",
+        "10",
+        "-bm25-depth",
+        "100",
+        "-assets",
+        "/root/r1/dense",
+        "-ort",
+        "/root/r1/dense/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1",
+        "-addr",
+        "127.0.0.1:8102"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "hybrid",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/Snowflake_snowflake-arctic-embed-m-v1.5-e2e.run"
+      ],
+      "addr": "127.0.0.1:8102",
+      "files": [
+        "/root/r1/build/Snowflake_snowflake-arctic-embed-m-v1.5",
+        "/root/r1/dense/snowflake-arctic-embed-m-v1.5/model_int8.onnx"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/Snowflake_snowflake-arctic-embed-m-v1.5-e2e.json",
+      "slo_ms": 100
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-e2e",
+      "groups": [
+        "d"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1",
+        "-model",
+        "mixedbread-ai/mxbai-embed-large-v1",
+        "-seed",
+        "1",
+        "-encoder",
+        "int8",
+        "-code",
+        "binary",
+        "-ef",
+        "21",
+        "-dense-depth",
+        "10",
+        "-bm25-depth",
+        "100",
+        "-assets",
+        "/root/r1/dense",
+        "-ort",
+        "/root/r1/dense/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1",
+        "-addr",
+        "127.0.0.1:8103"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "hybrid",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/mixedbread-ai_mxbai-embed-large-v1-e2e.run"
+      ],
+      "addr": "127.0.0.1:8103",
+      "files": [
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1",
+        "/root/r1/dense/mxbai-embed-large-v1/model_quantized.onnx"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/mixedbread-ai_mxbai-embed-large-v1-e2e.json",
+      "slo_ms": 100
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-e2e",
+      "groups": [
+        "d"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2",
+        "-model",
+        "sentence-transformers/all-MiniLM-L6-v2",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "int8",
+        "-ef",
+        "250",
+        "-dense-depth",
+        "10",
+        "-bm25-depth",
+        "100",
+        "-assets",
+        "/root/r1/dense",
+        "-ort",
+        "/root/r1/dense/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1",
+        "-addr",
+        "127.0.0.1:8104"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "hybrid",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/sentence-transformers_all-MiniLM-L6-v2-e2e.run"
+      ],
+      "addr": "127.0.0.1:8104",
+      "files": [
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2",
+        "/root/r1/dense/all-MiniLM-L6-v2/model.onnx"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/sentence-transformers_all-MiniLM-L6-v2-e2e.json",
+      "slo_ms": 100
+    },
+    {
+      "name": "BAAI_bge-base-en-v1.5-dense-float32",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/BAAI_bge-base-en-v1.5",
+        "-model",
+        "BAAI/bge-base-en-v1.5",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "float32",
+        "-ef",
+        "400",
+        "-dense-depth",
+        "400",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8105"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/BAAI_bge-base-en-v1.5/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/BAAI_bge-base-en-v1.5-dense-float32.run"
+      ],
+      "addr": "127.0.0.1:8105",
+      "files": [
+        "/root/r1/build/BAAI_bge-base-en-v1.5"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/BAAI_bge-base-en-v1.5-dense-float32.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "BAAI_bge-base-en-v1.5-dense-int8",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/BAAI_bge-base-en-v1.5",
+        "-model",
+        "BAAI/bge-base-en-v1.5",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "int8",
+        "-ef",
+        "400",
+        "-dense-depth",
+        "400",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8106"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/BAAI_bge-base-en-v1.5/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/BAAI_bge-base-en-v1.5-dense-int8.run"
+      ],
+      "addr": "127.0.0.1:8106",
+      "files": [
+        "/root/r1/build/BAAI_bge-base-en-v1.5"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/BAAI_bge-base-en-v1.5-dense-int8.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "BAAI_bge-base-en-v1.5-dense-binary",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/BAAI_bge-base-en-v1.5",
+        "-model",
+        "BAAI/bge-base-en-v1.5",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "binary",
+        "-ef",
+        "800",
+        "-dense-depth",
+        "800",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8107"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/BAAI_bge-base-en-v1.5/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/BAAI_bge-base-en-v1.5-dense-binary.run"
+      ],
+      "addr": "127.0.0.1:8107",
+      "files": [
+        "/root/r1/build/BAAI_bge-base-en-v1.5"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/BAAI_bge-base-en-v1.5-dense-binary.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-dense-float32",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1",
+        "-model",
+        "mixedbread-ai/mxbai-embed-large-v1",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "float32",
+        "-ef",
+        "200",
+        "-dense-depth",
+        "200",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8108"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/mixedbread-ai_mxbai-embed-large-v1/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/mixedbread-ai_mxbai-embed-large-v1-dense-float32.run"
+      ],
+      "addr": "127.0.0.1:8108",
+      "files": [
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/mixedbread-ai_mxbai-embed-large-v1-dense-float32.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-dense-int8",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1",
+        "-model",
+        "mixedbread-ai/mxbai-embed-large-v1",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "int8",
+        "-ef",
+        "200",
+        "-dense-depth",
+        "200",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8109"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/mixedbread-ai_mxbai-embed-large-v1/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/mixedbread-ai_mxbai-embed-large-v1-dense-int8.run"
+      ],
+      "addr": "127.0.0.1:8109",
+      "files": [
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/mixedbread-ai_mxbai-embed-large-v1-dense-int8.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "mixedbread-ai_mxbai-embed-large-v1-dense-binary",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1",
+        "-model",
+        "mixedbread-ai/mxbai-embed-large-v1",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "binary",
+        "-ef",
+        "400",
+        "-dense-depth",
+        "400",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8110"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/mixedbread-ai_mxbai-embed-large-v1/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/mixedbread-ai_mxbai-embed-large-v1-dense-binary.run"
+      ],
+      "addr": "127.0.0.1:8110",
+      "files": [
+        "/root/r1/build/mixedbread-ai_mxbai-embed-large-v1"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/mixedbread-ai_mxbai-embed-large-v1-dense-binary.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-dense-float32",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2",
+        "-model",
+        "sentence-transformers/all-MiniLM-L6-v2",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "float32",
+        "-ef",
+        "120",
+        "-dense-depth",
+        "120",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8111"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/sentence-transformers_all-MiniLM-L6-v2/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/sentence-transformers_all-MiniLM-L6-v2-dense-float32.run"
+      ],
+      "addr": "127.0.0.1:8111",
+      "files": [
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/sentence-transformers_all-MiniLM-L6-v2-dense-float32.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-dense-int8",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2",
+        "-model",
+        "sentence-transformers/all-MiniLM-L6-v2",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "int8",
+        "-ef",
+        "120",
+        "-dense-depth",
+        "120",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8112"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/sentence-transformers_all-MiniLM-L6-v2/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/sentence-transformers_all-MiniLM-L6-v2-dense-int8.run"
+      ],
+      "addr": "127.0.0.1:8112",
+      "files": [
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/sentence-transformers_all-MiniLM-L6-v2-dense-int8.json",
+      "slo_ms": 10
+    },
+    {
+      "name": "sentence-transformers_all-MiniLM-L6-v2-dense-binary",
+      "groups": [
+        "a"
+      ],
+      "serve": [
+        "-dir",
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2",
+        "-model",
+        "sentence-transformers/all-MiniLM-L6-v2",
+        "-seed",
+        "1",
+        "-encoder",
+        "float32",
+        "-code",
+        "binary",
+        "-ef",
+        "200",
+        "-dense-depth",
+        "200",
+        "-no-encoder",
+        "-addr",
+        "127.0.0.1:8113"
+      ],
+      "load": [
+        "-data",
+        "/root/r1/nq",
+        "-mode",
+        "dense",
+        "-queries",
+        "/root/r1/queries/sentence-transformers_all-MiniLM-L6-v2/float32",
+        "-expect",
+        "/workspace/rl/s4/R1/work/expect/sentence-transformers_all-MiniLM-L6-v2-dense-binary.run"
+      ],
+      "addr": "127.0.0.1:8113",
+      "files": [
+        "/root/r1/build/sentence-transformers_all-MiniLM-L6-v2"
+      ],
+      "selection": "/workspace/rl/s4/R1/results/sel/sentence-transformers_all-MiniLM-L6-v2-dense-binary.json",
+      "slo_ms": 10
+    }
+  ],
+  "timings": [],
+  "headroom": {
+    "stub_bin": "/root/rl/bin/stub",
+    "addr": "127.0.0.1:8099",
+    "load": [
+      "-mode",
+      "dense",
+      "-data",
+      "/root/r1/stub/data",
+      "-queries",
+      "/root/r1/stub/vectors"
+    ],
+    "load_cpus": [
+      8
+    ],
+    "rates": []
+  },
+  "deadline": 1797518090
+}

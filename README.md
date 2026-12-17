@@ -26,6 +26,14 @@ flowchart LR
     bm25 & exact & hnsw & fuse & rerank --> eval
 ```
 
+## Check a release for regressions
+
+`cmd/gate` compares the run of a candidate release with the run serving now, query by query, on a team's own judged queries. The two runs are TREC run files from any engine and the qrels a TREC qrels file; `-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. It writes a JSON report of the mean nDCG@10 of both runs, the change with its 95% interval, the numbers of queries better, equal and worse, the same per group, and the worst regressions. It exits with 0 when the candidate passes, 1 on an error, and 2 when it fails: when a `-must` query loses every relevant document from its top 10, when any query loses 0.5 or more of its nDCG@10, or when the candidate is significantly worse on the mean ([D066](docs/DECISIONS.md) has the flags and their defaults).
+
+```bash
+go run ./cmd/gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
+```
+
 ## Results
 
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every table and bootstrap interval.

@@ -1,0 +1,284 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/sHyanorn/retrieval-lab/internal/eval"
+)
+
+// files writes each named content to a file in a temporary directory and
+// returns the paths by name.
+func files(t *testing.T, contents map[string]string) map[string]string {
+	t.Helper()
+	dir := t.TempDir()
+	paths := map[string]string{}
+	for name, c := range contents {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		paths[name] = p
+	}
+	return paths
+}
+
+// qrels judges one relevant document, r<i>, for each of n queries q<i>.
+func qrels(n int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "q%d 0 r%d 1\n", i, i)
+	}
+	return b.String()
+}
+
+// run ranks each query's relevant document at the rank rank gives it, below
+// rank-1 unjudged documents; a query whose rank is 0 is left out.
+func run(n int, rank func(i int) int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		r := rank(i)
+		if r == 0 {
+			continue
+		}
+		for j := 1; j < r; j++ {
+			fmt.Fprintf(&b, "q%d Q0 u%d %d %d t\n", i, j, j, 100-j)
+		}
+		fmt.Fprintf(&b, "q%d Q0 r%d %d %d t\n", i, i, r, 100-r)
+	}
+	return b.String()
+}
+
+func first(int) int { return 1 }
+
+// except ranks query q's relevant document at rank r and every other
+// query's first.
+func except(q, r int) func(int) int {
+	return func(i int) int {
+		if i == q {
+			return r
+		}
+		return 1
+	}
+}
+
+// gateRun runs the command on the files with the extra flags and returns its
+// exit status, its report and its summary.
+func gateRun(t *testing.T, f map[string]string, extra ...string) (int, report, string) {
+	t.Helper()
+	args := append([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, extra...)
+	var stdout, stderr bytes.Buffer
+	code := gate(args, &stdout, &stderr)
+	var rep report
+	if code != 1 {
+		if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
+			t.Fatalf("report: %v\n%s", err, stdout.String())
+		}
+	}
+	return code, rep, stderr.String()
+}
+
+func TestPassWhenNothingIsLost(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": run(4, first)})
+	code, rep, summary := gateRun(t, f)
+	if code != 0 || !rep.Pass || len(rep.Failures) != 0 {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	if rep.Queries != 4 || rep.Equal != 4 || rep.Change != 0 || rep.Interval != [2]float64{0, 0} {
+		t.Fatalf("got %+v", rep.summary)
+	}
+	if !strings.Contains(summary, "gate: pass") {
+		t.Fatalf("summary:\n%s", summary)
+	}
+}
+
+func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
+	// q1's relevant document falls to rank 11, out of the top 10.
+	cand := run(4, except(1, 11))
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand, "must": "q2\nq1\n"})
+	code, rep, _ := gateRun(t, f, "-must", f["must"], "-max-drops", "10", "-min-change", "-1")
+	if code != 2 || rep.Pass || len(rep.MustLost) != 1 || rep.MustLost[0] != "q1" || len(rep.Failures) != 1 {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	// At -k 20 the document is still in the top k.
+	if code, rep, _ := gateRun(t, f, "-must", f["must"], "-k", "20", "-max-drops", "10", "-min-change", "-1"); code != 0 || len(rep.MustLost) != 0 {
+		t.Fatalf("-k 20: exit %d, report %+v", code, rep)
+	}
+}
+
+func TestFailOnTooManyLargeDrops(t *testing.T) {
+	// q1's relevant document falls from rank 1 to rank 3: nDCG@10 from 1 to
+	// 1/log2(4) = 0.5, a drop of exactly 0.5.
+	cand := run(4, except(1, 3))
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand})
+	code, rep, summary := gateRun(t, f, "-min-change", "-1")
+	if code != 2 || rep.WorseByDrop != 1 || rep.Worse != 1 || rep.Equal != 3 || len(rep.Failures) != 1 {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	if !strings.Contains(summary, "gate: fail: 1 queries worse by at least 0.5") {
+		t.Fatalf("summary:\n%s", summary)
+	}
+	if len(rep.Worst) != 1 || rep.Worst[0] != (regression{QID: "q1", Baseline: 1, Candidate: 0.5, Change: -0.5}) {
+		t.Fatalf("worst %+v", rep.Worst)
+	}
+	if code, _, _ := gateRun(t, f, "-min-change", "-1", "-max-drops", "1"); code != 0 {
+		t.Fatalf("-max-drops 1: exit %d", code)
+	}
+	if code, rep, _ := gateRun(t, f, "-min-change", "-1", "-drop", "0.6"); code != 0 || rep.WorseByDrop != 0 {
+		t.Fatalf("-drop 0.6: exit %d, report %+v", code, rep)
+	}
+}
+
+func TestFailWhenSignificantlyWorse(t *testing.T) {
+	// Every relevant document falls from rank 1 to rank 2: each query loses
+	// 1 - 1/log2(3) = 0.37, below -drop, so only the interval fails.
+	f := files(t, map[string]string{"qrels": qrels(40), "baseline": run(40, first), "candidate": run(40, func(int) int { return 2 })})
+	code, rep, _ := gateRun(t, f)
+	if code != 2 || rep.WorseByDrop != 0 || rep.Worse != 40 || rep.Interval[1] >= 0 || len(rep.Failures) != 1 {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	if code, _, _ := gateRun(t, f, "-min-change", "-0.5"); code != 0 {
+		t.Fatalf("-min-change -0.5: exit %d", code)
+	}
+}
+
+func TestQueryMissingFromARunScoresZero(t *testing.T) {
+	cand := run(4, except(4, 0))
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand})
+	code, rep, summary := gateRun(t, f, "-max-drops", "1", "-min-change", "-1")
+	if code != 0 || len(rep.MissingCandidate) != 1 || rep.MissingCandidate[0] != "q4" || len(rep.MissingBaseline) != 0 {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	if rep.Worst[0].QID != "q4" || rep.Worst[0].Candidate != 0 {
+		t.Fatalf("worst %+v", rep.Worst)
+	}
+	if !strings.Contains(summary, "1 queries missing from the candidate run") {
+		t.Fatalf("summary:\n%s", summary)
+	}
+}
+
+func TestGroups(t *testing.T) {
+	cand := run(4, except(3, 2))
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand,
+		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq3\tnav\n"})
+	code, rep, _ := gateRun(t, f, "-groups", f["groups"], "-min-change", "-1")
+	if code != 0 || len(rep.Groups) != 2 {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	nav, tail := rep.Groups[0], rep.Groups[1]
+	if nav.Name != "nav" || nav.Queries != 3 || nav.Worse != 1 || nav.Equal != 2 {
+		t.Fatalf("nav %+v", nav)
+	}
+	if tail.Name != "tail" || tail.Queries != 2 || tail.Worse != 1 || tail.Equal != 1 {
+		t.Fatalf("tail %+v", tail)
+	}
+}
+
+func TestReportToFile(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
+	out := filepath.Join(t.TempDir(), "report.json")
+	var stdout, stderr bytes.Buffer
+	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-out", out}
+	if code := gate(args, &stdout, &stderr); code != 0 || stdout.Len() != 0 {
+		t.Fatalf("exit %d, stdout %q", code, stdout.String())
+	}
+	b, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rep report
+	if err := json.Unmarshal(b, &rep); err != nil || !rep.Pass {
+		t.Fatalf("report %s: %v", b, err)
+	}
+}
+
+func TestErrorsExitOne(t *testing.T) {
+	good := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+	for name, c := range map[string]struct {
+		change map[string]string
+		extra  []string
+	}{
+		"malformed run":      {map[string]string{"candidate": "q1 Q0 r1 1 x t\n"}, nil},
+		"malformed qrels":    {map[string]string{"qrels": "q1 r1 1\n"}, nil},
+		"empty qrels":        {map[string]string{"qrels": ""}, nil},
+		"must not in qrels":  {map[string]string{"must": "q9\n"}, []string{"-must", "must"}},
+		"must not relevant":  {map[string]string{"qrels": qrels(2) + "q3 0 r3 0\n", "must": "q3\n"}, []string{"-must", "must"}},
+		"group not in qrels": {map[string]string{"groups": "q9\tnav\n"}, []string{"-groups", "groups"}},
+		"malformed group":    {map[string]string{"groups": "q1 nav\n"}, []string{"-groups", "groups"}},
+		"missing file":       {nil, []string{"-must", "nofile"}},
+		"unknown flag":       {nil, []string{"-mean"}},
+	} {
+		contents := map[string]string{}
+		for k, v := range good {
+			contents[k] = v
+		}
+		for k, v := range c.change {
+			contents[k] = v
+		}
+		f := files(t, contents)
+		f["nofile"] = filepath.Join(t.TempDir(), "absent")
+		var extra []string
+		for _, a := range c.extra {
+			if p, ok := f[a]; ok {
+				a = p
+			}
+			extra = append(extra, a)
+		}
+		if code, _, summary := gateRun(t, f, extra...); code != 1 || !strings.Contains(summary, "gate") {
+			t.Errorf("%s: exit %d, stderr %q", name, code, summary)
+		}
+	}
+	var stdout, stderr bytes.Buffer
+	if code := gate([]string{"-baseline", "b"}, &stdout, &stderr); code != 1 {
+		t.Errorf("no -qrels: exit %d", code)
+	}
+}
+
+func TestEqualAtFourDecimals(t *testing.T) {
+	// 0.50001 and 0.50004 both print as 0.5000; 0.7 - 0.2 is below 0.5 in
+	// floating point, and a drop of 0.5000 as printed.
+	rep := compare([]pair{{"a", 0.50001, 0.50004}, {"b", 0.7, 0.2}, {"c", 0.3, 0.30006}}, nil, nil, defaults())
+	if rep.Equal != 1 || rep.Better != 1 || rep.Worse != 1 || rep.WorseByDrop != 1 {
+		t.Fatalf("got %+v", rep.summary)
+	}
+}
+
+// The per-query nDCG@10 of NQ's hybrid and of gte over its top 20, as
+// committed: the counts the comparison gives, the change in the mean and its
+// interval, as docs/BENCHMARKS.md prints them.
+func TestNQHybridAgainstGte(t *testing.T) {
+	read := func(name string) []eval.StageQuery {
+		f, err := os.Open(filepath.Join("..", "..", "results", "rerank", "perquery", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close() //nolint:errcheck // read-only
+		qs, err := eval.ReadStageQueries(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return qs
+	}
+	base, cand := read("nq.hybrid.tsv"), read("nq.hybrid.gte-k20.tsv")
+	var pairs []pair
+	for i, b := range base {
+		if cand[i].QID != b.QID {
+			t.Fatalf("line %d: %s against %s", i+2, cand[i].QID, b.QID)
+		}
+		pairs = append(pairs, pair{b.QID, b.NDCG10, cand[i].NDCG10})
+	}
+	rep := compare(pairs, nil, nil, defaults())
+	got := fmt.Sprintf("%d %d %d %d %d %+.4f [%+.4f, %+.4f]", rep.Queries, rep.Better, rep.Equal, rep.Worse, rep.WorseByDrop,
+		rep.Change, rep.Interval[0], rep.Interval[1])
+	if want := "3452 1448 1455 549 83 +0.1123 [+0.1025, +0.1222]"; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+	if rep.Pass || len(rep.Failures) != 1 || len(rep.Worst) != 20 {
+		t.Fatalf("pass %v, failures %v, %d worst", rep.Pass, rep.Failures, len(rep.Worst))
+	}
+}

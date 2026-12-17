@@ -48,9 +48,10 @@ Check off each item when it is done. All tests must pass at the end of every mil
 - [ ] R1: this system on NQ
 - [ ] The exact score with vec.Dot where it rounds as the sequential sum (dfbf832, reverted in d1aa07b), on a machine with the vectors: every step-5 dense hash of the six datasets and NQ unchanged
 - [ ] AVX-512, VNNI and prefetch kernels where a profile on NQ calls for them, each equal to its Go reference
-- [ ] R2: Lucene, faiss and Qdrant, beside the configurations of this system they are compared with
+- [ ] R2: Lucene, faiss and Qdrant, beside the configurations of this system they are compared with (not run: replaced by the release gate, D066)
 - [ ] Every serving table written from committed result files; invalid runs listed
 - [ ] README: a Serving section with the headline table and its limits
+- [x] A release gate: `cmd/gate` compares a candidate run with a baseline run query by query and fails a candidate that loses queries a higher mean hides (D066)
 
 ## M9 Reranking, served
 - [ ] The time and dollars per query of a cross-encoder on ONNX Runtime over the hybrid top k on NQ (SPEC §7, question 5); its protocol committed before any result

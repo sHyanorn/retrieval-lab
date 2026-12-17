@@ -1,5 +1,5 @@
-// Package eval reads and writes TREC run files and computes nDCG@k and
-// Recall@k exactly as trec_eval does with -c.
+// Package eval reads TREC qrels, reads and writes TREC run files and
+// computes nDCG@k and Recall@k exactly as trec_eval does with -c.
 package eval
 
 import (
@@ -55,6 +55,35 @@ func ReadRun(r io.Reader) (Run, error) {
 		run[f[0]] = append(run[f[0]], Hit{DocID: f[2], Score: score})
 	}
 	return run, sc.Err()
+}
+
+// ReadQrels parses a TREC qrels file: "qid iteration docid grade" per line,
+// as trec_eval reads it. The iteration column is ignored. A document judged
+// twice for the same query is an error.
+func ReadQrels(r io.Reader) (Qrels, error) {
+	q := Qrels{}
+	sc := bufio.NewScanner(r)
+	for n := 1; sc.Scan(); n++ {
+		f := strings.Fields(sc.Text())
+		if len(f) == 0 {
+			continue
+		}
+		if len(f) != 4 {
+			return nil, fmt.Errorf("qrels line %d: want 4 fields, got %d", n, len(f))
+		}
+		grade, err := strconv.Atoi(f[3])
+		if err != nil {
+			return nil, fmt.Errorf("qrels line %d: %w", n, err)
+		}
+		if q[f[0]] == nil {
+			q[f[0]] = map[string]int{}
+		}
+		if _, dup := q[f[0]][f[2]]; dup {
+			return nil, fmt.Errorf("qrels line %d: document %s judged twice for query %s", n, f[2], f[0])
+		}
+		q[f[0]][f[2]] = grade
+	}
+	return q, sc.Err()
 }
 
 // WriteRun writes the hits of one query in the given order, ranked from 1,

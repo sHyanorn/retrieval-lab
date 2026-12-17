@@ -171,3 +171,22 @@ func TestPairedIntervalPairsTheQueries(t *testing.T) {
 		t.Fatalf("PairedInterval = [%v, %v], want [0.1, 0.1]", lo, hi)
 	}
 }
+
+func TestReadQrelsReadsTrecFormat(t *testing.T) {
+	q, err := ReadQrels(strings.NewReader("q1 0 d1 2\nq1 0 d2 0\n\nq2 0 d1 -1\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(q) != 2 || q["q1"]["d1"] != 2 || q["q1"]["d2"] != 0 || q["q2"]["d1"] != -1 {
+		t.Fatalf("got %v", q)
+	}
+	for name, in := range map[string]string{
+		"short":     "q1 0 d1\n",
+		"grade":     "q1 0 d1 x\n",
+		"duplicate": "q1 0 d1 1\nq1 0 d1 2\n",
+	} {
+		if _, err := ReadQrels(strings.NewReader(in)); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

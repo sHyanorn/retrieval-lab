@@ -1,0 +1,50 @@
+{
+  "check": {
+    "depths": [
+      {
+        "k": 20,
+        "file": "nq.hybrid.gte-k20.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5952149779521057,
+        "ndcg10_committed": 0.5952149779521057
+      }
+    ],
+    "passes": true,
+    "tolerance": 0.005
+  },
+  "cpus": "36,44,47,87,132,140,143,183",
+  "depths": [
+    {
+      "k": 20,
+      "tokens_mean": 3032.2543453070684,
+      "mean_s": 12.833535599227115,
+      "p50_s": 12.594547543,
+      "p99_s": 20.995756005,
+      "queries_per_s": 0.6233667985057673
+    }
+  ],
+  "first": "nq.hybrid.run",
+  "first_sha256": "8be0aa4519c4306b3473c96dada17ad4fe84378003f97b1ba51e474c81847df1",
+  "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+  "peak_rss_kb": 2092740,
+  "queries": 3452,
+  "steal": 0,
+  "swap_used_kb": [
+    0,
+    0
+  ],
+  "threads": 8,
+  "throttle_after": {
+    "known": true,
+    "nr_periods": 0,
+    "nr_throttled": 0,
+    "throttled_ns": 0
+  },
+  "throttle_before": {
+    "known": true,
+    "nr_periods": 0,
+    "nr_throttled": 0,
+    "throttled_ns": 0
+  },
+  "wall_s": 5546.00351297
+}

@@ -1,0 +1,9 @@
+{
+  "go": {"version": "1.27.3", "sha256": "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"},
+  "jdk": {"version": "openjdk version \"21.0.13.1\" 2026-11-17 LTS", "sha256": "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e"},
+  "anserini": {"version": "2.3.0", "lucene": "10.5.0", "sha256": "375848a9bb0a7514d2a8fe13df20086961570991bf20343abf0e5312af977def"},
+  "uv": {"version": "0.11.32", "sha256": "aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967"},
+  "qdrant": {"version": "1.20.3", "sha256": "3d0dc4b50492afa37fb4657a605211e86c8e4c9ba53f31161f72ed5c60fc24a2"},
+  "python": "3.13.18",
+  "packages": {"faiss-cpu": "1.16.0", "numpy": "2.5.5", "packaging": "26.4"}
+}

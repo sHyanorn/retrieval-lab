@@ -1,0 +1,41 @@
+{
+ "url": "https://api.runpod.io/v2/pods/q0djchcrq51wvo/logs",
+ "start": "2026-12-18T09:38:20.017Z",
+ "end": "2026-12-18T11:28:20.031Z",
+ "stop": "max-min",
+ "bytes": 225,
+ "lines": 2,
+ "events": 2,
+ "first_id": "2026-12-18T10:14:53.042712303Z",
+ "last_id": "2026-12-18T10:46:28.114534222Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 4,
+ "waits": [
+  {
+   "at": "2026-12-18T09:53:36.994Z",
+   "reason": "error ConnectionResetError: [Errno 104] Connection reset by peer"
+  }
+ ],
+ "reconnects": [
+  {
+   "at": "2026-12-18T10:14:59.887Z",
+   "resumed_from": "2026-12-18T10:14:53.042712303Z",
+   "events_before": 1,
+   "first_id": "2026-12-18T10:46:28.114534222Z",
+   "skipped": 0,
+   "ended": "timeout"
+  },
+  {
+   "at": "2026-12-18T10:46:36.946Z",
+   "resumed_from": "2026-12-18T10:46:28.114534222Z",
+   "events_before": 2,
+   "first_id": null,
+   "skipped": 0,
+   "ended": "max-min"
+  }
+ ]
+}

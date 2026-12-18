@@ -1,0 +1,60 @@
+{
+  "cpu_model": "AMD EPYC 9654 96-Core Processor",
+  "cpu_flags_sha256": "728c320801607a67c7723a1e44ff074e6b3d57e90fce2617a9b96d185e278d78",
+  "cpus": [
+    36,
+    44,
+    47,
+    87,
+    132,
+    140,
+    143,
+    183
+  ],
+  "thread_siblings": {
+    "132": "36,132",
+    "140": "44,140",
+    "143": "47,143",
+    "183": "87,183",
+    "36": "36,132",
+    "44": "44,140",
+    "47": "47,143",
+    "87": "87,183"
+  },
+  "cgroup": {
+    "version": 1,
+    "limits": {
+      "cpu.cfs_period_us": "100000",
+      "cpu.cfs_quota_us": "-1",
+      "memory.limit_in_bytes": "32000000000"
+    },
+    "cpuset": "36,44,47,87,132,140,143,183"
+  },
+  "kernel": "6.8.0-138-generic",
+  "mem_total_kb": 791850108,
+  "swap_total_kb": 0,
+  "host": {
+    "boot_id": "048b012e-64e7-4a7c-b728-71579c9eaaa2",
+    "btime": "1792406209",
+    "cpus_online": "0-191",
+    "cpus_possible": "0-191",
+    "dmi_bios_version": "1.6b",
+    "dmi_board_name": "H13SSW",
+    "dmi_board_serial": "WM231S602395",
+    "dmi_chassis_serial": "CLA26FL50B40327",
+    "dmi_product_name": "AS -2015CS-TNR",
+    "dmi_product_serial": "A508280X3206001",
+    "dmi_product_uuid": "6e582400-95db-11ed-8000-3cecefddb4de",
+    "dmi_sys_vendor": "Supermicro",
+    "hostname": "f5e809e304d0",
+    "microcode": "0xa101148"
+  },
+  "one_vcpu": {
+    "vcpu": 36,
+    "siblings": [
+      36,
+      132
+    ],
+    "siblings_outside_pod": []
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "check": {
+    "depths": [
+      {
+        "k": 10,
+        "file": "nq.hybrid.minilm-k10.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5483257982394983,
+        "ndcg10_committed": 0.5483257982394983
+      },
+      {
+        "k": 20,
+        "file": "nq.hybrid.minilm-k20.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5771075685752505,
+        "ndcg10_committed": 0.5771075685752505
+      },
+      {
+        "k": 50,
+        "file": "nq.hybrid.minilm-k50.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5902017112873715,
+        "ndcg10_committed": 0.5902017112873715
+      },
+      {
+        "k": 100,
+        "file": "nq.hybrid.minilm-k100.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5905900749145148,
+        "ndcg10_committed": 0.5905900749145148
+      }
+    ],
+    "passes": true,
+    "tolerance": 0.005
+  },
+  "cpus": "36",
+  "depths": [
+    {
+      "k": 10,
+      "tokens_mean": 1476.388,
+      "mean_s": 0.354828752842,
+      "p50_s": 0.343464883,
+      "p99_s": 0.634926654,
+      "queries_per_s": 2.818260899068924
+    },
+    {
+      "k": 20,
+      "tokens_mean": 3015.962,
+      "mean_s": 0.726198765342,
+      "p50_s": 0.708579784,
+      "p99_s": 1.152259426,
+      "queries_per_s": 1.3770334620839717
+    },
+    {
+      "k": 50,
+      "tokens_mean": 7686.678,
+      "mean_s": 1.85662045354,
+      "p50_s": 1.82940679,
+      "p99_s": 2.771306416,
+      "queries_per_s": 0.5386130472134516
+    },
+    {
+      "k": 100,
+      "tokens_mean": 15556.916,
+      "mean_s": 3.760772812456,
+      "p50_s": 3.731740206,
+      "p99_s": 5.376320858,
+      "queries_per_s": 0.2659027944171248
+    }
+  ],
+  "first": "nq.hybrid.run",
+  "first_sha256": "8be0aa4519c4306b3473c96dada17ad4fe84378003f97b1ba51e474c81847df1",
+  "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+  "peak_rss_kb": 1463364,
+  "queries": 500,
+  "steal": 0,
+  "swap_used_kb": [
+    0,
+    0
+  ],
+  "threads": 1,
+  "throttle_after": {
+    "known": true,
+    "nr_periods": 0,
+    "nr_throttled": 0,
+    "throttled_ns": 0
+  },
+  "throttle_before": {
+    "known": true,
+    "nr_periods": 0,
+    "nr_throttled": 0,
+    "throttled_ns": 0
+  },
+  "wall_s": 1880.38806962
+}

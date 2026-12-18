@@ -1,0 +1,44 @@
+{
+  "round": "M9",
+  "image": "runpod/base:3.1.0-ubuntu2404@sha256:5d9dba1a01e09e997bbdededd3cd89e1d041cd2c542a60ac5188eaae4f194181",
+  "deadline": 1797602880,
+  "work": "/root/m9",
+  "inputs": {
+    "nq": "scripts/data.sh",
+    "step5": "scripts/step5-runs.sh nq",
+    "hybrid": "nq.hybrid.run, results/rerank/hybrid.sha256",
+    "rerankers": "scripts/rerank.sh"
+  },
+  "passes": [
+    {
+      "name": "minilm-all",
+      "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "depths": "10,20,50,100",
+      "vcpus": "all",
+      "queries": 0
+    },
+    {
+      "name": "gte-all",
+      "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+      "depths": "20",
+      "vcpus": "all",
+      "queries": 0
+    },
+    {
+      "name": "minilm-one",
+      "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "depths": "10,20,50,100",
+      "vcpus": "one",
+      "queries": 500
+    },
+    {
+      "name": "gte-one",
+      "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+      "depths": "20",
+      "vcpus": "one",
+      "queries": 500
+    }
+  ],
+  "check": "results/rerank/perquery",
+  "rehearsal": {}
+}

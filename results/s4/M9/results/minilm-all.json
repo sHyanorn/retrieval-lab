@@ -1,0 +1,95 @@
+{
+  "check": {
+    "depths": [
+      {
+        "k": 10,
+        "file": "nq.hybrid.minilm-k10.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.546625886470982,
+        "ndcg10_committed": 0.546625886470982
+      },
+      {
+        "k": 20,
+        "file": "nq.hybrid.minilm-k20.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5752197488333228,
+        "ndcg10_committed": 0.5752197488333228
+      },
+      {
+        "k": 50,
+        "file": "nq.hybrid.minilm-k50.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.5827897538862321,
+        "ndcg10_committed": 0.5827897538862321
+      },
+      {
+        "k": 100,
+        "file": "nq.hybrid.minilm-k100.tsv",
+        "tokens_equal": true,
+        "ndcg10": 0.580250089219323,
+        "ndcg10_committed": 0.580250089219323
+      }
+    ],
+    "passes": true,
+    "tolerance": 0.005
+  },
+  "cpus": "36,44,47,87,132,140,143,183",
+  "depths": [
+    {
+      "k": 10,
+      "tokens_mean": 1480.2465237543454,
+      "mean_s": 0.6644329693328506,
+      "p50_s": 0.644293167,
+      "p99_s": 1.28808664,
+      "queries_per_s": 12.040341718793256
+    },
+    {
+      "k": 20,
+      "tokens_mean": 2993.8386442641945,
+      "mean_s": 1.346379820750869,
+      "p50_s": 1.320828688,
+      "p99_s": 2.271761208,
+      "queries_per_s": 5.941859701624495
+    },
+    {
+      "k": 50,
+      "tokens_mean": 7637.89281575898,
+      "mean_s": 3.4427655257059673,
+      "p50_s": 3.401414085,
+      "p99_s": 5.386462526,
+      "queries_per_s": 2.3237132881303424
+    },
+    {
+      "k": 100,
+      "tokens_mean": 15494.643105446119,
+      "mean_s": 6.996531888492468,
+      "p50_s": 6.933311919,
+      "p99_s": 10.373959458,
+      "queries_per_s": 1.143423645814862
+    }
+  ],
+  "first": "nq.hybrid.run",
+  "first_sha256": "8be0aa4519c4306b3473c96dada17ad4fe84378003f97b1ba51e474c81847df1",
+  "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+  "peak_rss_kb": 1453892,
+  "queries": 3452,
+  "steal": 0,
+  "swap_used_kb": [
+    0,
+    0
+  ],
+  "threads": 8,
+  "throttle_after": {
+    "known": true,
+    "nr_periods": 0,
+    "nr_throttled": 0,
+    "throttled_ns": 0
+  },
+  "throttle_before": {
+    "known": true,
+    "nr_periods": 0,
+    "nr_throttled": 0,
+    "throttled_ns": 0
+  },
+  "wall_s": 3021.655038449
+}

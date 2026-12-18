@@ -1,0 +1,19 @@
+{
+ "url": "https://api.runpod.io/v2/pods/q0djchcrq51wvo/logs",
+ "start": "2026-12-18T11:28:24.854Z",
+ "end": "2026-12-18T11:44:31.968Z",
+ "stop": "until",
+ "bytes": 784472,
+ "lines": 5359,
+ "events": 5359,
+ "first_id": "2026-12-18T11:43:30.250369087Z",
+ "last_id": "2026-12-18T11:44:31.782125026Z",
+ "skipped": 0,
+ "events_of_several_lines": 0,
+ "repeated_ids": 0,
+ "out_of_order": 0,
+ "out_of_order_examples": [],
+ "connections": 1,
+ "waits": [],
+ "reconnects": []
+}

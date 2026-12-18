@@ -1,0 +1,153 @@
+{
+  "price_read_at": "2026-12-18T07:46:34Z",
+  "passes": [
+    {
+      "name": "minilm-all",
+      "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "queries": 3452,
+      "threads": 8,
+      "cpus": "36,44,47,87,132,140,143,183",
+      "steal": 0,
+      "throttled": false,
+      "peak_rss_kb": 1453892,
+      "check": true,
+      "depths": [
+        {
+          "k": 10,
+          "tokens_mean": 1480.2465237543454,
+          "mean_s": 0.6644329693328506,
+          "p50_s": 0.644293167,
+          "p99_s": 1.28808664,
+          "queries_per_s": 12.040341718793256,
+          "usd_per_1000_cpu3g": 0.0073825885481427845,
+          "usd_per_1000_cpu3c": 0.005536941411107088
+        },
+        {
+          "k": 20,
+          "tokens_mean": 2993.8386442641945,
+          "mean_s": 1.346379820750869,
+          "p50_s": 1.320828688,
+          "p99_s": 2.271761208,
+          "queries_per_s": 5.941859701624495,
+          "usd_per_1000_cpu3g": 0.014959775786120766,
+          "usd_per_1000_cpu3c": 0.011219831839590574
+        },
+        {
+          "k": 50,
+          "tokens_mean": 7637.89281575898,
+          "mean_s": 3.4427655257059673,
+          "p50_s": 3.401414085,
+          "p99_s": 5.386462526,
+          "queries_per_s": 2.3237132881303424,
+          "usd_per_1000_cpu3g": 0.03825295028562186,
+          "usd_per_1000_cpu3c": 0.028689712714216394
+        },
+        {
+          "k": 100,
+          "tokens_mean": 15494.643105446119,
+          "mean_s": 6.996531888492468,
+          "p50_s": 6.933311919,
+          "p99_s": 10.373959458,
+          "queries_per_s": 1.143423645814862,
+          "usd_per_1000_cpu3g": 0.07773924320547188,
+          "usd_per_1000_cpu3c": 0.0583044324041039
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "gte-all",
+      "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+      "queries": 3452,
+      "threads": 8,
+      "cpus": "36,44,47,87,132,140,143,183",
+      "steal": 0,
+      "throttled": false,
+      "peak_rss_kb": 2092740,
+      "check": true,
+      "depths": [
+        {
+          "k": 20,
+          "tokens_mean": 3032.2543453070684,
+          "mean_s": 12.833535599227115,
+          "p50_s": 12.594547543,
+          "p99_s": 20.995756005,
+          "queries_per_s": 0.6233667985057673,
+          "usd_per_1000_cpu3g": 0.1425948399914124,
+          "usd_per_1000_cpu3c": 0.1069461299935593
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "minilm-one",
+      "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "queries": 500,
+      "threads": 1,
+      "cpus": "36",
+      "steal": 0,
+      "throttled": false,
+      "peak_rss_kb": 1463364,
+      "check": true,
+      "depths": [
+        {
+          "k": 10,
+          "tokens_mean": 1476.388,
+          "mean_s": 0.354828752842,
+          "p50_s": 0.343464883,
+          "p99_s": 0.634926654,
+          "queries_per_s": 2.818260899068924
+        },
+        {
+          "k": 20,
+          "tokens_mean": 3015.962,
+          "mean_s": 0.726198765342,
+          "p50_s": 0.708579784,
+          "p99_s": 1.152259426,
+          "queries_per_s": 1.3770334620839717
+        },
+        {
+          "k": 50,
+          "tokens_mean": 7686.678,
+          "mean_s": 1.85662045354,
+          "p50_s": 1.82940679,
+          "p99_s": 2.771306416,
+          "queries_per_s": 0.5386130472134516
+        },
+        {
+          "k": 100,
+          "tokens_mean": 15556.916,
+          "mean_s": 3.760772812456,
+          "p50_s": 3.731740206,
+          "p99_s": 5.376320858,
+          "queries_per_s": 0.2659027944171248
+        }
+      ],
+      "marks": [],
+      "siblings_outside_pod": []
+    },
+    {
+      "name": "gte-one",
+      "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+      "queries": 500,
+      "threads": 1,
+      "cpus": "36",
+      "steal": 0,
+      "throttled": false,
+      "peak_rss_kb": 1797668,
+      "check": true,
+      "depths": [
+        {
+          "k": 20,
+          "tokens_mean": 3051.56,
+          "mean_s": 6.807407548922,
+          "p50_s": 6.616024923,
+          "p99_s": 10.82476835,
+          "queries_per_s": 0.14689879999301012
+        }
+      ],
+      "marks": [],
+      "siblings_outside_pod": []
+    }
+  ]
+}

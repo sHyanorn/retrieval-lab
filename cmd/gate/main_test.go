@@ -317,7 +317,8 @@ func TestOneBaselineAsBefore(t *testing.T) {
 //	b4  0.5    1    1  0.5
 //
 // A candidate with 3 drops from b1 passes, one with 4 fails unless
-// -max-drops allows more.
+// -max-drops allows more. The means are 0.75, 1, 0.625 and 0.75, so the most
+// negative change in the mean is also from b2 to b3.
 func TestRebuildFloor(t *testing.T) {
 	rank := func(at3 ...int) func(int) int {
 		return func(i int) int {
@@ -331,7 +332,7 @@ func TestRebuildFloor(t *testing.T) {
 		"candidate": run(4, func(i int) int { return [5]int{0, 3, 11, 3, 3}[i] }),
 		"worse":     run(4, func(i int) int { return [5]int{0, 11, 11, 3, 3}[i] })})
 	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-min-change", "-1"}
-	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"]}
+	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"], Change: -0.375, ChangeFrom: f["b2"], ChangeTo: f["b3"]}
 
 	code, rep, summary := gateRun(t, f, rebuilds...)
 	if code != 0 || rep.WorseByDrop != 3 || rep.RebuildFloor == nil || *rep.RebuildFloor != want || rep.MaxDrops != 0 {
@@ -445,6 +446,45 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 2)})
 	if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "4"); code != 0 {
 		t.Fatalf("2 of 4 rising: exit %d, stderr %q", code, summary)
+	}
+}
+
+// Three builds of the serving index, by query of 40 with its relevant
+// document at rank 2 in place of rank 1, a loss of 0.369 that is no large
+// drop:
+//
+//	serving   q1 to q8
+//	b2        q1 to q16
+//	b3        q1 to q4
+//
+// The lowest change in the mean between two builds is from b3 to b2,
+// 12 × 0.369 / 40 = 0.1107. A rebuild with q1 to q14 at rank 2 is
+// significantly worse than the serving run, by 0.0554, and passes; a
+// candidate with every query at rank 2 is worse by 0.2953 and fails.
+func TestRebuildFloorOfTheMean(t *testing.T) {
+	at2 := func(last int) string { return run(40, func(i int) int { return 1 + min(1, max(0, last+1-i)) }) }
+	f := files(t, map[string]string{"qrels": qrels(40), "baseline": at2(8), "b2": at2(16), "b3": at2(4), "candidate": at2(14), "worse": at2(40)})
+	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"]}
+
+	code, rep, summary := gateRun(t, f, rebuilds...)
+	if code != 0 || rep.Interval[1] >= 0 || rep.WorseByDrop != 0 || rep.RebuildFloor == nil ||
+		fmt.Sprintf("%.4f %s %s", rep.RebuildFloor.Change, rep.RebuildFloor.ChangeFrom, rep.RebuildFloor.ChangeTo) != fmt.Sprintf("-0.1107 %s %s", f["b3"], f["b2"]) {
+		t.Fatalf("rebuild: exit %d, floor %+v, report %+v\n%s", code, rep.RebuildFloor, rep, summary)
+	}
+	if line := fmt.Sprintf("gate: rebuild floor change in the mean -0.1107, from %s to %s\n", f["b3"], f["b2"]); !strings.Contains(summary, line) {
+		t.Fatalf("summary:\n%s", summary)
+	}
+	if code, _, _ := gateRun(t, f); code != 2 {
+		t.Fatalf("rebuild, one baseline: exit %d", code)
+	}
+
+	f["candidate"] = f["worse"]
+	code, rep, summary = gateRun(t, f, rebuilds...)
+	if code != 2 || rep.Interval[1] >= -0.1107 || len(rep.Failures) != 1 {
+		t.Fatalf("worse: exit %d, report %+v", code, rep)
+	}
+	if want := fmt.Sprintf("gate: fail: the interval's upper end %+.4f is below the rebuild floor's change -0.1107\n", rep.Interval[1]); !strings.Contains(summary, want) {
+		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
 }
 

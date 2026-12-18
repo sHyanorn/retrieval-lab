@@ -17,9 +17,11 @@
 // with which the candidate is compared, and the others are runs of rebuilds
 // of its index. The most queries worse by at least -drop from one of these
 // runs to another, over every ordered pair, is the rebuild floor, and the
-// candidate may have as many as the larger of the floor and -max-drops. A
-// rebuild's run that lacks a query of the qrels that the first holds is an
-// error.
+// candidate may have as many as the larger of the floor and -max-drops; the
+// upper end of its interval may be as low as the lower of -min-change and
+// the most negative change in the mean from one of these runs to another
+// (D071). A rebuild's run that lacks a query of the qrels that the first
+// holds is an error.
 //
 // A run that shares no query ID with the qrels is an error, as is a baseline
 // whose top k holds no document the qrels judge for any query, and a run
@@ -39,6 +41,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"os"
 	"slices"
 	"strconv"
@@ -94,11 +97,15 @@ type regression struct {
 }
 
 // floor is the most queries worse by at least -drop from one baseline run
-// to another, and the first ordered pair of runs that has it.
+// to another and the most negative change in the mean, each with the first
+// ordered pair of runs that has it.
 type floor struct {
-	WorseByDrop int    `json:"worse_by_drop"`
-	From        string `json:"from"`
-	To          string `json:"to"`
+	WorseByDrop int     `json:"worse_by_drop"`
+	From        string  `json:"from"`
+	To          string  `json:"to"`
+	Change      float64 `json:"change"`
+	ChangeFrom  string  `json:"change_from"`
+	ChangeTo    string  `json:"change_to"`
 }
 
 type report struct {
@@ -445,9 +452,17 @@ func worseByDrop(base, cand, drop float64) bool {
 
 // rebuildFloor returns the most queries worse by at least drop from one run
 // to another over every ordered pair of the runs, whose scores are by query
-// in the same order, and the first pair, in the order of paths, that has it.
+// in the same order, and the most negative change in the mean, each with the
+// first pair, in the order of paths, that has it.
 func rebuildFloor(paths []string, scores [][]float64, drop float64) *floor {
-	fl := &floor{WorseByDrop: -1}
+	fl := &floor{WorseByDrop: -1, Change: math.Inf(1)}
+	means := make([]float64, len(scores))
+	for i, s := range scores {
+		for _, v := range s {
+			means[i] += v
+		}
+		means[i] /= float64(len(s))
+	}
 	for i := range scores {
 		for j := range scores {
 			if i == j {
@@ -460,7 +475,10 @@ func rebuildFloor(paths []string, scores [][]float64, drop float64) *floor {
 				}
 			}
 			if n > fl.WorseByDrop {
-				*fl = floor{n, paths[i], paths[j]}
+				fl.WorseByDrop, fl.From, fl.To = n, paths[i], paths[j]
+			}
+			if c := means[j] - means[i]; c < fl.Change {
+				fl.Change, fl.ChangeFrom, fl.ChangeTo = c, paths[i], paths[j]
 			}
 		}
 	}
@@ -525,8 +543,12 @@ func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *fl
 	if rep.WorseByDrop > allowed {
 		rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than %s", rep.WorseByDrop, opt.drop, by))
 	}
-	if rep.Interval[1] < opt.minChange {
-		rep.Failures = append(rep.Failures, fmt.Sprintf("the interval's upper end %+.4f is below -min-change %g", rep.Interval[1], opt.minChange))
+	lowest, by := opt.minChange, fmt.Sprintf("-min-change %g", opt.minChange)
+	if fl != nil && fl.Change < lowest {
+		lowest, by = fl.Change, fmt.Sprintf("the rebuild floor's change %+.4f", fl.Change)
+	}
+	if rep.Interval[1] < lowest {
+		rep.Failures = append(rep.Failures, fmt.Sprintf("the interval's upper end %+.4f is below %s", rep.Interval[1], by))
 	}
 	rep.Pass = len(rep.Failures) == 0
 	return rep
@@ -557,6 +579,7 @@ func summaryText(rep report) string {
 	line("", rep.summary)
 	if fl := rep.RebuildFloor; fl != nil {
 		fmt.Fprintf(&w, "gate: rebuild floor %d queries worse by at least %g, from %s to %s\n", fl.WorseByDrop, rep.Drop, fl.From, fl.To)
+		fmt.Fprintf(&w, "gate: rebuild floor change in the mean %+.4f, from %s to %s\n", fl.Change, fl.ChangeFrom, fl.ChangeTo)
 	}
 	for _, g := range rep.Groups {
 		line("group "+g.Name+": ", g.summary)

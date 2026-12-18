@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__runpod__exec-pod",
+      "mcp__runpod__get-pod",
+      "mcp__runpod__list-pods",
+      "mcp__runpod__get-balance",
+      "mcp__runpod__create-pod",
+      "mcp__runpod__delete-pod",
+      "mcp__runpod__create-network-volume",
+      "mcp__runpod__update-network-volume",
+      "mcp__runpod__delete-network-volume"
+    ]
+  }
+}

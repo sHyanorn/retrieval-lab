@@ -30,8 +30,10 @@ flowchart LR
 
 `cmd/gate` compares the run of a candidate release with the run serving now, query by query, on a team's own judged queries. The two runs are TREC run files from any engine and the qrels a TREC qrels file; `-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. It writes a JSON report of the mean nDCG@10 of both runs, the change with its 95% interval, the numbers of queries better, equal and worse, the same per group, and the worst regressions. It exits with 0 when the candidate passes, 1 on an error, and 2 when it fails: when a `-must` query loses every relevant document from its top 10, when any query loses 0.5 or more of its nDCG@10, or when the candidate is significantly worse on the mean ([D066](docs/DECISIONS.md) has the flags and their defaults).
 
+Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds the gate for Linux x86-64 (`gate-linux-amd64`), macOS on Apple silicon (`gate-darwin-arm64`) and Windows x86-64 (`gate-windows-amd64.exe`), with their SHA-256 in `SHA256SUMS`; the binaries need nothing else installed. With Go 1.27.3 or later, `go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest` builds it from source.
+
 ```bash
-go run ./cmd/gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
+gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
 ```
 
 The default `-max-drops` of 0 holds when both runs search the same build of the index, or a deterministic one such as exact search. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: pass the serving run and the runs of three rebuilds of the serving index with other seeds as `-baseline`, the serving run first. The gate then allows as many large drops as the most it counts from one of these runs to another, or `-max-drops` if that is more, and the report names that pair. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed (12 ordered pairs; 5 to 48 over all eight models).

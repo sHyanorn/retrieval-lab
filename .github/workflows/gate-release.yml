@@ -1,0 +1,74 @@
+name: gate-release
+# On a pushed tag gate-v*, builds cmd/gate for Linux x86-64, macOS on Apple
+# silicon and Windows x86-64, runs each binary with -h on a runner of its
+# system, and creates a draft release of the tag with the three binaries and
+# SHA256SUMS. Run by hand, it builds and runs them without a release.
+on:
+  push:
+    tags: ['gate-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - run: |
+          for f in linux-amd64 darwin-arm64 windows-amd64.exe; do
+            t=${f%.exe}
+            CGO_ENABLED=0 GOOS=${t%-*} GOARCH=${t#*-} go build -trimpath -o "dist/gate-$f" ./cmd/gate
+          done
+          cd dist && sha256sum gate-* > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate
+          path: dist/
+          if-no-files-found: error
+
+  run:
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            file: gate-linux-amd64
+          - runner: macos-latest
+            file: gate-darwin-arm64
+          - runner: windows-latest
+            file: gate-windows-amd64.exe
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gate
+          path: dist
+      - run: chmod +x "dist/$FILE" && "dist/$FILE" -h
+        env:
+          FILE: ${{ matrix.file }}
+
+  release:
+    needs: run
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gate
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "cmd/gate built from $GITHUB_SHA with CGO_ENABLED=0 and -trimpath; SHA256SUMS lists the SHA-256 of the three binaries." dist/*

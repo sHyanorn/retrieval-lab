@@ -728,19 +728,49 @@ M9 is done when the four passes have run on one pod and passed their checks, the
 
 ### Results
 
-8 vCPUs loaded, all 3,452 test queries.
+Round M9 ran on 2026-12-18 on one cpu3g pod, an AMD EPYC 9654 with 8 vCPUs in 4 SMT pairs (`results/s4/M9/results/machine.json`). Passes 3 and 4 ran on vCPU 36, whose sibling 132 is the pod's. All four passes passed their checks and carry no mark (`results/s4/M9/results/m9.json`). Prices are Runpod's, read at 2026-12-18T07:46:34Z (`results/s4/M9/results/price.json`): 0.04 USD per vCPU-hour for cpu3g and 0.03 for cpu3c. cpu3c's 16 GB on 8 vCPUs holds the largest peak RSS, 2.09 GB for gte, so cpu3c is the cheapest type for both rerankers.
+
+8 vCPUs loaded, all 3,452 test queries, from `results/s4/M9/results/m9.json` (passes `minilm-all` and `gte-all`, whose records are `minilm-all.tsv` and `gte-all.tsv`).
 
 <!-- rerank-served-loaded -->
 | Reranker | k | Tokens per query, mean | Seconds per query, mean | p50 | p99 | Queries per second on 8 vCPUs | USD per 1,000 queries, cpu3g | USD per 1,000 queries, cheapest type |
 |---|---|---|---|---|---|---|---|---|
+| MiniLM | 10 | 1480.2 | 0.664 | 0.644 | 1.288 | 12.04 | 0.0074 | 0.0055 (cpu3c) |
+| MiniLM | 20 | 2993.8 | 1.346 | 1.321 | 2.272 | 5.94 | 0.0150 | 0.0112 (cpu3c) |
+| MiniLM | 50 | 7637.9 | 3.443 | 3.401 | 5.386 | 2.32 | 0.0383 | 0.0287 (cpu3c) |
+| MiniLM | 100 | 15494.6 | 6.997 | 6.933 | 10.374 | 1.14 | 0.0777 | 0.0583 (cpu3c) |
+| gte | 20 | 3032.3 | 12.834 | 12.595 | 20.996 | 0.62 | 0.1426 | 0.1069 (cpu3c) |
 <!-- /rerank-served-loaded -->
 
-One thread alone, the first 500 test queries by the SHA-256 of their ID.
+One thread alone, the first 500 test queries by the SHA-256 of their ID, from `results/s4/M9/results/m9.json` (passes `minilm-one` and `gte-one`, whose records are `minilm-one.tsv` and `gte-one.tsv`); the tokens of all 3,452 are those of the loaded passes.
 
 <!-- rerank-served-one -->
 | Reranker | k | Tokens per query, mean, these 500 | all 3,452 | Seconds per query, mean | p50 | p99 |
 |---|---|---|---|---|---|---|
+| MiniLM | 10 | 1476.4 | 1480.2 | 0.355 | 0.343 | 0.635 |
+| MiniLM | 20 | 3016.0 | 2993.8 | 0.726 | 0.709 | 1.152 |
+| MiniLM | 50 | 7686.7 | 7637.9 | 1.857 | 1.829 | 2.771 |
+| MiniLM | 100 | 15556.9 | 15494.6 | 3.761 | 3.732 | 5.376 |
+| gte | 20 | 3051.6 | 3032.3 | 6.807 | 6.616 | 10.825 |
 <!-- /rerank-served-one -->
+
+#### Is gte worth its cost
+
+The nDCG@10 of each reranked run over all 3,452 test queries, from `results/rerank/perquery/nq.hybrid.<reranker>-k<k>.tsv` as the loaded passes' checks read it (`minilm-all.json`, `gte-all.json`), beside its time alone and its dollars loaded from the tables above.
+
+<!-- rerank-served-value -->
+| Reranker | k | nDCG@10 | Seconds per query alone, mean | USD per 1,000 queries, cpu3g | USD per 1,000 queries, cpu3c |
+|---|---|---|---|---|---|
+| MiniLM | 10 | 0.5466 | 0.355 | 0.0074 | 0.0055 |
+| MiniLM | 20 | 0.5752 | 0.726 | 0.0150 | 0.0112 |
+| MiniLM | 50 | 0.5828 | 1.857 | 0.0383 | 0.0287 |
+| MiniLM | 100 | 0.5803 | 3.761 | 0.0777 | 0.0583 |
+| gte | 20 | 0.5952 | 6.807 | 0.1426 | 0.1069 |
+<!-- /rerank-served-value -->
+
+gte at k 20 gives NQ's highest nDCG@10, 0.5952, which is 0.0200 [+0.0131, +0.0272] above MiniLM at k 20 (Reranking protocol, Results, Gains). Per query it costs 9.5 times MiniLM at k 20 in dollars and 9.4 times in time alone: 0.1426 against 0.0150 USD per 1,000 queries at cpu3g, and 6.807 s against 0.726 s. Each 0.01 of nDCG@10 that gte adds over MiniLM at k 20 costs 0.064 USD per 1,000 queries at cpu3g. MiniLM's best depth is 50, at 0.5828; gte is 0.0124 above it for 3.7 times its dollars and its time alone. MiniLM at k 100 scores below k 50 for twice the cost.
+
+For a server answering users, MiniLM is the reranker to run. At k 20 it adds 0.726 s to a query on one thread, where gte adds 6.807 s, 10.825 s at p99 and 12.834 s with all 8 vCPUs busy. For reranking in batch, where seconds per query do not matter, gte is worth its cost: it gives the best nDCG@10 for 0.1426 USD per 1,000 queries at cpu3g and 0.1069 at cpu3c.
 
 ## Reproduce
 
@@ -755,6 +785,7 @@ One thread alone, the first 500 test queries by the SHA-256 of their ID.
 - The anchor build's comparison with Lucene's HNSW is exploratory: the implementations differ and no threshold applies.
 - Pyserini's run files were not compared line by line. The comparison covers the published metrics, the queries and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.0814%.
 - The serving figures come from one round on one pod, R1 on an AMD EPYC 9654 in EU-RO-1, so their spread across pods and CPU models is not measured, and no other system is measured beside them.
+- The reranking times come from one run of round M9 on one pod, a cpu3g AMD EPYC 9654 in EU-RO-1, so their spread across runs, pods and CPU models is not measured. The times alone come from 500 of the 3,452 test queries.
 - End to end, at each common rate at least one window held fewer than 10,000 requests, so the tables give no p99.9.
 - The working set counts the pages of a configuration's files resident after one window at its lower common rate that started with them dropped from the page cache, readahead included.
 - Dollars per million queries assume the server runs at its capacity all the time, at Runpod's prices read at 2026-12-16T03:40:11Z.

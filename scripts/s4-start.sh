@@ -1,5 +1,5 @@
 # The container start command of a pod of the serving rounds (R0, G1, R1,
-# R2a, R2b, R2c), passed verbatim to bash -c. Before anything else it sets
+# R2a, R2b, R2c, M9), passed verbatim to bash -c. Before anything else it sets
 # the two deletions made inside the pod: when this shell exits, whatever the
 # outcome (a signal included), and at HARD_LIMIT_MIN minutes from its start.
 # Then it records the pod in VOL/s4/pods, fetches the repository at COMMIT
@@ -47,7 +47,7 @@ fi
 (sleep "$limit_s" && echo "time limit: deleting the pod" && del) &
 vol=${VOL:-/workspace/rl}
 work=${WORK:-/root}
-case "${ROUND:-}" in R0 | G1 | R1 | R2a | R2b | R2c) ;; *) echo "ROUND must be R0, G1, R1, R2a, R2b or R2c"; exit 1 ;; esac
+case "${ROUND:-}" in R0 | G1 | R1 | R2a | R2b | R2c | M9) ;; *) echo "ROUND must be R0, G1, R1, R2a, R2b, R2c or M9"; exit 1 ;; esac
 mkdir -p "$vol/s4/pods" &&
 	printf '{"pod": "%s", "round": "%s", "commit": "%s", "start": "%s", "hard_limit_min": %s, "deadline": "%s"}\n' \
 		"${RUNPOD_POD_ID:-local}" "$ROUND" "${COMMIT:-}" "$(date -u -d "@$start" +%FT%TZ)" "$HARD_LIMIT_MIN" \

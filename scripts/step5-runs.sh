@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
 # Streams the study's step-5 runs (release study-files, step5-runs.tar.gz.001,
-# 1,662,017,638 bytes) into DIR, keeping only BGE-base-en-v1.5's seven exact
-# runs and NQ's BM25 run, the first stages of reranking (D041). The asset is
-# checked against the release's manifest and each run against
-# results/step5/runs.sha256; about 0.66 GB is kept.
-# usage: scripts/step5-runs.sh DIR
+# 1,662,017,638 bytes) into DIR, keeping only BGE-base-en-v1.5's exact runs of
+# the DATASETs and, with nq among them, NQ's BM25 run: the inputs of the
+# hybrid that reranking reads (D041). The asset is checked against the
+# release's manifest and each run against results/step5/runs.sha256; the
+# seven datasets, the default, keep about 0.66 GB.
+# usage: scripts/step5-runs.sh DIR [DATASET...]
 set -euo pipefail
-dir=${1:?usage: scripts/step5-runs.sh DIR}
+dir=${1:?usage: scripts/step5-runs.sh DIR [DATASET...]}
+shift
 sums=$(cd "$(dirname "$0")/.." && pwd)/results/step5/runs.sha256
 url=https://github.com/sHyanorn/retrieval-lab/releases/download/study-files/step5-runs.tar.gz.001
 want=d26b506c64e7901982095759dcf0a6c82bcc3a125bac1bd700ccb5c008489599
-m=runs/BAAI_bge-base-en-v1.5
-members=("$m/arguana.run" "$m/fiqa.run" "$m/nfcorpus.run" "$m/nq.run" "$m/scidocs.run" "$m/scifact.run" "$m/trec-covid.run" runs/bm25/nq.run)
+datasets=("$@")
+[ $# -gt 0 ] || datasets=(arguana fiqa nfcorpus nq scidocs scifact trec-covid)
+members=()
+for d in "${datasets[@]}"; do
+	members+=("runs/BAAI_bge-base-en-v1.5/$d.run")
+	[ "$d" != nq ] || members+=(runs/bm25/nq.run)
+done
 mkdir -p "$dir"
 cd "$dir"
 rm -f asset.sha256

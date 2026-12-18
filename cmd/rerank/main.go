@@ -67,6 +67,8 @@ type config struct {
 	scores, out, perQuery, stopAt string
 	threads                       int
 	every                         time.Duration // how often -stop is looked for
+	timeOut, check                string        // -time's records and the per-query files it is checked against
+	queries                       int           // -time's queries, 0 for all
 }
 
 // list is a flag that may be given more than once.
@@ -87,11 +89,18 @@ func main() {
 	flag.StringVar(&c.out, "out", "", "directory for the reranked runs")
 	flag.StringVar(&c.perQuery, "perquery", "", "directory for the per-query measures; none if empty")
 	flag.StringVar(&c.stopAt, "stop", "", "stop at a whole line of the score file when this file exists")
-	flag.IntVar(&c.threads, "threads", 1, "pairs scored at a time, each on one thread")
+	flag.IntVar(&c.threads, "threads", 1, "pairs scored at a time, each on one thread; with -time, queries reranked at a time")
+	flag.StringVar(&c.timeOut, "time", "", "time the reranking of each query, writing its records to this file, in place of a score file and runs")
+	flag.IntVar(&c.queries, "queries", 0, "with -time, the first N test queries by the SHA-256 of their ID; 0 for all")
+	flag.StringVar(&c.check, "check", "", "with -time, the directory of the per-query files whose tokens and nDCG@10 the timed queries must give")
 	flag.Parse()
 	c.every = 10 * time.Second
-	err := run(c, os.Stdout, openModel)
-	if errors.Is(err, errStopped) {
+	do := run
+	if c.timeOut != "" {
+		do = timeRun
+	}
+	err := do(c, os.Stdout, openModel)
+	if errors.Is(err, errStopped) || errors.Is(err, errCheck) {
 		fmt.Fprintln(os.Stderr, "rerank:", err)
 		os.Exit(3)
 	}

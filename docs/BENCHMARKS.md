@@ -2,7 +2,7 @@
 
 This file gives the benchmark figures of the retrieval components and how they are produced; the study's are in `docs/STUDY.md`. BM25 equals Pyserini's BM25 flat nDCG@10 and Recall@100 to the published four decimals on all six datasets. Exact BGE-base-en-v1.5 search is within 0.0006 of Pyserini's flat condition in nDCG@10 on all six. From ef 200 on, HNSW holds on average at least 0.9912 of the exact top 10 on every dataset, with nDCG@10 within 0.0037 of exact search. Fusion by RRF and by normalised scores is within 0.005 of Pyserini's on all six. The BGE, HNSW and fusion runs come from one machine and depend in their last bits on its CPU, so they carry no checksums (Limits). `make reproduce` regenerates the BM25 tables and fails on any difference. BM25 multifield is within 0.0001 of Pyserini's nDCG@10 on the six datasets and NQ, and ms-marco-MiniLM-L6-v2 over its top 100 within 0.0005 of BEIR's BM25+CE on every first stage within 0.005 of BEIR's BM25. Over the hybrid's top 20, gte's gain in nDCG@10 has its 95% interval above 0 on six of the seven datasets; MiniLM's over the top 100 on NQ alone. Round R1 served NQ on 8 vCPUs of one Runpod cpu3g pod with an AMD EPYC 9654. From the query text, with p99 within 100 ms, MiniLM's end-to-end configuration serves 14.7 queries per second per vCPU, BGE-base's 11.6 and Arctic's 10.3, at 0.7551 to 1.0760 USD per million queries at cpu3g's price; mxbai's has no capacity, since its p99 on one thread in process is 101.7 ms. With the query vector given and p99 within 10 ms, the dense configurations of BGE-base, mxbai and MiniLM serve 143.3 to 693.5 queries per second per vCPU, and Arctic has none within δ on half A.
 
-The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion, serving, BM25 multifield and reranking protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
+The BM25 and BGE protocols were committed together with their result tables; the HNSW, fusion, serving, BM25 multifield, reranking and served reranking protocols with empty tables, before their results. A change to a protocol after its results exist is recorded in DECISIONS.md with its reason.
 
 ## Inputs
 
@@ -381,7 +381,7 @@ A pair's tokens are its token count after truncation, special tokens included; a
 - MiniLM (6 layers, width 384, feed-forward 1,536, every layer global): 21,233,664 n + 9,216 n² + 295,680 FLOPs. Per layer and token, 2 × (4 × 384² + 2 × 384 × 1,536) for the linear maps and 4 × 384 × n for attention; the head is the pooler and the classifier, 2 × (384² + 384).
 - gte (22 layers, width 768, gated feed-forward of 1,152; layers 0, 3, …, 21 global, the other 14 local with a window of 64 positions either side): 220,594,176 n + 24,576 n² + 43,008 W(n) + 1,181,184 FLOPs, where W(n) is the number of ordered pairs (i, j) of positions with |i − j| ≤ 64, i = j included: n² for n ≤ 65 and 129 n − 4,160 above. Per layer and token, 2 × (4 × 768² + 3 × 768 × 1,152) for the linear maps; 4 × 768 × n for a global layer's attention, and 4 × 768 times the positions within 64 for a local one; the head is a dense layer and the classifier, 2 × (768² + 768).
 
-At 383 tokens, MiniLM's mean on SciFact's reference pairs, MiniLM needs 24.8 MFLOP a token and gte 235. A query's GFLOP is the sum over its k candidates, divided by 10⁹. Seconds per query are measured in the serving rounds (SPEC §7, question 5).
+At 383 tokens, MiniLM's mean on SciFact's reference pairs, MiniLM needs 24.8 MFLOP a token and gte 235. A query's GFLOP is the sum over its k candidates, divided by 10⁹. Seconds per query are measured in round M9 (Reranking served).
 
 ### Results
 
@@ -693,6 +693,54 @@ No run of R1 was invalid three times. The records of six of the 13 working-set r
 | Round | Configuration | Rate | Reason |
 |---|---|---|---|
 <!-- /serving-invalid -->
+
+## Reranking served
+
+SPEC §7, question 5: the seconds and dollars per query of reranking the hybrid's top k on NQ with a cross-encoder on CPUs (M9). D069 gives the reasons. This protocol and its empty tables were committed before any time of round M9; the times taken on a development VM while the job was written are not results.
+
+### Round M9
+
+- One Runpod cpu3g pod with 8 vCPUs in EU-RO-1, as R1 (D028), without a network volume. `scripts/s4-start.sh` starts it with ROUND=M9, named `rl-s4-M9-until-<deadline>`, and `scripts/s4-pod.sh` runs the job, `scripts/s4-m9.sh`, and carries its results out by the log (CARRY=1) before the pod deletes itself. The image by digest, Go 1.27.3, ONNX Runtime 1.31.1, the two models and the repository's commit are fixed and recorded as in Serving protocol, Machine, and `machine.json` holds the record of `cmd/probe machine` with the vCPU of passes 3 and 4 and its SMT siblings.
+- Inputs, fetched on the pod and each checked against its committed SHA-256: NQ (`scripts/data.sh`); step 5's BM25 run and exact BGE-base run of NQ from release study-files (`scripts/step5-runs.sh DIR nq`, a 1.66 GB stream of which 0.35 GB is kept); the hybrid fused from them by `cmd/fuse` with its defaults, as `make hybrid` fuses it, and held to `results/rerank/hybrid.sha256`; the rerankers and ONNX Runtime (`scripts/rerank.sh`, 0.72 GB). No vector is encoded: the hybrid's dense half is step 5's run. They take about 4 GB of container disk with the tools of `scripts/s4-setup.sh`.
+
+### What is timed
+
+- The rerankers and depths of SPEC §4 over the hybrid: MiniLM at k = 10, 20, 50 and 100, and gte at k = 20 (SPEC §4, Reranking, items 1 and 5). A pair is built and scored as SPEC §4 scores it: `internal/rerank`'s tokenizers, the model's ONNX file on ONNX Runtime with one intra-op and one inter-op thread, one pair per call, unpadded (D043).
+- A query's time at depth k runs from the start of its first pair to the logit of its k-th, the candidates scored in the first stage's order (SPEC §5): for each, the pair's tokens from the query's and the document's text, then its logit. The texts are in memory before; ordering the k logits, a sort of at most 100 numbers, is not timed. MiniLM runs at k = 100, and its time at k = 10, 20 and 50 is its time to the 10th, 20th and 50th logit: the pairs a rerank at that depth scores, in the same order.
+- `cmd/rerank -time` runs one pass. It reads the texts, lets each thread rerank the pass's first query once untimed, then hands the queries out in order, one per free thread. It writes for each query and depth its tokens, its nanoseconds, its thread and its start (`<pass>.tsv`), and a summary (`<pass>.json`): per depth the mean tokens, the mean, p50 and p99 of the times by nearest rank, and the threads over the mean time; the steal of its vCPUs, the cgroup's throttling, the swap in use and its peak RSS.
+
+### Passes
+
+One at a time, in this order, nothing else running:
+
+1. `minilm-all` and 2. `gte-all`: all 3,452 test queries, 8 threads, one on each vCPU: the pod loaded as a server at its capacity.
+3. `minilm-one` and 4. `gte-one`: the first 500 test queries by the SHA-256 of their ID (D021's order, all in half A), one thread on one vCPU, the lowest whose SMT sibling is also the pod's; the other vCPUs stay idle. If no vCPU of the pod has its SMT sibling in the pod's set, the two passes run on the pod's lowest vCPU, and `machine.json` and `m9.json` record its siblings outside the pod; a pass on a vCPU with a sibling outside the pod is marked.
+
+Each pass is checked before its times count: every timed query's tokens at each depth equal those of `results/rerank/perquery/nq.hybrid.<reranker>-k<k>.tsv`, and the mean nDCG@10 of the timed queries, reranked by the pass's logits, lies within 0.005 of that file's mean over the same queries, the tolerance of SPEC §4, Reranking, item 13. A pass that fails ends the round with status 3 and none of its times is reported. A pass whose vCPUs' steal over it exceeds 1% of their time, or across which the cgroup's `nr_throttled` or the swap in use rises, is marked, as Noise marks a run, and is not run again; `m9.json` lists each pass's marks. A pass cut by the job's deadline writes no times; the passes before it stand.
+
+### Figures
+
+- One thread alone, passes 3 and 4: the mean, p50 and p99 seconds per query, the latency reranking adds to a query on an idle server with one thread per query.
+- 8 vCPUs loaded, passes 1 and 2: the mean, p50 and p99 seconds per query; queries per second on the 8 vCPUs, 8 over the mean time, since each query holds its thread for its time; dollars per 1,000 queries, 1,000 × the mean seconds × the price per vCPU-hour / 3,600, at cpu3g's price read from Runpod's API before the round and stated with the time of reading, and beside it at the cheapest of cpu3c, cpu3g and cpu3m whose memory on 8 vCPUs holds the pass's peak RSS (Serving protocol, Cost). `scripts/s4-m9.sh` writes them into `m9.json`.
+- Beside each, the mean tokens per query of its queries and, for the 500, those of all 3,452 (Reranking protocol, Cost).
+
+M9 is done when the four passes have run on one pod and passed their checks, their files and the log that carried them are committed under `results/s4/M9/`, and a command writes the tables below from those files, as `make serving-table` writes R1's.
+
+### Results
+
+8 vCPUs loaded, all 3,452 test queries.
+
+<!-- rerank-served-loaded -->
+| Reranker | k | Tokens per query, mean | Seconds per query, mean | p50 | p99 | Queries per second on 8 vCPUs | USD per 1,000 queries, cpu3g | USD per 1,000 queries, cheapest type |
+|---|---|---|---|---|---|---|---|---|
+<!-- /rerank-served-loaded -->
+
+One thread alone, the first 500 test queries by the SHA-256 of their ID.
+
+<!-- rerank-served-one -->
+| Reranker | k | Tokens per query, mean, these 500 | all 3,452 | Seconds per query, mean | p50 | p99 |
+|---|---|---|---|---|---|---|
+<!-- /rerank-served-one -->
 
 ## Reproduce
 

@@ -195,6 +195,7 @@ def utc(s):
 def test_name():
     assert X.name("R1", 1560, utc("2026-12-20T10:00:00")) == "rl-s4-R1-until-20261221T1200Z"
     assert X.name("R2a", 90, utc("2026-12-20T10:00:30")) == "rl-s4-R2a-until-20261220T1131Z"
+    assert X.name("M9", 420, utc("2026-12-20T10:00:00")) == "rl-s4-M9-until-20261220T1700Z"
     with pytest.raises(SystemExit):
         X.name("R9", 10, utc("2026-12-20T10:00:00"))
 

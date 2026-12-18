@@ -27,8 +27,8 @@ import math
 import re
 import sys
 
-ROUNDS = ("R0", "G1", "R1", "R2a", "R2b", "R2c")
-NAME = re.compile(r"^rl-s4-(R0|G1|R1|R2a|R2b|R2c)-until-(\d{8}T\d{4}Z)$")
+ROUNDS = ("R0", "G1", "R1", "R2a", "R2b", "R2c", "M9")
+NAME = re.compile(r"^rl-s4-(" + "|".join(ROUNDS) + r")-until-(\d{8}T\d{4}Z)$")
 
 
 def parse_time(s):

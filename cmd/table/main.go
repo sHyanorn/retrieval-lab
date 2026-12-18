@@ -11,7 +11,9 @@
 // tables of the study's anchor build from the per-query files in -data; with
 // -variants, the tables of Bleve's BM25 differences, one at a time, into
 // -results and the first of them into -doc; with -serving, the serving
-// tables of Results that this system's rounds fill (servingTables).
+// tables of Results that this system's rounds fill (servingTables); with
+// -rerank-served, the tables of Reranking served from round M9's files in -m9
+// and the per-query files in -runs (rerankServedTables).
 package main
 
 import (
@@ -56,6 +58,8 @@ func main() {
 	mfAnchors := flag.String("multifield-anchors", "results/anchors-multifield.tsv", "with -rerank: Pyserini's BM25 multifield anchors")
 	bge := flag.String("bge", "results/step5/perquery/study/BAAI_bge-base-en-v1.5", "with -rerank: directory of BGE-base's per-query files, <dataset>/exact.tsv")
 	servingMode := flag.Bool("serving", false, "write the serving tables of Results from the rounds of -round, the selections in -sel, -price and the builds in -builds")
+	rerankServed := flag.Bool("rerank-served", false, "write the tables of Reranking served from round M9's files in -m9 and the per-query files in -runs")
+	m9 := flag.String("m9", "results/s4/M9/results", "with -rerank-served: round M9's results, m9.json and the passes' <pass>.json")
 	var sf servingFiles
 	flag.Func("round", "with -serving: NAME=DIR, a round's directory of cmd/drive (R0, R1, R2a, ...); repeatable, in the order of the rows", func(v string) error {
 		name, dir, ok := strings.Cut(v, "=")
@@ -74,6 +78,24 @@ func main() {
 	flag.StringVar(&sf.price, "price", "", `with -serving: JSON file {"read_at": time, "types": {"cpu3g": {"usd_per_vcpu_hour": p, "memory_gb_per_vcpu": g}, "cpu3c": ..., "cpu3m": ...}}`)
 	flag.StringVar(&sf.builds, "builds", "", "with -serving: directory of cmd/build's outputs, *.json, for each model's graph of level seed 1")
 	flag.Parse()
+	if *rerankServed {
+		err := func() error {
+			buf, err := os.ReadFile(*doc)
+			if err != nil {
+				return err
+			}
+			text, err := rerankServedTables(string(buf), rerankServedFiles{m9: *m9, perquery: *runs})
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(*doc, []byte(text), 0o644) //nolint:gosec // a tracked text file
+		}()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "table:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *servingMode {
 		err := func() error {
 			buf, err := os.ReadFile(*doc)

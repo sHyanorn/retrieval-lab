@@ -55,4 +55,4 @@ Check off each item when it is done. All tests must pass at the end of every mil
 
 ## M9 Reranking, served
 - [x] Its protocol, committed before any result: BENCHMARKS.md, Reranking served, `cmd/rerank -time` and round M9's job, `scripts/s4-m9.sh` (D069)
-- [ ] Round M9: the time and dollars per query of a cross-encoder on ONNX Runtime over the hybrid top k on NQ (SPEC §7, question 5)
+- [x] Round M9: the time and dollars per query of a cross-encoder on ONNX Runtime over the hybrid top k on NQ (SPEC §7, question 5)

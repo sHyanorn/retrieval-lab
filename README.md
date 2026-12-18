@@ -107,7 +107,7 @@ This downloads the six BEIR datasets and checks them against `scripts/data.sha25
 
 - The run checksums hold on amd64; other architectures are not checked.
 - The exact dense values and the rerankers' logits depend on the CPU ([D012](docs/DECISIONS.md), [D043](docs/DECISIONS.md)). The dense steps download and load ONNX Runtime's linux-x64 build only.
-- Reranking's pairs are cut to 512 tokens, below gte's 8,192.
+- Reranking is timed on NQ's hybrid only (M9); elsewhere its cost is counted in tokens and model FLOPs. Pairs are cut to 512 tokens, below gte's 8,192.
 - Pyserini's own run files were not compared line by line. The comparison covers the published metrics, the query sets and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.08%.
 - The reference rankings with Bleve's own BM25 are not deterministic across index builds ([D008](docs/DECISIONS.md)).
 - The study covers one HNSW implementation, corpora of up to 2.7 million documents, English text and these eight models.

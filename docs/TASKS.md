@@ -36,9 +36,9 @@ Check off each item when it is done. All tests must pass at the end of every mil
 - [x] BM25 with an array accumulator and a top-k heap, then MaxScore; run files byte-identical on the six datasets and on NQ (D035)
 - [x] HNSW and vector kernels in a module of their own, from recserve at 35a47a2, with hashes of builds and searches; the M3 tables compared as D024 sets
 - [x] `cmd/build`, `cmd/serve` and `cmd/load`; query encoders of the four models; vectors and graphs mapped from files; NFCorpus over HTTP byte-identical to the in-process run; the protocol rehearsed on FiQA
-- [ ] D021's selection of configurations; the probes, steal time, the cgroup's throttling, pinning to vCPUs and the checks of CPU model, restarts and swap; the rule for a configuration whose p99 in process exceeds its SLO and the groups' common rates; a driver that runs a round's configurations interleaved, with the capacity search in it or hooks in cmd/load; the working-set run; rehearsed on FiQA before R0
+- [x] D021's selection of configurations; the probes, steal time, the cgroup's throttling, pinning to vCPUs and the checks of CPU model, restarts and swap; the rule for a configuration whose p99 in process exceeds its SLO and the groups' common rates; a driver that runs a round's configurations interleaved, with the capacity search in it or hooks in cmd/load; the working-set run; rehearsed on FiQA before R0 (D049 to D051; run in R0 and R1, D062 and D065)
 - [x] Calibration round R0 on a CPU pod; the protocol confirmed or amended before R1
-- [ ] NQ vectors of the four models, their hashes compared with the study's; the serving encoders' cosines
+- [x] NQ vectors of the four models, their hashes compared with the study's; the serving encoders' cosines (G1, D063: all 16 hashes equal, `results/s4/G1/results/g1.json`; the cosines in R1, D065)
 
 ## M7 Codes and kernels
 - [x] int8 and binary codes over the float32 graph, rescored in float32; the exact top k at ef equal to the number of documents

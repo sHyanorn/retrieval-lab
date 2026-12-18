@@ -1,0 +1,90 @@
+{
+  "k": 10,
+  "drop": 0.5,
+  "max_drops": 0,
+  "min_change": 0,
+  "queries": 6,
+  "baseline": 0.8333333333333334,
+  "candidate": 0.5218216255952429,
+  "change": -0.31151170773809045,
+  "interval": [
+    -0.8115117077380903,
+    0.2718216255952429
+  ],
+  "better": 1,
+  "equal": 1,
+  "worse": 4,
+  "worse_by_drop": 3,
+  "groups": [
+    {
+      "name": "nav",
+      "queries": 2,
+      "baseline": 1,
+      "candidate": 0.25,
+      "change": -0.75,
+      "interval": [
+        -1,
+        -0.5
+      ],
+      "better": 0,
+      "equal": 0,
+      "worse": 2,
+      "worse_by_drop": 2
+    },
+    {
+      "name": "tail",
+      "queries": 3,
+      "baseline": 1,
+      "candidate": 0.5436432511904858,
+      "change": -0.45635674880951416,
+      "interval": [
+        -1,
+        0
+      ],
+      "better": 0,
+      "equal": 1,
+      "worse": 2,
+      "worse_by_drop": 1
+    }
+  ],
+  "worst": [
+    {
+      "qid": "q2",
+      "baseline": 1,
+      "candidate": 0,
+      "change": -1
+    },
+    {
+      "qid": "q5",
+      "baseline": 1,
+      "candidate": 0,
+      "change": -1
+    },
+    {
+      "qid": "q1",
+      "baseline": 1,
+      "candidate": 0.5,
+      "change": -0.5
+    },
+    {
+      "qid": "q4",
+      "baseline": 1,
+      "candidate": 0.6309297535714575,
+      "change": -0.36907024642854247
+    }
+  ],
+  "missing_from_baseline": [
+    "q6"
+  ],
+  "missing_from_candidate": [
+    "q5"
+  ],
+  "must_lost": [
+    "q2"
+  ],
+  "failures": [
+    "1 -must queries lost every relevant document from the top 10",
+    "3 queries worse by at least 0.5, more than -max-drops 0"
+  ],
+  "pass": false
+}

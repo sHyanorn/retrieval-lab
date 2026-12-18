@@ -13,6 +13,12 @@
 // -max-drops queries are worse by at least -drop, or when the upper end of
 // the 95% interval of the change in the mean is below -min-change.
 //
+// -baseline may be given more than once: the first is the run serving now,
+// with which the candidate is compared, and the others are runs of rebuilds
+// of its index. The most queries worse by at least -drop from one of these
+// runs to another, over every ordered pair, is the rebuild floor, and the
+// candidate may have as many as the larger of the floor and -max-drops.
+//
 // Exit status: 0 when the candidate passes, 2 when it fails, 1 on an error.
 package main
 
@@ -79,11 +85,20 @@ type regression struct {
 	Change    float64 `json:"change"`
 }
 
+// floor is the most queries worse by at least -drop from one baseline run
+// to another, and the first ordered pair of runs that has it.
+type floor struct {
+	WorseByDrop int    `json:"worse_by_drop"`
+	From        string `json:"from"`
+	To          string `json:"to"`
+}
+
 type report struct {
-	K         int     `json:"k"`
-	Drop      float64 `json:"drop"`
-	MaxDrops  int     `json:"max_drops"`
-	MinChange float64 `json:"min_change"`
+	K            int     `json:"k"`
+	Drop         float64 `json:"drop"`
+	MaxDrops     int     `json:"max_drops"`
+	MinChange    float64 `json:"min_change"`
+	RebuildFloor *floor  `json:"rebuild_floor,omitempty"`
 	summary
 	Groups           []group      `json:"groups"`
 	Worst            []regression `json:"worst"`
@@ -94,13 +109,24 @@ type report struct {
 	Pass             bool         `json:"pass"`
 }
 
+// paths is a flag that may be given more than once.
+type paths []string
+
+func (p *paths) String() string { return strings.Join(*p, " ") }
+
+func (p *paths) Set(v string) error {
+	*p = append(*p, v)
+	return nil
+}
+
 // gate runs the command and returns its exit status.
 func gate(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("gate", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	opt := defaults()
 	qrelsPath := fs.String("qrels", "", "TREC qrels file")
-	basePath := fs.String("baseline", "", "TREC run file of the baseline")
+	var basePaths paths
+	fs.Var(&basePaths, "baseline", "TREC run file of the baseline, the run serving now; given again, a run of a rebuild of its index, for the rebuild floor")
 	candPath := fs.String("candidate", "", "TREC run file of the candidate")
 	groupsPath := fs.String("groups", "", "file of query ID, tab, group name per line")
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
@@ -116,7 +142,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		}
 		return 1
 	}
-	rep, err := check(*qrelsPath, *basePath, *candPath, *groupsPath, *mustPath, opt)
+	rep, err := check(*qrelsPath, basePaths, *candPath, *groupsPath, *mustPath, opt)
 	if err == nil {
 		err = write(*out, stdout, rep)
 	}
@@ -133,9 +159,10 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// check reads the inputs, scores both runs and compares them.
-func check(qrelsPath, basePath, candPath, groupsPath, mustPath string, opt options) (report, error) {
-	if qrelsPath == "" || basePath == "" || candPath == "" {
+// check reads the inputs, scores the runs and compares the candidate with
+// the first baseline.
+func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath string, opt options) (report, error) {
+	if qrelsPath == "" || len(basePaths) == 0 || candPath == "" {
 		return report{}, errors.New("-qrels, -baseline and -candidate are required")
 	}
 	qrels, err := read(qrelsPath, eval.ReadQrels)
@@ -145,9 +172,25 @@ func check(qrelsPath, basePath, candPath, groupsPath, mustPath string, opt optio
 	if len(qrels) == 0 {
 		return report{}, fmt.Errorf("%s holds no query", qrelsPath)
 	}
-	base, err := read(basePath, eval.ReadRun)
-	if err != nil {
-		return report{}, err
+	qids := slices.Sorted(maps.Keys(qrels))
+	score := func(run eval.Run) []float64 {
+		s := make([]float64, len(qids))
+		for i, qid := range qids {
+			s[i] = eval.NDCG(qrels[qid], eval.Ranked(run[qid]), opt.k)
+		}
+		return s
+	}
+	var base eval.Run
+	var baseScores [][]float64
+	for i, path := range basePaths {
+		run, err := read(path, eval.ReadRun)
+		if err != nil {
+			return report{}, err
+		}
+		if i == 0 {
+			base = run
+		}
+		baseScores = append(baseScores, score(run))
 	}
 	cand, err := read(candPath, eval.ReadRun)
 	if err != nil {
@@ -167,12 +210,16 @@ func check(qrelsPath, basePath, candPath, groupsPath, mustPath string, opt optio
 		}
 		mustLost = lost(qrels, base, cand, must, opt.k)
 	}
+	candScores := score(cand)
 	var pairs []pair
-	for _, qid := range slices.Sorted(maps.Keys(qrels)) {
-		judged := qrels[qid]
-		pairs = append(pairs, pair{qid, eval.NDCG(judged, eval.Ranked(base[qid]), opt.k), eval.NDCG(judged, eval.Ranked(cand[qid]), opt.k)})
+	for i, qid := range qids {
+		pairs = append(pairs, pair{qid, baseScores[0][i], candScores[i]})
 	}
-	rep := compare(pairs, groups, mustLost, opt)
+	var fl *floor
+	if len(basePaths) > 1 {
+		fl = rebuildFloor(basePaths, baseScores, opt.drop)
+	}
+	rep := compare(pairs, groups, mustLost, fl, opt)
 	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), missing(qrels, cand)
 	return rep, nil
 }
@@ -282,6 +329,37 @@ func printed(v float64) int {
 	return n
 }
 
+// worseByDrop reports whether a query that scores cand in one run and base
+// in another is worse by at least drop, at the printed precision.
+func worseByDrop(base, cand, drop float64) bool {
+	b, c := printed(base), printed(cand)
+	return c < b && b-c >= printed(drop)
+}
+
+// rebuildFloor returns the most queries worse by at least drop from one run
+// to another over every ordered pair of the runs, whose scores are by query
+// in the same order, and the first pair, in the order of paths, that has it.
+func rebuildFloor(paths []string, scores [][]float64, drop float64) *floor {
+	fl := &floor{WorseByDrop: -1}
+	for i := range scores {
+		for j := range scores {
+			if i == j {
+				continue
+			}
+			n := 0
+			for q := range scores[i] {
+				if worseByDrop(scores[i][q], scores[j][q], drop) {
+					n++
+				}
+			}
+			if n > fl.WorseByDrop {
+				*fl = floor{n, paths[i], paths[j]}
+			}
+		}
+	}
+	return fl
+}
+
 // summarize computes the summary of pairs, which are in query ID order.
 func summarize(pairs []pair, drop float64) summary {
 	s := summary{Queries: len(pairs)}
@@ -298,7 +376,7 @@ func summarize(pairs []pair, drop float64) summary {
 			s.Equal++
 		default:
 			s.Worse++
-			if b-c >= printed(drop) {
+			if worseByDrop(p.Baseline, p.Candidate, drop) {
 				s.WorseByDrop++
 			}
 		}
@@ -311,10 +389,11 @@ func summarize(pairs []pair, drop float64) summary {
 }
 
 // compare summarizes the pairs overall and by group, lists the worst
-// regressions and applies the fail rules.
-func compare(pairs []pair, groups map[string][]string, mustLost []string, opt options) report {
+// regressions and applies the fail rules, with the rebuild floor fl if it is
+// not nil.
+func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *floor, opt options) report {
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
-	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, MinChange: opt.minChange, summary: summarize(pairs, opt.drop),
+	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop),
 		Groups: []group{}, Worst: []regression{}, MustLost: []string{}, Failures: []string{}}
 	for _, name := range slices.Sorted(maps.Keys(groups)) {
 		in := groups[name]
@@ -332,8 +411,12 @@ func compare(pairs []pair, groups map[string][]string, mustLost []string, opt op
 		rep.MustLost = mustLost
 		rep.Failures = append(rep.Failures, fmt.Sprintf("%d -must queries lost every relevant document from the top %d", len(mustLost), opt.k))
 	}
-	if rep.WorseByDrop > opt.maxDrops {
-		rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than -max-drops %d", rep.WorseByDrop, opt.drop, opt.maxDrops))
+	allowed, by := opt.maxDrops, fmt.Sprintf("-max-drops %d", opt.maxDrops)
+	if fl != nil && fl.WorseByDrop > allowed {
+		allowed, by = fl.WorseByDrop, fmt.Sprintf("the rebuild floor %d", fl.WorseByDrop)
+	}
+	if rep.WorseByDrop > allowed {
+		rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than %s", rep.WorseByDrop, opt.drop, by))
 	}
 	if rep.Interval[1] < opt.minChange {
 		rep.Failures = append(rep.Failures, fmt.Sprintf("the interval's upper end %+.4f is below -min-change %g", rep.Interval[1], opt.minChange))
@@ -365,6 +448,9 @@ func summaryText(rep report) string {
 			name, s.Queries, rep.K, s.Baseline, s.Candidate, s.Change, s.Interval[0], s.Interval[1], s.Better, s.Equal, s.Worse, s.WorseByDrop, rep.Drop)
 	}
 	line("", rep.summary)
+	if fl := rep.RebuildFloor; fl != nil {
+		fmt.Fprintf(&w, "gate: rebuild floor %d queries worse by at least %g, from %s to %s\n", fl.WorseByDrop, rep.Drop, fl.From, fl.To)
+	}
 	for _, g := range rep.Groups {
 		line("group "+g.Name+": ", g.summary)
 	}

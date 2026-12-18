@@ -34,7 +34,7 @@ flowchart LR
 go run ./cmd/gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
 ```
 
-The default `-max-drops` of 0 holds when both runs search the same build of the index, or a deterministic one such as exact search. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: build the serving index four times with different seeds, run the gate on every ordered pair of builds, and set `-max-drops` to the largest count it reports. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed (12 ordered pairs; 5 to 48 over all eight models).
+The default `-max-drops` of 0 holds when both runs search the same build of the index, or a deterministic one such as exact search. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: pass the serving run and the runs of three rebuilds of the serving index with other seeds as `-baseline`, the serving run first. The gate then allows as many large drops as the most it counts from one of these runs to another, or `-max-drops` if that is more, and the report names that pair. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed (12 ordered pairs; 5 to 48 over all eight models).
 
 ## Results
 

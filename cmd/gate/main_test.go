@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -242,7 +243,7 @@ func TestErrorsExitOne(t *testing.T) {
 func TestEqualAtFourDecimals(t *testing.T) {
 	// 0.50001 and 0.50004 both print as 0.5000; 0.7 - 0.2 is below 0.5 in
 	// floating point, and a drop of 0.5000 as printed.
-	rep := compare([]pair{{"a", 0.50001, 0.50004}, {"b", 0.7, 0.2}, {"c", 0.3, 0.30006}}, nil, nil, defaults())
+	rep := compare([]pair{{"a", 0.50001, 0.50004}, {"b", 0.7, 0.2}, {"c", 0.3, 0.30006}}, nil, nil, nil, defaults())
 	if rep.Equal != 1 || rep.Better != 1 || rep.Worse != 1 || rep.WorseByDrop != 1 {
 		t.Fatalf("got %+v", rep.summary)
 	}
@@ -272,7 +273,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 		}
 		pairs = append(pairs, pair{b.QID, b.NDCG10, cand[i].NDCG10})
 	}
-	rep := compare(pairs, nil, nil, defaults())
+	rep := compare(pairs, nil, nil, nil, defaults())
 	got := fmt.Sprintf("%d %d %d %d %d %+.4f [%+.4f, %+.4f]", rep.Queries, rep.Better, rep.Equal, rep.Worse, rep.WorseByDrop,
 		rep.Change, rep.Interval[0], rep.Interval[1])
 	if want := "3452 1448 1455 549 83 +0.1123 [+0.1025, +0.1222]"; got != want {
@@ -280,5 +281,74 @@ func TestNQHybridAgainstGte(t *testing.T) {
 	}
 	if rep.Pass || len(rep.Failures) != 1 || len(rep.Worst) != 20 {
 		t.Fatalf("pass %v, failures %v, %d worst", rep.Pass, rep.Failures, len(rep.Worst))
+	}
+}
+
+// With one baseline the report and the summary are as e3d83f5 wrote them,
+// byte for byte, from the files below.
+func TestOneBaselineAsBefore(t *testing.T) {
+	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
+	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)), "candidate": cand,
+		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"})
+	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"]}
+	var stdout, stderr bytes.Buffer
+	if code := gate(args, &stdout, &stderr); code != 2 {
+		t.Fatalf("exit %d", code)
+	}
+	for name, got := range map[string][]byte{"one-baseline.json": stdout.Bytes(), "one-baseline.txt": stderr.Bytes()} {
+		want, err := os.ReadFile(filepath.Join("testdata", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("%s: got\n%s\nwant\n%s", name, got, want)
+		}
+	}
+}
+
+// Four builds of the serving index whose most drops between two of them, in
+// either order, are 3, from b2 to b3:
+//
+//	     q1   q2   q3   q4
+//	b1  0.5  0.5    1    1
+//	b2    1    1    1    1
+//	b3  0.5  0.5  0.5    1
+//	b4  0.5    1    1  0.5
+//
+// A candidate with 3 drops from b1 passes, one with 4 fails unless
+// -max-drops allows more.
+func TestRebuildFloor(t *testing.T) {
+	rank := func(at3 ...int) func(int) int {
+		return func(i int) int {
+			if slices.Contains(at3, i) {
+				return 3
+			}
+			return 1
+		}
+	}
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, rank(1, 2)), "b2": run(4, rank()), "b3": run(4, rank(1, 2, 3)), "b4": run(4, rank(1, 4)),
+		"candidate": run(4, func(i int) int { return [5]int{0, 3, 11, 3, 3}[i] }),
+		"worse":     run(4, func(i int) int { return [5]int{0, 11, 11, 3, 3}[i] })})
+	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-min-change", "-1"}
+	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"]}
+
+	code, rep, summary := gateRun(t, f, rebuilds...)
+	if code != 0 || rep.WorseByDrop != 3 || rep.RebuildFloor == nil || *rep.RebuildFloor != want || rep.MaxDrops != 0 {
+		t.Fatalf("3 drops: exit %d, floor %+v, report %+v", code, rep.RebuildFloor, rep)
+	}
+	if line := fmt.Sprintf("gate: rebuild floor 3 queries worse by at least 0.5, from %s to %s\n", f["b2"], f["b3"]); !strings.Contains(summary, line) {
+		t.Fatalf("summary:\n%s", summary)
+	}
+
+	f["candidate"] = f["worse"]
+	code, rep, summary = gateRun(t, f, rebuilds...)
+	if code != 2 || rep.WorseByDrop != 4 || *rep.RebuildFloor != want || len(rep.Failures) != 1 {
+		t.Fatalf("4 drops: exit %d, report %+v", code, rep)
+	}
+	if !strings.Contains(summary, "gate: fail: 4 queries worse by at least 0.5, more than the rebuild floor 3\n") {
+		t.Fatalf("summary:\n%s", summary)
+	}
+	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 0 {
+		t.Fatalf("4 drops, -max-drops 4: exit %d", code)
 	}
 }

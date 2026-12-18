@@ -770,7 +770,7 @@ The nDCG@10 of each reranked run over all 3,452 test queries, from `results/rera
 
 gte at k 20 gives the highest nDCG@10 of the five reranked runs in the table, 0.5952, which is 0.0200 [+0.0131, +0.0272] above MiniLM at k 20 (Reranking protocol, Results, Gains). Per query it costs 9.5 times MiniLM at k 20 in dollars and 9.4 times in time alone: 0.1426 against 0.0150 USD per 1,000 queries at cpu3g, and 6.807 s against 0.726 s. Each 0.01 of nDCG@10 that gte adds over MiniLM at k 20 costs 0.064 USD per 1,000 queries at cpu3g. MiniLM's best depth is 50, at 0.5828; gte is 0.0124 above it for 3.7 times its dollars and its time alone. MiniLM at k 100 scores below k 50 for twice the cost.
 
-On NQ, gte's +0.0200 over MiniLM at k 20 costs 0.064 USD per 1,000 queries per 0.01 nDCG@10 at cpu3g and 6.08 s more per query alone. Neither reranker's time alone fits the p99 of at most 100 ms that the serving rounds hold end to end (Serving protocol, Runs): on one thread MiniLM at k 20 takes 1.152 s at p99 and gte 10.825 s.
+On NQ, neither reranker's time alone fits the p99 of at most 100 ms that the serving rounds hold end to end (Serving protocol, Runs): on one thread MiniLM at k 20 takes 1.152 s at p99 and gte 10.825 s.
 
 ## Reproduce
 

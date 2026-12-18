@@ -14,6 +14,18 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test -race ./...
+      # The module's zip, as the Go proxy and go install build it, from this
+      # commit through the go command itself, with the checkout standing in
+      # for GitHub; fails above 5 MB. The go.mod files in results/ and study/
+      # keep them out of it (D072).
+      - run: |
+          cd "$RUNNER_TEMP"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$GITHUB_WORKSPACE.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/sHyanorn/retrieval-lab \
+            GOPROXY=direct GOSUMDB=off GOMODCACHE="$RUNNER_TEMP/modzip" \
+            go mod download -json "github.com/sHyanorn/retrieval-lab@$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" > modzip.json
+          size=$(stat -c %s "$(jq -r .Zip modzip.json)")
+          echo "module zip: $size bytes"
+          [ "$size" -le 5000000 ]
 
   lint:
     runs-on: ubuntu-latest

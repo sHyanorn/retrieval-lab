@@ -1,8 +1,9 @@
 name: gate-release
-# On a pushed tag gate-v*, builds cmd/gate for Linux x86-64, macOS on Apple
-# silicon and Windows x86-64, runs each binary with -h on a runner of its
-# system, and creates a draft release of the tag with the three binaries and
-# SHA256SUMS. Run by hand, it builds and runs them without a release.
+# On a pushed tag gate-v*, builds cmd/gate for Linux x86-64, Linux on 64-bit
+# Arm, macOS on Apple silicon and Windows x86-64, runs each binary with -h on
+# a runner of its system, and creates a draft release of the tag with the
+# four binaries and SHA256SUMS. Run by hand, it builds and runs them without
+# a release.
 on:
   push:
     tags: ['gate-v*']
@@ -20,7 +21,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: |
-          for f in linux-amd64 darwin-arm64 windows-amd64.exe; do
+          for f in linux-amd64 linux-arm64 darwin-arm64 windows-amd64.exe; do
             t=${f%.exe}
             CGO_ENABLED=0 GOOS=${t%-*} GOARCH=${t#*-} go build -trimpath -o "dist/gate-$f" ./cmd/gate
           done
@@ -38,6 +39,8 @@ jobs:
         include:
           - runner: ubuntu-latest
             file: gate-linux-amd64
+          - runner: ubuntu-24.04-arm
+            file: gate-linux-arm64
           - runner: macos-latest
             file: gate-darwin-arm64
           - runner: windows-latest
@@ -71,4 +74,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes "cmd/gate built from $GITHUB_SHA with CGO_ENABLED=0 and -trimpath; SHA256SUMS lists the SHA-256 of the three binaries." dist/*
+            --notes "cmd/gate built from $GITHUB_SHA with CGO_ENABLED=0 and -trimpath; SHA256SUMS lists the SHA-256 of the four binaries." dist/*

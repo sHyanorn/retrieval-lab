@@ -17,7 +17,9 @@
 // with which the candidate is compared, and the others are runs of rebuilds
 // of its index. The most queries worse by at least -drop from one of these
 // runs to another, over every ordered pair, is the rebuild floor, and the
-// candidate may have as many as the larger of the floor and -max-drops.
+// candidate may have as many as the larger of the floor and -max-drops. A
+// rebuild's run that lacks a query of the qrels that the first holds is an
+// error.
 //
 // Exit status: 0 when the candidate passes, 2 when it fails, 1 on an error.
 package main
@@ -190,6 +192,13 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		if i == 0 {
 			base = run
 		}
+		lacks := slices.DeleteFunc(missing(qrels, run), func(qid string) bool {
+			_, held := base[qid]
+			return !held
+		})
+		if len(lacks) > 0 {
+			return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s", path, len(lacks), basePaths[0], listed(lacks, 5))
+		}
 		baseScores = append(baseScores, score(run))
 	}
 	cand, err := read(candPath, eval.ReadRun)
@@ -317,6 +326,14 @@ func missing(qrels eval.Qrels, run eval.Run) []string {
 		}
 	}
 	return out
+}
+
+// listed joins the first n IDs, and says how many more there are.
+func listed(ids []string, n int) string {
+	if len(ids) <= n {
+		return strings.Join(ids, ", ")
+	}
+	return fmt.Sprintf("%s and %d more", strings.Join(ids[:n], ", "), len(ids)-n)
 }
 
 // printed is a score in units of 0.0001 as "%.4f" prints it, so that

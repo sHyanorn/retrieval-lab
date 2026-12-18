@@ -352,3 +352,24 @@ func TestRebuildFloor(t *testing.T) {
 		t.Fatalf("4 drops, -max-drops 4: exit %d", code)
 	}
 }
+
+// A rebuild run that lacks a query the serving run holds is an error, since
+// its 0 would raise the floor; a query missing from every baseline is not.
+func TestRebuildMissingAQuery(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, first), "candidate": run(7, first),
+		"b2": run(7, except(3, 0)), "b3": run(7, func(i int) int { return min(i/7, 1) })})
+	code, _, summary := gateRun(t, f, "-baseline", f["b2"])
+	if want := fmt.Sprintf("gate: %s lacks 1 queries of the qrels that %s holds: q3\n", f["b2"], f["baseline"]); code != 1 || summary != want {
+		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
+	}
+	code, _, summary = gateRun(t, f, "-baseline", f["b3"])
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q1, q2, q3, q4, q5 and 1 more\n", f["b3"], f["baseline"]); code != 1 || summary != want {
+		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
+	}
+
+	f = files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, except(4, 0)), "candidate": run(7, first), "b2": run(7, except(4, 0))})
+	code, rep, _ := gateRun(t, f, "-baseline", f["b2"])
+	if code != 0 || rep.RebuildFloor == nil || rep.RebuildFloor.WorseByDrop != 0 || len(rep.MissingBaseline) != 1 || rep.MissingBaseline[0] != "q4" {
+		t.Fatalf("q4 missing from both: exit %d, report %+v", code, rep)
+	}
+}

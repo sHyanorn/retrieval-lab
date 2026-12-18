@@ -21,7 +21,13 @@
 // rebuild's run that lacks a query of the qrels that the first holds is an
 // error.
 //
-// Exit status: 0 when the candidate passes, 2 when it fails, 1 on an error.
+// A run that shares no query ID with the qrels is an error, as is a baseline
+// whose top k holds no document the qrels judge for any query, and a run
+// whose score rises with the rank in most of its queries, as a distance
+// does, since nDCG orders a run by score.
+//
+// Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
+// unreadable input, 2 when the candidate fails.
 package main
 
 import (
@@ -125,6 +131,11 @@ func (p *paths) Set(v string) error {
 func gate(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("gate", flag.ContinueOnError)
 	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		fmt.Fprint(stderr, "Usage: gate -qrels file -baseline run [-baseline run]... -candidate run [flags]\n\n"+ //nolint:errcheck // help text; the exit status does not depend on it
+			"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails.\n\nFlags:\n")
+		fs.PrintDefaults()
+	}
 	opt := defaults()
 	qrelsPath := fs.String("qrels", "", "TREC qrels file")
 	var basePaths paths
@@ -164,8 +175,13 @@ func gate(args []string, stdout, stderr io.Writer) int {
 // check reads the inputs, scores the runs and compares the candidate with
 // the first baseline.
 func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath string, opt options) (report, error) {
-	if qrelsPath == "" || len(basePaths) == 0 || candPath == "" {
+	switch {
+	case qrelsPath == "" || len(basePaths) == 0 || candPath == "":
 		return report{}, errors.New("-qrels, -baseline and -candidate are required")
+	case opt.k < 1:
+		return report{}, fmt.Errorf("-k %d is below 1", opt.k)
+	case opt.worst < 0:
+		return report{}, fmt.Errorf("-worst %d is below 0", opt.worst)
 	}
 	qrels, err := read(qrelsPath, eval.ReadQrels)
 	if err != nil {
@@ -175,17 +191,24 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("%s holds no query", qrelsPath)
 	}
 	qids := slices.Sorted(maps.Keys(qrels))
-	score := func(run eval.Run) []float64 {
-		s := make([]float64, len(qids))
+	// score returns the run's nDCG@k by query, and whether the top k of any
+	// query holds a document the qrels judge.
+	score := func(run eval.Run) ([]float64, bool) {
+		s, judged := make([]float64, len(qids)), false
 		for i, qid := range qids {
-			s[i] = eval.NDCG(qrels[qid], eval.Ranked(run[qid]), opt.k)
+			ranked := eval.Ranked(run[qid])
+			s[i] = eval.NDCG(qrels[qid], ranked, opt.k)
+			judged = judged || slices.ContainsFunc(ranked[:min(opt.k, len(ranked))], func(h eval.Hit) bool {
+				_, ok := qrels[qid][h.DocID]
+				return ok
+			})
 		}
-		return s
+		return s, judged
 	}
 	var base eval.Run
 	var baseScores [][]float64
 	for i, path := range basePaths {
-		run, err := read(path, eval.ReadRun)
+		run, err := readRun(path, qrels)
 		if err != nil {
 			return report{}, err
 		}
@@ -199,9 +222,13 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		if len(lacks) > 0 {
 			return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s", path, len(lacks), basePaths[0], listed(lacks, 5))
 		}
-		baseScores = append(baseScores, score(run))
+		s, judged := score(run)
+		if !judged {
+			return report{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge; check that its document IDs are the qrels'", path, opt.k)
+		}
+		baseScores = append(baseScores, s)
 	}
-	cand, err := read(candPath, eval.ReadRun)
+	cand, err := readRun(candPath, qrels)
 	if err != nil {
 		return report{}, err
 	}
@@ -219,7 +246,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		}
 		mustLost = lost(qrels, base, cand, must, opt.k)
 	}
-	candScores := score(cand)
+	candScores, _ := score(cand)
 	var pairs []pair
 	for i, qid := range qids {
 		pairs = append(pairs, pair{qid, baseScores[0][i], candScores[i]})
@@ -231,6 +258,69 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	rep := compare(pairs, groups, mustLost, fl, opt)
 	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), missing(qrels, cand)
 	return rep, nil
+}
+
+// readRun reads the TREC run at path. A run that holds no query of the
+// qrels is an error, and so is one whose score rises with the rank in most
+// of its queries: nDCG orders a run by score, so it would score a run of
+// distances in reverse.
+func readRun(path string, qrels eval.Qrels) (eval.Run, error) {
+	run, err := read(path, eval.ReadRun)
+	if err != nil {
+		return nil, err
+	}
+	if len(missing(qrels, run)) == len(qrels) {
+		return nil, fmt.Errorf("%s shares no query ID with the qrels", path)
+	}
+	n, err := read(path, rising)
+	if err != nil {
+		return nil, err
+	}
+	if 2*n > len(run) {
+		return nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
+	}
+	return run, nil
+}
+
+// rising counts the queries of a TREC run whose line of the lowest rank has
+// a lower score than their line of the highest rank. A line whose rank is
+// no integer is left out.
+func rising(r io.Reader) (int, error) {
+	type ends struct {
+		low, high           int
+		lowScore, highScore float64
+	}
+	queries := map[string]*ends{}
+	sc := bufio.NewScanner(r)
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) != 6 {
+			continue
+		}
+		rank, err := strconv.Atoi(f[3])
+		if err != nil {
+			continue
+		}
+		score, err := strconv.ParseFloat(f[4], 64)
+		if err != nil {
+			return 0, err
+		}
+		switch e := queries[f[0]]; {
+		case e == nil:
+			queries[f[0]] = &ends{rank, rank, score, score}
+		case rank < e.low:
+			e.low, e.lowScore = rank, score
+		case rank > e.high:
+			e.high, e.highScore = rank, score
+		}
+	}
+	n := 0
+	for _, e := range queries {
+		if e.lowScore < e.highScore {
+			n++
+		}
+	}
+	return n, sc.Err()
 }
 
 // read parses the file at path, naming it in a parse error.

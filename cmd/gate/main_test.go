@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -371,5 +372,120 @@ func TestRebuildMissingAQuery(t *testing.T) {
 	code, rep, _ := gateRun(t, f, "-baseline", f["b2"])
 	if code != 0 || rep.RebuildFloor == nil || rep.RebuildFloor.WorseByDrop != 0 || len(rep.MissingBaseline) != 1 || rep.MissingBaseline[0] != "q4" {
 		t.Fatalf("q4 missing from both: exit %d, report %+v", code, rep)
+	}
+}
+
+// Runs whose document IDs carry a prefix the qrels' lack score 0 on every
+// query, as do runs whose query IDs lack the qrels' prefix: the gate cannot
+// compare them and says why.
+func TestRunsThatMatchNoJudgment(t *testing.T) {
+	docs := strings.ReplaceAll(run(4, first), " Q0 ", " Q0 doc-")
+	qids := strings.ReplaceAll("\n"+run(4, first), "\nq", "\n")[1:]
+	for name, c := range map[string]struct {
+		baseline, candidate, want string
+	}{
+		"document IDs":            {docs, docs, "no query's top 10 holds a document the qrels judge"},
+		"query IDs":               {qids, qids, "shares no query ID with the qrels"},
+		"candidate's query IDs":   {run(4, first), qids, "shares no query ID with the qrels"},
+		"baseline's query IDs":    {qids, run(4, first), "shares no query ID with the qrels"},
+		"baseline's document IDs": {docs, run(4, first), "no query's top 10 holds a document the qrels judge"},
+	} {
+		f := files(t, map[string]string{"qrels": qrels(4), "baseline": c.baseline, "candidate": c.candidate})
+		if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, c.want) {
+			t.Errorf("%s: exit %d, stderr %q", name, code, summary)
+		}
+	}
+}
+
+// -k below 1 and -worst below 0 are errors, not a pass or a failed candidate.
+func TestFlagsOutOfRange(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
+	for _, flags := range [][]string{{"-k", "0"}, {"-k", "-1"}, {"-worst", "-1"}} {
+		if code, _, summary := gateRun(t, f, flags...); code != 1 || !strings.Contains(summary, "gate: "+flags[0]) {
+			t.Errorf("%v: exit %d, stderr %q", flags, code, summary)
+		}
+	}
+}
+
+func TestHelpStatesTheExitStatus(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := gate([]string{"-h"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	if want := "Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails."; !strings.Contains(stderr.String(), want) {
+		t.Fatalf("stderr:\n%s\nwant %q", stderr.String(), want)
+	}
+}
+
+// A run whose score rises with the rank in most queries, as a distance does,
+// is scored by trec_eval's rule in reverse: an error that says how to fix it.
+func TestScoresRisingWithTheRank(t *testing.T) {
+	// q<i>'s relevant document at rank 1 with distance 0.1, an unjudged one
+	// at rank 2 with 0.2; up to rising of the queries written so.
+	distances := func(n, rising int) string {
+		var b strings.Builder
+		for i := 1; i <= n; i++ {
+			s1, s2 := 0.9, 0.8
+			if i <= rising {
+				s1, s2 = 0.1, 0.2
+			}
+			fmt.Fprintf(&b, "q%d Q0 r%d 1 %g t\nq%d Q0 u%d 2 %g t\n", i, i, s1, i, i, s2)
+		}
+		return b.String()
+	}
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 4), "candidate": distances(4, 4)})
+	code, _, summary := gateRun(t, f)
+	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write a score that falls with the rank, such as the negated distance\n", f["baseline"]); code != 1 || summary != want {
+		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
+	}
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 3)})
+	if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "4"); code != 1 || !strings.Contains(summary, "rises with the rank in 3 of its 4 queries") {
+		t.Fatalf("candidate: exit %d, stderr %q", code, summary)
+	}
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 2)})
+	if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "4"); code != 0 {
+		t.Fatalf("2 of 4 rising: exit %d, stderr %q", code, summary)
+	}
+}
+
+// The README's line that converts a BEIR dataset's qrels/test.tsv, a header
+// and three columns, writes qrels the gate reads.
+func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("no sh")
+	}
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var line string
+	for l := range strings.Lines(string(readme)) {
+		if strings.HasPrefix(l, "awk ") && strings.Contains(l, "qrels/test.tsv") {
+			line = l
+		}
+	}
+	if line == "" {
+		t.Fatal("README.md has no line that converts qrels/test.tsv with awk")
+	}
+	f := files(t, map[string]string{"baseline": run(2, first), "candidate": run(2, except(2, 2))})
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "qrels"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\nq1\tr1\t1\nq2\tr2\t2\nq2\tu1\t0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(sh, "-c", line)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v\n%s", line, err, out)
+	}
+	f["qrels"] = filepath.Join(dir, "qrels.txt")
+	if got, err := os.ReadFile(f["qrels"]); err != nil || string(got) != "q1 0 r1 1\nq2 0 r2 2\nq2 0 u1 0\n" {
+		t.Fatalf("qrels.txt %q, %v", got, err)
+	}
+	if code, rep, summary := gateRun(t, f, "-min-change", "-1"); code != 0 || rep.Queries != 2 || rep.Worse != 1 {
+		t.Fatalf("exit %d, report %+v\n%s", code, rep, summary)
 	}
 }

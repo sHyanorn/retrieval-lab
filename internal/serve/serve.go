@@ -42,12 +42,20 @@ const (
 	DefaultEncoder    = "float32"
 )
 
+// DefaultDeadline is the default of cmd/serve's -deadline, cmd/load's
+// -timeout, within which came every response of round R1 that cmd/load
+// counted (D070).
+const DefaultDeadline = 2 * time.Second
+
 // Config is a configuration of SPEC §7's grid that the dense and hybrid
 // modes search with: ef, the depths that hybrid fuses, and the code the
-// graph search runs on, which must be the store's.
+// graph search runs on, which must be the store's. Deadline is how long a
+// hybrid search waits for one branch once the other has its hits; 0 waits
+// without limit.
 type Config struct {
 	EF, DenseDepth, BM25Depth int
 	Code                      dense.Code
+	Deadline                  time.Duration
 }
 
 // Searcher runs requests on a store. ONNX Runtime calls, BM25 and HNSW
@@ -85,10 +93,11 @@ type Request struct {
 }
 
 // Stages are the times of a request's stages, each from the moment it
-// holds its slot; a stage that did not run is 0. Wait is the time the
+// holds its slot; a stage that did not run, or whose branch a hybrid
+// search dropped at its deadline, is 0. Wait is the time the
 // request's searches waited for their slots, summed over them, as BM25 and
 // the dense branch of a hybrid request are each counted though they
-// overlap.
+// overlap, and leaves out a dropped branch's.
 type Stages struct {
 	Encode, BM25, Dense, Fuse, Wait time.Duration
 }
@@ -101,8 +110,9 @@ type errBad struct{ error }
 
 func bad(format string, a ...any) error { return errBad{fmt.Errorf(format, a...)} }
 
-// BranchError is the error of a hybrid search one of whose branches failed,
-// which Search returns with the other branch's hits fused alone.
+// BranchError is the error of a hybrid search one of whose branches failed
+// or missed the deadline, which Search returns with the other branch's hits
+// fused alone.
 type BranchError struct {
 	Branch string // bm25 or dense
 	Err    error
@@ -117,8 +127,10 @@ func (e *BranchError) Unwrap() error { return e.Err }
 // bm25 mode BM25's top k. Dense hits are scored and ordered as exact search
 // scores them (D011). BM25 starts with the encoder, and the graph search
 // follows the encoder; a request with a vector skips the encoder. When one
-// branch of a hybrid search fails, Search returns the other's hits fused as
-// a single list and a *BranchError; when both fail, an error alone. A
+// branch of a hybrid search fails, or has no hits within the deadline of the
+// other's, Search returns the other's hits fused as a single list and a
+// *BranchError; when both fail, an error alone. A dropped branch runs on
+// until its search returns, holding its slot, and runs no further search. A
 // request whose ctx is done while it waits for a slot leaves without
 // running and returns ctx's error; a search already running runs to its end.
 func (s *Searcher) Search(ctx context.Context, r Request) ([]eval.Hit, Stages, error) {
@@ -151,37 +163,70 @@ func (s *Searcher) Search(ctx context.Context, r Request) ([]eval.Hit, Stages, e
 		hits, err := s.dense(ctx, r, r.K, &st)
 		return hits, st, err
 	case "hybrid":
-		type result struct {
-			hits []eval.Hit
-			wait time.Duration
-			err  error
-		}
-		lexical := make(chan result, 1)
+		// A dropped branch that still waits for a slot leaves the queue
+		// when Search returns.
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		lexical, semantic := make(chan branch, 1), make(chan branch, 1)
 		go func() {
-			var lr result
-			lr.hits, lr.err = s.bm25(ctx, r.Query, s.cfg.BM25Depth, &lr.wait, &st.BM25)
-			lexical <- lr
+			var b branch
+			b.hits, b.err = s.bm25(ctx, r.Query, s.cfg.BM25Depth, &b.st.Wait, &b.st.BM25)
+			lexical <- b
 		}()
-		semantic, derr := s.dense(ctx, r, s.cfg.DenseDepth, &st)
-		lr := <-lexical
-		st.Wait += lr.wait
+		go func() {
+			var b branch
+			b.hits, b.err = s.dense(ctx, r, s.cfg.DenseDepth, &b.st)
+			semantic <- b
+		}()
+		var lr, dr branch
+		select {
+		case lr = <-lexical:
+			dr = s.other(lr, semantic)
+		case dr = <-semantic:
+			lr = s.other(dr, lexical)
+		}
+		st = Stages{Encode: dr.st.Encode, BM25: lr.st.BM25, Dense: dr.st.Dense, Wait: lr.st.Wait + dr.st.Wait}
 		var failed error
 		switch {
-		case (lr.err != nil || derr != nil) && ctx.Err() != nil:
+		case (lr.err != nil || dr.err != nil) && ctx.Err() != nil:
 			return nil, st, ctx.Err()
-		case lr.err != nil && derr != nil:
-			return nil, st, errors.Join(lr.err, derr)
+		case lr.err != nil && dr.err != nil:
+			return nil, st, errors.Join(lr.err, dr.err)
 		case lr.err != nil:
 			failed = &BranchError{"bm25", lr.err}
-		case derr != nil:
-			failed = &BranchError{"dense", derr}
+		case dr.err != nil:
+			failed = &BranchError{"dense", dr.err}
 		}
 		start := time.Now()
-		fused := Fuse(lr.hits, semantic, s.cfg, r.K)
+		fused := Fuse(lr.hits, dr.hits, s.cfg, r.K)
 		st.Fuse = time.Since(start)
 		return fused, st, failed
 	}
 	panic("serve: mode " + r.Mode + " passed the check above")
+}
+
+// branch is the outcome of one branch of a hybrid search.
+type branch struct {
+	hits []eval.Hit
+	st   Stages
+	err  error
+}
+
+// other returns the branch c sends. When first has its hits and the
+// searcher a deadline, it waits at most the deadline and then drops the
+// branch: it returns one that failed, with no hits and no stages.
+func (s *Searcher) other(first branch, c <-chan branch) branch {
+	if first.err != nil || s.cfg.Deadline <= 0 {
+		return <-c
+	}
+	t := time.NewTimer(s.cfg.Deadline)
+	defer t.Stop()
+	select {
+	case b := <-c:
+		return b
+	case <-t.C:
+		return branch{err: fmt.Errorf("no hits within %v of the other branch's", s.cfg.Deadline)}
+	}
 }
 
 // run waits for a slot, adding the wait to wait, then holds it while fn
@@ -254,8 +299,8 @@ type Hit struct {
 // Response is the body of a search's answer. Scores are float64, which
 // encoding/json writes in the shortest form that reads back to the same
 // value, so a client gets the in-process hits exactly. Degraded is set only
-// when a branch of a hybrid search failed: it names the branch and its
-// error, and the hits are the other branch's alone.
+// when a branch of a hybrid search failed or missed the deadline: it names
+// the branch and its error, and the hits are the other branch's alone.
 type Response struct {
 	Hits   []Hit `json:"hits"`
 	Stages struct {
@@ -283,8 +328,9 @@ func NewResponse(hits []eval.Hit, st Stages) Response {
 // Handler serves POST /search and GET /healthz, which answers 200 once the
 // handler exists, that is once the store is open. A search runs under its
 // request's context, so a request whose client has gone leaves the queue
-// unanswered. A hybrid search one of whose branches failed is answered with
-// status 200, the other branch's hits and Degraded, and logged.
+// unanswered. A hybrid search one of whose branches failed or missed the
+// deadline is answered with status 200, the other branch's hits and
+// Degraded, and logged.
 func Handler(s *Searcher) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

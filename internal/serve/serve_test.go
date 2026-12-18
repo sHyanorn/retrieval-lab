@@ -357,6 +357,62 @@ func TestHybridWithAFailedEncoder(t *testing.T) {
 	}
 }
 
+// TestHybridWithASlowEncoder serves a hybrid request whose encoder returns
+// long after the deadline: the response comes within the deadline of BM25's
+// hits, holds them fused as a single list, names the dense branch, and
+// reports no time for the stages of the branch it dropped.
+func TestHybridWithASlowEncoder(t *testing.T) {
+	st, _ := testStore(t, 120, dense.Float32)
+	const deadline, margin, stall = 50 * time.Millisecond, 400 * time.Millisecond, time.Second
+	cfg := Config{EF: 40, DenseDepth: 20, BM25Depth: 30, Code: dense.Float32, Deadline: deadline}
+	returned := make(chan struct{}, 1)
+	slow := func(q string) ([]float32, error) {
+		defer func() { returned <- struct{}{} }()
+		time.Sleep(stall)
+		return fakeEncoder(q)
+	}
+	s, err := NewSearcher(st, slow, cfg, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	log.SetOutput(io.Discard)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	srv := httptest.NewServer(Handler(s))
+	defer srv.Close()
+	start := time.Now()
+	status, raw, err := post(context.Background(), srv, `{"query": "apple banana", "k": 10, "mode": "hybrid"}`)
+	took := time.Since(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var resp struct {
+		Hits     []Hit              `json:"hits"`
+		Stages   map[string]float64 `json:"stages_us"`
+		Degraded string             `json:"degraded"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		t.Fatalf("status %d, %s: %v", status, bytes.TrimSpace(raw), err)
+	}
+	if status != http.StatusOK || took > deadline+margin || !strings.HasPrefix(resp.Degraded, "dense: ") {
+		t.Errorf("status %d in %v, degraded %q; want 200 within %v, naming the dense branch", status, took.Round(time.Millisecond), resp.Degraded, deadline+margin)
+	}
+	lexical, err := st.BM25.Search("apple banana", cfg.BM25Depth)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []Hit
+	for _, h := range Fuse(lexical, nil, cfg, 10) {
+		want = append(want, Hit{h.DocID, h.Score})
+	}
+	if len(want) == 0 || !slices.Equal(resp.Hits, want) {
+		t.Errorf("hits %v, want BM25's fused alone, %v", resp.Hits, want)
+	}
+	if resp.Stages["encode"] != 0 || resp.Stages["dense"] != 0 || resp.Stages["bm25"] == 0 {
+		t.Errorf("stages_us %v: want BM25's time and none for the dropped branch", resp.Stages)
+	}
+	<-returned // the encoder returns before the store closes
+}
+
 // TestReadTimes reads a record written before the wait was recorded and
 // one written after.
 func TestReadTimes(t *testing.T) {

@@ -13,7 +13,8 @@
 // vectors in the layout -queries reads, and needs no -dir when it runs alone.
 // With -queries every request carries its vector and skips the encoder.
 // -code picks the code of the graph search and -encoder the query encoder,
-// float32 or int8.
+// float32 or int8. -deadline bounds the wait of a hybrid search for its
+// later branch (D070).
 package main
 
 import (
@@ -66,6 +67,7 @@ func main() {
 	flag.IntVar(&o.cfg.DenseDepth, "dense-depth", serve.DefaultDenseDepth, "hits of the graph search that hybrid fuses")
 	flag.IntVar(&o.cfg.BM25Depth, "bm25-depth", serve.DefaultBM25Depth, "hits of BM25 that hybrid fuses")
 	flag.StringVar(&o.code, "code", serve.DefaultCode, "code of the graph search: float32, or int8 or binary rescored in float32")
+	flag.DurationVar(&o.cfg.Deadline, "deadline", serve.DefaultDeadline, "how long a hybrid search waits for its later branch once the other has its hits, before it answers from the other alone; 0 waits without limit")
 	flag.StringVar(&o.encoder, "encoder", serve.DefaultEncoder, "query encoder: float32, or int8 (D039); with -queries, the encoder of its vectors, as -times records it")
 	flag.StringVar(&o.addr, "addr", "localhost:8080", "address to serve on")
 	flag.StringVar(&o.pprof, "pprof", "", "address of the profiles; none if empty")

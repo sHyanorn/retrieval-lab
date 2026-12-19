@@ -4,6 +4,7 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## Unreleased
 
-- The first `-baseline` must hold every query of the qrels that the candidate's run holds: one that lacks any is an error, exit status 1, naming their count and up to five IDs, where it scored them 0 and could pass a worse candidate ([D074](docs/DECISIONS.md)).
-- A candidate whose top k holds no document the qrels judge for any query is an error, exit status 1, as such a baseline already was, where it failed as a regression with exit status 2.
-- BEIR's qrels, a header line and three columns, are an error that gives the `awk` line converting them to TREC qrels.
+- The first `-baseline` must hold every query of the qrels with a relevant document that the candidate's run holds: one that lacks any is an error, exit status 1, naming their count and up to five IDs, where it scored them 0 and could pass a worse candidate ([D074](docs/DECISIONS.md)).
+- A candidate whose top k holds no document the qrels judge for any query is an error, exit status 1, as such a baseline already was, where it failed as a regression with exit status 2. The error, for a baseline too, says that either the run's document IDs are not the qrels' or it found no judged document for any query.
+- A rebuild's run that lacks a query of the qrels with no relevant document, which scores 0 in every run, is no longer an error.
+- BEIR's qrels, a header line and three columns, were already an error; the error now names them and gives the `awk` line that converts them to TREC qrels, with the path quoted for the shell.

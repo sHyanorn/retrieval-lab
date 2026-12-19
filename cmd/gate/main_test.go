@@ -164,6 +164,21 @@ func TestQueryMissingFromARunScoresZero(t *testing.T) {
 	}
 }
 
+// A query of the qrels that neither run holds scores 0 in both, and the
+// summary counts it for each.
+func TestQueryMissingFromBothRuns(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, except(4, 0)), "candidate": run(4, except(4, 0))})
+	code, rep, summary := gateRun(t, f)
+	if code != 0 || !slices.Equal(rep.MissingBaseline, []string{"q4"}) || !slices.Equal(rep.MissingCandidate, []string{"q4"}) {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	for _, want := range []string{"gate: 1 queries missing from the baseline run, scored 0\n", "gate: 1 queries missing from the candidate run, scored 0\n"} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("summary:\n%s\nwant %q", summary, want)
+		}
+	}
+}
+
 func TestGroups(t *testing.T) {
 	cand := run(4, except(3, 2))
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand,
@@ -398,6 +413,20 @@ func TestBaselineLackingQueriesOfTheCandidate(t *testing.T) {
 	}
 }
 
+// A query of the qrels with no relevant document scores 0 in every run, so
+// a baseline that lacks it hides nothing: neither the serving run nor a
+// rebuild's run is an error for lacking it.
+func TestBaselineLackingAQueryWithNoRelevantDocument(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4) + "q5 0 r5 0\n", "baseline": run(4, first), "candidate": run(5, first)})
+	if code, rep, summary := gateRun(t, f); code != 0 || !slices.Equal(rep.MissingBaseline, []string{"q5"}) {
+		t.Fatalf("serving run: exit %d, report %+v\n%s", code, rep, summary)
+	}
+	f["baseline"], f["candidate"] = f["candidate"], f["baseline"]
+	if code, rep, summary := gateRun(t, f, "-baseline", f["candidate"]); code != 0 || rep.RebuildFloor == nil {
+		t.Fatalf("rebuild's run: exit %d, report %+v\n%s", code, rep, summary)
+	}
+}
+
 // Runs whose document IDs carry a prefix the qrels' lack score 0 on every
 // query, as do runs whose query IDs lack the qrels' prefix: the gate cannot
 // compare them and says why.
@@ -418,6 +447,18 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 		if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, c.want) {
 			t.Errorf("%s: exit %d, stderr %q", name, code, summary)
 		}
+	}
+}
+
+// A candidate that finds nothing for any query, and writes for each the line
+// of an unjudged document that the README asks for, matches no judgment
+// either, and the error names both causes.
+func TestCandidateThatFindsNothingJudged(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(3), "baseline": run(3, first),
+		"candidate": "q1 Q0 none 1 0 none\nq2 Q0 none 1 0 none\nq3 Q0 none 1 0 none\n", "must": "q1\n"})
+	code, _, summary := gateRun(t, f, "-must", f["must"])
+	if want := fmt.Sprintf("gate: %s: no query's top 10 holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query\n", f["candidate"]); code != 1 || summary != want {
+		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 }
 
@@ -512,8 +553,8 @@ func TestRebuildFloorOfTheMean(t *testing.T) {
 }
 
 // The gate refuses a BEIR dataset's qrels/test.tsv, a header and three
-// columns, with the README's line that converts it, which writes qrels the
-// gate reads.
+// columns, with the README's line that converts it, the path quoted for the
+// shell, which writes qrels the gate reads.
 func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 	sh, err := exec.LookPath("sh")
 	if err != nil {
@@ -533,8 +574,8 @@ func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 		t.Fatal("README.md has no line that converts qrels/test.tsv with awk")
 	}
 	f := files(t, map[string]string{"baseline": run(2, first), "candidate": run(2, except(2, 2))})
-	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "qrels"), 0o755); err != nil {
+	dir := filepath.Join(t.TempDir(), "BEIR data")
+	if err := os.MkdirAll(filepath.Join(dir, "qrels"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\nq1\tr1\t1\nq2\tr2\t2\nq2\tu1\t0\n"), 0o644); err != nil {
@@ -542,14 +583,15 @@ func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 	}
 	beir := filepath.Join(dir, "qrels", "test.tsv")
 	g := map[string]string{"qrels": beir, "baseline": f["baseline"], "candidate": f["candidate"]}
-	if code, _, summary := gateRun(t, g); code != 1 || !strings.Contains(summary, "BEIR's qrels") ||
-		!strings.Contains(summary, strings.Replace(strings.TrimSpace(line), "qrels/test.tsv", beir, 1)) {
-		t.Fatalf("BEIR's qrels: exit %d, stderr %q", code, summary)
+	code, _, summary := gateRun(t, g)
+	quoted := strings.Replace(strings.TrimSpace(line), "qrels/test.tsv", "'"+beir+"'", 1)
+	if code != 1 || !strings.Contains(summary, "BEIR's qrels") || !strings.HasSuffix(summary, " "+quoted+"\n") {
+		t.Fatalf("BEIR's qrels: exit %d, stderr %q, want it to end with %q", code, summary, quoted)
 	}
-	cmd := exec.Command(sh, "-c", line)
+	cmd := exec.Command(sh, "-c", quoted)
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("%s: %v\n%s", line, err, out)
+		t.Fatalf("%s: %v\n%s", quoted, err, out)
 	}
 	f["qrels"] = filepath.Join(dir, "qrels.txt")
 	if got, err := os.ReadFile(f["qrels"]); err != nil || string(got) != "q1 0 r1 1\nq2 0 r2 2\nq2 0 u1 0\n" {

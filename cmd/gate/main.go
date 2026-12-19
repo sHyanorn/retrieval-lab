@@ -20,12 +20,13 @@
 // candidate may have as many as the larger of the floor and -max-drops; the
 // upper end of its interval may be as low as the lower of -min-change and
 // the most negative change in the mean from one of these runs to another
-// (D071). A rebuild's run that lacks a query of the qrels that the first
-// holds is an error, as is the first when it lacks one the candidate holds
-// (D074).
+// (D071). A rebuild's run that lacks a query of the qrels with a relevant
+// document that the first holds is an error, as is the first when it lacks
+// one the candidate holds (D074).
 //
 // A run that shares no query ID with the qrels is an error, as is a run
-// whose top k holds no document the qrels judge for any query, a run whose
+// whose top k holds no document the qrels judge for any query, because its
+// document IDs are not the qrels' or because it found none, a run whose
 // score rises with the rank in most of its queries, as a distance does,
 // since nDCG orders a run by score, and BEIR's qrels, which the README
 // converts.
@@ -225,7 +226,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 			})
 		}
 		if !judged {
-			return nil, nil, fmt.Errorf("%s: no query's top %d holds a document the qrels judge; check that its document IDs are the qrels'", path, opt.k)
+			return nil, nil, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
 		return top, s, nil
 	}
@@ -285,11 +286,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 const beirHeader = "query-id\tcorpus-id\tscore"
 
 // readQrels reads the TREC qrels at path from r. BEIR's qrels, a header and
-// three columns, are an error that gives the README's line converting them.
+// three columns, are an error that gives the README's line converting them,
+// with the path quoted for the shell.
 func readQrels(r io.Reader, path string) (eval.Qrels, error) {
 	br := bufio.NewReader(r)
 	if head, err := br.Peek(len(beirHeader)); err == nil && string(head) == beirHeader {
-		return nil, fmt.Errorf("BEIR's qrels, a header line and three columns, where the gate reads TREC qrels; convert them with awk 'NR > 1 {print $1, 0, $2, $3}' %s > qrels.txt", path)
+		return nil, fmt.Errorf("BEIR's qrels, a header line and three columns, where the gate reads TREC qrels; convert them with awk 'NR > 1 {print $1, 0, $2, $3}' '%s' > qrels.txt", strings.ReplaceAll(path, "'", `'\''`))
 	}
 	return eval.ReadQrels(br)
 }
@@ -453,12 +455,13 @@ func missing(qrels eval.Qrels, run eval.Run) []string {
 	return out
 }
 
-// lacking returns, in ID order, the queries of qrels that run lacks and
-// held holds.
+// lacking returns, in ID order, the queries of qrels with a relevant
+// document that run lacks and held holds. A query with none scores 0 in
+// every run, so its absence hides nothing.
 func lacking(qrels eval.Qrels, run, held eval.Run) []string {
 	return slices.DeleteFunc(missing(qrels, run), func(qid string) bool {
 		_, ok := held[qid]
-		return !ok
+		return !ok || !relevant(qrels[qid])
 	})
 }
 

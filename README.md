@@ -106,6 +106,8 @@ This downloads the six BEIR datasets and checks them against `scripts/data.sha25
 
 `make dense-assets`, then `make embed dense dense-table`, encode the corpora and write and check the dense runs. `make ann ann-table` and `make fuse fusion-table` do the same for HNSW and fusion. [docs/RERUN.md](docs/RERUN.md) has every step, the study's encoder and its collection of per-query files.
 
+[docs/OWN-DATA.md](docs/OWN-DATA.md) gates a change on your own queries and runs the pipeline on your own corpus.
+
 ## Limits
 
 - The run checksums hold on amd64; other architectures are not checked.

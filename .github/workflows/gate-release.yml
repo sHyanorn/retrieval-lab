@@ -2,12 +2,18 @@ name: gate-release
 # On a pushed tag gate-v*, builds cmd/gate for Linux x86-64, Linux on 64-bit
 # Arm, macOS on Apple silicon and Windows x86-64, runs each binary with -h on
 # a runner of its system, and creates a draft release of the tag with the
-# four binaries and SHA256SUMS. Run by hand, it builds and runs them without
-# a release.
+# four binaries and SHA256SUMS. The release notes are the CHANGELOG.md section
+# headed with the tag; the build fails if it has none. Run by hand, it prints
+# the notes of the version given, or of the newest gate-v section, and builds
+# and runs the binaries without a release.
 on:
   push:
     tags: ['gate-v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: CHANGELOG.md section to print, e.g. gate-v0.2.0 (default the newest)
+        required: false
 
 permissions:
   contents: read
@@ -15,8 +21,19 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: notes
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+        run: |
+          awk -v t="$TAG" '/^## /{if(p)exit; p=(t=="" ? $2~/^gate-v/ : $2==t); next} p' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md has no section ## ${TAG:-gate-v*}" >&2; exit 1; }
+          printf '\n%s\n' "cmd/gate built from $GITHUB_SHA with CGO_ENABLED=0 and -trimpath; SHA256SUMS lists the SHA-256 of the four binaries." >> notes.md
+          cat notes.md
+          { echo 'notes<<NOTES_EOF'; cat notes.md; echo NOTES_EOF; } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -59,7 +76,7 @@ jobs:
           FILE: ${{ matrix.file }}
 
   release:
-    needs: run
+    needs: [build, run]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -72,6 +89,5 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes "cmd/gate built from $GITHUB_SHA with CGO_ENABLED=0 and -trimpath; SHA256SUMS lists the SHA-256 of the four binaries." dist/*
+          NOTES: ${{ needs.build.outputs.notes }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES" dist/*

@@ -2,7 +2,7 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`.
 
-## Unreleased
+## gate-v0.2.0
 
 - The first `-baseline` must hold every query of the qrels with a relevant document that the candidate's run holds: one that lacks any is an error, exit status 1, naming their count and up to five IDs, where it scored them 0 and could pass a worse candidate ([D074](docs/DECISIONS.md)).
 - A candidate whose top k holds no document the qrels judge for any query is an error, exit status 1, as such a baseline already was, where it failed as a regression with exit status 2. The error, for a baseline too, says that either the run's document IDs are not the qrels' or it found no judged document for any query.

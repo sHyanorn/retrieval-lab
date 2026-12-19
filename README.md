@@ -42,6 +42,34 @@ gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navig
 
 The default `-max-drops` of 0 holds when both runs search the same build of the index, or a deterministic one such as exact search. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: pass the serving run and the runs of three rebuilds of the serving index with other seeds as `-baseline`, the serving run first. The gate then allows as many large drops as the most it counts from one of these runs to another, or `-max-drops` if that is more, and an upper end of the interval as low as the most negative change in the mean from one of these runs to another, or `-min-change` if that is lower; the report names the pair of each. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed, and its mean nDCG@10 changes by at most 0.0040 (12 ordered pairs; 5 to 48 drops over all eight models).
 
+The gate prints a summary to stderr. With six queries in two groups and one `-must` query, of which the candidate lacks one, loses the `-must` query's relevant document and drops 0.5 or more on three, it prints:
+
+```text
+gate: 6 queries, nDCG@10 0.8333 to 0.5218, change -0.3115 [-0.8115, +0.2718]; 1 better, 1 equal, 4 worse, 3 worse by at least 0.5
+gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, -0.5000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5
+gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +0.0000]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5
+gate: 1 queries missing from the candidate run, scored 0
+gate: fail: 1 -must queries lost every relevant document from the top 10
+gate: fail: 3 queries worse by at least 0.5, more than -max-drops 0
+```
+
+The JSON report holds these keys:
+
+| Key | Value |
+|---|---|
+| `k`, `drop`, `max_drops`, `min_change` | the values of `-k`, `-drop`, `-max-drops` and `-min-change` |
+| `rebuild_floor` | with more than one `-baseline` only: the most queries worse by at least `-drop` from one baseline run to another, `worse_by_drop`, from the run `from` to the run `to`, and the most negative change in the mean, `change`, from `change_from` to `change_to` |
+| `queries` | the number of queries of the qrels |
+| `baseline`, `candidate` | the mean nDCG@k of the first baseline run and of the candidate run |
+| `change`, `interval` | the candidate's mean minus the baseline's, and its 95% interval |
+| `better`, `equal`, `worse`, `worse_by_drop` | the numbers of queries whose nDCG@k is higher, the same and lower in the candidate at four decimals, and lower by at least `-drop` |
+| `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `worse_by_drop` over its queries |
+| `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
+| `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, which score 0 |
+| `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |
+| `failures` | a sentence for each rule the candidate fails, as the summary prints it |
+| `pass` | true when the candidate passes |
+
 ## Results
 
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every table and bootstrap interval.

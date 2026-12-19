@@ -301,10 +301,11 @@ func TestNQHybridAgainstGte(t *testing.T) {
 }
 
 // With one baseline the report and the summary are as e3d83f5 wrote them,
-// byte for byte, from the files below, but for q6: e3d83f5's baseline
-// lacked it, and the gate now requires the first baseline to hold every
-// query of the qrels the candidate holds (D074), so the baseline holds it
-// with an unjudged document, which scores the same 0.
+// byte for byte, from the files below, but for q6 and the unjudged shares:
+// e3d83f5's baseline lacked q6, and the gate now requires the first
+// baseline to hold every query of the qrels the candidate holds (D074), so
+// the baseline holds it with an unjudged document, which scores the same 0;
+// the report's unjudged and the summary's second line are new.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
 	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
@@ -599,5 +600,43 @@ func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 	}
 	if code, rep, summary := gateRun(t, f, "-min-change", "-1"); code != 0 || rep.Queries != 2 || rep.Worse != 1 {
 		t.Fatalf("exit %d, report %+v\n%s", code, rep, summary)
+	}
+}
+
+// Fifty queries, each with a relevant document r<i> and five judged not
+// relevant: the baseline ranks r<i> first, and the candidate, on q0 to q29,
+// ranks an unjudged document above it, as a new engine finds documents
+// nobody judged. Each of those top 10 holds one unjudged document, so the
+// candidate's mean share is 30 × 0.1 / 50 = 0.06 and the baseline's 0; the
+// candidate still fails on the mean.
+func TestUnjudgedShare(t *testing.T) {
+	var qrels, base, cand strings.Builder
+	for i := range 50 {
+		docs := []string{fmt.Sprintf("r%d", i)}
+		fmt.Fprintf(&qrels, "q%d 0 r%d 1\n", i, i)
+		for j := range 5 {
+			fmt.Fprintf(&qrels, "q%d 0 n%d_%d 0\n", i, i, j)
+			docs = append(docs, fmt.Sprintf("n%d_%d", i, j))
+		}
+		for r, d := range docs {
+			fmt.Fprintf(&base, "q%d Q0 %s %d %d x\n", i, d, r+1, 100-r)
+		}
+		if i < 30 {
+			docs = append([]string{fmt.Sprintf("u%d", i)}, docs...)
+		}
+		for r, d := range docs {
+			fmt.Fprintf(&cand, "q%d Q0 %s %d %d x\n", i, d, r+1, 100-r)
+		}
+	}
+	f := files(t, map[string]string{"qrels": qrels.String(), "baseline": base.String(), "candidate": cand.String()})
+	code, rep, summary := gateRun(t, f)
+	if got := fmt.Sprintf("%.4f %.4f", rep.Unjudged.Baseline, rep.Unjudged.Candidate); code != 2 || got != "0.0000 0.0600" {
+		t.Fatalf("exit %d, unjudged %s, want 0.0000 0.0600", code, got)
+	}
+	if want := "gate: unjudged share of the top 10: baseline 0.0000, candidate 0.0600\n"; !strings.Contains(summary, want) {
+		t.Fatalf("summary:\n%s\nwant %q", summary, want)
+	}
+	if want := "change -0.2214 [-0.2731, -0.1698]"; !strings.Contains(summary, want) {
+		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
 }

@@ -46,12 +46,15 @@ The gate prints a summary to stderr. With six queries in two groups and one `-mu
 
 ```text
 gate: 6 queries, nDCG@10 0.8333 to 0.5218, change -0.3115 [-0.8115, +0.2718]; 1 better, 1 equal, 4 worse, 3 worse by at least 0.5
+gate: unjudged share of the top 10: baseline 0.0167, candidate 0.2167
 gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, -0.5000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5
 gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +0.0000]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5
 gate: 1 queries missing from the candidate run, scored 0
 gate: fail: 1 -must queries lost every relevant document from the top 10
 gate: fail: 3 queries worse by at least 0.5, more than -max-drops 0
 ```
+
+A document the qrels do not judge counts as not relevant, so a new engine that ranks documents nobody has judged can fail for them alone: the summary's second line gives the share of each run's top k that the qrels do not judge, and a candidate's share well above the baseline's asks for judging its new documents before the verdict is trusted.
 
 The JSON report holds these keys:
 
@@ -63,6 +66,7 @@ The JSON report holds these keys:
 | `baseline`, `candidate` | the mean nDCG@k of the first baseline run and of the candidate run |
 | `change`, `interval` | the candidate's mean minus the baseline's, and its 95% interval |
 | `better`, `equal`, `worse`, `worse_by_drop` | the numbers of queries whose nDCG@k is higher, the same and lower in the candidate at four decimals, and lower by at least `-drop` |
+| `unjudged` | the mean share of a query's top k that the qrels do not judge, in the first baseline run, `baseline`, and in the candidate run, `candidate` |
 | `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `worse_by_drop` over its queries |
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
 | `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, which score 0 |

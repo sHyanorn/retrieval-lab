@@ -2,6 +2,10 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`.
 
+## Unreleased
+
+- The report's `unjudged` and the summary's second line give the mean share of the top k of the first baseline and of the candidate that the qrels do not judge, which count as not relevant, so that a candidate failed by documents nobody has judged shows it. The verdict is as before.
+
 ## gate-v0.2.0
 
 - The first `-baseline` must hold every query of the qrels with a relevant document that the candidate's run holds: one that lacks any is an error, exit status 1, naming their count and up to five IDs, where it scored them 0 and could pass a worse candidate ([D074](docs/DECISIONS.md)).

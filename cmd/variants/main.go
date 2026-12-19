@@ -77,7 +77,7 @@ func run(data, indexPath, out string, k int, variant string) error {
 		return err
 	}
 	w := bufio.NewWriter(f)
-	err = eval.RunQueries(w, func(query string, k int) ([]eval.Hit, error) { return x.search(query, k, s) }, queries, k, tag)
+	_, err = eval.RunQueries(w, func(query string, k int) ([]eval.Hit, error) { return x.search(query, k, s) }, queries, k, tag)
 	if err == nil {
 		err = w.Flush()
 	}

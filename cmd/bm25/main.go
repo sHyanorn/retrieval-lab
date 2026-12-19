@@ -6,7 +6,8 @@
 // the reference row of the alignment table. With -multifield it indexes and
 // ranks as BM25 multifield (D042) instead. -keep-self keeps the hit whose
 // document ID is the query's, which the runs leave out by default; without
-// it, a query whose own document the qrels judge relevant is an error (D074).
+// it, a query whose own document the qrels judge relevant is an error (D074),
+// and stderr says for how many queries the run left it out (D075).
 package main
 
 import (
@@ -15,6 +16,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/blevesearch/bleve/v2/search"
@@ -38,13 +40,15 @@ func main() {
 		fmt.Fprintln(os.Stderr, "bm25: -exhaustive, -bleve-scoring and -multifield exclude each other")
 		os.Exit(2)
 	}
-	if err := run(*data, *indexPath, *out, *k, *exhaustive, *bleveScoring, *multifield, *keepSelf); err != nil {
+	if err := run(*data, *indexPath, *out, *k, *exhaustive, *bleveScoring, *multifield, *keepSelf, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "bm25:", err)
 		os.Exit(1)
 	}
 }
 
-func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifield, keepSelf bool) error {
+// run writes the run and prints the index statistics; it says on log for
+// how many queries the run left out their own document.
+func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifield, keepSelf bool, log io.Writer) error {
 	queries, err := beir.TestQueries(data)
 	if err != nil {
 		return err
@@ -110,7 +114,7 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 		runQueries = eval.RunQueriesKeepingSelf
 	}
 	w := bufio.NewWriter(f)
-	err = runQueries(w, searchFn, queries, k, tag)
+	left, err := runQueries(w, searchFn, queries, k, tag)
 	if err == nil {
 		err = w.Flush()
 	}
@@ -119,6 +123,11 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 	}
 	if err != nil {
 		return err
+	}
+	if left > 0 {
+		if _, err := fmt.Fprintf(log, "bm25: left out of %d queries' hits the document whose ID is the query's; give -keep-self to keep it\n", left); err != nil {
+			return err
+		}
 	}
 	return json.NewEncoder(os.Stdout).Encode(stats)
 }

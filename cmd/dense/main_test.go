@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -77,7 +78,7 @@ func TestStudyRunCutsTiesAsTrecEval(t *testing.T) {
 
 	var b bytes.Buffer
 	search := func(qid string, k int) ([]eval.Hit, error) { return x.Search(q[qid], k), nil }
-	if err := eval.RunQueries(&b, search, map[string]string{"q": "q"}, 1000, "t"); err != nil {
+	if _, err := eval.RunQueries(&b, search, map[string]string{"q": "q"}, 1000, "t"); err != nil {
 		t.Fatal(err)
 	}
 	exact, err := eval.ReadRun(&b)
@@ -166,7 +167,7 @@ func TestWorkersWriteTheSameRun(t *testing.T) {
 	}
 	write := func(workers int) []byte {
 		out := filepath.Join(dir, fmt.Sprintf("w%d.run", workers))
-		if err := run(data, filepath.Join(dir, "docs"), filepath.Join(dir, "queries"), "", "", "", out, "t", 100, "", graph{workers: workers}); err != nil {
+		if err := run(data, filepath.Join(dir, "docs"), filepath.Join(dir, "queries"), "", "", "", out, "t", 100, "", graph{workers: workers}, io.Discard); err != nil {
 			t.Fatal(err)
 		}
 		b, err := os.ReadFile(out)
@@ -259,7 +260,7 @@ func TestGridAllEqualsExact(t *testing.T) {
 	}
 	var exact bytes.Buffer
 	search := func(qid string, k int) ([]eval.Hit, error) { return x.Search(q[qid], k), nil }
-	if err := eval.RunQueries(&exact, search, queries, 50, "t"); err != nil {
+	if _, err := eval.RunQueries(&exact, search, queries, 50, "t"); err != nil {
 		t.Fatal(err)
 	}
 	for _, code := range []dense.Code{dense.Int8, dense.Binary} {
@@ -346,13 +347,18 @@ func TestCodedRunsAtSeed3(t *testing.T) {
 // document 4, and each query's vector its relevant document's. It returns
 // the dataset directory and those of the document and query vectors.
 func ownData(t *testing.T) (data, docs, queries string) {
+	return ownDataJudged(t, "1\t1\t1\n2\t2\t1\n3\t4\t1\n")
+}
+
+// ownDataJudged is ownData with the lines of qrels/test.tsv given.
+func ownDataJudged(t *testing.T, qrels string) (data, docs, queries string) {
 	t.Helper()
 	dir := t.TempDir()
 	data, docs, queries = filepath.Join(dir, "data"), filepath.Join(dir, "docs"), filepath.Join(dir, "queries")
 	if err := os.MkdirAll(filepath.Join(data, "qrels"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(data, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\n1\t1\t1\n2\t2\t1\n3\t4\t1\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(data, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\n"+qrels), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	e := func(i int) []float32 { v := make([]float32, 4); v[i] = 1; return v }
@@ -370,7 +376,7 @@ func ownData(t *testing.T) (data, docs, queries string) {
 // document first.
 func TestQueriesWhoseOwnDocumentIsRelevant(t *testing.T) {
 	data, docs, queries := ownData(t)
-	err := run(data, docs, queries, "", "", "", filepath.Join(t.TempDir(), "bge.run"), "t", 1000, "", graph{workers: 1})
+	err := run(data, docs, queries, "", "", "", filepath.Join(t.TempDir(), "bge.run"), "t", 1000, "", graph{workers: 1}, io.Discard)
 	if want := "the qrels judge relevant to 2 queries the document whose ID is the query's, which the run leaves out: 1, 2; give -keep-self to keep it"; err == nil || err.Error() != want {
 		t.Fatalf("without -keep-self: %v, want %q", err, want)
 	}
@@ -382,7 +388,7 @@ func TestKeepSelf(t *testing.T) {
 	data, docs, queries := ownData(t)
 	dir := t.TempDir()
 	gr := graph{m: 16, efc: 200, efs: []int{10, 120}, code: dense.Float32, workers: 1, keepSelf: true}
-	if err := run(data, docs, queries, "", "", "", filepath.Join(dir, "bge.run"), "t", 1000, filepath.Join(dir, "hnsw"), gr); err != nil {
+	if err := run(data, docs, queries, "", "", "", filepath.Join(dir, "bge.run"), "t", 1000, filepath.Join(dir, "hnsw"), gr, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	qrels, err := beir.Qrels(data, "test")
@@ -401,6 +407,20 @@ func TestKeepSelf(t *testing.T) {
 		if got := eval.Mean(eval.Evaluate(qrels, r)).NDCG10; got != 1 {
 			t.Errorf("%s: nDCG@10 %.4f, want 1", name, got)
 		}
+	}
+}
+
+// When the qrels leave a query's own document unjudged or judge it 0, the
+// exact run leaves it out and says for how many queries: the exact search
+// over ownData's four documents finds each query's own.
+func TestQueriesWhoseOwnDocumentIsLeftOut(t *testing.T) {
+	data, docs, queries := ownDataJudged(t, "1\t3\t1\n2\t2\t0\n3\t4\t1\n")
+	var log bytes.Buffer
+	if err := run(data, docs, queries, "", "", "", filepath.Join(t.TempDir(), "bge.run"), "t", 1000, "", graph{workers: 1}, &log); err != nil {
+		t.Fatal(err)
+	}
+	if want := "dense: left out of 3 queries' hits the document whose ID is the query's; give -keep-self to keep it\n"; log.String() != want {
+		t.Fatalf("stderr %q, want %q", log.String(), want)
 	}
 }
 

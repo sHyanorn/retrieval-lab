@@ -141,8 +141,8 @@ func TestSearchCutsTiesByDocID(t *testing.T) {
 
 func TestRunLeavesOutTheQueryDocument(t *testing.T) {
 	var buf bytes.Buffer
-	if err := eval.RunQueries(&buf, build(t).Search, map[string]string{"a": "cat"}, 2, "t"); err != nil {
-		t.Fatal(err)
+	if left, err := eval.RunQueries(&buf, build(t).Search, map[string]string{"a": "cat"}, 2, "t"); err != nil || left != 1 {
+		t.Fatalf("left out %d, %v", left, err)
 	}
 	if lines := strings.Split(strings.TrimSpace(buf.String()), "\n"); len(lines) != 1 || !strings.HasPrefix(lines[0], "a Q0 b 1 ") {
 		t.Fatalf("run = %q, want only document b at rank 1", buf.String())
@@ -151,8 +151,8 @@ func TestRunLeavesOutTheQueryDocument(t *testing.T) {
 
 func TestRunKeepingSelf(t *testing.T) {
 	var buf bytes.Buffer
-	if err := eval.RunQueriesKeepingSelf(&buf, build(t).Search, map[string]string{"a": "cat"}, 2, "t"); err != nil {
-		t.Fatal(err)
+	if left, err := eval.RunQueriesKeepingSelf(&buf, build(t).Search, map[string]string{"a": "cat"}, 2, "t"); err != nil || left != 0 {
+		t.Fatalf("left out %d, %v", left, err)
 	}
 	if lines := strings.Split(strings.TrimSpace(buf.String()), "\n"); len(lines) != 2 || !strings.HasPrefix(lines[0], "a Q0 a 1 ") {
 		t.Fatalf("run = %q, want document a at rank 1 and one more", buf.String())
@@ -168,7 +168,7 @@ func TestRunAdjustsTiesBeforeLeavingOutTheQueryDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	if err := eval.RunQueries(&buf, x.Search, map[string]string{"b": "fish"}, 2, "t"); err != nil {
+	if _, err := eval.RunQueries(&buf, x.Search, map[string]string{"b": "fish"}, 2, "t"); err != nil {
 		t.Fatal(err)
 	}
 	if want := fmt.Sprintf("b Q0 e 1 %f t\n", hits[1].Score); buf.String() != want || hits[1].Score >= hits[0].Score {

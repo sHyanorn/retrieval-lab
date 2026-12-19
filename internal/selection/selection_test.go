@@ -121,10 +121,10 @@ func newFixture(t *testing.T) *fixture {
 		f.qrels[id] = map[string]int{"good": 1}
 	}
 	var exhaustive, maxScore bytes.Buffer
-	if err := eval.RunQueries(&exhaustive, idx.SearchExhaustive, queries, 1000, "fixture"); err != nil {
+	if _, err := eval.RunQueries(&exhaustive, idx.SearchExhaustive, queries, 1000, "fixture"); err != nil {
 		t.Fatal(err)
 	}
-	if err := eval.RunQueries(&maxScore, idx.Search, queries, 1000, "fixture"); err != nil {
+	if _, err := eval.RunQueries(&maxScore, idx.Search, queries, 1000, "fixture"); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(exhaustive.Bytes(), maxScore.Bytes()) {

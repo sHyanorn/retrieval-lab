@@ -140,14 +140,15 @@ func Printed(score float64) float64 {
 // RunQueries runs search on every query in ID order and writes the top k
 // hits of each as a TREC run. A hit whose document ID equals the query ID
 // is left out after retrieval, as Pyserini's --remove-query does, so a query
-// whose own document is among its top k gets k−1 lines.
-func RunQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) error {
+// whose own document is among its top k gets k−1 lines. It returns the
+// number of queries whose hits held their own document.
+func RunQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) (int, error) {
 	return runQueries(w, search, queries, k, tag, false)
 }
 
 // RunQueriesKeepingSelf is RunQueries without leaving out the query's own
-// document, as Pyserini runs without --remove-query.
-func RunQueriesKeepingSelf(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) error {
+// document, as Pyserini runs without --remove-query; it returns 0.
+func RunQueriesKeepingSelf(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string) (int, error) {
 	return runQueries(w, search, queries, k, tag, true)
 }
 
@@ -172,18 +173,22 @@ func CheckSelf(qrels Qrels) error {
 	return fmt.Errorf("the qrels judge relevant to %d queries the document whose ID is the query's, which the run leaves out: %s; give -keep-self to keep it", len(qids), names)
 }
 
-func runQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string, keepSelf bool) error {
+func runQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string, keepSelf bool) (int, error) {
+	left := 0
 	for _, qid := range slices.Sorted(maps.Keys(queries)) {
 		hits, err := search(queries[qid], k)
 		if err != nil {
-			return fmt.Errorf("query %s: %w", qid, err)
+			return left, fmt.Errorf("query %s: %w", qid, err)
 		}
-		if !keepSelf {
+		if n := len(hits); !keepSelf {
 			hits = slices.DeleteFunc(hits, func(h Hit) bool { return h.DocID == qid })
+			if len(hits) < n {
+				left++
+			}
 		}
 		if err := WriteRun(w, qid, hits, tag); err != nil {
-			return err
+			return left, err
 		}
 	}
-	return nil
+	return left, nil
 }

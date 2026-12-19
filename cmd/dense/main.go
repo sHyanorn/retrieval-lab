@@ -21,7 +21,8 @@
 //
 // Each run leaves out the hit whose document ID is the query's; -keep-self
 // keeps it. Without -keep-self, a query whose own document the qrels judge
-// relevant is an error (D074).
+// relevant is an error (D074), and stderr says for how many queries the
+// exact run left it out (D075).
 package main
 
 import (
@@ -31,6 +32,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -85,7 +87,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "dense: -grid all needs -code int8 or binary")
 		os.Exit(2)
 	}
-	if err := run(*data, *vectors, *queryVecs, *writeQueries, *model, *ortLib, *out, *tag, *k, *ann, g); err != nil {
+	if err := run(*data, *vectors, *queryVecs, *writeQueries, *model, *ortLib, *out, *tag, *k, *ann, g, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "dense:", err)
 		os.Exit(1)
 	}
@@ -105,7 +107,9 @@ type graph struct {
 	keepSelf bool
 }
 
-func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k int, ann string, gr graph) error {
+// run writes the runs asked for; it says on log for how many queries the
+// exact run left out their own document.
+func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k int, ann string, gr graph, log io.Writer) error {
 	if out == "" && ann == "" && queryOut == "" {
 		return errors.New("none of -run, -ann and -write-queries given")
 	}
@@ -161,12 +165,17 @@ func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k i
 			runQueries = eval.RunQueriesKeepingSelf
 		}
 		w := bufio.NewWriter(f)
-		err = runQueries(w, search, queries, k, tag)
+		left, err := runQueries(w, search, queries, k, tag)
 		if err == nil {
 			err = w.Flush()
 		}
 		if err = cmp.Or(err, f.Close()); err != nil {
 			return err
+		}
+		if left > 0 {
+			if _, err := fmt.Fprintf(log, "dense: left out of %d queries' hits the document whose ID is the query's; give -keep-self to keep it\n", left); err != nil {
+				return err
+			}
 		}
 	}
 	if ann == "" {

@@ -18,7 +18,7 @@ The pipeline reads a directory laid out as a BEIR dataset:
 - `queries.jsonl`: a query per line, `{"_id": "q1", "text": "how is espresso made"}`
 - `qrels/test.tsv`: a header line, then a line of query ID, document ID and grade, separated by tabs, for each judged document
 
-It runs the queries of `qrels/test.tsv`. Each query's hits leave out the document whose ID is the query's, as Pyserini's `--remove-query` does for ArguAna, whose queries are documents of its corpus; `-keep-self` keeps it. When the qrels judge that document relevant, as they may when queries and documents are both numbered from 1, `bin/bm25` and `bin/dense` exit with 1 and name the queries. When your queries are not documents of your corpus but some query IDs are also document IDs, run `bin/bm25` and `bin/dense` with `-keep-self`, or the hits drop a real document and the score can come out too high. From the repository's root, with the directory at `mydata`, on Linux x86-64:
+It runs the queries of `qrels/test.tsv`. Each query's hits leave out the document whose ID is the query's, as Pyserini's `--remove-query` does for ArguAna, whose queries are documents of its corpus; `-keep-self` keeps it. `bin/bm25` and the exact run of `bin/dense` say on stderr for how many queries they left it out. When the qrels judge that document relevant, as they may when queries and documents are both numbered from 1, `bin/bm25` and `bin/dense` exit with 1 and name the queries. When your queries are not documents of your corpus but some query IDs are also document IDs, run `bin/bm25` and `bin/dense` with `-keep-self`, or the hits drop a real document and the score can come out too high. From the repository's root, with the directory at `mydata`, on Linux x86-64:
 
 ```bash
 make build

@@ -463,12 +463,21 @@ func TestCandidateThatFindsNothingJudged(t *testing.T) {
 	}
 }
 
-// -k below 1 and -worst below 0 are errors, not a pass or a failed candidate.
+// -k below 1, -worst and -max-drops below 0, -drop outside (0, 1] and a
+// -min-change that is not finite are errors, not a pass or a failed
+// candidate, and found before any file is read, as on files that do not
+// exist.
 func TestFlagsOutOfRange(t *testing.T) {
-	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
-	for _, flags := range [][]string{{"-k", "0"}, {"-k", "-1"}, {"-worst", "-1"}} {
-		if code, _, summary := gateRun(t, f, flags...); code != 1 || !strings.Contains(summary, "gate: "+flags[0]) {
-			t.Errorf("%v: exit %d, stderr %q", flags, code, summary)
+	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, except(2, 3))})
+	dir := t.TempDir()
+	absent := map[string]string{"qrels": filepath.Join(dir, "qrels"), "baseline": filepath.Join(dir, "baseline"), "candidate": filepath.Join(dir, "candidate")}
+	for _, flags := range [][]string{{"-k", "0"}, {"-k", "-1"}, {"-worst", "-1"}, {"-max-drops", "-1"},
+		{"-drop", "0"}, {"-drop", "-0.5"}, {"-drop", "1.01"}, {"-drop", "NaN"}, {"-drop", "Inf"},
+		{"-min-change", "NaN"}, {"-min-change", "-Inf"}, {"-min-change", "+Inf"}} {
+		for _, g := range []map[string]string{f, absent} {
+			if code, _, summary := gateRun(t, g, flags...); code != 1 || !strings.HasPrefix(summary, "gate: "+flags[0]+" ") {
+				t.Errorf("%v: exit %d, stderr %q", flags, code, summary)
+			}
 		}
 	}
 }

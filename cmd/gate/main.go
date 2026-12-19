@@ -203,6 +203,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("-k %d is below 1", opt.k)
 	case opt.worst < 0:
 		return report{}, fmt.Errorf("-worst %d is below 0", opt.worst)
+	case opt.maxDrops < 0:
+		return report{}, fmt.Errorf("-max-drops %d is below 0", opt.maxDrops)
+	case !(opt.drop > 0 && opt.drop <= 1):
+		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
+	case math.IsNaN(opt.minChange) || math.IsInf(opt.minChange, 0):
+		return report{}, fmt.Errorf("-min-change %g is not finite", opt.minChange)
 	}
 	qrels, err := read(qrelsPath, func(r io.Reader) (eval.Qrels, error) { return readQrels(r, qrelsPath) })
 	if err != nil {

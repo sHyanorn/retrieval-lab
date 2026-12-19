@@ -91,10 +91,18 @@ func TestEvaluateMatchesTrecEval(t *testing.T) {
 	}
 }
 
+// The error is that of the first wrong line, a document listed twice or a
+// line that does not parse, whichever comes first.
 func TestReadRunRejectsDuplicates(t *testing.T) {
-	_, err := ReadRun(strings.NewReader("q1 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\n"))
-	if err == nil {
-		t.Fatal("want an error for a document listed twice")
+	for run, want := range map[string]string{
+		"q1 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\n":                                                       "run line 2: document d1 listed twice for query q1",
+		"q1 Q0 d2 1 3.0 r\nq2 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\nq2 Q0 d1 2 1.0 r\nq1 Q0 d2 3 0.5 r\n": "run line 4: document d1 listed twice for query q2",
+		"q1 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\nq1 Q0 d1 3 x r\n":                                       "run line 2: document d1 listed twice for query q1",
+		"q1 Q0 d1 1 2.0 r\nq1 Q0 d2 2 1.0\nq1 Q0 d1 3 1.0 r\n":                                       "run line 2: want 6 fields, got 5",
+	} {
+		if _, err := ReadRun(strings.NewReader(run)); err == nil || err.Error() != want {
+			t.Errorf("%q: got %v, want %s", run, err, want)
+		}
 	}
 }
 

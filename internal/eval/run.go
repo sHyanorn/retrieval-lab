@@ -4,6 +4,7 @@ package eval
 
 import (
 	"bufio"
+	"cmp"
 	"fmt"
 	"io"
 	"maps"
@@ -25,36 +26,66 @@ type Run map[string][]Hit
 // ReadRun parses a TREC run file: "qid Q0 docid rank score tag" per line.
 // The rank column is ignored, as trec_eval ignores it. A document listed
 // twice for the same query is an error, as it is in trec_eval; so is a
-// score that is not finite.
+// score that is not finite. The error is that of the first such line.
 func ReadRun(r io.Reader) (Run, error) {
-	run := Run{}
-	seen := map[[2]string]bool{}
+	// lines holds the line of each hit of run, to name the line of a document
+	// listed twice, which is found once the lines are read: a set of every
+	// query's documents would take more memory than the run.
+	run, lines := Run{}, map[string][]int{}
+	var f []string
+	qid := ""
 	sc := bufio.NewScanner(r)
 	for n := 1; sc.Scan(); n++ {
-		f := strings.Fields(sc.Text())
+		f = slices.AppendSeq(f[:0], strings.FieldsSeq(sc.Text()))
 		if len(f) == 0 {
 			continue
 		}
 		if len(f) != 6 {
-			return nil, fmt.Errorf("run line %d: want 6 fields, got %d", n, len(f))
+			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: want 6 fields, got %d", n, len(f)))
 		}
 		score, err := strconv.ParseFloat(f[4], 64)
 		if err != nil {
-			return nil, fmt.Errorf("run line %d: %w", n, err)
+			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: %w", n, err))
 		}
 		// trec_eval compares a NaN as neither above nor below any score, so its
 		// order is not well defined.
 		if math.IsNaN(score) || math.IsInf(score, 0) {
-			return nil, fmt.Errorf("run line %d: score %s is not finite", n, f[4])
+			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: score %s is not finite", n, f[4]))
 		}
-		key := [2]string{f[0], f[2]}
-		if seen[key] {
-			return nil, fmt.Errorf("run line %d: document %s listed twice for query %s", n, f[2], f[0])
+		// Copies of the IDs, so that the run does not hold the whole line.
+		if f[0] != qid {
+			qid = strings.Clone(f[0])
 		}
-		seen[key] = true
-		run[f[0]] = append(run[f[0]], Hit{DocID: f[2], Score: score})
+		run[qid] = append(run[qid], Hit{DocID: strings.Clone(f[2]), Score: score})
+		lines[qid] = append(lines[qid], n)
 	}
-	return run, sc.Err()
+	if err := cmp.Or(listedTwice(run, lines), sc.Err()); err != nil {
+		return nil, err
+	}
+	return run, nil
+}
+
+// listedTwice returns the error of the first line that lists a document its
+// query lists on an earlier line, or nil if there is none.
+func listedTwice(run Run, lines map[string][]int) error {
+	var err error
+	first := 0
+	var order []int
+	for qid, hits := range run {
+		// The hits of the query by document, and in each document by line.
+		order = order[:0]
+		for i := range hits {
+			order = append(order, i)
+		}
+		slices.SortFunc(order, func(a, b int) int { return cmp.Or(strings.Compare(hits[a].DocID, hits[b].DocID), a-b) })
+		for i := 1; i < len(order); i++ {
+			h, n := hits[order[i]], lines[qid][order[i]]
+			if h.DocID == hits[order[i-1]].DocID && (first == 0 || n < first) {
+				first, err = n, fmt.Errorf("run line %d: document %s listed twice for query %s", n, h.DocID, qid)
+			}
+		}
+	}
+	return err
 }
 
 // ReadQrels parses a TREC qrels file: "qid iteration docid grade" per line,

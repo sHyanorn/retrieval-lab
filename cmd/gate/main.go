@@ -198,24 +198,36 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("%s holds no query", qrelsPath)
 	}
 	qids := slices.Sorted(maps.Keys(qrels))
-	// score returns the run's nDCG@k by query, and whether the top k of any
-	// query holds a document the qrels judge.
-	score := func(run eval.Run) ([]float64, bool) {
-		s, judged := make([]float64, len(qids)), false
+	// cut keeps of the run read from path what the rules need, the top k of
+	// each query of the qrels in trec_eval's order, so that a large run is
+	// not held while the next is read. It returns them, their nDCG@k in the
+	// order of qids, and whether the top k of any query holds a document the
+	// qrels judge.
+	cut := func(path string) (eval.Run, []float64, bool, error) {
+		run, err := readRun(path, qrels)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		top, s, judged := eval.Run{}, make([]float64, len(qids)), false
 		for i, qid := range qids {
-			ranked := eval.Ranked(run[qid])
-			s[i] = eval.NDCG(qrels[qid], ranked, opt.k)
-			judged = judged || slices.ContainsFunc(ranked[:min(opt.k, len(ranked))], func(h eval.Hit) bool {
+			hits, ok := run[qid]
+			if !ok {
+				continue
+			}
+			ranked := eval.Ranked(hits)
+			top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
+			s[i] = eval.NDCG(qrels[qid], top[qid], opt.k)
+			judged = judged || slices.ContainsFunc(top[qid], func(h eval.Hit) bool {
 				_, ok := qrels[qid][h.DocID]
 				return ok
 			})
 		}
-		return s, judged
+		return top, s, judged, nil
 	}
 	var base eval.Run
 	var baseScores [][]float64
 	for i, path := range basePaths {
-		run, err := readRun(path, qrels)
+		run, s, judged, err := cut(path)
 		if err != nil {
 			return report{}, err
 		}
@@ -229,13 +241,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		if len(lacks) > 0 {
 			return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s", path, len(lacks), basePaths[0], listed(lacks, 5))
 		}
-		s, judged := score(run)
 		if !judged {
 			return report{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge; check that its document IDs are the qrels'", path, opt.k)
 		}
 		baseScores = append(baseScores, s)
 	}
-	cand, err := readRun(candPath, qrels)
+	cand, candScores, _, err := cut(candPath)
 	if err != nil {
 		return report{}, err
 	}
@@ -253,7 +264,6 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		}
 		mustLost = lost(qrels, base, cand, must, opt.k)
 	}
-	candScores, _ := score(cand)
 	var pairs []pair
 	for i, qid := range qids {
 		pairs = append(pairs, pair{qid, baseScores[0][i], candScores[i]})
@@ -348,7 +358,7 @@ func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 // readGroups reads "qid<TAB>group" lines into the query IDs of each group.
 // A query may belong to several groups; every query must be in the qrels.
 func readGroups(r io.Reader, qrels eval.Qrels) (map[string][]string, error) {
-	groups := map[string][]string{}
+	groups, seen := map[string][]string{}, map[[2]string]bool{}
 	sc := bufio.NewScanner(r)
 	for n := 1; sc.Scan(); n++ {
 		if sc.Text() == "" {
@@ -361,9 +371,10 @@ func readGroups(r io.Reader, qrels eval.Qrels) (map[string][]string, error) {
 		if qrels[f[0]] == nil {
 			return nil, fmt.Errorf("groups line %d: query %s is not in the qrels", n, f[0])
 		}
-		if slices.Contains(groups[f[1]], f[0]) {
+		if seen[[2]string{f[1], f[0]}] {
 			return nil, fmt.Errorf("groups line %d: query %s listed twice in group %s", n, f[0], f[1])
 		}
+		seen[[2]string{f[1], f[0]}] = true
 		groups[f[1]] = append(groups[f[1]], f[0])
 	}
 	return groups, sc.Err()
@@ -521,8 +532,11 @@ func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *fl
 	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop),
 		Groups: []group{}, Worst: []regression{}, MustLost: []string{}, Failures: []string{}}
 	for _, name := range slices.Sorted(maps.Keys(groups)) {
-		in := groups[name]
-		sub := slices.DeleteFunc(slices.Clone(pairs), func(p pair) bool { return !slices.Contains(in, p.QID) })
+		in := map[string]bool{}
+		for _, qid := range groups[name] {
+			in[qid] = true
+		}
+		sub := slices.DeleteFunc(slices.Clone(pairs), func(p pair) bool { return !in[p.QID] })
 		rep.Groups = append(rep.Groups, group{name, summarize(sub, opt.drop)})
 	}
 	for _, p := range pairs {

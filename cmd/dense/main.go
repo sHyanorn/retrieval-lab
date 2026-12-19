@@ -18,6 +18,10 @@
 // With -write-queries DIR it writes the query vectors it searches with to
 // DIR, in the layout -queries reads, so that other builds can search the
 // same vectors; without -run and -ann it then stops.
+//
+// Each run leaves out the hit whose document ID is the query's; -keep-self
+// keeps it. Without -keep-self, a query whose own document the qrels judge
+// relevant is an error (D074).
 package main
 
 import (
@@ -57,8 +61,9 @@ func main() {
 	code := flag.String("code", "float32", "code of the graph search: float32, or int8 or binary rescored in float32 (D038)")
 	workers := flag.Int("workers", 1, "queries of the exact run searched at a time")
 	writeQueries := flag.String("write-queries", "", "also write the test query vectors to this directory, in the layout of -queries")
+	keepSelf := flag.Bool("keep-self", false, "keep the query's own document in its hits")
 	flag.Parse()
-	g := graph{seed: *seed, m: *m, efc: *efc, efs: dense.EFs, workers: max(*workers, 1)}
+	g := graph{seed: *seed, m: *m, efc: *efc, efs: dense.EFs, workers: max(*workers, 1), keepSelf: *keepSelf}
 	switch *grid {
 	case "m3":
 	case "study":
@@ -96,6 +101,8 @@ type graph struct {
 	code   dense.Code
 	// workers is the number of queries of the exact run searched at a time.
 	workers int
+	// keepSelf keeps each query's own document in the runs.
+	keepSelf bool
 }
 
 func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k int, ann string, gr graph) error {
@@ -105,6 +112,11 @@ func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k i
 	qrels, err := beir.Qrels(data, "test")
 	if err != nil {
 		return err
+	}
+	if !gr.keepSelf && (out != "" || ann != "") {
+		if err := eval.CheckSelf(qrels); err != nil {
+			return err
+		}
 	}
 	ids, vecs, dim, err := dense.ReadFaissFlat(vectors)
 	if err != nil {
@@ -144,8 +156,12 @@ func run(data, vectors, queryVecs, queryOut, model, ortLib, out, tag string, k i
 		if err != nil {
 			return err
 		}
+		runQueries := eval.RunQueries
+		if gr.keepSelf {
+			runQueries = eval.RunQueriesKeepingSelf
+		}
 		w := bufio.NewWriter(f)
-		err = eval.RunQueries(w, search, queries, k, tag)
+		err = runQueries(w, search, queries, k, tag)
 		if err == nil {
 			err = w.Flush()
 		}
@@ -215,7 +231,8 @@ type efTimes struct {
 // (D038). It returns the time
 // per query on one goroutine of the graph search at each ef and, with
 // timeExact, of exact search at depth k. On the study's grid that time
-// includes scoring all ef documents, not GraphDepth(ef) as on M3's.
+// includes scoring all ef documents, not GraphDepth(ef) as on M3's. With
+// gr.keepSelf every run keeps the query's own document.
 func approximate(x *dense.Index, qvecs map[string][]float32, k int, prefix, tag string, gr graph, timeExact bool) (any, error) {
 	qids := slices.Sorted(maps.Keys(qvecs))
 	start := time.Now()
@@ -257,12 +274,15 @@ func approximate(x *dense.Index, qvecs map[string][]float32, k int, prefix, tag 
 		}
 		hits := make(map[string][]eval.Hit, len(qids))
 		t := timed(qids, func(qid string) {
-			if gr.all {
+			switch {
+			case gr.keepSelf:
+				hits[qid] = search(qvecs[qid], found, ef, "")
+			case gr.all:
 				// As the exact run: the query's own document removed after the search.
 				hits[qid] = slices.DeleteFunc(search(qvecs[qid], found, ef, ""), func(h eval.Hit) bool { return h.DocID == qid })
-				return
+			default:
+				hits[qid] = search(qvecs[qid], found, ef, qid)
 			}
-			hits[qid] = search(qvecs[qid], found, ef, qid)
 		})
 		if gr.study {
 			for qid, h := range hits {

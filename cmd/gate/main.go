@@ -21,9 +21,10 @@
 // upper end of its interval may be as low as the lower of -min-change and
 // the most negative change in the mean from one of these runs to another
 // (D071). A rebuild's run that lacks a query of the qrels that the first
-// holds is an error.
+// holds is an error, as is the first when it lacks one the candidate holds
+// (D074).
 //
-// A run that shares no query ID with the qrels is an error, as is a baseline
+// A run that shares no query ID with the qrels is an error, as is a run
 // whose top k holds no document the qrels judge for any query, and a run
 // whose score rises with the rank in most of its queries, as a distance
 // does, since nDCG orders a run by score.
@@ -200,13 +201,13 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	qids := slices.Sorted(maps.Keys(qrels))
 	// cut keeps of the run read from path what the rules need, the top k of
 	// each query of the qrels in trec_eval's order, so that a large run is
-	// not held while the next is read. It returns them, their nDCG@k in the
-	// order of qids, and whether the top k of any query holds a document the
-	// qrels judge.
-	cut := func(path string) (eval.Run, []float64, bool, error) {
+	// not held while the next is read. It returns them and their nDCG@k in
+	// the order of qids. A run whose top k holds a document the qrels judge
+	// for no query is an error.
+	cut := func(path string) (eval.Run, []float64, error) {
 		run, err := readRun(path, qrels)
 		if err != nil {
-			return nil, nil, false, err
+			return nil, nil, err
 		}
 		top, s, judged := eval.Run{}, make([]float64, len(qids)), false
 		for i, qid := range qids {
@@ -222,33 +223,35 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 				return ok
 			})
 		}
-		return top, s, judged, nil
+		if !judged {
+			return nil, nil, fmt.Errorf("%s: no query's top %d holds a document the qrels judge; check that its document IDs are the qrels'", path, opt.k)
+		}
+		return top, s, nil
 	}
 	var base eval.Run
 	var baseScores [][]float64
 	for i, path := range basePaths {
-		run, s, judged, err := cut(path)
+		run, s, err := cut(path)
 		if err != nil {
 			return report{}, err
 		}
 		if i == 0 {
 			base = run
 		}
-		lacks := slices.DeleteFunc(missing(qrels, run), func(qid string) bool {
-			_, held := base[qid]
-			return !held
-		})
-		if len(lacks) > 0 {
+		if lacks := lacking(qrels, run, base); len(lacks) > 0 {
 			return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s", path, len(lacks), basePaths[0], listed(lacks, 5))
-		}
-		if !judged {
-			return report{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge; check that its document IDs are the qrels'", path, opt.k)
 		}
 		baseScores = append(baseScores, s)
 	}
-	cand, candScores, _, err := cut(candPath)
+	cand, candScores, err := cut(candPath)
 	if err != nil {
 		return report{}, err
+	}
+	// A query the first baseline lacks would score 0 there, as in a run cut
+	// short, and hide what the candidate loses on the others (D074).
+	if lacks := lacking(qrels, base, cand); len(lacks) > 0 {
+		return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as \"%s Q0 none 1 0 none\"",
+			basePaths[0], len(lacks), candPath, listed(lacks, 5), lacks[0])
 	}
 	var groups map[string][]string
 	if groupsPath != "" {
@@ -434,6 +437,15 @@ func missing(qrels eval.Qrels, run eval.Run) []string {
 		}
 	}
 	return out
+}
+
+// lacking returns, in ID order, the queries of qrels that run lacks and
+// held holds.
+func lacking(qrels eval.Qrels, run, held eval.Run) []string {
+	return slices.DeleteFunc(missing(qrels, run), func(qid string) bool {
+		_, ok := held[qid]
+		return !ok
+	})
 }
 
 // listed joins the first n IDs, and says how many more there are.

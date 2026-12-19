@@ -151,6 +151,27 @@ func RunQueriesKeepingSelf(w io.Writer, search func(query string, k int) ([]Hit,
 	return runQueries(w, search, queries, k, tag, true)
 }
 
+// CheckSelf returns an error naming the queries whose own document, the one
+// whose ID is the query's, qrels judge relevant: RunQueries would leave it
+// out and lower their scores without a word, so their run must keep it.
+func CheckSelf(qrels Qrels) error {
+	var qids []string
+	for qid, judged := range qrels {
+		if judged[qid] > 0 {
+			qids = append(qids, qid)
+		}
+	}
+	if len(qids) == 0 {
+		return nil
+	}
+	slices.Sort(qids)
+	names := strings.Join(qids[:min(5, len(qids))], ", ")
+	if len(qids) > 5 {
+		names += fmt.Sprintf(" and %d more", len(qids)-5)
+	}
+	return fmt.Errorf("the qrels judge relevant to %d queries the document whose ID is the query's, which the run leaves out: %s; give -keep-self to keep it", len(qids), names)
+}
+
 func runQueries(w io.Writer, search func(query string, k int) ([]Hit, error), queries map[string]string, k int, tag string, keepSelf bool) error {
 	for _, qid := range slices.Sorted(maps.Keys(queries)) {
 		hits, err := search(queries[qid], k)

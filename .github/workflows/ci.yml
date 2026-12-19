@@ -94,6 +94,12 @@ jobs:
       # a document vector's cosine to Pyserini's is below 0.9999 (D012).
       # Exact values depend on the CPU.
       - run: make embed ann dense-check DATA="$RUNNER_TEMP/data"
+      # No query ID of NFCorpus is a document's, so -keep-self leaves the exact
+      # run as it is, byte for byte (D074).
+      - run: |
+          d="$RUNNER_TEMP/data"
+          bin/dense -data "$d/nfcorpus" -vectors "$d/dense/vectors/nfcorpus" -model "$d/dense" -ort "$d/dense/onnxruntime-1.31.1/onnxruntime/capi/libonnxruntime.so.1.31.1" -keep-self -run "$d/runs/nfcorpus.bge-keepself.run"
+          cmp "$d/runs/nfcorpus.bge.run" "$d/runs/nfcorpus.bge-keepself.run"
       # Fuse NFCorpus's BM25 and BGE runs and check them against trec_eval.
       - run: make bm25 fuse DATA="$RUNNER_TEMP/data"
       # Serve NFCorpus with BGE-base: every run over HTTP must equal the run

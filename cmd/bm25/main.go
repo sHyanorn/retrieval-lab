@@ -5,7 +5,8 @@
 // (D023). With -bleve-scoring it ranks with Bleve's own BM25 instead, for
 // the reference row of the alignment table. With -multifield it indexes and
 // ranks as BM25 multifield (D042) instead. -keep-self keeps the hit whose
-// document ID is the query's, which the runs leave out by default.
+// document ID is the query's, which the runs leave out by default; without
+// it, a query whose own document the qrels judge relevant is an error (D074).
 package main
 
 import (
@@ -47,6 +48,15 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 	queries, err := beir.TestQueries(data)
 	if err != nil {
 		return err
+	}
+	if !keepSelf {
+		qrels, err := beir.Qrels(data, "test")
+		if err != nil {
+			return err
+		}
+		if err := eval.CheckSelf(qrels); err != nil {
+			return err
+		}
 	}
 	corpus := func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) }
 	_, err = os.Stat(indexPath)

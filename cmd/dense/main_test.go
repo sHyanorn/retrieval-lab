@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sHyanorn/retrieval-lab/internal/beir"
 	"github.com/sHyanorn/retrieval-lab/internal/dense"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 	"github.com/sHyanorn/retrieval-lab/internal/fusion"
@@ -152,7 +153,7 @@ func TestWorkersWriteTheSameRun(t *testing.T) {
 			qids[i] = ids[i*7]
 		}
 		copy(qvecs[i*dim:], vecs[(i*7)*dim:(i*7+1)*dim])
-		qrels += fmt.Sprintf("%s\t%s\t1\n", qids[i], ids[(i*11)%n])
+		qrels += fmt.Sprintf("%s\t%s\t1\n", qids[i], ids[(i*11+1)%n]) // never the query's own document
 	}
 	if err := os.WriteFile(filepath.Join(data, "qrels", "test.tsv"), []byte(qrels), 0o644); err != nil {
 		t.Fatal(err)
@@ -335,6 +336,70 @@ func TestCodedRunsAtSeed3(t *testing.T) {
 			t.Errorf("%s, seed 3, ef 40: recall@10 %.3f, below %v", code, got, bound)
 		} else {
 			t.Logf("%s, seed 3, ef 40: recall@10 %.3f", code, got)
+		}
+	}
+}
+
+// ownData writes, under a temporary directory, a corpus of one's own whose
+// document and query IDs are both numbers: four documents, the qrels judging
+// relevant to queries 1 and 2 the documents of their own IDs and to query 3
+// document 4, and each query's vector its relevant document's. It returns
+// the dataset directory and those of the document and query vectors.
+func ownData(t *testing.T) (data, docs, queries string) {
+	t.Helper()
+	dir := t.TempDir()
+	data, docs, queries = filepath.Join(dir, "data"), filepath.Join(dir, "docs"), filepath.Join(dir, "queries")
+	if err := os.MkdirAll(filepath.Join(data, "qrels"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\n1\t1\t1\n2\t2\t1\n3\t4\t1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := func(i int) []float32 { v := make([]float32, 4); v[i] = 1; return v }
+	if err := dense.WriteFaissFlat(docs, []string{"1", "2", "3", "4"}, slices.Concat(e(0), e(1), e(2), e(3)), 4); err != nil {
+		t.Fatal(err)
+	}
+	if err := dense.WriteFaissFlat(queries, []string{"1", "2", "3"}, slices.Concat(e(0), e(1), e(3)), 4); err != nil {
+		t.Fatal(err)
+	}
+	return data, docs, queries
+}
+
+// Leaving out each query's own document would score the queries of ownData
+// 0, 0 and 1, an nDCG@10 of 0.3333 where every query finds its relevant
+// document first.
+func TestQueriesWhoseOwnDocumentIsRelevant(t *testing.T) {
+	data, docs, queries := ownData(t)
+	err := run(data, docs, queries, "", "", "", filepath.Join(t.TempDir(), "bge.run"), "t", 1000, "", graph{workers: 1})
+	if want := "the qrels judge relevant to 2 queries the document whose ID is the query's, which the run leaves out: 1, 2; give -keep-self to keep it"; err == nil || err.Error() != want {
+		t.Fatalf("without -keep-self: %v, want %q", err, want)
+	}
+}
+
+// With -keep-self the exact run and the HNSW runs of ownData keep each
+// query's own document, and every query finds its relevant document first.
+func TestKeepSelf(t *testing.T) {
+	data, docs, queries := ownData(t)
+	dir := t.TempDir()
+	gr := graph{m: 16, efc: 200, efs: []int{10, 120}, code: dense.Float32, workers: 1, keepSelf: true}
+	if err := run(data, docs, queries, "", "", "", filepath.Join(dir, "bge.run"), "t", 1000, filepath.Join(dir, "hnsw"), gr); err != nil {
+		t.Fatal(err)
+	}
+	qrels, err := beir.Qrels(data, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"bge.run", "hnsw-ef10.run", "hnsw-ef120.run"} {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := eval.ReadRun(bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := eval.Mean(eval.Evaluate(qrels, r)).NDCG10; got != 1 {
+			t.Errorf("%s: nDCG@10 %.4f, want 1", name, got)
 		}
 	}
 }

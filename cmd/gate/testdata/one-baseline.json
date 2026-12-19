@@ -73,9 +73,7 @@
       "change": -0.36907024642854247
     }
   ],
-  "missing_from_baseline": [
-    "q6"
-  ],
+  "missing_from_baseline": [],
   "missing_from_candidate": [
     "q5"
   ],

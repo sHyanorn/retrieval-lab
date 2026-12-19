@@ -286,10 +286,13 @@ func TestNQHybridAgainstGte(t *testing.T) {
 }
 
 // With one baseline the report and the summary are as e3d83f5 wrote them,
-// byte for byte, from the files below.
+// byte for byte, from the files below, but for q6: e3d83f5's baseline
+// lacked it, and the gate now requires the first baseline to hold every
+// query of the qrels the candidate holds (D074), so the baseline holds it
+// with an unjudged document, which scores the same 0.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
-	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)), "candidate": cand,
+	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
 		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"})
 	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"]}
 	var stdout, stderr bytes.Buffer
@@ -356,7 +359,7 @@ func TestRebuildFloor(t *testing.T) {
 }
 
 // A rebuild run that lacks a query the serving run holds is an error, since
-// its 0 would raise the floor; a query missing from every baseline is not.
+// its 0 would raise the floor; a query missing from every run is not.
 func TestRebuildMissingAQuery(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, first), "candidate": run(7, first),
 		"b2": run(7, except(3, 0)), "b3": run(7, func(i int) int { return min(i/7, 1) })})
@@ -369,10 +372,29 @@ func TestRebuildMissingAQuery(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 
-	f = files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, except(4, 0)), "candidate": run(7, first), "b2": run(7, except(4, 0))})
+	f = files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, except(4, 0)), "candidate": run(7, except(4, 0)), "b2": run(7, except(4, 0))})
 	code, rep, _ := gateRun(t, f, "-baseline", f["b2"])
 	if code != 0 || rep.RebuildFloor == nil || rep.RebuildFloor.WorseByDrop != 0 || len(rep.MissingBaseline) != 1 || rep.MissingBaseline[0] != "q4" {
 		t.Fatalf("q4 missing from both: exit %d, report %+v", code, rep)
+	}
+}
+
+// A baseline cut short, as by a job killed before its end, lacks the
+// queries of its last lines, which would score 0 and hide the candidate's
+// losses: half of 20 queries fall from rank 1 to rank 2, a change of -0.1845
+// that fails against the whole baseline, and of +0.1155, which passed before
+// D074, against the baseline without q15 to q20.
+func TestBaselineLackingQueriesOfTheCandidate(t *testing.T) {
+	cand := run(20, func(i int) int { return 1 + i%2 })
+	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "candidate": cand,
+		"cut": run(20, func(i int) int { return min(1, max(0, 15-i)) })})
+	if code, rep, _ := gateRun(t, f); code != 2 || fmt.Sprintf("%+.4f", rep.Change) != "-0.1845" {
+		t.Fatalf("whole baseline: exit %d, change %+.4f", code, rep.Change)
+	}
+	f["baseline"] = f["cut"]
+	code, _, summary := gateRun(t, f)
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as \"q15 Q0 none 1 0 none\"\n", f["cut"], f["candidate"]); code != 1 || summary != want {
+		t.Fatalf("baseline cut short: exit %d, stderr %q, want %q", code, summary, want)
 	}
 }
 
@@ -385,11 +407,12 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 	for name, c := range map[string]struct {
 		baseline, candidate, want string
 	}{
-		"document IDs":            {docs, docs, "no query's top 10 holds a document the qrels judge"},
-		"query IDs":               {qids, qids, "shares no query ID with the qrels"},
-		"candidate's query IDs":   {run(4, first), qids, "shares no query ID with the qrels"},
-		"baseline's query IDs":    {qids, run(4, first), "shares no query ID with the qrels"},
-		"baseline's document IDs": {docs, run(4, first), "no query's top 10 holds a document the qrels judge"},
+		"document IDs":             {docs, docs, "no query's top 10 holds a document the qrels judge"},
+		"query IDs":                {qids, qids, "shares no query ID with the qrels"},
+		"candidate's query IDs":    {run(4, first), qids, "shares no query ID with the qrels"},
+		"baseline's query IDs":     {qids, run(4, first), "shares no query ID with the qrels"},
+		"baseline's document IDs":  {docs, run(4, first), "no query's top 10 holds a document the qrels judge"},
+		"candidate's document IDs": {run(4, first), docs, "no query's top 10 holds a document the qrels judge"},
 	} {
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": c.baseline, "candidate": c.candidate})
 		if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, c.want) {

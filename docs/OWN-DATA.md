@@ -8,7 +8,7 @@ The gate needs no corpus, only the judged queries and a run of each system on th
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-It exits with 0 when the candidate passes and 2 when it fails; the README has the rules, the flags and the line that converts BEIR's qrels.
+The serving run must hold every query of the qrels that the candidate's run holds: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`. The gate exits with 0 when the candidate passes, 1 on an error in its input, and 2 when the candidate fails; the README has the rules, the flags and the line that converts BEIR's qrels.
 
 ## Run the pipeline on your own corpus
 
@@ -18,7 +18,7 @@ The pipeline reads a directory laid out as a BEIR dataset:
 - `queries.jsonl`: a query per line, `{"_id": "q1", "text": "how is espresso made"}`
 - `qrels/test.tsv`: a header line, then a line of query ID, document ID and grade, separated by tabs, for each judged document
 
-It runs the queries of `qrels/test.tsv`. Each query's hits leave out the document whose ID is the query's, as BEIR's ArguAna needs, so give no query the ID of a document. From the repository's root, with the directory at `mydata`, on Linux x86-64:
+It runs the queries of `qrels/test.tsv`. Each query's hits leave out the document whose ID is the query's, as BEIR's ArguAna needs, since most of its queries are documents of its corpus; `-keep-self` keeps it. When the qrels judge that document relevant, as they may when queries and documents are both numbered from 1, `bin/bm25` and `bin/dense` exit with 1 and name the queries; run them with `-keep-self`. From the repository's root, with the directory at `mydata`, on Linux x86-64:
 
 ```bash
 make build

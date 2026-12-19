@@ -5,7 +5,7 @@
 Hybrid retrieval in Go: BM25, dense vectors with exact and HNSW search, their fusion and cross-encoder reranking, evaluated on six BEIR datasets and NQ.
 
 - **Reranking the hybrid's top 20, gte gains nDCG@10 on six of seven datasets, up to +0.1123 on NQ, for 697 to 2,030 model GFLOP a query.** A gain counts where its 95% interval lies above 0. MiniLM over the hybrid's top 100 gains on NQ alone and loses on five; over BM25 multifield's top 100 it gains on five, up to +0.2048 on NQ.
-- **On CPUs, MiniLM reranks NQ's hybrid top 20 for 0.0150 USD per 1,000 queries with 8 vCPUs loaded and in 0.726 s a query on one thread; gte at the same depth adds 0.0200 nDCG@10 over MiniLM for 9.5 times the dollars per query with 8 threads busy and 9.4 times the time on one thread.** Round M9 timed both on one cpu3g pod ([D069](docs/DECISIONS.md)).
+- **On CPUs, MiniLM reranks NQ's hybrid top 20 for 0.0150 USD per 1,000 queries with 8 vCPUs loaded and in 0.726 s a query on one thread; gte at the same depth adds 0.0200 nDCG@10 over MiniLM for 9.5 times the dollars per query with 8 threads busy and 9.4 times the time on one thread.**
 - **BM25 equals Pyserini's published numbers.** nDCG@10 and Recall@100 match Pyserini's BM25 flat results to all four published decimals on all six datasets, and CI reproduces the six run files byte for byte on every push.
 - **Dense search within 0.0006, fusion within 0.005** of Pyserini's nDCG@10 on all six datasets, with BGE-base-en-v1.5 and exact search.
 - **At equal ef, HNSW's nDCG@10 loss differs by model; at recall 0.95, the test separates no pair.** In a pre-registered study of eight embedding models on seven BEIR datasets, the loss at ef 40, averaged over the datasets, runs from 0.0040 to 0.0193 by model. At the setting that finds 0.95 of the exact top 10, averaged over six of the seven datasets, it runs from 0.0101 to 0.0120.
@@ -112,7 +112,7 @@ This downloads the six BEIR datasets and checks them against `scripts/data.sha25
 
 - The run checksums hold on amd64; other architectures are not checked.
 - The exact dense values and the rerankers' logits depend on the CPU ([D012](docs/DECISIONS.md), [D043](docs/DECISIONS.md)). The dense steps download and load ONNX Runtime's linux-x64 build only.
-- Reranking is timed on NQ's hybrid only (M9); elsewhere its cost is counted in tokens and model FLOPs. Pairs are cut to 512 tokens, below gte's 8,192.
+- Reranking is timed on NQ's hybrid only, on one cpu3g pod (M9, [D069](docs/DECISIONS.md)); elsewhere its cost is counted in tokens and model FLOPs. Pairs are cut to 512 tokens, below gte's 8,192.
 - Pyserini's own run files were not compared line by line. The comparison covers the published metrics, the query sets and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.08%.
 - The reference rankings with Bleve's own BM25 are not deterministic across index builds ([D008](docs/DECISIONS.md)).
 - The study covers one HNSW implementation, corpora of up to 2.7 million documents, English text and these eight models.

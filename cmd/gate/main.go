@@ -25,9 +25,10 @@
 // (D074).
 //
 // A run that shares no query ID with the qrels is an error, as is a run
-// whose top k holds no document the qrels judge for any query, and a run
-// whose score rises with the rank in most of its queries, as a distance
-// does, since nDCG orders a run by score.
+// whose top k holds no document the qrels judge for any query, a run whose
+// score rises with the rank in most of its queries, as a distance does,
+// since nDCG orders a run by score, and BEIR's qrels, which the README
+// converts.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -191,7 +192,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	case opt.worst < 0:
 		return report{}, fmt.Errorf("-worst %d is below 0", opt.worst)
 	}
-	qrels, err := read(qrelsPath, eval.ReadQrels)
+	qrels, err := read(qrelsPath, func(r io.Reader) (eval.Qrels, error) { return readQrels(r, qrelsPath) })
 	if err != nil {
 		return report{}, err
 	}
@@ -278,6 +279,19 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	rep := compare(pairs, groups, mustLost, fl, opt)
 	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), missing(qrels, cand)
 	return rep, nil
+}
+
+// beirHeader is the first line of a BEIR dataset's qrels.
+const beirHeader = "query-id\tcorpus-id\tscore"
+
+// readQrels reads the TREC qrels at path from r. BEIR's qrels, a header and
+// three columns, are an error that gives the README's line converting them.
+func readQrels(r io.Reader, path string) (eval.Qrels, error) {
+	br := bufio.NewReader(r)
+	if head, err := br.Peek(len(beirHeader)); err == nil && string(head) == beirHeader {
+		return nil, fmt.Errorf("BEIR's qrels, a header line and three columns, where the gate reads TREC qrels; convert them with awk 'NR > 1 {print $1, 0, $2, $3}' %s > qrels.txt", path)
+	}
+	return eval.ReadQrels(br)
 }
 
 // readRun reads the TREC run at path. A run that holds no query of the

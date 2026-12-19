@@ -511,8 +511,9 @@ func TestRebuildFloorOfTheMean(t *testing.T) {
 	}
 }
 
-// The README's line that converts a BEIR dataset's qrels/test.tsv, a header
-// and three columns, writes qrels the gate reads.
+// The gate refuses a BEIR dataset's qrels/test.tsv, a header and three
+// columns, with the README's line that converts it, which writes qrels the
+// gate reads.
 func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 	sh, err := exec.LookPath("sh")
 	if err != nil {
@@ -538,6 +539,12 @@ func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 	}
 	if err := os.WriteFile(filepath.Join(dir, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\nq1\tr1\t1\nq2\tr2\t2\nq2\tu1\t0\n"), 0o644); err != nil {
 		t.Fatal(err)
+	}
+	beir := filepath.Join(dir, "qrels", "test.tsv")
+	g := map[string]string{"qrels": beir, "baseline": f["baseline"], "candidate": f["candidate"]}
+	if code, _, summary := gateRun(t, g); code != 1 || !strings.Contains(summary, "BEIR's qrels") ||
+		!strings.Contains(summary, strings.Replace(strings.TrimSpace(line), "qrels/test.tsv", beir, 1)) {
+		t.Fatalf("BEIR's qrels: exit %d, stderr %q", code, summary)
 	}
 	cmd := exec.Command(sh, "-c", line)
 	cmd.Dir = dir

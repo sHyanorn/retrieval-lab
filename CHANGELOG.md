@@ -5,6 +5,7 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 ## Unreleased
 
 - The report's `unjudged` and the summary's second line give the mean share of the top k of the first baseline and of the candidate that the qrels do not judge, which count as not relevant, so that a candidate failed by documents nobody has judged shows it. The verdict is as before.
+- A run read through a pipe, such as `<(zcat run.gz)` or a named pipe, is read once. The check of a score that rises with the rank read it a second time, so it found the pipe empty and passed a run of distances, and a named pipe hung the gate.
 - `-max-drops` below 0, `-drop` outside (0, 1] and a `-min-change` that is not finite are errors, exit status 1, naming the flag before any file is read. `-drop NaN` panicked with exit status 2, that of a failed candidate, and `-max-drops -1` failed two equal runs.
 
 ## gate-v0.2.0

@@ -322,62 +322,57 @@ func readQrels(r io.Reader, path string) (eval.Qrels, error) {
 // of its queries: nDCG orders a run by score, so it would score a run of
 // distances in reverse.
 func readRun(path string, qrels eval.Qrels) (eval.Run, error) {
-	run, err := read(path, eval.ReadRun)
+	// One pass over the file, since a pipe can be read only once.
+	rise := rising{}
+	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, rise.line) })
 	if err != nil {
 		return nil, err
 	}
 	if len(missing(qrels, run)) == len(qrels) {
 		return nil, fmt.Errorf("%s shares no query ID with the qrels", path)
 	}
-	n, err := read(path, rising)
-	if err != nil {
-		return nil, err
-	}
+	n := rise.count()
 	if 2*n > len(run) {
 		return nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
 	}
 	return run, nil
 }
 
-// rising counts the queries of a TREC run whose line of the lowest rank has
-// a lower score than their line of the highest rank. A line whose rank is
-// no integer is left out.
-func rising(r io.Reader) (int, error) {
-	type ends struct {
-		low, high           int
-		lowScore, highScore float64
+// rising holds, by query of a TREC run, the ranks and scores of its lines
+// of the lowest and the highest rank.
+type rising map[string]*ends
+
+type ends struct {
+	low, high           int
+	lowScore, highScore float64
+}
+
+// line takes a line of the run. A line whose rank is no integer is left out.
+func (q rising) line(qid, rank string, score float64) {
+	r, err := strconv.Atoi(rank)
+	if err != nil {
+		return
 	}
-	queries := map[string]*ends{}
-	sc := bufio.NewScanner(r)
-	for sc.Scan() {
-		f := strings.Fields(sc.Text())
-		if len(f) != 6 {
-			continue
-		}
-		rank, err := strconv.Atoi(f[3])
-		if err != nil {
-			continue
-		}
-		score, err := strconv.ParseFloat(f[4], 64)
-		if err != nil {
-			return 0, err
-		}
-		switch e := queries[f[0]]; {
-		case e == nil:
-			queries[f[0]] = &ends{rank, rank, score, score}
-		case rank < e.low:
-			e.low, e.lowScore = rank, score
-		case rank > e.high:
-			e.high, e.highScore = rank, score
-		}
+	switch e := q[qid]; {
+	case e == nil:
+		q[qid] = &ends{r, r, score, score}
+	case r < e.low:
+		e.low, e.lowScore = r, score
+	case r > e.high:
+		e.high, e.highScore = r, score
 	}
+}
+
+// count returns the number of queries whose line of the lowest rank has a
+// lower score than their line of the highest rank.
+func (q rising) count() int {
 	n := 0
-	for _, e := range queries {
+	for _, e := range q {
 		if e.lowScore < e.highScore {
 			n++
 		}
 	}
-	return n, sc.Err()
+	return n
 }
 
 // read parses the file at path, naming it in a parse error.

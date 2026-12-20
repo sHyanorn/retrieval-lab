@@ -28,6 +28,13 @@ type Run map[string][]Hit
 // twice for the same query is an error, as it is in trec_eval; so is a
 // score that is not finite. The error is that of the first such line.
 func ReadRun(r io.Reader) (Run, error) {
+	return ReadRunEach(r, func(string, string, float64) {})
+}
+
+// ReadRunEach is ReadRun that also calls each with the query ID, the rank
+// column and the score of every line it reads, in file order, so that the
+// ranks can be checked in the same pass, as from a pipe.
+func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (Run, error) {
 	// lines holds the line of each hit of run, to name the line of a document
 	// listed twice, which is found once the lines are read: a set of every
 	// query's documents would take more memory than the run.
@@ -58,6 +65,7 @@ func ReadRun(r io.Reader) (Run, error) {
 		}
 		run[qid] = append(run[qid], Hit{DocID: strings.Clone(f[2]), Score: score})
 		lines[qid] = append(lines[qid], n)
+		each(qid, f[3], score)
 	}
 	if err := cmp.Or(listedTwice(run, lines), sc.Err()); err != nil {
 		return nil, err

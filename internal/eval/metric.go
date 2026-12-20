@@ -210,6 +210,9 @@ func PairedInterval(a, b []float64, samples int) (lo, hi float64) {
 // the mean plus and minus the 0.975 quantile of Student's t distribution with
 // n − 1 degrees of freedom times s/√n, s the standard deviation of the
 // differences with n − 1 in its denominator. a and b hold n ≥ 2 values.
+// Each product is rounded before a sum takes it, as float64 does below, so
+// that arm64, where Go fuses a multiply and an add into one instruction,
+// gives the bits amd64 gives.
 func PairedTInterval(a, b []float64) (lo, hi float64) {
 	n := float64(len(a))
 	var sum, ss float64
@@ -218,29 +221,32 @@ func PairedTInterval(a, b []float64) (lo, hi float64) {
 	}
 	mean := sum / n
 	for i := range a {
-		ss += (a[i] - b[i] - mean) * (a[i] - b[i] - mean)
+		d := a[i] - b[i] - mean
+		ss += float64(d * d)
 	}
-	h := tQuantile975(len(a)-1) * math.Sqrt(ss/(n-1)/n)
+	h := float64(tQuantile975(len(a)-1) * math.Sqrt(ss/(n-1)/n))
 	return mean - h, mean + h
 }
 
 // tQuantile975 is the 0.975 quantile of Student's t distribution with df
 // degrees of freedom, the t at which P(|T| < t) is 0.95, by bisection on
 // that probability's finite series for an integer df (Abramowitz and
-// Stegun, 26.7.3 and 26.7.4).
+// Stegun, 26.7.3 and 26.7.4) in θ = arctan(t/√df), whose cos² θ is
+// df/(df + t²) and sin θ cos θ is t√df/(df + t²).
 func tQuantile975(df int) float64 {
 	within := func(t float64) float64 {
-		theta := math.Atan(t / math.Sqrt(float64(df)))
-		s, c := math.Sin(theta), math.Cos(theta)
+		r := float64(df) + float64(t*t)
+		c2 := float64(df) / r
 		sum, term := 0.0, 1.0
 		for k := 1 + df%2; k < df; k += 2 {
 			sum += term
-			term *= c * c * float64(k) / float64(k+1)
+			term *= c2 * float64(k) / float64(k+1)
 		}
 		if df%2 == 0 {
-			return s * sum
+			return t / math.Sqrt(r) * sum
 		}
-		return 2 / math.Pi * (theta + s*c*sum)
+		root := math.Sqrt(float64(df))
+		return 2 / math.Pi * (arctan(t/root) + float64(t*root/r*sum))
 	}
 	lo, hi := 0.0, 16.0
 	for {
@@ -254,6 +260,25 @@ func tQuantile975(df int) float64 {
 			hi = mid
 		}
 	}
+}
+
+// arctan is the arctangent of x ≥ 0: π/2 less that of 1/x above 1, and
+// below it two halvings of the angle, x/(1 + √(1 + x²)) each, which take x
+// below 0.2, where 16 terms of its Taylor series hold it to double
+// precision. Go's math.Atan fuses its products into its sums on arm64,
+// which can change its last bit there.
+func arctan(x float64) float64 {
+	if x > 1 {
+		return math.Pi/2 - arctan(1/x)
+	}
+	for range 2 {
+		x /= 1 + math.Sqrt(1+float64(x*x))
+	}
+	x2, p := float64(x*x), 0.0
+	for k := 31; k >= 1; k -= 2 {
+		p = 1/float64(k) - float64(x2*p)
+	}
+	return 4 * x * p
 }
 
 // Evaluate scores every query in qrels, as trec_eval -c does: a query

@@ -795,6 +795,51 @@ func TestScoresOutOfOrderWhateverTheRanks(t *testing.T) {
 	}
 }
 
+// A run whose lines all have the same score in more than half of its
+// queries, its order in the rank column alone, is an error that says to
+// write a score that falls with the rank: the gate, like trec_eval, orders
+// a run by score and puts the unjudged z<i> above r<i> when their scores tie.
+// The same score on every line with a single rank, as a run of ties ranked 0
+// gives, holds no order the gate could miss.
+func TestOrderInTheRankColumnAlone(t *testing.T) {
+	// q1 to q4 list r<i> and z<i> with the ranks given; the first tied queries
+	// give both lines the score 1 and the others 2 and 1.
+	written := func(tied int, rank1, rank2 string) string {
+		var b strings.Builder
+		for i := 1; i <= 4; i++ {
+			s1 := 2
+			if i <= tied {
+				s1 = 1
+			}
+			fmt.Fprintf(&b, "q%d Q0 r%d %s %d t\nq%d Q0 z%d %s 1 t\n", i, i, rank1, s1, i, i, rank2)
+		}
+		return b.String()
+	}
+	want := func(path string, n int) string {
+		return fmt.Sprintf("gate: %s: in %d of its 4 queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank\n", path, n)
+	}
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "1", "2")})
+	if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["candidate"], 4) {
+		t.Errorf("candidate tied: exit %d, stderr %q, want %q", code, summary, want(f["candidate"], 4))
+	}
+	f["baseline"] = f["candidate"]
+	if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["baseline"], 4) {
+		t.Errorf("both tied: exit %d, stderr %q, want %q", code, summary, want(f["baseline"], 4))
+	}
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(3, "1", "2")})
+	if code, _, summary := gateRun(t, f, "-min-change", "-1"); code != 1 || summary != want(f["candidate"], 3) {
+		t.Errorf("3 of 4 tied: exit %d, stderr %q, want %q", code, summary, want(f["candidate"], 3))
+	}
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(2, "1", "2")})
+	if code, _, summary := gateRun(t, f, "-min-change", "-1"); code != 0 {
+		t.Errorf("2 of 4 tied: exit %d\n%s", code, summary)
+	}
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "0", "0")})
+	if code, rep, summary := gateRun(t, f); code != 2 || rep.Candidate >= 1 {
+		t.Errorf("tied, every rank 0: exit %d, candidate %v\n%s", code, rep.Candidate, summary)
+	}
+}
+
 // Three builds of the serving index, by query of 40 with its relevant
 // document at rank 2 in place of rank 1, a loss of 0.369 that is no large
 // drop:

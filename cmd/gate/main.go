@@ -37,8 +37,9 @@
 // query ID with the qrels is an error, as is a run whose top k holds no
 // document the qrels judge for any query, because its document IDs are not
 // the qrels' or because it found none, a run whose score rises with the rank
-// in most of its queries, as a distance does, since nDCG orders a run by
-// score, and BEIR's qrels, which the README converts. A file compressed with
+// in most of its queries, as a distance does, or whose lines all have the
+// same score in most of its queries while their ranks differ, since nDCG
+// orders a run by score, and BEIR's qrels, which the README converts. A file compressed with
 // gzip reads as the file it holds, and a file in UTF-16 is an error.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
@@ -371,8 +372,10 @@ func readQrels(r io.Reader, path string) (eval.Qrels, error) {
 
 // readRun reads the TREC run at path. A run that holds no query of the
 // qrels is an error, and so is one whose score rises with the rank in most
-// of its queries: nDCG orders a run by score, so it would score a run of
-// distances in reverse.
+// of its queries, or whose lines all have the same score in most of its
+// queries while their ranks differ: nDCG orders a run by score, so it would
+// score a run of distances in reverse, and one ordered by its rank column
+// alone by document ID.
 func readRun(path string, qrels eval.Qrels) (eval.Run, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
@@ -387,6 +390,9 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, error) {
 	if 2*n > len(run) {
 		return nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
 	}
+	if n := rise.tied(); 2*n > len(run) {
+		return nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
+	}
 	return run, nil
 }
 
@@ -400,12 +406,13 @@ type rising map[string]*ends
 // first line's score to its last line's. A query taken in file order, its
 // ranks all equal or not all integers, rises only if no line's score is
 // below the line's before it, fell false, since a run of scores may list a
-// query's lines in any order.
+// query's lines in any order. varied is whether a line's score differs from
+// the first line's.
 type ends struct {
-	low, high           int
-	lowScore, highScore float64
-	first, last         float64
-	unranked, fell      bool
+	low, high              int
+	lowScore, highScore    float64
+	first, last            float64
+	unranked, fell, varied bool
 }
 
 // line takes a line of the run.
@@ -417,6 +424,7 @@ func (q rising) line(qid, rank string, score float64) {
 		q[qid] = e
 	}
 	e.fell = e.fell || score < e.last
+	e.varied = e.varied || score != e.first
 	e.last, e.unranked = score, e.unranked || err != nil
 	switch {
 	case r < e.low:
@@ -439,6 +447,18 @@ func (q rising) count() int {
 			continue
 		}
 		if top < bottom {
+			n++
+		}
+	}
+	return n
+}
+
+// tied returns the number of queries whose lines all have the same score
+// and whose ranks are integers that are not all the same.
+func (q rising) tied() int {
+	n := 0
+	for _, e := range q {
+		if !e.varied && !e.unranked && e.low != e.high {
 			n++
 		}
 	}

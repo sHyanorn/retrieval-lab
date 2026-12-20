@@ -397,12 +397,15 @@ type rising map[string]*ends
 // and of its last line of the highest rank, so that lines of equal rank, such
 // as a tool that writes 0 on every line gives, are taken in file order. When
 // a rank is no integer, the query is taken in file order alone, from its
-// first line's score to its last line's.
+// first line's score to its last line's. A query taken in file order, its
+// ranks all equal or not all integers, rises only if no line's score is
+// below the line's before it, fell false, since a run of scores may list a
+// query's lines in any order.
 type ends struct {
 	low, high           int
 	lowScore, highScore float64
 	first, last         float64
-	unranked            bool
+	unranked, fell      bool
 }
 
 // line takes a line of the run.
@@ -410,9 +413,10 @@ func (q rising) line(qid, rank string, score float64) {
 	r, err := strconv.Atoi(rank)
 	e := q[qid]
 	if e == nil {
-		e = &ends{low: r, high: r, lowScore: score, highScore: score, first: score}
+		e = &ends{low: r, high: r, lowScore: score, highScore: score, first: score, last: score}
 		q[qid] = e
 	}
+	e.fell = e.fell || score < e.last
 	e.last, e.unranked = score, e.unranked || err != nil
 	switch {
 	case r < e.low:
@@ -430,6 +434,9 @@ func (q rising) count() int {
 		top, bottom := e.lowScore, e.highScore
 		if e.unranked {
 			top, bottom = e.first, e.last
+		}
+		if e.fell && (e.unranked || e.low == e.high) {
+			continue
 		}
 		if top < bottom {
 			n++

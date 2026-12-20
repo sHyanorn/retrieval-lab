@@ -748,6 +748,29 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 	}
 }
 
+// A run of scores whose lines are out of score order passes whatever its
+// rank column holds: a query taken in file order, its ranks all equal or not
+// all integers, rises only if no score falls down the file. Each query below
+// starts with its lowest score and ends with its highest, as a run shuffled
+// within each query can, and its relevant document has the top score.
+func TestScoresOutOfOrderWhateverTheRanks(t *testing.T) {
+	for name, rank := range map[string]func(j int) string{
+		"every rank 0":      func(int) string { return "0" },
+		"ranks no integers": func(j int) string { return fmt.Sprintf("%d.0", j) },
+	} {
+		var b strings.Builder
+		for i := 1; i <= 4; i++ {
+			for j, doc := range []string{"u", "r", "v", "w"} {
+				fmt.Fprintf(&b, "q%d Q0 %s%d %s %g t\n", i, doc, i, rank(j+1), [4]float64{0.1, 0.9, 0.5, 0.7}[j])
+			}
+		}
+		f := files(t, map[string]string{"qrels": qrels(4), "baseline": b.String(), "candidate": run(4, first)})
+		if code, rep, summary := gateRun(t, f); code != 0 || rep.Baseline != 1 {
+			t.Errorf("%s: exit %d, baseline %v\n%s", name, code, rep.Baseline, summary)
+		}
+	}
+}
+
 // Three builds of the serving index, by query of 40 with its relevant
 // document at rank 2 in place of rank 1, a loss of 0.369 that is no large
 // drop:

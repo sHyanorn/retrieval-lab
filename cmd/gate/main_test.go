@@ -339,12 +339,16 @@ func TestNQHybridAgainstGte(t *testing.T) {
 	}
 }
 
-// With one baseline the report and the summary are as e3d83f5 wrote them,
-// byte for byte, from the files below, but for q6 and the unjudged shares:
-// e3d83f5's baseline lacked q6, and the gate now requires the first
-// baseline to hold every query of the qrels the candidate holds (D074), so
-// the baseline holds it with an unjudged document, which scores the same 0;
-// the report's unjudged and the summary's second line are new.
+// With one baseline the exit status, 2, the report and the summary are as
+// e3d83f5 gave them, byte for byte, from the files below, but for q6 and
+// what is new since. e3d83f5's baseline lacked q6, and the gate now requires
+// the first baseline to hold every query of the qrels the candidate holds
+// (D074), so the baseline holds it with an unjudged document, which scores
+// the same 0 and leaves q6 out of missing_from_baseline and out of the
+// summary's line of queries missing from the baseline. The report's
+// unjudged, 1 − Judged@k of each run (D076), and judged_only, nDCG@k on
+// judged documents only (D077), are new, as are the summary's second and
+// third lines, which give them.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
 	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,

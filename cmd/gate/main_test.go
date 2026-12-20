@@ -479,23 +479,64 @@ func TestGzipFileCutShort(t *testing.T) {
 }
 
 // A qrels or run file in UTF-16, as Windows PowerShell 5.1's > writes one,
-// is an error that names the encoding, in either byte order.
+// is an error that names the encoding, in either byte order, with a byte
+// order mark or without one, which the first line tells: a document ID
+// below it, Ω, has no byte 0.
 func TestUTF16Files(t *testing.T) {
-	contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+	contents := map[string]string{"qrels": qrels(2) + "q2 0 Ω 0\n", "baseline": run(2, first) + "q2 Q0 Ω 2 1 t\n", "candidate": run(2, first) + "q2 Q0 Ω 2 1 t\n"}
 	for _, order := range []binary.AppendByteOrder{binary.LittleEndian, binary.BigEndian} {
-		for name, c := range contents {
-			var b []byte
-			for _, u := range utf16.Encode([]rune("\ufeff" + c)) {
-				b = order.AppendUint16(b, u)
+		for _, mark := range []string{"\ufeff", ""} {
+			for name, c := range contents {
+				var b []byte
+				for _, u := range utf16.Encode([]rune(mark + c)) {
+					b = order.AppendUint16(b, u)
+				}
+				f := files(t, contents)
+				if err := os.WriteFile(f[name], b, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				code, _, summary := gateRun(t, f)
+				if want := "gate: " + f[name] + " is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell\n"; code != 1 || summary != want {
+					t.Errorf("%s in %v, mark %q: exit %d, stderr %q, want %q", name, order, mark, code, summary, want)
+				}
 			}
+		}
+	}
+}
+
+// A qrels or run file compressed with bzip2, xz or zstd, which the gate does
+// not read, is an error that names the format, told by its magic bytes.
+func TestOtherCompressions(t *testing.T) {
+	contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+	for format, head := range map[string]string{"bzip2": "BZh91AY&SY\x8a\x1f", "xz": "\xfd7zXZ\x00\x00\x04", "zstd": "\x28\xb5\x2f\xfd\x24\x10"} {
+		for name := range contents {
 			f := files(t, contents)
-			if err := os.WriteFile(f[name], b, 0o644); err != nil {
+			if err := os.WriteFile(f[name], []byte(head), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			code, _, summary := gateRun(t, f)
-			if want := "gate: " + f[name] + " is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell\n"; code != 1 || summary != want {
-				t.Errorf("%s in %v: exit %d, stderr %q, want %q", name, order, code, summary, want)
+			if want := "gate: " + f[name] + " is compressed with " + format + ", which the gate does not read; decompress it, or compress it with gzip\n"; code != 1 || summary != want {
+				t.Errorf("%s in %s: exit %d, stderr %q, want %q", name, format, code, summary, want)
 			}
+		}
+	}
+}
+
+// Two files that each start with a UTF-8 byte order mark, joined as cat
+// joins them, are an error on the line where the second starts, which names
+// the file: the mark would join that line's query ID, and in a run the
+// line's document would drop out of its query without a word.
+func TestFilesJoinedWithTheirByteOrderMarks(t *testing.T) {
+	contents := map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": run(4, except(3, 2))}
+	for name, kind := range map[string]string{"qrels": "qrels", "candidate": "run"} {
+		lines := strings.SplitAfter(contents[name], "\n")
+		f := files(t, contents)
+		if err := os.WriteFile(f[name], []byte("\ufeff"+strings.Join(lines[:3], "")+"\ufeff"+strings.Join(lines[3:], "")), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		code, _, summary := gateRun(t, f)
+		if want := fmt.Sprintf("gate: %s: %s line 4: a UTF-8 byte order mark starts the line, as where two files that each start with one are joined\n", f[name], kind); code != 1 || summary != want {
+			t.Errorf("%s: exit %d, stderr %q, want %q", name, code, summary, want)
 		}
 	}
 }

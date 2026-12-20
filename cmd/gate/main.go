@@ -41,7 +41,9 @@
 // the same score in most of its queries while their ranks differ, since nDCG
 // orders a run by score. BEIR's qrels, a header line and three columns, read
 // as TREC qrels with iteration 0. A file compressed with gzip reads as the
-// file it holds, and a file in UTF-16 is an error.
+// file it holds, and one compressed with bzip2, xz or zstd, a file in UTF-16
+// and two files joined that each start with a UTF-8 byte order mark are
+// errors.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -49,6 +51,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"cmp"
 	"compress/gzip"
 	"encoding/json"
@@ -454,8 +457,9 @@ func (q rising) tied() int {
 
 // read parses the file at path, decompressed if it starts with gzip's magic
 // bytes and past a leading UTF-8 byte order mark, naming it in a parse error
-// or in gzip's.
-// A file that starts with UTF-16's byte order mark is an error.
+// or in gzip's. A file that starts with bzip2's, xz's or zstd's magic bytes
+// is an error that names the format, and so is one in UTF-16, which starts
+// with its byte order mark or has every other byte 0 in its first line.
 func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 	var zero T
 	f, err := os.Open(path)
@@ -473,7 +477,11 @@ func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 		gz = &gzipRead{Reader: z}
 		r = bufio.NewReader(gz)
 	}
-	if head, err := r.Peek(2); err == nil && (string(head) == "\xff\xfe" || string(head) == "\xfe\xff") {
+	head, _ := r.Peek(512) //nolint:errcheck // a short file gives what it holds, and the parser meets its error
+	if format := compressed(head); format != "" {
+		return zero, fmt.Errorf("%s is compressed with %s, which the gate does not read; decompress it, or compress it with gzip", path, format)
+	}
+	if bytes.HasPrefix(head, []byte("\xff\xfe")) || bytes.HasPrefix(head, []byte("\xfe\xff")) || utf16NoBOM(head) {
 		return zero, fmt.Errorf("%s is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell", path)
 	}
 	v, err := parse(eval.SkipBOM(r))
@@ -484,6 +492,39 @@ func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 		return v, fmt.Errorf("%s: %w", path, err)
 	}
 	return v, nil
+}
+
+// compressed names the format of a file that starts with head, bzip2, xz or
+// zstd, by its magic bytes, or returns "".
+func compressed(head []byte) string {
+	switch {
+	case len(head) >= 10 && string(head[:3]) == "BZh" && head[3] >= '1' && head[3] <= '9' && string(head[4:10]) == "1AY&SY":
+		return "bzip2"
+	case bytes.HasPrefix(head, []byte("\xfd7zXZ\x00")):
+		return "xz"
+	case bytes.HasPrefix(head, []byte("\x28\xb5\x2f\xfd")):
+		return "zstd"
+	}
+	return ""
+}
+
+// utf16NoBOM reports whether the first line of head, a file's first bytes,
+// is UTF-16 text without a byte order mark: every other byte 0, the even
+// ones or the odd ones.
+func utf16NoBOM(head []byte) bool {
+	if i := bytes.IndexByte(head, '\n'); i >= 0 {
+		head = head[:i]
+	}
+	for odd := range 2 {
+		zero := len(head) >= 2
+		for i := odd; i < len(head) && zero; i += 2 {
+			zero = head[i] == 0
+		}
+		if zero {
+			return true
+		}
+	}
+	return false
 }
 
 // gzipRead keeps the error of a gzip stream, such as the unexpected EOF of a

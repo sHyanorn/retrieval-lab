@@ -102,6 +102,7 @@ func TestReadRunRejectsDuplicates(t *testing.T) {
 		"q1 Q0 d2 1 3.0 r\nq2 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\nq2 Q0 d1 2 1.0 r\nq1 Q0 d2 3 0.5 r\n": "run line 4: document d1 listed twice for query q2",
 		"q1 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\nq1 Q0 d1 3 x r\n":                                       "run line 2: document d1 listed twice for query q1",
 		"q1 Q0 d1 1 2.0 r\nq1 Q0 d2 2 1.0\nq1 Q0 d1 3 1.0 r\n":                                       "run line 2: want 6 fields, got 5",
+		"q1 Q0 d1 1 2.0 r\nq1 Q0 d1 2 1.0 r\n\ufeffq1 Q0 d2 3 0.5 r\n":                               "run line 2: document d1 listed twice for query q1",
 	} {
 		if _, err := ReadRun(strings.NewReader(run)); err == nil || err.Error() != want {
 			t.Errorf("%q: got %v, want %s", run, err, want)
@@ -116,6 +117,19 @@ func TestReadersSkipAByteOrderMark(t *testing.T) {
 	}
 	if q, err := ReadQrels(strings.NewReader("\ufeffq1 0 d1 2\n")); err != nil || !reflect.DeepEqual(q, Qrels{"q1": {"d1": 2}}) {
 		t.Errorf("ReadQrels = %v, %v", q, err)
+	}
+}
+
+// A byte order mark that starts a line after the first, as where two files
+// that each start with one are joined, is an error on its line: it would
+// join the line's query ID and make it a query no other file has.
+func TestReadersRejectAByteOrderMarkInsideTheFile(t *testing.T) {
+	want := "line 3: a UTF-8 byte order mark starts the line, as where two files that each start with one are joined"
+	if _, err := ReadRun(strings.NewReader("\ufeffq1 Q0 d1 1 2.0 r\nq1 Q0 d2 2 1.0 r\n\ufeffq1 Q0 d3 3 0.5 r\nq1 Q0 d1 4 0.1 r\n")); err == nil || err.Error() != "run "+want {
+		t.Errorf("ReadRun: got %v, want run %s", err, want)
+	}
+	if _, err := ReadQrels(strings.NewReader("\ufeffq1 0 d1 2\nq1 0 d2 0\n\ufeffq2 0 d1 1\n")); err == nil || err.Error() != "qrels "+want {
+		t.Errorf("ReadQrels: got %v, want qrels %s", err, want)
 	}
 }
 

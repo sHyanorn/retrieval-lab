@@ -37,6 +37,13 @@ func SkipBOM(r io.Reader) io.Reader {
 	return br
 }
 
+// joinedBOM is the error of line n of a file of kind, a run or qrels, whose
+// first field starts with a byte order mark, as where two files that each
+// start with one are joined: the mark would join the query ID.
+func joinedBOM(kind string, n int) error {
+	return fmt.Errorf("%s line %d: a UTF-8 byte order mark starts the line, as where two files that each start with one are joined", kind, n)
+}
+
 // ReadRun parses a TREC run file: "qid Q0 docid rank score tag" per line.
 // The rank column is ignored, as trec_eval ignores it. A document listed
 // twice for the same query is an error, as it is in trec_eval; so is a
@@ -63,6 +70,9 @@ func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (Run, 
 		}
 		if len(f) != 6 {
 			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: want 6 fields, got %d", n, len(f)))
+		}
+		if strings.HasPrefix(f[0], bom) {
+			return nil, cmp.Or(listedTwice(run, lines), joinedBOM("run", n))
 		}
 		score, err := strconv.ParseFloat(f[4], 64)
 		if err != nil {
@@ -134,6 +144,9 @@ func ReadQrels(r io.Reader) (Qrels, error) {
 		}
 		if len(f) != want {
 			return nil, fmt.Errorf("qrels line %d: want %d fields, got %d", n, want, len(f))
+		}
+		if strings.HasPrefix(f[0], bom) {
+			return nil, joinedBOM("qrels", n)
 		}
 		qid, doc := f[0], f[want-2]
 		grade, err := strconv.Atoi(f[want-1])

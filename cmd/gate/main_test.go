@@ -455,6 +455,30 @@ func TestGzipFiles(t *testing.T) {
 	}
 }
 
+// A file compressed with gzip and cut short, as a download that stops can
+// leave it, is an error that gives gzip's unexpected EOF, in place of an
+// error on the line the cut ends, which is whole in the file before the cut.
+func TestGzipFileCutShort(t *testing.T) {
+	contents := map[string]string{"qrels": qrels(40), "baseline": run(40, first), "candidate": run(40, func(i int) int { return 1 + i%5 })}
+	for _, name := range []string{"qrels", "baseline", "candidate"} {
+		var b bytes.Buffer
+		w := gzip.NewWriter(&b)
+		if _, err := w.Write([]byte(contents[name])); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		f := files(t, contents)
+		if err := os.WriteFile(f[name], b.Bytes()[:b.Len()/2], 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if code, _, summary := gateRun(t, f); code != 1 || summary != "gate: "+f[name]+": unexpected EOF\n" {
+			t.Errorf("%s cut short: exit %d, stderr %q", name, code, summary)
+		}
+	}
+}
+
 // A qrels or run file in UTF-16, as Windows PowerShell 5.1's > writes one,
 // is an error that names the encoding, in either byte order.
 func TestUTF16Files(t *testing.T) {

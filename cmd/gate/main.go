@@ -446,7 +446,8 @@ func (q rising) count() int {
 }
 
 // read parses the file at path, decompressed if it starts with gzip's magic
-// bytes and past a leading UTF-8 byte order mark, naming it in a parse error.
+// bytes and past a leading UTF-8 byte order mark, naming it in a parse error
+// or in gzip's.
 // A file that starts with UTF-16's byte order mark is an error.
 func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 	var zero T
@@ -456,21 +457,42 @@ func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 	}
 	defer f.Close() //nolint:errcheck // read-only
 	r := bufio.NewReader(f)
+	var gz *gzipRead
 	if head, err := r.Peek(2); err == nil && string(head) == "\x1f\x8b" {
-		gz, err := gzip.NewReader(r)
+		z, err := gzip.NewReader(r)
 		if err != nil {
 			return zero, fmt.Errorf("%s: %w", path, err)
 		}
+		gz = &gzipRead{Reader: z}
 		r = bufio.NewReader(gz)
 	}
 	if head, err := r.Peek(2); err == nil && (string(head) == "\xff\xfe" || string(head) == "\xfe\xff") {
 		return zero, fmt.Errorf("%s is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell", path)
 	}
 	v, err := parse(eval.SkipBOM(r))
+	if gz != nil && gz.err != nil {
+		err = gz.err
+	}
 	if err != nil {
 		return v, fmt.Errorf("%s: %w", path, err)
 	}
 	return v, nil
+}
+
+// gzipRead keeps the error of a gzip stream, such as the unexpected EOF of a
+// file cut short, which a parser would otherwise hide behind an error on the
+// line the cut ends.
+type gzipRead struct {
+	*gzip.Reader
+	err error
+}
+
+func (g *gzipRead) Read(p []byte) (int, error) {
+	n, err := g.Reader.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		g.err = err
+	}
+	return n, err
 }
 
 // readGroups reads "qid<TAB>group" lines into the query IDs of each group.

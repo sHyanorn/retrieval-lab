@@ -381,7 +381,8 @@ func (q rising) count() int {
 	return n
 }
 
-// read parses the file at path, naming it in a parse error.
+// read parses the file at path, past a leading byte order mark, naming it
+// in a parse error.
 func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -389,7 +390,7 @@ func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 		return zero, err
 	}
 	defer f.Close() //nolint:errcheck // read-only
-	v, err := parse(bufio.NewReader(f))
+	v, err := parse(eval.SkipBOM(f))
 	if err != nil {
 		return v, fmt.Errorf("%s: %w", path, err)
 	}

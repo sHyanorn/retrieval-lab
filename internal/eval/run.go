@@ -23,6 +23,20 @@ type Hit struct {
 // Run maps a query ID to the documents retrieved for it, in any order.
 type Run map[string][]Hit
 
+// bom is the UTF-8 byte order mark, which Windows PowerShell and Excel's
+// CSV UTF-8 write at the start of a file.
+const bom = "\ufeff"
+
+// SkipBOM returns r past a leading UTF-8 byte order mark, which would
+// otherwise join the first line's first field.
+func SkipBOM(r io.Reader) io.Reader {
+	br := bufio.NewReader(r)
+	if b, err := br.Peek(len(bom)); err == nil && string(b) == bom {
+		_, _ = br.Discard(len(bom)) //nolint:errcheck // Peek has buffered the bytes
+	}
+	return br
+}
+
 // ReadRun parses a TREC run file: "qid Q0 docid rank score tag" per line.
 // The rank column is ignored, as trec_eval ignores it. A document listed
 // twice for the same query is an error, as it is in trec_eval; so is a
@@ -41,7 +55,7 @@ func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (Run, 
 	run, lines := Run{}, map[string][]int{}
 	var f []string
 	qid := ""
-	sc := bufio.NewScanner(r)
+	sc := bufio.NewScanner(SkipBOM(r))
 	for n := 1; sc.Scan(); n++ {
 		f = slices.AppendSeq(f[:0], strings.FieldsSeq(sc.Text()))
 		if len(f) == 0 {
@@ -101,7 +115,7 @@ func listedTwice(run Run, lines map[string][]int) error {
 // twice for the same query is an error.
 func ReadQrels(r io.Reader) (Qrels, error) {
 	q := Qrels{}
-	sc := bufio.NewScanner(r)
+	sc := bufio.NewScanner(SkipBOM(r))
 	for n := 1; sc.Scan(); n++ {
 		f := strings.Fields(sc.Text())
 		if len(f) == 0 {

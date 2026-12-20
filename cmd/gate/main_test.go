@@ -326,6 +326,34 @@ func TestOneBaselineAsBefore(t *testing.T) {
 	}
 }
 
+// A file that starts with a UTF-8 byte order mark, as Windows PowerShell
+// and Excel's CSV UTF-8 write one, gives the exit status, the report and the
+// summary of the same file without it.
+func TestByteOrderMark(t *testing.T) {
+	contents := map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "rebuild": run(6, first),
+		"candidate": run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] }),
+		"groups":    "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"}
+	f := files(t, contents)
+	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-baseline", f["rebuild"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"]}
+	gateOut := func() string {
+		var stdout, stderr bytes.Buffer
+		code := gate(args, &stdout, &stderr)
+		return fmt.Sprintf("exit %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+	want := gateOut()
+	for name, c := range contents {
+		if err := os.WriteFile(f[name], []byte("\ufeff"+c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := gateOut(); got != want {
+			t.Errorf("%s with a byte order mark: got\n%s\nwant\n%s", name, got, want)
+		}
+		if err := os.WriteFile(f[name], []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // Four builds of the serving index whose most drops between two of them, in
 // either order, are 3, from b2 to b3:
 //

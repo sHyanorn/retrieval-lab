@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -103,6 +104,16 @@ func TestReadRunRejectsDuplicates(t *testing.T) {
 		if _, err := ReadRun(strings.NewReader(run)); err == nil || err.Error() != want {
 			t.Errorf("%q: got %v, want %s", run, err, want)
 		}
+	}
+}
+
+// A leading byte order mark is no part of the first query's ID.
+func TestReadersSkipAByteOrderMark(t *testing.T) {
+	if run, err := ReadRun(strings.NewReader("\ufeff" + fixtureRun)); err != nil || !reflect.DeepEqual(run, readFixture(t)) {
+		t.Errorf("ReadRun = %v, %v", run, err)
+	}
+	if q, err := ReadQrels(strings.NewReader("\ufeffq1 0 d1 2\n")); err != nil || !reflect.DeepEqual(q, Qrels{"q1": {"d1": 2}}) {
+		t.Errorf("ReadQrels = %v, %v", q, err)
 	}
 }
 

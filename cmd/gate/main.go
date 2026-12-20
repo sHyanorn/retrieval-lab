@@ -383,37 +383,48 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, error) {
 	return run, nil
 }
 
-// rising holds, by query of a TREC run, the ranks and scores of its lines
-// of the lowest and the highest rank.
+// rising holds, by query of a TREC run, the ends of its lines.
 type rising map[string]*ends
 
+// ends holds the rank and score of a query's first line of the lowest rank
+// and of its last line of the highest rank, so that lines of equal rank, such
+// as a tool that writes 0 on every line gives, are taken in file order. When
+// a rank is no integer, the query is taken in file order alone, from its
+// first line's score to its last line's.
 type ends struct {
 	low, high           int
 	lowScore, highScore float64
+	first, last         float64
+	unranked            bool
 }
 
-// line takes a line of the run. A line whose rank is no integer is left out.
+// line takes a line of the run.
 func (q rising) line(qid, rank string, score float64) {
 	r, err := strconv.Atoi(rank)
-	if err != nil {
-		return
+	e := q[qid]
+	if e == nil {
+		e = &ends{low: r, high: r, lowScore: score, highScore: score, first: score}
+		q[qid] = e
 	}
-	switch e := q[qid]; {
-	case e == nil:
-		q[qid] = &ends{r, r, score, score}
+	e.last, e.unranked = score, e.unranked || err != nil
+	switch {
 	case r < e.low:
 		e.low, e.lowScore = r, score
-	case r > e.high:
+	case r >= e.high:
 		e.high, e.highScore = r, score
 	}
 }
 
-// count returns the number of queries whose line of the lowest rank has a
-// lower score than their line of the highest rank.
+// count returns the number of queries whose top line has a lower score than
+// their bottom line.
 func (q rising) count() int {
 	n := 0
 	for _, e := range q {
-		if e.lowScore < e.highScore {
+		top, bottom := e.lowScore, e.highScore
+		if e.unranked {
+			top, bottom = e.first, e.last
+		}
+		if top < bottom {
 			n++
 		}
 	}

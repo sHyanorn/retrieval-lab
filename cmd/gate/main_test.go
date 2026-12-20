@@ -635,6 +635,39 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	}
 }
 
+// A run of distances is an error whatever its rank column holds: the same
+// rank on every line, as a tool that writes 0 or 1 gives, lines out of rank
+// order, or ranks that are no integers. Lines of equal rank are taken in file
+// order, and so is a query whose ranks are not all integers. Each line below
+// is written for q1 to q4 with the three scores given, distances rising down
+// the file or scores falling, and the run of scores passes.
+func TestDistancesWhateverTheRanks(t *testing.T) {
+	for name, lines := range map[string]string{
+		"every rank 0":            "q%[1]d Q0 r%[1]d 0 %[2]g t\nq%[1]d Q0 u%[1]d 0 %[3]g t\n",
+		"every rank 1":            "q%[1]d Q0 r%[1]d 1 %[2]g t\nq%[1]d Q0 u%[1]d 1 %[3]g t\n",
+		"lines out of rank order": "q%[1]d Q0 u%[1]d 2 %[3]g t\nq%[1]d Q0 r%[1]d 1 %[2]g t\n",
+		"ranks no integers":       "q%[1]d Q0 r%[1]d 1.0 %[2]g t\nq%[1]d Q0 u%[1]d 2.0 %[3]g t\n",
+		"one rank no integer":     "q%[1]d Q0 r%[1]d 1 %[2]g t\nq%[1]d Q0 u%[1]d 2 %[3]g t\nq%[1]d Q0 v%[1]d - %[4]g t\n",
+	} {
+		written := func(scores ...any) string {
+			var b strings.Builder
+			for i := 1; i <= 4; i++ {
+				fmt.Fprintf(&b, lines, append([]any{i}, scores...)...)
+			}
+			return b.String()
+		}
+		f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0.1, 0.2, 0.3), "candidate": run(4, first), "scores": written(0.9, 0.8, 0.7)})
+		code, _, summary := gateRun(t, f)
+		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write a score that falls with the rank, such as the negated distance\n", f["baseline"]); code != 1 || summary != want {
+			t.Errorf("%s, distances: exit %d, stderr %q, want %q", name, code, summary, want)
+		}
+		f["baseline"] = f["scores"]
+		if code, _, summary := gateRun(t, f); code != 0 {
+			t.Errorf("%s, scores: exit %d\n%s", name, code, summary)
+		}
+	}
+}
+
 // Three builds of the serving index, by query of 40 with its relevant
 // document at rank 2 in place of rank 1, a loss of 0.369 that is no large
 // drop:

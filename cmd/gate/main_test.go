@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -567,6 +568,19 @@ func TestUnexpectedArguments(t *testing.T) {
 				t.Errorf("%v: exit %d, stderr %q, want %q", args, code, stderr.String(), want)
 			}
 		}
+	}
+}
+
+// -version prints the module's version that the go command wrote into the
+// binary, and exits 0.
+func TestVersion(t *testing.T) {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("no build information")
+	}
+	var stdout, stderr bytes.Buffer
+	if code := gate([]string{"-version"}, &stdout, &stderr); code != 0 || stdout.String() != "gate "+info.Main.Version+"\n" || stderr.Len() != 0 {
+		t.Fatalf("exit %d, stdout %q, stderr %q, want gate %s", code, stdout.String(), stderr.String(), info.Main.Version)
 	}
 }
 

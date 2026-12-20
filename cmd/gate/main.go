@@ -52,6 +52,7 @@ import (
 	"maps"
 	"math"
 	"os"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -186,11 +187,23 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	fs.Float64Var(&opt.drop, "drop", opt.drop, "a drop in nDCG@k that counts as large")
 	fs.IntVar(&opt.maxDrops, "max-drops", opt.maxDrops, "most queries allowed to drop by at least -drop")
 	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the interval of the change")
+	version := fs.Bool("version", false, "print the gate's module version and exit")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 1
+	}
+	if *version {
+		info, ok := debug.ReadBuildInfo()
+		if !ok {
+			fmt.Fprintln(stderr, "gate: no build information in the binary") //nolint:errcheck // the exit status reports the error
+			return 1
+		}
+		if _, err := fmt.Fprintln(stdout, "gate", info.Main.Version); err != nil {
+			return 1
+		}
+		return 0
 	}
 	// The flag package stops at the first argument of no flag, as a shell
 	// glob after -baseline gives, and would leave the rest unread.

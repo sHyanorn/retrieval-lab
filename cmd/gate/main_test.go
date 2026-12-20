@@ -572,7 +572,8 @@ func TestUnexpectedArguments(t *testing.T) {
 }
 
 // -version prints the module's version that the go command wrote into the
-// binary, and exits 0.
+// binary, and exits 0; with an argument of no flag it is an error, as
+// without -version.
 func TestVersion(t *testing.T) {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
@@ -581,6 +582,11 @@ func TestVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := gate([]string{"-version"}, &stdout, &stderr); code != 0 || stdout.String() != "gate "+info.Main.Version+"\n" || stderr.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q, stderr %q, want gate %s", code, stdout.String(), stderr.String(), info.Main.Version)
+	}
+	stdout.Reset()
+	want := "gate: unexpected argument extra; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n"
+	if code := gate([]string{"-version", "extra"}, &stdout, &stderr); code != 1 || stdout.Len() != 0 || stderr.String() != want {
+		t.Fatalf("-version extra: exit %d, stdout %q, stderr %q, want %q", code, stdout.String(), stderr.String(), want)
 	}
 }
 

@@ -703,9 +703,9 @@ func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
 // Fifty queries, each with a relevant document r<i> and five judged not
 // relevant: the baseline ranks r<i> first, and the candidate, on q0 to q29,
 // ranks an unjudged document above it, as a new engine finds documents
-// nobody judged. Each of those top 10 holds one unjudged document, so the
-// candidate's mean share is 30 × 0.1 / 50 = 0.06 and the baseline's 0; the
-// candidate still fails on the mean.
+// nobody judged. Each of those lists seven documents, one unjudged, so the
+// candidate's mean share is 30 × 1/7 / 50 = 0.0857 and the baseline's 0;
+// the candidate still fails on the mean.
 func TestUnjudgedShare(t *testing.T) {
 	var qrels, base, cand strings.Builder
 	for i := range 50 {
@@ -727,13 +727,34 @@ func TestUnjudgedShare(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": qrels.String(), "baseline": base.String(), "candidate": cand.String()})
 	code, rep, summary := gateRun(t, f)
-	if got := fmt.Sprintf("%.4f %.4f", rep.Unjudged.Baseline, rep.Unjudged.Candidate); code != 2 || got != "0.0000 0.0600" {
-		t.Fatalf("exit %d, unjudged %s, want 0.0000 0.0600", code, got)
+	if got := fmt.Sprintf("%.4f %.4f", rep.Unjudged.Baseline, rep.Unjudged.Candidate); code != 2 || got != "0.0000 0.0857" {
+		t.Fatalf("exit %d, unjudged %s, want 0.0000 0.0857", code, got)
 	}
-	if want := "gate: unjudged share of the top 10: baseline 0.0000, candidate 0.0600\n"; !strings.Contains(summary, want) {
+	if want := "gate: unjudged share of the top 10: baseline 0.0000, candidate 0.0857\n"; !strings.Contains(summary, want) {
 		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
 	if want := "change -0.2214 [-0.2731, -0.1698]"; !strings.Contains(summary, want) {
 		t.Fatalf("summary:\n%s\nwant %q", summary, want)
+	}
+}
+
+// A query's share is of the documents the run lists in its top k, as
+// ir-measures' Judged@k divides, and a query the run lacks is wholly
+// unjudged. The candidate's q1 lists u1 and r1, a share of 1/2; q2 lists r2
+// alone, 0; q3's top 10 is u1 to u10, 1; and it lacks q4, 1: a mean of
+// 2.5 / 4 = 0.625. At -k 1, q1's top 1 is u1, and the mean is 3 / 4. A
+// document the qrels judge below 0 is judged, as Judged@k counts it: with
+// q1's u1 judged -1, q1's share is 0 and the mean at -k 10 is 2 / 4.
+func TestUnjudgedShareOfShortListsAndMissingQueries(t *testing.T) {
+	cand := run(4, func(i int) int { return [5]int{0, 2, 1, 11, 0}[i] })
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand, "graded": qrels(4) + "q1 0 u1 -1\n"})
+	for k, want := range map[string]float64{"10": 0.625, "1": 0.75} {
+		if code, rep, summary := gateRun(t, f, "-k", k, "-max-drops", "4", "-min-change", "-1"); code != 0 || rep.Unjudged != (unjudged{0, want}) {
+			t.Errorf("-k %s: exit %d, unjudged %+v, want candidate %v\n%s", k, code, rep.Unjudged, want, summary)
+		}
+	}
+	f["qrels"] = f["graded"]
+	if code, rep, summary := gateRun(t, f, "-max-drops", "4", "-min-change", "-1"); code != 0 || rep.Unjudged != (unjudged{0, 0.5}) {
+		t.Errorf("u1 judged -1: exit %d, unjudged %+v, want candidate 0.5\n%s", code, rep.Unjudged, summary)
 	}
 }

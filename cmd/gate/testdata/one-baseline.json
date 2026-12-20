@@ -16,8 +16,8 @@
   "worse": 4,
   "worse_by_drop": 3,
   "unjudged": {
-    "baseline": 0.016666666666666666,
-    "candidate": 0.21666666666666667
+    "baseline": 0.16666666666666666,
+    "candidate": 0.5277777777777778
   },
   "groups": [
     {

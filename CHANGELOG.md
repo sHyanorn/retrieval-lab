@@ -4,7 +4,7 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## Unreleased
 
-- The report's `unjudged` and the summary's second line give the mean share of the top k of the first baseline and of the candidate that the qrels do not judge, which count as not relevant, so that a candidate failed by documents nobody has judged shows it. The verdict is as before.
+- The report's `unjudged` and the summary's second line give, for the first baseline and the candidate, 1 − Judged@k as ir-measures computes it: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, which count as not relevant, a query the run lacks counting as wholly unjudged ([D076](docs/DECISIONS.md)). A candidate failed by documents nobody has judged shows it, and the verdict is as before.
 - A run read through a pipe, such as `<(zcat run.gz)` or a named pipe, is read once. The check of a score that rises with the rank read it a second time, so it found the pipe empty and passed a run of distances, and a named pipe hung the gate.
 - An argument that no flag takes, such as the second run of `-baseline rebuild-*.run` once the shell expands it, is an error, exit status 1, naming it before any file is read. The gate left such arguments out.
 - A qrels, run, `-groups` or `-must` file that starts with a UTF-8 byte order mark, as Windows PowerShell's `-Encoding utf8` and Excel's CSV UTF-8 write one, reads as the same file without it. The mark joined the first query's ID, so that query scored 0 in a run or had no judgment in the qrels, which could hide a regression or fail an equal candidate.

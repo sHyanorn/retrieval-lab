@@ -6,9 +6,11 @@
 // the qrels missing from a run scores 0 and is listed, and queries missing
 // from the qrels are ignored. Two scores are equal when they print the same
 // to four decimals, as trec_eval prints them. The JSON report goes to -out
-// or stdout, and a short summary to stderr. Both give the mean share of
-// the top k of the first baseline and of the candidate that the qrels do
-// not judge, which count as not relevant, as a new engine's finds may be.
+// or stdout, and a short summary to stderr. Both give, for the first
+// baseline and the candidate, the share of the documents in a query's top k
+// that the qrels do not judge, which count as not relevant, as a new
+// engine's finds may be: ir-measures' 1 − Judged@k, a query the run lacks
+// counting as wholly unjudged.
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when more than
@@ -113,9 +115,9 @@ type floor struct {
 	ChangeTo    string  `json:"change_to"`
 }
 
-// unjudged is the mean over the queries of the qrels of the share of a
-// run's top k that the qrels do not judge, for the first baseline and the
-// candidate.
+// unjudged is, for the first baseline and the candidate, the mean over the
+// queries of the qrels of unjudgedShare, 1 for a query the run lacks:
+// 1 − Judged@k of ir-measures.
 type unjudged struct {
 	Baseline  float64 `json:"baseline"`
 	Candidate float64 `json:"candidate"`
@@ -227,9 +229,8 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	// cut keeps of the run read from path what the rules need, the top k of
 	// each query of the qrels in trec_eval's order, so that a large run is
 	// not held while the next is read. It returns them, their nDCG@k in the
-	// order of qids and the mean share of their top k the qrels do not
-	// judge. A run whose top k holds a document the qrels judge for no query
-	// is an error.
+	// order of qids and their unjudged share. A run whose top k holds a
+	// document the qrels judge for no query is an error.
 	cut := func(path string) (eval.Run, []float64, float64, error) {
 		run, err := readRun(path, qrels)
 		if err != nil {
@@ -239,16 +240,15 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		for i, qid := range qids {
 			hits, ok := run[qid]
 			if !ok {
+				unj++
 				continue
 			}
 			ranked := eval.Ranked(hits)
 			top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
 			s[i] = eval.NDCG(qrels[qid], top[qid], opt.k)
-			unj += eval.Unjudged(qrels[qid], top[qid], opt.k)
-			judged = judged || slices.ContainsFunc(top[qid], func(h eval.Hit) bool {
-				_, ok := qrels[qid][h.DocID]
-				return ok
-			})
+			u := unjudgedShare(qrels[qid], top[qid])
+			unj += u
+			judged = judged || u < 1
 		}
 		if !judged {
 			return nil, nil, 0, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
@@ -438,6 +438,18 @@ func readMust(r io.Reader, qrels eval.Qrels) ([]string, error) {
 		must = append(must, qid)
 	}
 	return must, sc.Err()
+}
+
+// unjudgedShare is the share of top, a query's top k, that the qrels do not
+// list, whatever the grade, as ir-measures' Judged@k counts it.
+func unjudgedShare(judged map[string]int, top []eval.Hit) float64 {
+	n := 0
+	for _, h := range top {
+		if _, ok := judged[h.DocID]; !ok {
+			n++
+		}
+	}
+	return float64(n) / float64(len(top))
 }
 
 // relevant reports whether judged holds a document of positive grade.

@@ -547,3 +547,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Date: 2026-12-20
 - Decision: the report's `judged_only` and the summary's third line give the mean nDCG@k of the first baseline and of the candidate, the change and its paired bootstrap 95% interval, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `nDCG(judged_only=True)` score it. No fail rule reads them, so the verdict and the exit status are as before
 - Rationale: a new engine that ranks documents nobody has judged can fail for them alone. On the 50 queries of `TestUnjudgedShare`, the candidate fails with a change of −0.2214 while trec_eval -J and ir-measures' judged_only score both runs 1.0000; the unjudged share (D076) says how many such documents a run holds, and this change what they cost it. It stays out of the verdict, since only judging those documents tells whether they are relevant
+
+## D078 The gate reads files compressed with gzip, and a file in UTF-16 is an error
+- Date: 2026-12-20
+- Decision: `cmd/gate` reads a qrels, run, `-groups` or `-must` file that starts with gzip's magic bytes, 1f 8b, decompressed, as ir-measures 0.4.3 and ranx 0.3.21 read a `.gz` file. A file that starts with UTF-16's byte order mark, FF FE or FE FF, is an error, exit status 1, that names UTF-16 and asks for UTF-8
+- Rationale: a run compressed with gzip gave "run line 1: want 6 fields, got 2", and a qrels file that Windows PowerShell 5.1's `>` writes, in UTF-16, an error about the fields or the grade of its first line; neither named the cause. The gate tells both by their first bytes, not by the file's name, so a compressed file read through a pipe reads as well
+- Alternatives: an error that asks for `<(zcat run.gz)`, which the gate reads, where the two peers read the file as it is; converting UTF-16 to UTF-8, a second text encoding read for the default of one shell

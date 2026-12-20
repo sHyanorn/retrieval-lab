@@ -4,6 +4,7 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## Unreleased
 
+- A qrels, run, `-groups` or `-must` file compressed with gzip, as a `.gz` file is, reads as the file it holds, and a file in UTF-16, as Windows PowerShell 5.1's `>` writes one, is an error, exit status 1, that names UTF-16 and asks for UTF-8 ([D078](docs/DECISIONS.md)). Each gave an error about the fields of its first line that did not name the cause.
 - A run of distances whose rank column holds the same rank on every line, such as 0, or ranks that are not integers, such as 1.0, is an error, as one ranked 1, 2, 3 is: the check takes lines of equal rank in file order, and a query whose ranks are not all integers from its first line to its last. It found no score rising from one rank to another in such a run and passed it, and the gate scored the distances in reverse.
 - The report's `unjudged` and the summary's second line give, for the first baseline and the candidate, 1 − Judged@k as ir-measures computes it: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, which count as not relevant, a query the run lacks counting as wholly unjudged; tied scores are ranked as trec_eval ranks them, by document ID descending, where ir-measures ranks them ascending ([D076](docs/DECISIONS.md)). A candidate failed by documents nobody has judged shows it, and the verdict is as before.
 - `-version` prints the gate's module version, as the go command wrote it into the binary, and exits 0.

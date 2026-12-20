@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
@@ -393,6 +396,61 @@ func TestByteOrderMark(t *testing.T) {
 		}
 		if err := os.WriteFile(f[name], []byte(c), 0o644); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+// A file compressed with gzip, as a .gz file is, reads as the file it holds:
+// with the qrels, both runs, -groups and -must so compressed, the exit
+// status, the report and the summary are those of the files as they are.
+func TestGzipFiles(t *testing.T) {
+	contents := map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n",
+		"candidate": run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] }),
+		"groups":    "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"}
+	gz := map[string]string{}
+	for name, c := range contents {
+		var b bytes.Buffer
+		w := gzip.NewWriter(&b)
+		if _, err := w.Write([]byte(c)); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		gz[name+".gz"] = b.String()
+	}
+	gzipped := files(t, gz)
+	for name := range contents {
+		gzipped[name] = gzipped[name+".gz"]
+	}
+	gateOut := func(f map[string]string) string {
+		var stdout, stderr bytes.Buffer
+		code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"]}, &stdout, &stderr)
+		return fmt.Sprintf("exit %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+	if got, want := gateOut(gzipped), gateOut(files(t, contents)); got != want {
+		t.Fatalf("gzip: got\n%s\nwant\n%s", got, want)
+	}
+}
+
+// A qrels or run file in UTF-16, as Windows PowerShell 5.1's > writes one,
+// is an error that names the encoding, in either byte order.
+func TestUTF16Files(t *testing.T) {
+	contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+	for _, order := range []binary.AppendByteOrder{binary.LittleEndian, binary.BigEndian} {
+		for name, c := range contents {
+			var b []byte
+			for _, u := range utf16.Encode([]rune("\ufeff" + c)) {
+				b = order.AppendUint16(b, u)
+			}
+			f := files(t, contents)
+			if err := os.WriteFile(f[name], b, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			code, _, summary := gateRun(t, f)
+			if want := "gate: " + f[name] + " is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell\n"; code != 1 || summary != want {
+				t.Errorf("%s in %v: exit %d, stderr %q, want %q", name, order, code, summary, want)
+			}
 		}
 	}
 }

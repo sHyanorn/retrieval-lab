@@ -37,7 +37,8 @@
 // document IDs are not the qrels' or because it found none, a run whose
 // score rises with the rank in most of its queries, as a distance does,
 // since nDCG orders a run by score, and BEIR's qrels, which the README
-// converts.
+// converts. A file compressed with gzip reads as the file it holds, and a
+// file in UTF-16 is an error.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -46,6 +47,7 @@ package main
 import (
 	"bufio"
 	"cmp"
+	"compress/gzip"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -431,16 +433,28 @@ func (q rising) count() int {
 	return n
 }
 
-// read parses the file at path, past a leading byte order mark, naming it
-// in a parse error.
+// read parses the file at path, decompressed if it starts with gzip's magic
+// bytes and past a leading UTF-8 byte order mark, naming it in a parse error.
+// A file that starts with UTF-16's byte order mark is an error.
 func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
+	var zero T
 	f, err := os.Open(path)
 	if err != nil {
-		var zero T
 		return zero, err
 	}
 	defer f.Close() //nolint:errcheck // read-only
-	v, err := parse(eval.SkipBOM(f))
+	r := bufio.NewReader(f)
+	if head, err := r.Peek(2); err == nil && string(head) == "\x1f\x8b" {
+		gz, err := gzip.NewReader(r)
+		if err != nil {
+			return zero, fmt.Errorf("%s: %w", path, err)
+		}
+		r = bufio.NewReader(gz)
+	}
+	if head, err := r.Peek(2); err == nil && (string(head) == "\xff\xfe" || string(head) == "\xfe\xff") {
+		return zero, fmt.Errorf("%s is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell", path)
+	}
+	v, err := parse(eval.SkipBOM(r))
 	if err != nil {
 		return v, fmt.Errorf("%s: %w", path, err)
 	}

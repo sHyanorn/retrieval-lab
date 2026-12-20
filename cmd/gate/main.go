@@ -32,13 +32,13 @@
 // document that the first holds is an error, as is the first when it lacks
 // one the candidate holds (D074).
 //
-// A run that shares no query ID with the qrels is an error, as is a run
-// whose top k holds no document the qrels judge for any query, because its
-// document IDs are not the qrels' or because it found none, a run whose
-// score rises with the rank in most of its queries, as a distance does,
-// since nDCG orders a run by score, and BEIR's qrels, which the README
-// converts. A file compressed with gzip reads as the file it holds, and a
-// file in UTF-16 is an error.
+// Qrels that judge no document relevant are an error. A run that shares no
+// query ID with the qrels is an error, as is a run whose top k holds no
+// document the qrels judge for any query, because its document IDs are not
+// the qrels' or because it found none, a run whose score rises with the rank
+// in most of its queries, as a distance does, since nDCG orders a run by
+// score, and BEIR's qrels, which the README converts. A file compressed with
+// gzip reads as the file it holds, and a file in UTF-16 is an error.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -258,6 +258,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("%s holds no query", qrelsPath)
 	}
 	qids := slices.Sorted(maps.Keys(qrels))
+	if !slices.ContainsFunc(qids, func(qid string) bool { return relevant(qrels[qid]) }) {
+		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
+	}
 	// cut keeps of the run read from path what the rules need, the top k of
 	// each query of the qrels in trec_eval's order, so that a large run is
 	// not held while the next is read. It returns them, their nDCG@k in the

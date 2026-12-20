@@ -64,7 +64,7 @@ func NDCG(judged map[string]int, ranked []Hit, k int) float64 {
 
 // log2 holds log2(i + 2) for i = 0..9, the discounts of ranks 1 to 10, as
 // C's libm computes them (correctly rounded). Go's math.Log2 is one unit in
-// the last place lower for 3 and 9, which can move trec_eval's fourth
+// the last place higher for 3 and 9, which can move trec_eval's fourth
 // decimal.
 var log2 = [...]float64{
 	0x1p+0, 0x1.95c01a39fbd68p+0, 0x1p+1, 0x1.2934f0979a371p+1, 0x1.4ae00d1cfdeb4p+1,

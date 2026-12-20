@@ -144,14 +144,25 @@ func TestWriteRunRoundTrips(t *testing.T) {
 	}
 }
 
+// Go's math.Log2 of 3 and of 9, the discounts of ranks 2 and 8, is one unit
+// in the last place above C's, which moves these values across a rounding
+// boundary. trec_eval v10.0, trec_eval -c -q -m ndcg_cut.10, prints 0.6313
+// for x of grade 19219 at rank 1 and y of grade 36111454 at rank 2, and
+// 0.8305 for x of grade 19817842 at rank 1 and y of grade 16116376 at rank
+// 8, below six documents the qrels do not judge, where Go's log2(9) gives
+// 0.8304.
 func TestNDCGDiscountsMatchCLibm(t *testing.T) {
-	// Go's math.Log2(3) is one unit in the last place below C's, which
-	// moves this value across a rounding boundary. trec_eval v10.0 prints
-	// 0.6313 for it.
-	judged := map[string]int{"x": 19219, "y": 36111454}
-	ranked := []Hit{{"x", 2}, {"y", 1}}
-	if got := fmt.Sprintf("%6.4f", NDCG(judged, ranked, 10)); got != "0.6313" {
-		t.Fatalf("NDCG = %s, want 0.6313", got)
+	for _, c := range []struct {
+		judged map[string]int
+		ranked []Hit
+		want   string
+	}{
+		{map[string]int{"x": 19219, "y": 36111454}, []Hit{{"x", 2}, {"y", 1}}, "0.6313"},
+		{map[string]int{"x": 19817842, "y": 16116376}, []Hit{{"x", 8}, {"n2", 7}, {"n3", 6}, {"n4", 5}, {"n5", 4}, {"n6", 3}, {"n7", 2}, {"y", 1}}, "0.8305"},
+	} {
+		if got := fmt.Sprintf("%6.4f", NDCG(c.judged, c.ranked, 10)); got != c.want {
+			t.Errorf("NDCG of %v = %s, want %s", c.judged, got, c.want)
+		}
 	}
 }
 
@@ -232,6 +243,16 @@ func TestPairedIntervalQuantiles(t *testing.T) {
 	slices.Sort(means)
 	if lo, hi := PairedInterval(a, b, 10000); lo != means[250] || hi != means[9749] {
 		t.Fatalf("PairedInterval = [%v, %v], want [%v, %v]", lo, hi, means[250], means[9749])
+	}
+}
+
+// A grade that is not an integer is an error that names its line: read as a
+// number and cut to an integer, 0.5 would be a grade of 0.
+func TestReadQrelsRejectsAGradeThatIsNoInteger(t *testing.T) {
+	for _, grade := range []string{"0.5", "1.0", "1e0"} {
+		if _, err := ReadQrels(strings.NewReader("q1 0 d1 1\nq1 0 d2 " + grade + "\n")); err == nil || !strings.HasPrefix(err.Error(), "qrels line 2: ") {
+			t.Errorf("grade %s: got %v, want an error on qrels line 2", grade, err)
+		}
 	}
 }
 

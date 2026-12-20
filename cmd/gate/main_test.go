@@ -118,6 +118,16 @@ func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
 	}
 }
 
+// A -must query with no relevant document in the baseline's top k has
+// nothing to lose, so the candidate does not fail on it (D066): q1's relevant
+// document is at rank 11 in both runs.
+func TestMustQueryWithNothingToLose(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, except(1, 11)), "candidate": run(4, except(1, 11)), "must": "q1\n"})
+	if code, rep, summary := gateRun(t, f, "-must", f["must"]); code != 0 || len(rep.MustLost) != 0 {
+		t.Fatalf("exit %d, must_lost %v\n%s", code, rep.MustLost, summary)
+	}
+}
+
 // The gate ranks a run by score, as trec_eval does, whatever the order of
 // its lines: a candidate whose lines are the baseline's in reverse order
 // equals it, in nDCG@10 and in the unjudged share. Each query ranks its
@@ -875,6 +885,34 @@ func TestJudgedOnlyAsTrecEvalJ(t *testing.T) {
 	if want := "gate: on judged documents only: nDCG@10 0.8770 to 0.6667, change -0.2103 "; code != 0 || !strings.Contains(summary, want) ||
 		fmt.Sprintf("%.4f %.4f", rep.JudgedOnly.Baseline, rep.JudgedOnly.Candidate) != "0.8770 0.6667" {
 		t.Fatalf("exit %d, judged only %+v, summary:\n%s\nwant %q", code, rep.JudgedOnly, summary, want)
+	}
+}
+
+// The interval on judged documents only pairs each query's scores in the two
+// runs: with every document judged, it is the interval of the change. q1 to
+// q3 fall from rank 1 to rank 3 and q4 to q6 rise from rank 3 to rank 1, a
+// change of -0.5 or +0.5 on each query, where pairing q1 with q6 and so on
+// would give 0 on each.
+func TestJudgedOnlyIntervalPairsTheQueries(t *testing.T) {
+	q := qrels(6)
+	for i := 1; i <= 6; i++ {
+		q += fmt.Sprintf("q%[1]d 0 u1 0\nq%[1]d 0 u2 0\n", i)
+	}
+	f := files(t, map[string]string{"qrels": q, "baseline": run(6, func(i int) int { return 1 + 2*min(1, max(0, i-3)) }),
+		"candidate": run(6, func(i int) int { return 3 - 2*min(1, max(0, i-3)) })})
+	code, rep, summary := gateRun(t, f, "-max-drops", "3", "-min-change", "-1")
+	if want := (judgedOnly{rep.Baseline, rep.Candidate, rep.Change, rep.Interval}); code != 0 || rep.JudgedOnly != want || rep.Interval[0] >= rep.Interval[1] {
+		t.Fatalf("exit %d, judged only %+v, want %+v\n%s", code, rep.JudgedOnly, want, summary)
+	}
+}
+
+// Qrels that judge no document relevant, every grade 0 or below, score every
+// run 0 on every query: an error, as the gate could compare nothing.
+func TestQrelsWithNoRelevantDocument(t *testing.T) {
+	f := files(t, map[string]string{"qrels": "q1 0 r1 0\nq2 0 r2 -1\n", "baseline": run(2, first), "candidate": run(2, first)})
+	code, _, summary := gateRun(t, f)
+	if want := "gate: " + f["qrels"] + " judges no document relevant: no grade is above 0, so every run would score 0 on every query\n"; code != 1 || summary != want {
+		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 }
 

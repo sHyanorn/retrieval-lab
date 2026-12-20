@@ -482,6 +482,28 @@ func TestFlagsOutOfRange(t *testing.T) {
 	}
 }
 
+// A shell glob such as -baseline rebuild-*.run passes the runs after the
+// first as arguments of no flag, which the gate left out: an error naming
+// the first of them, found before any file is read, as on files that do not
+// exist.
+func TestUnexpectedArguments(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "b2": run(2, first), "b3": run(2, first), "candidate": run(2, first)})
+	dir := t.TempDir()
+	absent := map[string]string{"qrels": filepath.Join(dir, "qrels"), "baseline": filepath.Join(dir, "baseline"), "b2": filepath.Join(dir, "b2"), "b3": filepath.Join(dir, "b3"), "candidate": filepath.Join(dir, "candidate")}
+	for _, g := range []map[string]string{f, absent} {
+		for _, args := range [][]string{
+			{"-qrels", g["qrels"], "-candidate", g["candidate"], "-baseline", g["baseline"], g["b2"], g["b3"]},
+			{"-qrels", g["qrels"], "-baseline", g["baseline"], g["b2"], g["b3"], "-candidate", g["candidate"]},
+		} {
+			var stdout, stderr bytes.Buffer
+			want := "gate: unexpected argument " + g["b2"] + "; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n"
+			if code := gate(args, &stdout, &stderr); code != 1 || stderr.String() != want {
+				t.Errorf("%v: exit %d, stderr %q, want %q", args, code, stderr.String(), want)
+			}
+		}
+	}
+}
+
 func TestHelpStatesTheExitStatus(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := gate([]string{"-h"}, &stdout, &stderr); code != 0 {

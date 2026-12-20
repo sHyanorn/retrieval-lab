@@ -176,6 +176,12 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		}
 		return 1
 	}
+	// The flag package stops at the first argument of no flag, as a shell
+	// glob after -baseline gives, and would leave the rest unread.
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "gate: unexpected argument %s; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n", fs.Arg(0)) //nolint:errcheck // the exit status reports the error
+		return 1
+	}
 	rep, err := check(*qrelsPath, basePaths, *candPath, *groupsPath, *mustPath, opt)
 	if err == nil {
 		err = write(*out, stdout, rep)

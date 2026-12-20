@@ -8,3 +8,7 @@ results/rerank/perquery/** -text
 results/step6/** -text
 results/export/** -text
 results/d024/** -text
+# The gate's tests compare these with its output byte for byte, on Windows
+# too.
+README.md -text
+cmd/gate/testdata/** -text

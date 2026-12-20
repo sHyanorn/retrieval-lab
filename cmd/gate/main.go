@@ -10,7 +10,9 @@
 // baseline and the candidate, the share of the documents in a query's top k
 // that the qrels do not judge, which count as not relevant, as a new
 // engine's finds may be: ir-measures' 1 − Judged@k, a query the run lacks
-// counting as wholly unjudged.
+// counting as wholly unjudged. Beside the verdict, which they do not enter,
+// they give the change in nDCG@k and its interval on judged documents only,
+// as trec_eval -J scores them.
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when more than
@@ -123,6 +125,17 @@ type unjudged struct {
 	Candidate float64 `json:"candidate"`
 }
 
+// judgedOnly is the mean nDCG@k of the first baseline and of the candidate,
+// the change and its interval, with the documents the qrels do not judge,
+// or judge below 0, left out of each run before it is ranked, as trec_eval
+// -J leaves them out.
+type judgedOnly struct {
+	Baseline  float64    `json:"baseline"`
+	Candidate float64    `json:"candidate"`
+	Change    float64    `json:"change"`
+	Interval  [2]float64 `json:"interval"`
+}
+
 type report struct {
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
@@ -131,6 +144,7 @@ type report struct {
 	RebuildFloor *floor  `json:"rebuild_floor,omitempty"`
 	summary
 	Unjudged         unjudged     `json:"unjudged"`
+	JudgedOnly       judgedOnly   `json:"judged_only"`
 	Groups           []group      `json:"groups"`
 	Worst            []regression `json:"worst"`
 	MissingBaseline  []string     `json:"missing_from_baseline"`
@@ -229,14 +243,15 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	// cut keeps of the run read from path what the rules need, the top k of
 	// each query of the qrels in trec_eval's order, so that a large run is
 	// not held while the next is read. It returns them, their nDCG@k in the
-	// order of qids and their unjudged share. A run whose top k holds a
-	// document the qrels judge for no query is an error.
-	cut := func(path string) (eval.Run, []float64, float64, error) {
+	// order of qids, the same on judged documents only and their unjudged
+	// share. A run whose top k holds a document the qrels judge for no query
+	// is an error.
+	cut := func(path string) (eval.Run, []float64, []float64, float64, error) {
 		run, err := readRun(path, qrels)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, nil, nil, 0, err
 		}
-		top, s, judged, unj := eval.Run{}, make([]float64, len(qids)), false, 0.0
+		top, s, sj, judged, unj := eval.Run{}, make([]float64, len(qids)), make([]float64, len(qids)), false, 0.0
 		for i, qid := range qids {
 			hits, ok := run[qid]
 			if !ok {
@@ -246,32 +261,37 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 			ranked := eval.Ranked(hits)
 			top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
 			s[i] = eval.NDCG(qrels[qid], top[qid], opt.k)
+			sj[i] = eval.NDCG(qrels[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
+				g, ok := qrels[qid][h.DocID]
+				return !ok || g < 0
+			}), opt.k)
 			u := unjudgedShare(qrels[qid], top[qid])
 			unj += u
 			judged = judged || u < 1
 		}
 		if !judged {
-			return nil, nil, 0, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
+			return nil, nil, nil, 0, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
-		return top, s, unj / float64(len(qids)), nil
+		return top, s, sj, unj / float64(len(qids)), nil
 	}
 	var base eval.Run
 	var baseScores [][]float64
+	var baseJudged []float64
 	var baseUnjudged float64
 	for i, path := range basePaths {
-		run, s, u, err := cut(path)
+		run, s, sj, u, err := cut(path)
 		if err != nil {
 			return report{}, err
 		}
 		if i == 0 {
-			base, baseUnjudged = run, u
+			base, baseJudged, baseUnjudged = run, sj, u
 		}
 		if lacks := lacking(qrels, run, base); len(lacks) > 0 {
 			return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s", path, len(lacks), basePaths[0], listed(lacks, 5))
 		}
 		baseScores = append(baseScores, s)
 	}
-	cand, candScores, candUnjudged, err := cut(candPath)
+	cand, candScores, candJudged, candUnjudged, err := cut(candPath)
 	if err != nil {
 		return report{}, err
 	}
@@ -295,9 +315,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		}
 		mustLost = lost(qrels, base, cand, must, opt.k)
 	}
-	var pairs []pair
+	var pairs, judgedPairs []pair
 	for i, qid := range qids {
 		pairs = append(pairs, pair{qid, baseScores[0][i], candScores[i]})
+		judgedPairs = append(judgedPairs, pair{qid, baseJudged[i], candJudged[i]})
 	}
 	var fl *floor
 	if len(basePaths) > 1 {
@@ -306,6 +327,8 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	rep := compare(pairs, groups, mustLost, fl, opt)
 	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), missing(qrels, cand)
 	rep.Unjudged = unjudged{baseUnjudged, candUnjudged}
+	j := summarize(judgedPairs, opt.drop)
+	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	return rep, nil
 }
 
@@ -647,8 +670,8 @@ func write(path string, stdout io.Writer, rep report) error {
 }
 
 // summaryText is the short summary of the report, a line for all queries,
-// one for the unjudged shares, one for each group, the missing queries, and
-// the verdict.
+// one for the unjudged shares, one for judged documents only, one for each
+// group, the missing queries, and the verdict.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {
@@ -657,6 +680,8 @@ func summaryText(rep report) string {
 	}
 	line("", rep.summary)
 	fmt.Fprintf(&w, "gate: unjudged share of the top %d: baseline %.4f, candidate %.4f\n", rep.K, rep.Unjudged.Baseline, rep.Unjudged.Candidate)
+	j := rep.JudgedOnly
+	fmt.Fprintf(&w, "gate: on judged documents only: nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]\n", rep.K, j.Baseline, j.Candidate, j.Change, j.Interval[0], j.Interval[1])
 	if fl := rep.RebuildFloor; fl != nil {
 		fmt.Fprintf(&w, "gate: rebuild floor %d queries worse by at least %g, from %s to %s\n", fl.WorseByDrop, rep.Drop, fl.From, fl.To)
 		fmt.Fprintf(&w, "gate: rebuild floor change in the mean %+.4f, from %s to %s\n", fl.Change, fl.ChangeFrom, fl.ChangeTo)

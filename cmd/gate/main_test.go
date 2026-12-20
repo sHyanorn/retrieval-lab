@@ -736,6 +736,31 @@ func TestUnjudgedShare(t *testing.T) {
 	if want := "change -0.2214 [-0.2731, -0.1698]"; !strings.Contains(summary, want) {
 		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
+	// Without its unjudged documents, the candidate ranks each query as the
+	// baseline does, as trec_eval -J and ir-measures' judged_only score it.
+	if want := "gate: on judged documents only: nDCG@10 1.0000 to 1.0000, change +0.0000 [+0.0000, +0.0000]\n"; !strings.Contains(summary, want) || rep.JudgedOnly != (judgedOnly{1, 1, 0, [2]float64{0, 0}}) {
+		t.Fatalf("judged only %+v, summary:\n%s\nwant %q", rep.JudgedOnly, summary, want)
+	}
+}
+
+// The means on judged documents only equal trec_eval -J's: trec_eval v10.0,
+// trec_eval -c -J -m ndcg_cut.10, prints 0.8770 for the baseline and 0.6667
+// for the candidate. Left out, u1 to u10 and q1's x1, judged -1, lift r1 to
+// rank 2 and r2 from rank 11 to rank 1 in the baseline; the candidate lacks
+// q3.
+func TestJudgedOnlyAsTrecEvalJ(t *testing.T) {
+	base := "q1 Q0 u1 1 10 t\nq1 Q0 x1 2 9 t\nq1 Q0 n1 3 8 t\nq1 Q0 r1 4 7 t\n"
+	for j := 1; j <= 10; j++ {
+		base += fmt.Sprintf("q2 Q0 u%d %d %d t\n", j, j, 21-j)
+	}
+	base += "q2 Q0 r2 11 10 t\nq3 Q0 r3 1 1 t\n"
+	f := files(t, map[string]string{"qrels": "q1 0 r1 2\nq1 0 n1 0\nq1 0 x1 -1\nq2 0 r2 1\nq3 0 r3 1\n", "baseline": base,
+		"candidate": "q1 Q0 r1 1 5 t\nq1 Q0 u1 2 4 t\nq2 Q0 r2 1 1 t\n"})
+	code, rep, summary := gateRun(t, f, "-max-drops", "1")
+	if want := "gate: on judged documents only: nDCG@10 0.8770 to 0.6667, change -0.2103 "; code != 0 || !strings.Contains(summary, want) ||
+		fmt.Sprintf("%.4f %.4f", rep.JudgedOnly.Baseline, rep.JudgedOnly.Candidate) != "0.8770 0.6667" {
+		t.Fatalf("exit %d, judged only %+v, summary:\n%s\nwant %q", code, rep.JudgedOnly, summary, want)
+	}
 }
 
 // A query's share is of the documents the run lists in its top k, as

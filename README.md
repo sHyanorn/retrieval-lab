@@ -29,16 +29,31 @@ flowchart LR
 
 ## Check a release for regressions
 
-`cmd/gate` compares the run of a candidate release with the run serving now, query by query, on a team's own judged queries. The two runs are TREC run files from any engine and the qrels a TREC qrels file; `-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. Each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it; a file in UTF-16 is an error that asks for UTF-8. It writes a JSON report of the mean nDCG@10 of both runs, the change with its paired t 95% interval, the numbers of queries better, equal and worse, the same per group, and the worst regressions. It exits with 0 when the candidate passes, 1 on an error, and 2 when it fails: when a `-must` query loses every relevant document from its top 10, when any query loses 0.5 or more of its nDCG@10, or when the candidate is significantly worse on the mean ([D066](docs/DECISIONS.md) has the flags and their defaults). A run that shares no query ID with the qrels is an error, as is a run whose top 10 holds no document the qrels judge for any query, and a run whose score rises with the rank in most queries, as a distance does: write the negated distance as its score. The serving run must hold every query of the qrels with a relevant document that the candidate's run holds, since a run cut short would score the queries it lacks 0 and hide what the candidate loses: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`.
-
-Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds the gate for Linux x86-64 (`gate-linux-amd64`), Linux on 64-bit Arm (`gate-linux-arm64`), macOS on Apple silicon (`gate-darwin-arm64`) and Windows x86-64 (`gate-windows-amd64.exe`), with their SHA-256 in `SHA256SUMS`; `gate-v0.1.0` holds the three without Linux on Arm. The binaries need nothing else installed. Rename the file to `gate`, or `gate.exe` on Windows, and on Linux and macOS make it executable with `chmod +x gate`. On macOS a binary downloaded in a browser is quarantined, and `xattr -d com.apple.quarantine gate` clears it once. With Go 1.27.3 or later, `go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest` builds it from source.
-
-The qrels of a BEIR dataset, `qrels/test.tsv`, are three columns under a header; the first line below writes them as TREC qrels.
+`cmd/gate` compares the run of a candidate release with the run serving now, query by query, on a team's own judged queries, and exits with 0 when the candidate passes, 2 when it fails and 1 on an error.
 
 ```bash
 awk 'NR > 1 {print $1, 0, $2, $3}' qrels/test.tsv > qrels.txt
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
 ```
+
+The first line writes the qrels of a BEIR dataset, `qrels/test.tsv`, three columns under a header, as TREC qrels. The candidate fails when ([D066](docs/DECISIONS.md) has the flags and their defaults):
+
+- a `-must` query loses every relevant document from its top 10;
+- any query loses 0.5 or more of its nDCG@10;
+- it is significantly worse on the mean.
+
+It is an error when:
+
+- the qrels judge no document relevant;
+- a file is in UTF-16: each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it;
+- a run shares no query ID with the qrels;
+- a run's top 10 holds no document the qrels judge for any query;
+- a run's score rises with the rank in most queries, as a distance does: write the negated distance as its score;
+- the serving run lacks a query of the qrels with a relevant document that the candidate's run holds, since a run cut short would score the queries it lacks 0 and hide what the candidate loses: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`.
+
+The two runs are TREC run files from any engine and the qrels a TREC qrels file; `-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. The JSON report holds the mean nDCG@10 of both runs, the change with its paired t 95% interval, the numbers of queries better, equal and worse, the same per group, and the worst regressions.
+
+Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds the gate for Linux x86-64 (`gate-linux-amd64`), Linux on 64-bit Arm (`gate-linux-arm64`), macOS on Apple silicon (`gate-darwin-arm64`) and Windows x86-64 (`gate-windows-amd64.exe`), with their SHA-256 in `SHA256SUMS`; `gate-v0.1.0` holds the three without Linux on Arm. The binaries need nothing else installed. Rename the file to `gate`, or `gate.exe` on Windows, and on Linux and macOS make it executable with `chmod +x gate`. On macOS a binary downloaded in a browser is quarantined, and `xattr -d com.apple.quarantine gate` clears it once. With Go 1.27.3 or later, `go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest` builds it from source.
 
 The default `-max-drops` of 0 holds when both runs search the same build of the index, or a deterministic one such as exact search. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: pass the serving run and the runs of three rebuilds of the serving index with other seeds, each after a `-baseline` of its own and the serving run first, as in `-baseline serving.run -baseline rebuild-1.run -baseline rebuild-2.run -baseline rebuild-3.run`. The gate then allows as many large drops as the most it counts from one of these runs to another, or `-max-drops` if that is more, and an upper end of the interval as low as the most negative change in the mean from one of these runs to another, or `-min-change` if that is lower; the report names the pair of each. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed, and its mean nDCG@10 changes by at most 0.0040 (12 ordered pairs; 5 to 48 drops over all eight models).
 

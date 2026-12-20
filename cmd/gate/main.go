@@ -9,10 +9,12 @@
 // or stdout, and a short summary to stderr. Both give, for the first
 // baseline and the candidate, the share of the documents in a query's top k
 // that the qrels do not judge, which count as not relevant, as a new
-// engine's finds may be: ir-measures' 1 − Judged@k, a query the run lacks
-// counting as wholly unjudged. Beside the verdict, which they do not enter,
-// they give the change in nDCG@k and its interval on judged documents only,
-// as trec_eval -J scores them.
+// engine's finds may be: ir-measures' 1 − Judged@k with tied scores ranked
+// as trec_eval ranks them, by document ID descending, where ir-measures
+// ranks them ascending, a query the run lacks counting as wholly unjudged.
+// Beside the verdict, which they do not enter, they give the change in
+// nDCG@k and its interval on judged documents only, as trec_eval -J scores
+// them.
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when more than
@@ -120,7 +122,8 @@ type floor struct {
 
 // unjudged is, for the first baseline and the candidate, the mean over the
 // queries of the qrels of unjudgedShare, 1 for a query the run lacks:
-// 1 − Judged@k of ir-measures.
+// 1 − Judged@k of ir-measures, with tied scores ranked as trec_eval ranks
+// them, by document ID descending, where ir-measures ranks them ascending.
 type unjudged struct {
 	Baseline  float64 `json:"baseline"`
 	Candidate float64 `json:"candidate"`

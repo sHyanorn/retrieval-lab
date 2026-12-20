@@ -797,3 +797,18 @@ func TestUnjudgedShareOfShortListsAndMissingQueries(t *testing.T) {
 		t.Errorf("u1 judged -1: exit %d, unjudged %+v, want candidate 0.5\n%s", code, rep.Unjudged, summary)
 	}
 }
+
+// The share is of the top k that nDCG@k scores, with tied scores ranked as
+// trec_eval ranks them, by document ID descending, where ir-measures ranks
+// them ascending, so the two can differ when a tie crosses rank k. Here q1's
+// a and b tie at 1.0: the gate's top 1 is the unjudged b, a share of 1, and
+// q2's is the judged c, 0, a mean of 0.5 for both runs. ir-measures ranks a
+// first in q1, so its Judged@1 is 1 and 1 − Judged@1 is 0.
+func TestUnjudgedShareOfATieAtRankK(t *testing.T) {
+	r := "q1 Q0 a 1 1.0 t\nq1 Q0 b 2 1.0 t\nq2 Q0 c 1 1.0 t\n"
+	f := files(t, map[string]string{"qrels": "q1 0 a 1\nq2 0 c 1\n", "baseline": r, "candidate": r})
+	code, rep, summary := gateRun(t, f, "-k", "1")
+	if code != 0 || rep.Unjudged != (unjudged{0.5, 0.5}) || !strings.Contains(summary, "gate: unjudged share of the top 1: baseline 0.5000, candidate 0.5000\n") {
+		t.Fatalf("exit %d, unjudged %+v, want 0.5 for both\n%s", code, rep.Unjudged, summary)
+	}
+}

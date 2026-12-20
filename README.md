@@ -67,7 +67,7 @@ The JSON report holds these keys:
 | `baseline`, `candidate` | the mean nDCG@k of the first baseline run and of the candidate run |
 | `change`, `interval` | the candidate's mean minus the baseline's, and its 95% interval |
 | `better`, `equal`, `worse`, `worse_by_drop` | the numbers of queries whose nDCG@k is higher, the same and lower in the candidate at four decimals, and lower by at least `-drop` |
-| `unjudged` | 1 − Judged@k as ir-measures computes it, for the first baseline run, `baseline`, and the candidate run, `candidate`: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, a query the run lacks counting as wholly unjudged |
+| `unjudged` | 1 − Judged@k as ir-measures computes it, for the first baseline run, `baseline`, and the candidate run, `candidate`: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, a query the run lacks counting as wholly unjudged; tied scores are ranked as trec_eval ranks them, by document ID descending, where ir-measures ranks them ascending |
 | `judged_only` | the mean nDCG@k of the first baseline run, `baseline`, and of the candidate run, `candidate`, their `change` and its 95% `interval`, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `judged_only` score them; no fail rule reads them |
 | `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `worse_by_drop` over its queries |
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |

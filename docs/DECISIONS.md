@@ -540,7 +540,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 ## D076 The gate's unjudged share is ir-measures' 1 − Judged@k
 - Date: 2026-12-20
-- Decision: the report's `unjudged` and the summary's second line give, for the first baseline and the candidate, the mean over the queries of the qrels of the share of the documents a run lists in a query's top k that the qrels do not list, whatever the grade, and 1 for a query the run lacks: 1 − Judged@k as ir-measures 0.4.3 computes it. The study's `unjudged_10`, which `eval.Unjudged` divides by 10 as registered, does not change
+- Decision: the report's `unjudged` and the summary's second line give, for the first baseline and the candidate, the mean over the queries of the qrels of the share of the documents a run lists in a query's top k that the qrels do not list, whatever the grade, and 1 for a query the run lacks: 1 − Judged@k as ir-measures 0.4.3 computes it, with tied scores ranked as trec_eval ranks them, by document ID descending, where ir-measures ranks them ascending. The study's `unjudged_10`, which `eval.Unjudged` divides by 10 as registered, does not change
 - Rationale: the share as f1f71f8 first wrote it, which no release holds, divided by k, counted a grade below 0 as no judgment and scored a query the run lacks 0, so no public tool gave it: on NFCorpus's BM25 flat run it read 0.5994 where ir-measures' 1 − Judged@10 reads 0.7033. The gate now reads 0.7033 there and 0.7008 on the multifield run, as ir-measures does, so a reader can check the number with a public tool
 
 ## D077 The gate reports the change on judged documents only

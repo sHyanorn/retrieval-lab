@@ -779,6 +779,22 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	}
 }
 
+// The checks of a run's order count over the run's own queries: a candidate
+// that holds 3 of the qrels' 8 queries, written as distances or with the
+// same score on every line, is an error, though 3 is not more than half of 8.
+func TestRunHoldingPartOfTheQrels(t *testing.T) {
+	for name, scores := range map[string][2]float64{"distances": {0.1, 0.2}, "same score": {1, 1}} {
+		var b strings.Builder
+		for i := 1; i <= 3; i++ {
+			fmt.Fprintf(&b, "q%d Q0 r%d 1 %g t\nq%d Q0 u%d 2 %g t\n", i, i, scores[0], i, i, scores[1])
+		}
+		f := files(t, map[string]string{"qrels": qrels(8), "baseline": run(8, first), "candidate": b.String()})
+		if code, _, summary := gateRun(t, f); code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": ") || !strings.Contains(summary, " 3 of its 3 queries") {
+			t.Errorf("%s: exit %d, stderr %q", name, code, summary)
+		}
+	}
+}
+
 // A run of distances is an error whatever its rank column holds: the same
 // rank on every line, as a tool that writes 0 or 1 gives, lines out of rank
 // order, or ranks that are no integers. Lines of equal rank are taken in file

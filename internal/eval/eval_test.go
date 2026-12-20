@@ -84,6 +84,16 @@ func TestRecallCountsPositiveGradesInTopK(t *testing.T) {
 	}
 }
 
+// With more relevant documents than k, Recall@k divides by all of them, as
+// trec_eval's recall.k does, so it stays below 1 with every rank relevant.
+func TestRecallDividesByEveryRelevantDocument(t *testing.T) {
+	judged := map[string]int{"a": 1, "b": 1, "c": 1, "d": 1, "e": 1}
+	ranked := []Hit{{"a", 5}, {"b", 4}, {"c", 3}}
+	if got := Recall(judged, ranked, 2); !near(got, 2.0/5) {
+		t.Fatalf("Recall@2 = %v, want 2/5", got)
+	}
+}
+
 func TestEvaluateMatchesTrecEval(t *testing.T) {
 	var b bytes.Buffer
 	if err := WriteTrecEval(&b, Evaluate(fixtureQrels, readFixture(t))); err != nil {

@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -153,6 +155,25 @@ func TestNDCGDiscountsMatchCLibm(t *testing.T) {
 	}
 }
 
+// Beyond rank 10, where math.Log2 gives the discounts, nDCG@20 of one query
+// whose relevant documents, of grades 3, 2, 1, 2 and 1, stand at ranks 11,
+// 13, 15, 17 and 20, among documents unjudged or judged 0.
+func TestNDCGBeyondRankTen(t *testing.T) {
+	judged := map[string]int{"d11": 3, "d13": 2, "d15": 1, "d17": 2, "d20": 1}
+	var ranked []Hit
+	for r := 1; r <= 20; r++ {
+		id := fmt.Sprintf("d%02d", r)
+		if _, ok := judged[id]; !ok && r%2 == 0 {
+			judged[id] = 0
+		}
+		ranked = append(ranked, Hit{id, float64(100 - r)})
+	}
+	// trec_eval v10.0, trec_eval -c -q -m ndcg_cut.20, prints 0.3815.
+	if got := fmt.Sprintf("%6.4f", NDCG(judged, ranked, 20)); got != "0.3815" {
+		t.Fatalf("NDCG@20 = %s, want 0.3815", got)
+	}
+}
+
 func TestReadRunRejectsNonFiniteScores(t *testing.T) {
 	for _, s := range []string{"nan", "inf", "-Inf"} {
 		if _, err := ReadRun(strings.NewReader("q1 Q0 d1 1 " + s + " r\n")); err == nil {
@@ -188,6 +209,29 @@ func TestPairedIntervalPairsTheQueries(t *testing.T) {
 	lo, hi := PairedInterval(a, b, 10000)
 	if math.Abs(lo-0.1) > 1e-9 || math.Abs(hi-0.1) > 1e-9 {
 		t.Fatalf("PairedInterval = [%v, %v], want [0.1, 0.1]", lo, hi)
+	}
+}
+
+// The interval is the 251st and the 9,750th of the 10,000 means, sorted,
+// of draws made as PairedInterval makes them.
+func TestPairedIntervalQuantiles(t *testing.T) {
+	var a, b []float64
+	for i := range 50 {
+		a, b = append(a, math.Sin(float64(i))), append(b, math.Cos(float64(i)))
+	}
+	r := rand.New(rand.NewPCG(1, 2))
+	means := make([]float64, 10000)
+	for s := range means {
+		var sum float64
+		for range a {
+			i := r.IntN(len(a))
+			sum += a[i] - b[i]
+		}
+		means[s] = sum / float64(len(a))
+	}
+	slices.Sort(means)
+	if lo, hi := PairedInterval(a, b, 10000); lo != means[250] || hi != means[9749] {
+		t.Fatalf("PairedInterval = [%v, %v], want [%v, %v]", lo, hi, means[250], means[9749])
 	}
 }
 

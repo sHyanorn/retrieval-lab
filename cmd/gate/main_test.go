@@ -100,9 +100,10 @@ func TestPassWhenNothingIsLost(t *testing.T) {
 }
 
 func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
-	// q1's relevant document falls to rank 11, out of the top 10.
+	// q1's relevant document falls to rank 11, out of the top 10, below u1,
+	// which the qrels judge not relevant.
 	cand := run(4, except(1, 11))
-	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand, "must": "q2\nq1\n"})
+	f := files(t, map[string]string{"qrels": qrels(4) + "q1 0 u1 0\n", "baseline": run(4, first), "candidate": cand, "must": "q2\nq1\n"})
 	code, rep, _ := gateRun(t, f, "-must", f["must"], "-max-drops", "10", "-min-change", "-1")
 	if code != 2 || rep.Pass || len(rep.MustLost) != 1 || rep.MustLost[0] != "q1" || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
@@ -110,6 +111,43 @@ func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
 	// At -k 20 the document is still in the top k.
 	if code, rep, _ := gateRun(t, f, "-must", f["must"], "-k", "20", "-max-drops", "10", "-min-change", "-1"); code != 0 || len(rep.MustLost) != 0 {
 		t.Fatalf("-k 20: exit %d, report %+v", code, rep)
+	}
+}
+
+// The gate ranks a run by score, as trec_eval does, whatever the order of
+// its lines: a candidate whose lines are the baseline's in reverse order
+// equals it, in nDCG@10 and in the unjudged share. Each query ranks its
+// relevant document first, nine judged not relevant next and ten unjudged
+// below them.
+func TestRunsRankedByScoreNotLineOrder(t *testing.T) {
+	var q, lines strings.Builder
+	for i := 1; i <= 4; i++ {
+		fmt.Fprintf(&q, "q%d 0 r%d 1\n", i, i)
+		fmt.Fprintf(&lines, "q%d Q0 r%d 1 100 t\n", i, i)
+		for r := 2; r <= 20; r++ {
+			doc := fmt.Sprintf("u%d", r)
+			if r <= 10 {
+				doc = fmt.Sprintf("n%d", r)
+				fmt.Fprintf(&q, "q%d 0 %s 0\n", i, doc)
+			}
+			fmt.Fprintf(&lines, "q%d Q0 %s %d %d t\n", i, doc, r, 101-r)
+		}
+	}
+	reversed := strings.Split(strings.TrimSuffix(lines.String(), "\n"), "\n")
+	slices.Reverse(reversed)
+	f := files(t, map[string]string{"qrels": q.String(), "baseline": lines.String(), "candidate": strings.Join(reversed, "\n") + "\n"})
+	code, rep, summary := gateRun(t, f)
+	if code != 0 || rep.Equal != 4 || rep.Baseline != 1 || rep.Candidate != 1 || rep.Unjudged != (unjudged{0, 0}) {
+		t.Fatalf("exit %d, report %+v\n%s", code, rep, summary)
+	}
+}
+
+// With runs of rebuilds, the baseline's unjudged share is the serving run's:
+// 0, where the rebuild ranks two unjudged documents above q1's relevant one.
+func TestUnjudgedShareOfTheServingRun(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "rebuild": run(4, except(1, 3)), "candidate": run(4, first)})
+	if code, rep, summary := gateRun(t, f, "-baseline", f["rebuild"]); code != 0 || rep.Unjudged != (unjudged{0, 0}) {
+		t.Fatalf("exit %d, unjudged %+v\n%s", code, rep.Unjudged, summary)
 	}
 }
 

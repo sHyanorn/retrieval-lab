@@ -2,7 +2,6 @@ package eval
 
 import (
 	"bufio"
-	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -16,7 +15,7 @@ import (
 // TestIntervalFalsePositiveRates measures how often the rule on the mean of
 // cmd/gate fails a candidate equal in quality to the baseline, the upper end
 // of the 95% interval of the change below 0, with PairedInterval and with
-// pairedT in the same trials: 4,000 at each of 6, 10, 20, 30, 50 and 100
+// PairedTInterval in the same trials: 4,000 at each of 6, 10, 20, 30, 50 and 100
 // queries, in two setups (D079). It takes minutes, so it runs only with
 // RL_INTERVAL_RATES set:
 //
@@ -88,7 +87,7 @@ func TestIntervalFalsePositiveRates(t *testing.T) {
 				d := setups[w[0]].trials[w[1]][w[2]]
 				zero := make([]float64, len(d))
 				_, boot := PairedInterval(d, zero, 10000)
-				_, tHi := pairedT(d, zero)
+				_, tHi := PairedTInterval(d, zero)
 				mu.Lock()
 				if boot < 0 {
 					fails[w[0]][w[1]][0]++
@@ -116,10 +115,17 @@ func TestIntervalFalsePositiveRates(t *testing.T) {
 			t.Logf("%s, n=%d: bootstrap %d of 4000, %.2f%%; t %d of 4000, %.2f%%", st.name, n, f[0], 100*float64(f[0])/4000, f[1], 100*float64(f[1])/4000)
 		}
 	}
-	// The probe's bootstrap fails as often as before this measurement.
-	for i, want := range []int{197, 138, 178, 148, 122, 131} {
-		if got := fails[0][i][0]; got != want {
-			t.Errorf("probe, n=%d: bootstrap fails %d trials, want %d", sizes[i], got, want)
+	// The counts D079 records, the bootstrap's and the t interval's.
+	want := [][][2]int{
+		{{197, 16}, {138, 47}, {178, 94}, {148, 95}, {122, 101}, {131, 115}},
+		{{136, 7}, {129, 40}, {177, 66}, {189, 91}, {133, 89}, {125, 98}},
+		{{136, 2}, {84, 15}, {178, 71}, {154, 79}, {145, 110}, {124, 104}},
+	}
+	for si, st := range setups {
+		for i, n := range sizes {
+			if fails[si][i] != want[si][i] {
+				t.Errorf("%s, n=%d: %v trials fail, want %v", st.name, n, fails[si][i], want[si][i])
+			}
 		}
 	}
 }
@@ -176,73 +182,4 @@ func scifactChanges(t *testing.T) []float64 {
 		}
 	}
 	return changes
-}
-
-// pairedT is the paired t interval of the mean of a[i] − b[i]: the mean
-// plus and minus the 0.975 quantile of Student's t distribution with n − 1
-// degrees of freedom times s/√n, s the standard deviation of the
-// differences with n − 1 in its denominator.
-func pairedT(a, b []float64) (lo, hi float64) {
-	n := float64(len(a))
-	var sum, ss float64
-	for i := range a {
-		sum += a[i] - b[i]
-	}
-	mean := sum / n
-	for i := range a {
-		ss += (a[i] - b[i] - mean) * (a[i] - b[i] - mean)
-	}
-	h := tQuantile975(len(a)-1) * math.Sqrt(ss/(n-1)/n)
-	return mean - h, mean + h
-}
-
-// tQuantile975 is the 0.975 quantile of Student's t distribution with df
-// degrees of freedom, the t at which P(|T| < t) is 0.95, by bisection on
-// that probability's finite series for an integer df (Abramowitz and
-// Stegun, 26.7.3 and 26.7.4).
-func tQuantile975(df int) float64 {
-	within := func(t float64) float64 {
-		theta := math.Atan(t / math.Sqrt(float64(df)))
-		s, c := math.Sin(theta), math.Cos(theta)
-		sum, term := 0.0, 1.0
-		for k := 1 + df%2; k < df; k += 2 {
-			sum += term
-			term *= c * c * float64(k) / float64(k+1)
-		}
-		if df%2 == 0 {
-			return s * sum
-		}
-		return 2 / math.Pi * (theta + s*c*sum)
-	}
-	lo, hi := 0.0, 16.0
-	for {
-		mid := (lo + hi) / 2
-		if mid == lo || mid == hi {
-			return hi
-		}
-		if within(mid) < 0.95 {
-			lo = mid
-		} else {
-			hi = mid
-		}
-	}
-}
-
-// The quantiles of Student's t at 0.975 to within 2e-15 relatively for 9
-// degrees of freedom and fewer, from mpmath's incomplete beta function at 40
-// digits, and to within 4e-13 up to 3,451, NQ's queries less one.
-func TestTQuantile975(t *testing.T) {
-	for _, c := range []struct {
-		df   int
-		want float64
-		tol  float64
-	}{
-		{1, 12.70620473617470464602168, 2e-15}, {2, 4.302652729749463852320944, 2e-15}, {5, 2.570581835636315514696246, 2e-15},
-		{9, 2.26215716279820554260777, 2e-15}, {29, 2.045229642132704298193772, 1e-14}, {99, 1.984216951586417495104622, 1e-14},
-		{3451, 1.960651637198245935556104, 4e-13},
-	} {
-		if got := tQuantile975(c.df); math.Abs(got-c.want) > c.tol*c.want {
-			t.Errorf("tQuantile975(%d) = %v, want %v", c.df, got, c.want)
-		}
-	}
 }

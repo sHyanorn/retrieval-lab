@@ -19,7 +19,8 @@
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when more than
 // -max-drops queries are worse by at least -drop, or when the upper end of
-// the 95% interval of the change in the mean is below -min-change.
+// the paired t 95% interval of the change in the mean is below -min-change
+// (D079).
 //
 // -baseline may be given more than once: the first is the run serving now,
 // with which the candidate is compared, and the others are runs of rebuilds
@@ -84,8 +85,9 @@ type pair struct {
 	Baseline, Candidate float64
 }
 
-// summary holds the means of a set of queries, the change and its paired
-// bootstrap 95% interval, and how many queries are better, equal and worse.
+// summary holds the means of a set of queries, the change and its paired t
+// 95% interval within [-1, 1], and how many queries are better, equal and
+// worse.
 type summary struct {
 	Queries     int        `json:"queries"`
 	Baseline    float64    `json:"baseline"`
@@ -191,7 +193,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list")
 	fs.Float64Var(&opt.drop, "drop", opt.drop, "a drop in nDCG@k that counts as large")
 	fs.IntVar(&opt.maxDrops, "max-drops", opt.maxDrops, "most queries allowed to drop by at least -drop")
-	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the interval of the change")
+	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the paired t 95% interval of the change in the mean")
 	version := fs.Bool("version", false, "print the gate's module version and exit")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -651,7 +653,13 @@ func summarize(pairs []pair, drop float64) summary {
 	n := float64(len(pairs))
 	s.Baseline, s.Candidate = s.Baseline/n, s.Candidate/n
 	s.Change = s.Candidate - s.Baseline
-	s.Interval[0], s.Interval[1] = eval.PairedInterval(cand, base, 10000)
+	// The paired t interval within [-1, 1], the range of a change in nDCG@k,
+	// which is the interval of one query.
+	s.Interval = [2]float64{-1, 1}
+	if len(pairs) > 1 {
+		lo, hi := eval.PairedTInterval(cand, base)
+		s.Interval = [2]float64{max(lo, -1), min(hi, 1)}
+	}
 	return s
 }
 

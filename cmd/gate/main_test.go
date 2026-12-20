@@ -201,6 +201,17 @@ func TestFailWhenSignificantlyWorse(t *testing.T) {
 	}
 }
 
+// The interval is the paired t interval within [-1, 1], the range of a
+// change in nDCG@k, which is the interval of one query: one query falling
+// from rank 1 to rank 3 fails on -max-drops alone.
+func TestIntervalOfOneQuery(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(1), "baseline": run(1, first), "candidate": run(1, except(1, 3))})
+	code, rep, summary := gateRun(t, f)
+	if code != 2 || rep.Interval != [2]float64{-1, 1} || len(rep.Failures) != 1 || !strings.Contains(summary, "change -0.5000 [-1.0000, +1.0000]") {
+		t.Fatalf("exit %d, interval %v, failures %v\n%s", code, rep.Interval, rep.Failures, summary)
+	}
+}
+
 func TestQueryMissingFromARunScoresZero(t *testing.T) {
 	cand := run(4, except(4, 0))
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand})
@@ -318,8 +329,9 @@ func TestEqualAtFourDecimals(t *testing.T) {
 }
 
 // The per-query nDCG@10 of NQ's hybrid and of gte over its top 20, as
-// committed: the counts the comparison gives, the change in the mean and its
-// interval, as docs/BENCHMARKS.md prints them.
+// committed: the counts the comparison gives and the change in the mean, as
+// docs/BENCHMARKS.md prints them, and the paired t interval, where
+// BENCHMARKS.md prints the paired bootstrap's [+0.1025, +0.1222].
 func TestNQHybridAgainstGte(t *testing.T) {
 	read := func(name string) []eval.StageQuery {
 		f, err := os.Open(filepath.Join("..", "..", "results", "rerank", "perquery", name))
@@ -344,7 +356,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 	rep := compare(pairs, nil, nil, nil, defaults())
 	got := fmt.Sprintf("%d %d %d %d %d %+.4f [%+.4f, %+.4f]", rep.Queries, rep.Better, rep.Equal, rep.Worse, rep.WorseByDrop,
 		rep.Change, rep.Interval[0], rep.Interval[1])
-	if want := "3452 1448 1455 549 83 +0.1123 [+0.1025, +0.1222]"; got != want {
+	if want := "3452 1448 1455 549 83 +0.1123 [+0.1026, +0.1221]"; got != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 	if rep.Pass || len(rep.Failures) != 1 || len(rep.Worst) != 20 {
@@ -858,7 +870,7 @@ func TestUnjudgedShare(t *testing.T) {
 	if want := "gate: unjudged share of the top 10: baseline 0.0000, candidate 0.0857\n"; !strings.Contains(summary, want) {
 		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
-	if want := "change -0.2214 [-0.2731, -0.1698]"; !strings.Contains(summary, want) {
+	if want := "change -0.2214 [-0.2733, -0.1695]"; !strings.Contains(summary, want) {
 		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
 	// Without its unjudged documents, the candidate ranks each query as the

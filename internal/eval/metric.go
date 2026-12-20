@@ -206,6 +206,56 @@ func PairedInterval(a, b []float64, samples int) (lo, hi float64) {
 	return means[samples/40], means[samples-samples/40-1]
 }
 
+// PairedTInterval is the paired t 95% interval of the mean of a[i] − b[i]:
+// the mean plus and minus the 0.975 quantile of Student's t distribution with
+// n − 1 degrees of freedom times s/√n, s the standard deviation of the
+// differences with n − 1 in its denominator. a and b hold n ≥ 2 values.
+func PairedTInterval(a, b []float64) (lo, hi float64) {
+	n := float64(len(a))
+	var sum, ss float64
+	for i := range a {
+		sum += a[i] - b[i]
+	}
+	mean := sum / n
+	for i := range a {
+		ss += (a[i] - b[i] - mean) * (a[i] - b[i] - mean)
+	}
+	h := tQuantile975(len(a)-1) * math.Sqrt(ss/(n-1)/n)
+	return mean - h, mean + h
+}
+
+// tQuantile975 is the 0.975 quantile of Student's t distribution with df
+// degrees of freedom, the t at which P(|T| < t) is 0.95, by bisection on
+// that probability's finite series for an integer df (Abramowitz and
+// Stegun, 26.7.3 and 26.7.4).
+func tQuantile975(df int) float64 {
+	within := func(t float64) float64 {
+		theta := math.Atan(t / math.Sqrt(float64(df)))
+		s, c := math.Sin(theta), math.Cos(theta)
+		sum, term := 0.0, 1.0
+		for k := 1 + df%2; k < df; k += 2 {
+			sum += term
+			term *= c * c * float64(k) / float64(k+1)
+		}
+		if df%2 == 0 {
+			return s * sum
+		}
+		return 2 / math.Pi * (theta + s*c*sum)
+	}
+	lo, hi := 0.0, 16.0
+	for {
+		mid := (lo + hi) / 2
+		if mid == lo || mid == hi {
+			return hi
+		}
+		if within(mid) < 0.95 {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+}
+
 // Evaluate scores every query in qrels, as trec_eval -c does: a query
 // missing from the run scores 0 and queries missing from qrels are ignored.
 func Evaluate(qrels Qrels, run Run) map[string]Scores {

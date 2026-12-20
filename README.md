@@ -51,11 +51,7 @@ It is an error when:
 - every line of most of a run's queries has the same score and the order is in the rank column alone: the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank;
 - the serving run lacks a query of the qrels with a relevant document that the candidate's run holds, since a run cut short would score the queries it lacks 0 and hide what the candidate loses: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`.
 
-The two runs are TREC run files from any engine and the qrels a TREC qrels file. The qrels of a BEIR dataset, `qrels/test.tsv`, are three columns under a header, and this line writes them as TREC qrels:
-
-```bash
-awk 'NR > 1 {print $1, 0, $2, $3}' qrels/test.tsv > qrels.txt
-```
+The two runs are TREC run files from any engine and the qrels a TREC qrels file, or a BEIR dataset's `qrels/test.tsv` as it is, three columns under a header, which the gate reads as TREC qrels with iteration 0.
 
 `-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. The JSON report holds the mean nDCG@10 of both runs, the change with its paired t 95% interval, the numbers of queries better, equal and worse, the same per group, and the worst regressions.
 

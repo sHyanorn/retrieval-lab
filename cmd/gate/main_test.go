@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -879,53 +878,23 @@ func TestRebuildFloorOfTheMean(t *testing.T) {
 	}
 }
 
-// The gate refuses a BEIR dataset's qrels/test.tsv, a header and three
-// columns, with the README's line that converts it, the path quoted for the
-// shell, which writes qrels the gate reads.
-func TestBEIRQrelsAsTheREADMEConverts(t *testing.T) {
-	sh, err := exec.LookPath("sh")
-	if err != nil {
-		t.Skip("no sh")
-	}
-	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var line string
-	for l := range strings.Lines(string(readme)) {
-		if strings.HasPrefix(l, "awk ") && strings.Contains(l, "qrels/test.tsv") {
-			line = l
-		}
-	}
-	if line == "" {
-		t.Fatal("README.md has no line that converts qrels/test.tsv with awk")
-	}
-	f := files(t, map[string]string{"baseline": run(2, first), "candidate": run(2, except(2, 2))})
-	dir := filepath.Join(t.TempDir(), "BEIR data")
-	if err := os.MkdirAll(filepath.Join(dir, "qrels"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "qrels", "test.tsv"), []byte("query-id\tcorpus-id\tscore\nq1\tr1\t1\nq2\tr2\t2\nq2\tu1\t0\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	beir := filepath.Join(dir, "qrels", "test.tsv")
-	g := map[string]string{"qrels": beir, "baseline": f["baseline"], "candidate": f["candidate"]}
-	code, _, summary := gateRun(t, g)
-	quoted := strings.Replace(strings.TrimSpace(line), "qrels/test.tsv", "'"+beir+"'", 1)
-	if code != 1 || !strings.Contains(summary, "BEIR's qrels") || !strings.HasSuffix(summary, " "+quoted+"\n") {
-		t.Fatalf("BEIR's qrels: exit %d, stderr %q, want it to end with %q", code, summary, quoted)
-	}
-	cmd := exec.Command(sh, "-c", quoted)
-	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("%s: %v\n%s", quoted, err, out)
-	}
-	f["qrels"] = filepath.Join(dir, "qrels.txt")
-	if got, err := os.ReadFile(f["qrels"]); err != nil || string(got) != "q1 0 r1 1\nq2 0 r2 2\nq2 0 u1 0\n" {
-		t.Fatalf("qrels.txt %q, %v", got, err)
-	}
+// BEIR's qrels, a dataset's qrels/test.tsv, a header line and three columns
+// separated by tabs with CRLF line ends, read as the TREC qrels of the same
+// judgments with iteration 0: the exit status, the report and the summary
+// are the same.
+func TestBEIRQrels(t *testing.T) {
+	f := files(t, map[string]string{"qrels": "q1 0 r1 1\nq2 0 r2 2\nq2 0 u1 0\n", "beir": "query-id\tcorpus-id\tscore\r\nq1\tr1\t1\r\nq2\tr2\t2\r\nq2\tu1\t0\r\n",
+		"baseline": run(2, first), "candidate": run(2, except(2, 2))})
 	if code, rep, summary := gateRun(t, f, "-min-change", "-1"); code != 0 || rep.Queries != 2 || rep.Worse != 1 {
-		t.Fatalf("exit %d, report %+v\n%s", code, rep, summary)
+		t.Fatalf("TREC qrels: exit %d, report %+v\n%s", code, rep, summary)
+	}
+	gateOut := func(qrels string) string {
+		var stdout, stderr bytes.Buffer
+		code := gate([]string{"-qrels", qrels, "-baseline", f["baseline"], "-candidate", f["candidate"], "-min-change", "-1"}, &stdout, &stderr)
+		return fmt.Sprintf("exit %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+	if got, want := gateOut(f["beir"]), gateOut(f["qrels"]); got != want {
+		t.Fatalf("BEIR's qrels: got\n%s\nwant\n%s", got, want)
 	}
 }
 

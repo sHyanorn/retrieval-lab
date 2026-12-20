@@ -479,6 +479,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Amended 2026-12-18 (D068): `-baseline` takes the serving run and the runs of its rebuilds, and the gate computes the largest count over their ordered pairs itself
 - Amended 2026-12-19 (D074): a query of the qrels with a relevant document that the candidate's run holds and the first baseline lacks is an error, exit status 1, and so is a candidate whose top k holds no document the qrels judge for any query
 - Amended 2026-12-20 (D079): the interval of the change is the paired t interval, `eval.PairedTInterval`, within [−1, 1]
+- Amended 2026-12-20 (D081): `eval.ReadQrels` also reads BEIR's qrels, as TREC qrels with iteration 0
 
 ## D067 A hybrid search answered from one branch, requests whose client has gone, and the wait for a slot
 - Date: 2026-12-17
@@ -569,3 +570,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `cmd/gate` exits with 1 when every line of more than half of a run's queries has the same score and their ranks are integers that are not all the same, naming the file and the rank column and asking for a score that falls with the rank, such as the negated rank. A run whose lines of a query share one score and one rank, as a run of ties ranked 0 gives, is read as before
 - Rationale: the gate, like trec_eval, orders a run by score and breaks ties by document ID, so such a run's order was lost without a word. On SciFact, the BM25 multifield run with every score set to 1 and its order kept in the rank column scored nDCG@10 0.0014 against the flat run's 0.6789 and failed as a regression, exit status 2; with both runs written so, the candidate passed. A log that records the order of the documents an engine served and no score gives such a run
 - Alternatives: a line in the summary, which leaves a verdict on runs scored in document ID order; ordering such a run by its rank column, which would part from trec_eval's scores
+
+## D081 The gate reads BEIR's qrels as they are
+- Date: 2026-12-20
+- Decision: `eval.ReadQrels`, with which `cmd/gate` reads its qrels, reads a file whose first line is BEIR's header, `query-id`, `corpus-id` and `score` separated by tabs, as TREC qrels with iteration 0: each later line's three columns are the query ID, the document ID and the grade. This replaces the rule of gate-v0.2.0, which no earlier decision records, that BEIR's qrels are an error giving the `awk` line that converts them; the README and docs/OWN-DATA.md no longer give that line
+- Rationale: Windows PowerShell has no `awk`, so a reader there could not use a BEIR dataset's `qrels/test.tsv` as the README said. The gate already recognised the header, and the converted file holds the same judgments: on SciFact and NFCorpus, flat BM25 against multifield BM25 at k 5, 10, 20 and 100, the report and the summary from `qrels/test.tsv` are byte for byte those from the file the `awk` line writes
+- Alternatives: a PowerShell line beside the `awk` line, a second conversion to keep in step with the first; `internal/beir`'s reader, which splits on tabs alone, where `eval.ReadQrels` splits on any white space as trec_eval does

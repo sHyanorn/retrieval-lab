@@ -36,11 +36,12 @@
 // Qrels that judge no document relevant are an error. A run that shares no
 // query ID with the qrels is an error, as is a run whose top k holds no
 // document the qrels judge for any query, because its document IDs are not
-// the qrels' or because it found none, a run whose score rises with the rank
-// in most of its queries, as a distance does, or whose lines all have the
-// same score in most of its queries while their ranks differ, since nDCG
-// orders a run by score, and BEIR's qrels, which the README converts. A file compressed with
-// gzip reads as the file it holds, and a file in UTF-16 is an error.
+// the qrels' or because it found none, and a run whose score rises with the
+// rank in most of its queries, as a distance does, or whose lines all have
+// the same score in most of its queries while their ranks differ, since nDCG
+// orders a run by score. BEIR's qrels, a header line and three columns, read
+// as TREC qrels with iteration 0. A file compressed with gzip reads as the
+// file it holds, and a file in UTF-16 is an error.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -253,7 +254,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	case math.IsNaN(opt.minChange) || math.IsInf(opt.minChange, 0):
 		return report{}, fmt.Errorf("-min-change %g is not finite", opt.minChange)
 	}
-	qrels, err := read(qrelsPath, func(r io.Reader) (eval.Qrels, error) { return readQrels(r, qrelsPath) })
+	qrels, err := read(qrelsPath, eval.ReadQrels)
 	if err != nil {
 		return report{}, err
 	}
@@ -354,20 +355,6 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	j := summarize(judgedPairs, opt.drop)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	return rep, nil
-}
-
-// beirHeader is the first line of a BEIR dataset's qrels.
-const beirHeader = "query-id\tcorpus-id\tscore"
-
-// readQrels reads the TREC qrels at path from r. BEIR's qrels, a header and
-// three columns, are an error that gives the README's line converting them,
-// with the path quoted for the shell.
-func readQrels(r io.Reader, path string) (eval.Qrels, error) {
-	br := bufio.NewReader(r)
-	if head, err := br.Peek(len(beirHeader)); err == nil && string(head) == beirHeader {
-		return nil, fmt.Errorf("BEIR's qrels, a header line and three columns, where the gate reads TREC qrels; convert them with awk 'NR > 1 {print $1, 0, $2, $3}' '%s' > qrels.txt", strings.ReplaceAll(path, "'", `'\''`))
-	}
-	return eval.ReadQrels(br)
 }
 
 // readRun reads the TREC run at path. A run that holds no query of the

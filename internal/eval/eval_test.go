@@ -306,3 +306,22 @@ func TestReadQrelsReadsTrecFormat(t *testing.T) {
 		}
 	}
 }
+
+// BEIR's qrels, a header line and then query ID, document ID and grade
+// separated by tabs, read as TREC qrels with iteration 0; the header is line
+// 1 of an error's line number. A first line that is no header is a TREC line.
+func TestReadQrelsReadsBEIRFormat(t *testing.T) {
+	q, err := ReadQrels(strings.NewReader("query-id\tcorpus-id\tscore\r\nq1\td1\t2\r\nq1\td2\t0\r\n\r\nq2\td1\t-1\r\n"))
+	if err != nil || !reflect.DeepEqual(q, Qrels{"q1": {"d1": 2, "d2": 0}, "q2": {"d1": -1}}) {
+		t.Fatalf("got %v, %v", q, err)
+	}
+	for in, want := range map[string]string{
+		"query-id\tcorpus-id\tscore\nq1\td1\t1\nq1\t0\td2\t1\n": "qrels line 3: want 3 fields, got 4",
+		"query-id\tcorpus-id\tscore\nq1\td1\t1\nq1\td1\t2\n":    "qrels line 3: document d1 judged twice for query q1",
+		"q1\td1\t1\nquery-id\tcorpus-id\tscore\n":               "qrels line 1: want 4 fields, got 3",
+	} {
+		if _, err := ReadQrels(strings.NewReader(in)); err == nil || err.Error() != want {
+			t.Errorf("%q: error %v, want %s", in, err, want)
+		}
+	}
+}

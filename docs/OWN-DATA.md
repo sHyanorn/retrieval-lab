@@ -8,7 +8,7 @@ The gate needs no corpus, only the judged queries and a run of each system on th
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-The serving run must hold every query of the qrels with a relevant document that the candidate's run holds: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`. The gate exits with 0 when the candidate passes, 1 on an error in its input, and 2 when the candidate fails; the README has the rules, the flags and the line that converts BEIR's qrels.
+The serving run must hold every query of the qrels with a relevant document that the candidate's run holds: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`. The gate exits with 0 when the candidate passes, 1 on an error in its input, and 2 when the candidate fails; the README has the rules and the flags. The gate also reads BEIR's qrels, `qrels/test.tsv`, as they are.
 
 ## Run the pipeline on your own corpus
 
@@ -32,8 +32,7 @@ TOKENIZER_ONLY=gte-reranker-modernbert-base scripts/rerank.sh ../retrieval-lab-d
 sha256sum hybrid.run > hybrid.sha256
 bin/rerank -model cross-encoder/ms-marco-MiniLM-L6-v2 -assets ../retrieval-lab-data/rerank -ort $ort -data mydata -sums hybrid.sha256 -first hybrid.run@20 -scores minilm.scores -out .
 bin/eval -data mydata -run hybrid.minilm-k20.run
-awk 'NR > 1 {print $1, 0, $2, $3}' mydata/qrels/test.tsv > qrels.txt
-bin/gate -qrels qrels.txt -baseline hybrid.run -candidate hybrid.minilm-k20.run
+bin/gate -qrels mydata/qrels/test.tsv -baseline hybrid.run -candidate hybrid.minilm-k20.run
 ```
 
 These write the TREC runs of BM25, `bm25.run`; of exact search with BGE-base-en-v1.5, `bge.run`; of their fusion by RRF, `hybrid.run`; and of MiniLM reranking the hybrid's top 20, `hybrid.minilm-k20.run`. The two downloads, BGE-base with ONNX Runtime and MiniLM, take 0.6 GB in `../retrieval-lab-data`. `bin/eval` prints each query's nDCG@10 and Recall@100 and their means as `trec_eval -c` prints them, and the gate compares the reranked run with the hybrid.

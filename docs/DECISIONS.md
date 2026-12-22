@@ -576,7 +576,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 ## D081 The gate reads BEIR's qrels as they are
 - Date: 2026-12-20
-- Decision: `eval.ReadQrels`, with which `cmd/gate` reads its qrels, reads a file whose first line is BEIR's header, `query-id`, `corpus-id` and `score` separated by tabs, as TREC qrels with iteration 0: each later line's three columns are the query ID, the document ID and the grade. This replaces the rule of gate-v0.2.0, which no earlier decision records, that BEIR's qrels are an error giving the `awk` line that converts them; the README and docs/OWN-DATA.md no longer give that line
+- Decision: `eval.ReadQrels`, with which `cmd/gate` reads its qrels, reads a file whose first line is BEIR's header, `query-id`, `corpus-id` and `score` separated by tabs, as TREC qrels with iteration 0: each later line's three columns are the query ID, the document ID and the grade. This replaces a rule that no release and no earlier decision holds, that BEIR's qrels are an error giving the `awk` line that converts them; the README and docs/OWN-DATA.md no longer give that line
 - Rationale: Windows PowerShell has no `awk`, so a reader there could not use a BEIR dataset's `qrels/test.tsv` as the README said. The gate already recognised the header, and the converted file holds the same judgments: on SciFact and NFCorpus, flat BM25 against multifield BM25 at k 5, 10, 20 and 100, the report and the summary from `qrels/test.tsv` are byte for byte those from the file the `awk` line writes
 - Alternatives: a PowerShell line beside the `awk` line, a second conversion to keep in step with the first; `internal/beir`'s reader, which splits on tabs alone, where `eval.ReadQrels` splits on any white space as trec_eval does
 

@@ -18,7 +18,7 @@ go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install); gate-v0.1.0 fails a candidate on a single query that loses 0.5 or more.
+Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install). The rules below need gate-v0.2.0 or later; gate-v0.1.0 fails a candidate on a single query that loses 0.5 or more.
 
 The candidate fails when:
 

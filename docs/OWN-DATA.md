@@ -10,6 +10,40 @@ gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report
 
 The serving run must hold every query of the qrels with a relevant document that the candidate's run holds: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`. The gate exits with 0 when the candidate passes, 1 on an error in its input, and 2 when the candidate fails; the README has the rules and the flags. The gate also reads BEIR's qrels, `qrels/test.tsv`, as they are.
 
+## Convert a JSON or CSV file
+
+The gate and `bin/eval` read TREC files, and an error names a run or qrels file that is JSON or CSV. This Python turns a JSON run and JSON qrels, `{"q1": {"d1": 0.9}}` with a score or a grade for each document, into TREC files:
+
+```python
+import json
+
+with open("run.json", encoding="utf-8-sig") as f, open("run.txt", "w", encoding="utf-8") as out:
+    for q, docs in json.load(f).items():
+        for d, score in docs.items():
+            print(q, "Q0", d, 0, score, "run", file=out)
+
+with open("qrels.json", encoding="utf-8-sig") as f, open("qrels.txt", "w", encoding="utf-8") as out:
+    for q, docs in json.load(f).items():
+        for d, grade in docs.items():
+            print(q, 0, d, grade, file=out)
+```
+
+And this a CSV run and CSV qrels, with the names of their columns in place of `query_id`, `doc_id`, `rank`, `score` and `relevance`:
+
+```python
+import csv
+
+with open("run.csv", encoding="utf-8-sig", newline="") as f, open("run.txt", "w", encoding="utf-8") as out:
+    for r in csv.DictReader(f):
+        print(r["query_id"], "Q0", r["doc_id"], r["rank"], r["score"], "run", file=out)
+
+with open("qrels.csv", encoding="utf-8-sig", newline="") as f, open("qrels.txt", "w", encoding="utf-8") as out:
+    for r in csv.DictReader(f):
+        print(r["query_id"], 0, r["doc_id"], r["relevance"], file=out)
+```
+
+Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, write the negated distance.
+
 ## Run the pipeline on your own corpus
 
 The pipeline reads a directory laid out as a BEIR dataset:

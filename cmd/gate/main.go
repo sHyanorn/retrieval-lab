@@ -43,9 +43,9 @@
 // the same score in most of its queries while their ranks differ, since nDCG
 // orders a run by score. BEIR's qrels, a header line and three columns, read
 // as TREC qrels with iteration 0. A file compressed with gzip reads as the
-// file it holds, and one compressed with bzip2, xz or zstd, a file in UTF-16
-// and two files joined that each start with a UTF-8 byte order mark are
-// errors.
+// file it holds, and one compressed with bzip2, xz or zstd, a file in UTF-16,
+// a run or qrels file in JSON or CSV and two files joined that each start
+// with a UTF-8 byte order mark are errors.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -399,22 +399,29 @@ type rising map[string]*ends
 // ranks all equal or not all integers, rises only if no line's score is
 // below the line's before it, fell false, since a run of scores may list a
 // query's lines in any order. varied is whether a line's score differs from
-// the first line's.
+// the first line's. ordered is whether a line's rank differs from the first
+// line's, and noRank whether one is no whole number: here 1.0 is the rank 1,
+// as a table whose rank column became floating point writes it.
 type ends struct {
 	low, high              int
 	lowScore, highScore    float64
 	first, last            float64
 	unranked, fell, varied bool
+	firstRank              float64
+	ordered, noRank        bool
 }
 
 // line takes a line of the run.
 func (q rising) line(qid, rank string, score float64) {
 	r, err := strconv.Atoi(rank)
+	whole, werr := strconv.ParseFloat(rank, 64)
 	e := q[qid]
 	if e == nil {
-		e = &ends{low: r, high: r, lowScore: score, highScore: score, first: score, last: score}
+		e = &ends{low: r, high: r, lowScore: score, highScore: score, first: score, last: score, firstRank: whole}
 		q[qid] = e
 	}
+	e.ordered = e.ordered || whole != e.firstRank
+	e.noRank = e.noRank || werr != nil || whole != math.Trunc(whole)
 	e.fell = e.fell || score < e.last
 	e.varied = e.varied || score != e.first
 	e.last, e.unranked = score, e.unranked || err != nil
@@ -446,11 +453,12 @@ func (q rising) count() int {
 }
 
 // tied returns the number of queries whose lines all have the same score
-// and whose ranks are integers that are not all the same.
+// and whose ranks are whole numbers, written 1 or 1.0, that are not all the
+// same.
 func (q rising) tied() int {
 	n := 0
 	for _, e := range q {
-		if !e.varied && !e.unranked && e.low != e.high {
+		if !e.varied && !e.noRank && e.ordered {
 			n++
 		}
 	}

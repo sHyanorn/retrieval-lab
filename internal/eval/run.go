@@ -4,6 +4,7 @@ package eval
 
 import (
 	"bufio"
+	"bytes"
 	"cmp"
 	"fmt"
 	"io"
@@ -44,10 +45,40 @@ func joinedBOM(kind string, n int) error {
 	return fmt.Errorf("%s line %d: a UTF-8 byte order mark starts the line, as where two files that each start with one are joined", kind, n)
 }
 
+// otherForm returns the error of a file of kind, a run or qrels, that is JSON
+// or CSV by head, its first bytes, or nil if they are neither's. It is asked
+// only of a file whose first line does not parse, since an ID may start with
+// a brace or hold commas.
+func otherForm(kind string, head []byte) error {
+	const space = " \t\r\n"
+	head = bytes.Trim(head, space)
+	line, _, _ := bytes.Cut(head, []byte("\n"))
+	form := ""
+	if cells := bytes.Count(line, []byte(",")) + 1; cells >= 3 && cells >= len(bytes.Fields(line)) {
+		form = "CSV"
+	}
+	for start, next := range map[string]string{"{": "\"}", "[": "\"[{]"} {
+		if rest, ok := bytes.CutPrefix(head, []byte(start)); ok {
+			if rest = bytes.TrimLeft(rest, space); len(rest) == 0 || strings.IndexByte(next, rest[0]) >= 0 {
+				form = "JSON"
+			}
+		}
+	}
+	if form == "" {
+		return nil
+	}
+	columns := "query ID, Q0, document ID, rank, score and tag"
+	if kind == "qrels" {
+		columns = "query ID, 0, document ID and grade"
+	}
+	return fmt.Errorf("the %s file is %s; write it as a TREC %s file, a line of %s for each document, as https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file shows", kind, form, kind, columns)
+}
+
 // ReadRun parses a TREC run file: "qid Q0 docid rank score tag" per line.
 // The rank column is ignored, as trec_eval ignores it. A document listed
 // twice for the same query is an error, as it is in trec_eval; so is a
-// score that is not finite. The error is that of the first such line.
+// score that is not finite. The error is that of the first such line, or, for
+// a file in JSON or CSV, one that names the form.
 func ReadRun(r io.Reader) (Run, error) {
 	return ReadRunEach(r, func(string, string, float64) {})
 }
@@ -55,14 +86,22 @@ func ReadRun(r io.Reader) (Run, error) {
 // ReadRunEach is ReadRun that also calls each with the query ID, the rank
 // column and the score of every line it reads, in file order, so that the
 // ranks can be checked in the same pass, as from a pipe.
-func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (Run, error) {
+func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (_ Run, err error) {
 	// lines holds the line of each hit of run, to name the line of a document
 	// listed twice, which is found once the lines are read: a set of every
 	// query's documents would take more memory than the run.
 	run, lines := Run{}, map[string][]int{}
 	var f []string
 	qid := ""
-	sc := bufio.NewScanner(SkipBOM(r))
+	br := bufio.NewReader(SkipBOM(r))
+	head, _ := br.Peek(512) //nolint:errcheck // a short file gives what it holds, and the scan meets its error
+	head = bytes.Clone(head)
+	defer func() {
+		if err != nil && len(run) == 0 {
+			err = cmp.Or(otherForm("run", head), err)
+		}
+	}()
+	sc := bufio.NewScanner(br)
 	for n := 1; sc.Scan(); n++ {
 		f = slices.AppendSeq(f[:0], strings.FieldsSeq(sc.Text()))
 		if len(f) == 0 {
@@ -128,10 +167,18 @@ const beirHeader = "query-id\tcorpus-id\tscore"
 // line is BEIR's header, "query-id", "corpus-id" and "score" separated by
 // tabs, holds BEIR's qrels, "qid docid grade" per line after it, read as
 // TREC qrels with iteration 0. A document judged twice for the same query is
-// an error.
-func ReadQrels(r io.Reader) (Qrels, error) {
+// an error, and so is a file in JSON or CSV, which the error names.
+func ReadQrels(r io.Reader) (_ Qrels, err error) {
 	q := Qrels{}
-	sc := bufio.NewScanner(SkipBOM(r))
+	br := bufio.NewReader(SkipBOM(r))
+	head, _ := br.Peek(512) //nolint:errcheck // a short file gives what it holds, and the scan meets its error
+	head = bytes.Clone(head)
+	defer func() {
+		if err != nil && len(q) == 0 {
+			err = cmp.Or(otherForm("qrels", head), err)
+		}
+	}()
+	sc := bufio.NewScanner(br)
 	want := 4
 	for n := 1; sc.Scan(); n++ {
 		if n == 1 && sc.Text() == beirHeader {

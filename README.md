@@ -45,6 +45,7 @@ It is an error when:
 
 - the qrels judge no document relevant;
 - a file is in UTF-16, or compressed with bzip2, xz or zstd: each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it;
+- a run or qrels file is JSON or CSV: [docs/OWN-DATA.md](docs/OWN-DATA.md#convert-a-json-or-csv-file) has a short conversion;
 - a line after a file's first starts with a UTF-8 byte order mark, as where two files that each start with one are joined;
 - a run shares no query ID with the qrels;
 - a run's top 10 holds no document the qrels judge for any query;

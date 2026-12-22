@@ -570,6 +570,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `cmd/gate` exits with 1 when every line of more than half of a run's queries has the same score and their ranks are integers that are not all the same, naming the file and the rank column and asking for a score that falls with the rank, such as the negated rank. A run whose lines of a query share one score and one rank, as a run of ties ranked 0 gives, is read as before
 - Rationale: the gate, like trec_eval, orders a run by score and breaks ties by document ID, so such a run's order was lost without a word. On SciFact, the BM25 multifield run with every score set to 1 and its order kept in the rank column scored nDCG@10 0.0014 against the flat run's 0.6789 and failed as a regression, exit status 2; with both runs written so, the candidate passed. A log that records the order of the documents an engine served and no score gives such a run
 - Alternatives: a line in the summary, which leaves a verdict on runs scored in document ID order; ordering such a run by its rank column, which would part from trec_eval's scores
+- Amended 2026-12-22: a rank written `1.0` counts as the integer it is, as a table whose rank column became floating point writes it. On SciFact, the BM25 multifield run with every score 1 and its ranks written `1.0`, `2.0` and on scored nDCG@10 0.0014 without an error. The check of distances still takes a query with such ranks in file order
 
 ## D081 The gate reads BEIR's qrels as they are
 - Date: 2026-12-20

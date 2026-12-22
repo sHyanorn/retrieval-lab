@@ -349,3 +349,41 @@ func TestReadQrelsReadsBEIRFormat(t *testing.T) {
 		}
 	}
 }
+
+// A file whose first line does not parse is named JSON or CSV by how it
+// starts, whatever the fields of the line count to, and a file of neither
+// form keeps the error of its line. IDs that hold a brace or commas read.
+func TestFormOfAFileThatIsNoTrecFile(t *testing.T) {
+	for _, c := range []struct{ text, form string }{
+		{`{"q1": {"d1": 1.5}, "q2": {"d2": 1.5}}`, "JSON"},
+		{`{"qid": "q1", "docid": "d1", "score": 1.5}` + "\n", "JSON"},
+		{"\ufeff\n{\n\"q1\": {\"d1\": 1.5}}", "JSON"},
+		{`[{"qid": "q1"}]`, "JSON"},
+		{"[\n  [\"q1\", \"d1\", 1.5]\n]", "JSON"},
+		{"query_id,doc_id,score\n", "CSV"},
+		{"q1, Q0, d1, 1, 1.5, t\n", "CSV"},
+		{`"query id","doc id","score"` + "\n", "CSV"},
+		{"[1] Q0 d1 1 1.5\n", ""},
+		{"a,b,c Q0 d1 1 1.5\n", ""},
+		{"q1 Q0 d1 1 1.5 t\nq2,Q0,d1,1,1.5,t\n", ""},
+	} {
+		_, runErr := ReadRun(strings.NewReader(c.text))
+		_, qrelsErr := ReadQrels(strings.NewReader(c.text))
+		for kind, err := range map[string]error{"run": runErr, "qrels": qrelsErr} {
+			switch {
+			case err == nil:
+				t.Errorf("%s %q: no error", kind, c.text)
+			case c.form == "" && !strings.HasPrefix(err.Error(), kind+" line "):
+				t.Errorf("%s %q: %v, want its line's error", kind, c.text, err)
+			case c.form != "" && !strings.Contains(err.Error(), " is "+c.form+"; "):
+				t.Errorf("%s %q: %v, want one that names %s", kind, c.text, err, c.form)
+			}
+		}
+	}
+	if run, err := ReadRun(strings.NewReader("{q} Q0 a,b,c 1 2.0 t\n")); err != nil || len(run["{q}"]) != 1 {
+		t.Errorf("ReadRun = %v, %v", run, err)
+	}
+	if q, err := ReadQrels(strings.NewReader("{q} 0 a,b,c 1\n")); err != nil || q["{q}"]["a,b,c"] != 1 {
+		t.Errorf("ReadQrels = %v, %v", q, err)
+	}
+}

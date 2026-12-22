@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -144,6 +145,30 @@ func TestIndexOfAnotherCorpus(t *testing.T) {
 		}
 		if b, err := os.ReadFile(out); err != nil || !strings.Contains(string(b), "1 Q0 5 ") {
 			t.Fatalf("multifield %v, built again: %v, document 5 is not in\n%s", multifield, err, b)
+		}
+	}
+}
+
+// -k on the command line is the number of hits written per query: query 1
+// matches documents 1, 2 and 3.
+func TestDepthFlag(t *testing.T) {
+	data, dir := ownData(t, "1\t1\t1\n"), t.TempDir()
+	if err := os.WriteFile(filepath.Join(data, "queries.jsonl"), []byte(`{"_id": "1", "text": "espresso green orange"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args, flags := os.Args, flag.CommandLine
+	defer func() { os.Args, flag.CommandLine = args, flags }()
+	for k, want := range map[string]int{"1": 1, "2": 2, "1000": 3} {
+		out := filepath.Join(dir, k+".run")
+		flag.CommandLine = flag.NewFlagSet("bm25", flag.PanicOnError)
+		os.Args = []string{"bm25", "-data", data, "-index", filepath.Join(dir, "index"), "-run", out, "-keep-self", "-k", k}
+		main()
+		b, err := os.ReadFile(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := bytes.Count(b, []byte("\n")); got != want {
+			t.Errorf("-k %s: %d hits, want %d\n%s", k, got, want, b)
 		}
 	}
 }

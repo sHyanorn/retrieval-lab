@@ -583,6 +583,38 @@ func TestOtherCompressions(t *testing.T) {
 	}
 }
 
+// A run or qrels file in JSON or CSV is an error that names the file and the
+// form and points to a conversion, also where the JSON is one line longer
+// than a line the gate reads, as json.dump writes a run.
+func TestJSONAndCSVFiles(t *testing.T) {
+	var long strings.Builder
+	for i := range 10000 {
+		fmt.Fprintf(&long, `, "u%d": 0.5`, i)
+	}
+	for _, c := range []struct{ name, form, text string }{
+		{"qrels", "JSON", `{"q1": {"r1": 1}, "q2": {"r2": 1}}`},
+		{"qrels", "CSV", "query_id,doc_id,relevance\nq1,r1,1\n"},
+		{"baseline", "JSON", `{"q1": {"r1": 0.9` + long.String() + "}}"},
+		{"candidate", "JSON", "{\n  \"q1\": {\n    \"r1\": 0.9\n  }\n}\n"},
+		{"candidate", "CSV", "q1,r1,1,0.9\nq2,r2,1,0.9\n"},
+	} {
+		contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+		contents[c.name] = c.text
+		f := files(t, contents)
+		code, _, summary := gateRun(t, f)
+		if !strings.HasPrefix(summary, "gate: "+f[c.name]+": ") || !strings.Contains(summary, " is "+c.form+"; ") || !strings.Contains(summary, "docs/OWN-DATA.md#convert-a-json-or-csv-file") || code != 1 {
+			t.Errorf("%s in %s: exit %d, stderr %q", c.name, c.form, code, summary)
+		}
+	}
+	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "OWN-DATA.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(doc), "\n## Convert a JSON or CSV file\n") {
+		t.Error("docs/OWN-DATA.md has no section the error points to")
+	}
+}
+
 // Two files that each start with a UTF-8 byte order mark, joined as cat
 // joins them, are an error on the line where the second starts, which names
 // the file: the mark would join that line's query ID, and in a run the
@@ -954,6 +986,20 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "0", "0")})
 	if code, rep, summary := gateRun(t, f); code != 2 || rep.Candidate >= 1 {
 		t.Errorf("tied, every rank 0: exit %d, candidate %v\n%s", code, rep.Candidate, summary)
+	}
+	// Ranks written 1.0 and 2.0, as a table whose rank column became
+	// floating point gives, are ranks as 1 and 2 are; 1.5 and - are none.
+	for _, ranks := range [][2]string{{"1.0", "2.0"}, {"1", "2.0"}} {
+		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
+		if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["candidate"], 4) {
+			t.Errorf("tied, ranks %v: exit %d, stderr %q, want %q", ranks, code, summary, want(f["candidate"], 4))
+		}
+	}
+	for _, ranks := range [][2]string{{"0.0", "0.0"}, {"1.0", "1"}, {"1.0", "1.5"}, {"1.0", "-"}} {
+		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
+		if code, _, summary := gateRun(t, f); code != 2 {
+			t.Errorf("tied, ranks %v: exit %d\n%s", ranks, code, summary)
+		}
 	}
 }
 

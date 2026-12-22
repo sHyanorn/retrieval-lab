@@ -5,7 +5,9 @@ import (
 	"compress/gzip"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -276,6 +278,65 @@ func TestReportToFile(t *testing.T) {
 	}
 }
 
+// The summary names the five queries that lose the most, the largest drop
+// first, with their scores, whether the report goes to stdout or to -out:
+// q<i>'s relevant document falls from rank 1 to rank i, so q7 loses the most
+// and q2 the least, and the worst are last in ID order. -worst below 5
+// shortens the list, and with no query worse there is none.
+func TestSummaryNamesTheWorstQueries(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, first), "candidate": run(7, func(i int) int { return i })})
+	out := filepath.Join(t.TempDir(), "report.json")
+	five := "gate: worst queries: q7 1.0000 to 0.3333, q6 1.0000 to 0.3562, q5 1.0000 to 0.3869, q4 1.0000 to 0.4307, q3 1.0000 to 0.5000\n"
+	for _, c := range []struct {
+		extra []string
+		want  string
+	}{
+		{nil, five},
+		{[]string{"-out", out}, five},
+		{[]string{"-worst", "2"}, "gate: worst queries: q7 1.0000 to 0.3333, q6 1.0000 to 0.3562\n"},
+		{[]string{"-worst", "0"}, ""},
+		{[]string{"-candidate", f["baseline"]}, ""},
+	} {
+		var stdout, stderr bytes.Buffer
+		gate(append([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, c.extra...), &stdout, &stderr)
+		got := ""
+		for line := range strings.Lines(stderr.String()) {
+			if strings.HasPrefix(line, "gate: worst queries") {
+				got += line
+			}
+		}
+		if got != c.want {
+			t.Errorf("%v: got %q, want %q in\n%s", c.extra, got, c.want, stderr.String())
+		}
+	}
+	// The report's list is cut to -worst after it is sorted.
+	if _, rep, _ := gateRun(t, f, "-worst", "1"); len(rep.Worst) != 1 || rep.Worst[0].QID != "q7" {
+		t.Errorf("-worst 1: %+v", rep.Worst)
+	}
+}
+
+// A report that cannot be written, to a file or to stdout, is an error even
+// where the candidate passes: a job that reads the report would find none,
+// or an old one.
+func TestReportThatCannotBeWritten(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
+	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}
+	out := filepath.Join(t.TempDir(), "absent", "report.json")
+	var stderr bytes.Buffer
+	if code := gate(append(args, "-out", out), io.Discard, &stderr); code != 1 || !strings.Contains(stderr.String(), out) {
+		t.Errorf("-out in a directory that does not exist: exit %d, stderr %q", code, stderr.String())
+	}
+	stderr.Reset()
+	if code := gate(args, fullWriter{}, &stderr); code != 1 || !strings.Contains(stderr.String(), "no space") {
+		t.Errorf("stdout full: exit %d, stderr %q", code, stderr.String())
+	}
+}
+
+// fullWriter fails every write, as a full disk does.
+type fullWriter struct{}
+
+func (fullWriter) Write([]byte) (int, error) { return 0, errors.New("no space") }
+
 func TestErrorsExitOne(t *testing.T) {
 	good := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
 	for name, c := range map[string]struct {
@@ -372,7 +433,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 // summary's line of queries missing from the baseline. The report's
 // unjudged, 1 − Judged@k of each run (D076), and judged_only, nDCG@k on
 // judged documents only (D077), are new, as are the summary's second and
-// third lines, which give them.
+// third lines, which give them, and its line of the worst queries.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
 	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,

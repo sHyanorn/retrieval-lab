@@ -6,12 +6,14 @@
 // the qrels missing from a run scores 0 and is listed, and queries missing
 // from the qrels are ignored. Two scores are equal when they print the same
 // to four decimals, as trec_eval prints them. The JSON report goes to -out
-// or stdout, and a short summary to stderr. Both give, for the first
-// baseline and the candidate, the share of the documents in a query's top k
-// that the qrels do not judge, which count as not relevant, as a new
-// engine's finds may be: ir-measures' 1 − Judged@k with tied scores ranked
-// as trec_eval ranks them, by document ID descending, where ir-measures
-// ranks them ascending, a query the run lacks counting as wholly unjudged.
+// or stdout, and a short summary to stderr. Both name the queries that lose
+// the most, up to -worst in the report and the first five of them in the
+// summary. Both give, for the first baseline and the candidate, the share of
+// the documents in a query's top k that the qrels do not judge, which count
+// as not relevant, as a new engine's finds may be: ir-measures' 1 − Judged@k
+// with tied scores ranked as trec_eval ranks them, by document ID
+// descending, where ir-measures ranks them ascending, a query the run lacks
+// counting as wholly unjudged.
 // Beside the verdict, which they do not enter, they give the change in
 // nDCG@k and its interval on judged documents only, as trec_eval -J scores
 // them.
@@ -195,7 +197,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
 	out := fs.String("out", "", "file for the JSON report (default stdout)")
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
-	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list")
+	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list in the report; the summary lists the first five of them")
 	fs.Float64Var(&opt.drop, "drop", opt.drop, "a drop in nDCG@k that counts as large")
 	fs.IntVar(&opt.maxDrops, "max-drops", opt.maxDrops, "most queries allowed to drop by at least -drop")
 	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the paired t 95% interval of the change in the mean")
@@ -800,7 +802,8 @@ func write(path string, stdout io.Writer, rep report) error {
 
 // summaryText is the short summary of the report, a line for all queries,
 // one for the unjudged shares, one for judged documents only, one for each
-// group, the missing queries, and the verdict.
+// group, the missing queries, the first five of the report's worst queries,
+// and the verdict.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {
@@ -823,6 +826,13 @@ func summaryText(rep report) string {
 	}
 	if n := len(rep.MissingCandidate); n > 0 {
 		fmt.Fprintf(&w, "gate: %d queries missing from the candidate run, scored 0\n", n)
+	}
+	if n := min(5, len(rep.Worst)); n > 0 {
+		var worst []string
+		for _, r := range rep.Worst[:n] {
+			worst = append(worst, fmt.Sprintf("%s %.4f to %.4f", r.QID, r.Baseline, r.Candidate))
+		}
+		fmt.Fprintf(&w, "gate: worst queries: %s\n", strings.Join(worst, ", "))
 	}
 	for _, f := range rep.Failures {
 		fmt.Fprintln(&w, "gate: fail:", f)

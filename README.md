@@ -69,11 +69,12 @@ gate: on judged documents only: nDCG@10 0.8333 to 0.8333, change +0.0000 [-0.663
 gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, +1.0000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5
 gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +0.7998]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5
 gate: 1 queries missing from the candidate run, scored 0
+gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
 gate: fail: 1 -must queries lost every relevant document from the top 10
 gate: fail: 3 queries worse by at least 0.5, more than -max-drops 0
 ```
 
-A document the qrels do not judge counts as not relevant, so a new engine that ranks documents nobody has judged can fail for them alone: the summary's second line gives the share of each run's top k that the qrels do not judge, and a candidate's share well above the baseline's asks for judging its new documents before the verdict is trusted. The third line gives the change with the documents the qrels do not judge left out of both runs, as `trec_eval -J` scores them, which shows what those documents cost the candidate and leaves the verdict as it is.
+A document the qrels do not judge counts as not relevant, so a new engine that ranks documents nobody has judged can fail for them alone: the summary's second line gives the share of each run's top k that the qrels do not judge, and a candidate's share well above the baseline's asks for judging its new documents before the verdict is trusted. The third line gives the change with the documents the qrels do not judge left out of both runs, as `trec_eval -J` scores them, which shows what those documents cost the candidate and leaves the verdict as it is. The line of the worst queries names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs; a `-worst` below 5 shortens it.
 
 The JSON report holds these keys:
 

@@ -62,9 +62,9 @@ Runs of rebuilds widen rules 2 and 3, as [below](#rebuilds-of-an-approximate-ind
 
 The sign test needs six large drops to fail a candidate, so five against no gain pass it and are left to the rule on the mean. With few judged queries, or where no loss is acceptable, give `-max-drops` or `-must`. `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.
 
-[D082](DECISIONS.md) compares the two defaults on the 426 ordered pairs of this repository's reranking runs. A pair is better or worse when the interval of rule 3 lies above or below 0:
+[D082](DECISIONS.md) compares the two defaults on 426 pairs of runs of this repository's own systems: every ordered pair of two systems on one dataset, first stages included, so each two runs in both directions. The second run of a pair is better or worse when the interval of rule 3 lies above or below 0:
 
-| Candidate | Pairs | Fail with `-max-drops 0` | Fail by default |
+| Second run | Pairs | Fail with `-max-drops 0` | Fail by default |
 |---|---|---|---|
 | better on the mean | 180 | 109 | 1 |
 | undecided | 66 | 37 | 3 |

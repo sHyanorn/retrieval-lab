@@ -4,9 +4,9 @@
 
 Hybrid search in Go, measured against published numbers, and a release gate: a command that compares two runs of any search engine on your own judged queries and says whether the new one may replace the old.
 
-- **The gate lets better releases through.** Of 180 candidates whose mean is significantly better, it fails 1. A rule that lets no query lose 0.5 or more of its nDCG@10 fails 109.
-- **Reranking with gte pays.** Over the hybrid's top 20 it raises nDCG@10 on six of seven datasets, by up to 0.1123 on NQ, where it costs 0.1426 USD per 1,000 queries on CPUs.
-- **The same HNSW setting costs some embedding models more than others.** Averaged over the datasets, eight models lose 0.0040 to 0.0193 of nDCG@10. With each index set to find 95% of the exact top 10, they lose 0.0101 to 0.0120, and the test separates no pair of models.
+- **The gate lets improvements through.** In 180 pairs of this repository's own runs, the second is significantly better on the mean. The gate fails 1 of them, and a rule that lets no query lose 0.5 or more of its nDCG@10 fails 109.
+- **Reranking with gte raises quality and is slow on CPUs.** Over the hybrid's top 20 it gains on six of seven datasets. On NQ its nDCG@10 is 0.1123 above the hybrid's and 0.0540 above that of BGE-base alone, for 6.8 seconds a query on one thread.
+- **The same HNSW setting costs some embedding models more than others.** Averaged over seven datasets, eight models lose 0.0040 to 0.0193 of nDCG@10. On the six datasets where each index can be set to find 95% of the exact top 10, they then lose 0.0101 to 0.0120, and the test separates no pair of models.
 - **The numbers match published ones.** On six datasets, BM25 equals Pyserini's nDCG@10 to four decimals, dense search is within 0.0006 and fusion within 0.005.
 
 ## Check a release for regressions
@@ -18,7 +18,7 @@ go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install); gate-v0.1.0's follows an older, stricter rule.
+Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install); gate-v0.1.0 fails a candidate on a single query that loses 0.5 or more.
 
 The candidate fails when:
 
@@ -42,7 +42,7 @@ gate: fail: 8 queries worse by at least 0.5 significantly outnumber the 1 better
 - **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. When the candidate's unjudged share is well above the baseline's, judge its new documents before you trust the verdict.
 - **A rebuilt approximate index** moves queries by itself. Pass the runs of three rebuilds of the serving index with other seeds as further `-baseline` flags, and the gate [allows for that movement](docs/GATE.md#rebuilds-of-an-approximate-index).
 
-On 426 ordered pairs of this repository's reranking runs, the gate fails 1 of the 180 candidates that are better on the mean and all 180 that are worse, which the rule on the mean nearly guarantees ([counts](docs/GATE.md#rules)). [docs/GATE.md](docs/GATE.md) has every flag, error and report key.
+The 180 pairs above are among 426: every ordered pair of two of this repository's own systems on one dataset, first stages included ([all counts](docs/GATE.md#rules)). [docs/GATE.md](docs/GATE.md) has every flag, error and report key.
 
 ## Results
 
@@ -64,14 +64,14 @@ nDCG@10 scores a query's first ten results from 0 to 1. ef is the number of cand
 
 On NQ, with the dollars for 8 loaded vCPUs of a Runpod cpu3g pod:
 
-| Pipeline | nDCG@10 | Added seconds per query, one thread | USD per 1,000 queries |
+| Pipeline | nDCG@10 | Added seconds per query, one thread | Added USD per 1,000 queries |
 |---|---|---|---|
 | BGE-base alone, exact search | 0.5412 | – | – |
 | Hybrid: BM25 and BGE-base, fused by RRF | 0.4829 | – | – |
 | Hybrid, top 20 reranked by MiniLM | 0.5752 | 0.726 | 0.0150 |
 | Hybrid, top 20 reranked by gte | 0.5952 | 6.807 | 0.1426 |
 
-- On the six other datasets, the hybrid without a reranker loses to BGE-base alone on three, FiQA, ArguAna and SCIDOCS, and gains on none.
+- On NQ, the hybrid without a reranker scores below BGE-base alone. On the six other datasets it loses to it on three, FiQA, ArguAna and SCIDOCS, and gains on none.
 - gte over the hybrid's top 20 gains over BGE-base alone on five of seven datasets and loses on SCIDOCS.
 - MiniLM over the hybrid's top 100 gains over the hybrid on NQ alone and loses on five datasets.
 
@@ -88,7 +88,7 @@ The hybrid without a reranker, from the query text, on NQ's 2.7 million document
 | Arctic-embed-m | 0.4927 | 0.0113, above the 0.005 allowed | 82.6 | 1.0760 |
 | mxbai-embed-large | 0.4919 | 0.0023 | none | – |
 
-The loss is against the model's exact search, on the half of the queries that did not choose its settings. mxbai's p99 is 101.7 ms on one thread in process, before any load.
+The settings were chosen on one half of the queries, and the loss against the model's exact search is measured on the other half. Its 95% interval reaches about 0.008 to 0.010 to each side, wider than the 0.005 allowed. mxbai's p99 is 101.7 ms on one thread in process, before any load.
 
 This is one round on one pod: the spread across pods and CPU models is not measured, no other engine was run beside it, and the dollars assume full load all the time.
 
@@ -97,10 +97,10 @@ This is one round on one pod: the spread across pods and CPU models is not measu
 A [pre-registered](docs/PREREGISTRATION.md) [study](docs/STUDY.md) of eight models on seven datasets measured the loss, exact search's nDCG@10 minus HNSW's:
 
 - **Supported:** at equal search parameters, ef 40, the loss depends on the model. The test separates 19 of the 28 pairs.
-- **Supported:** with each graph at the smallest ef that finds 0.95 of the exact top 10, it does not. On the six datasets where every model can be matched, the test separates no pair.
+- **Supported:** with each graph at the smallest ef that finds 0.95 of the exact top 10, the loss does not depend on the model, to within 0.005. On the six datasets where every model can be matched, the test separates no pair, and the 90% interval of the spread between the models ends at 0.0047.
 - **Supported:** at that setting, HNSW keeps the exact-search order of the models. Of 21 ordered pairs, none is reversed and one is left unordered.
-- **Not supported:** the build of the graph moves nDCG@10 by less than 0.005. It moves it by 0.005 or more in 15 of 49 cases, by up to 0.0203.
-- **Not supported:** fusion with BM25 removes at least half of the loss. It removes 0.24 of it, with a 95% interval of 0.16 to 0.33.
+- **Not supported:** at that setting, the build of the graph moves nDCG@10 by less than 0.005. It moves it by 0.005 or more in 15 of 49 pairs of a model and a dataset, by up to 0.0203.
+- **Not supported:** at ef 100, fusion with BM25 removes at least half of the loss. It removes 0.24 of it, with a 95% interval of 0.16 to 0.33.
 
 ## How it works
 
@@ -125,7 +125,7 @@ BM25 uses Bleve's analysis and inverted index with Lucene's scoring, ported to G
 
 ## Run it
 
-Needs Go 1.27, git, make, curl, unzip and a C compiler. This downloads SciFact, ranks it with BM25 and scores the run:
+Needs Go 1.27.3, git, make, curl, unzip and a C compiler. This downloads SciFact, ranks it with BM25 and scores the run:
 
 ```bash
 make data DATASETS=scifact &&

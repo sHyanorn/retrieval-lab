@@ -35,11 +35,13 @@ flowchart LR
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -must navigational.txt -out report.json
 ```
 
-The candidate fails when ([D066](docs/DECISIONS.md) has the flags and their defaults):
+The candidate fails when ([D066](docs/DECISIONS.md) and [D082](docs/DECISIONS.md) have the flags and their defaults):
 
 - a `-must` query loses every relevant document from its top 10;
-- any query loses 0.5 or more of its nDCG@10;
+- the queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain 0.5 or more, by a one-sided exact sign test with p at most 0.025; or, with `-max-drops N`, more than N queries lose 0.5 or more;
 - the upper end of the paired t 95% interval of its change in the mean is below `-min-change`, 0 by default, or, with more than one `-baseline`, below the most negative change in the mean from one of them to another if that is lower.
+
+The default is less strict than that of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more: `-max-drops 0` gives that rule. On NQ, gte over the hybrid's top 20 raises the mean nDCG@10 by 0.1123, with 83 queries that lose 0.5 or more against 480 that gain as much, and passes by default. The sign test needs six such losses to fail a candidate, so five against no gain pass it and are left to the rule on the mean: with few judged queries, or where no loss is acceptable, give `-max-drops` or `-must`.
 
 It is an error when:
 
@@ -55,25 +57,27 @@ It is an error when:
 
 The two runs are TREC run files from any engine and the qrels a TREC qrels file, or a BEIR dataset's `qrels/test.tsv` as it is, three columns under a header, which the gate reads as TREC qrels with iteration 0.
 
-`-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. The JSON report holds the mean nDCG@10 of both runs, the change with its paired t 95% interval, the numbers of queries better, equal and worse, the same per group, and the worst regressions.
+`-groups` reads lines of query ID, tab and group name, and `-must` one query ID per line for queries whose top 10 must keep a relevant document. The JSON report holds the mean nDCG@10 of both runs, the change with its paired t 95% interval, the numbers of queries better, equal and worse, those better and worse by 0.5 or more, the sign test's p-value, the same per group but for the p-value, and the worst regressions.
 
 Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds the gate for Linux x86-64 (`gate-linux-amd64`), Linux on 64-bit Arm (`gate-linux-arm64`), macOS on Apple silicon (`gate-darwin-arm64`) and Windows x86-64 (`gate-windows-amd64.exe`), with their SHA-256 in `SHA256SUMS`; `gate-v0.1.0` holds the three without Linux on Arm. The binaries need nothing else installed. Rename the file to `gate`, or `gate.exe` on Windows, and on Linux and macOS make it executable with `chmod +x gate`. On macOS a binary downloaded in a browser is quarantined, and `xattr -d com.apple.quarantine gate` clears it once. With Go 1.27.3 or later, `go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest` builds it from source.
 
-A rebuild moves no query when both runs search the same build of the index, or a deterministic one such as exact search, so for such runs the default `-max-drops` of 0 applies. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: pass the serving run and the runs of three rebuilds of the serving index with other seeds, each after a `-baseline` of its own and the serving run first, as in `-baseline serving.run -baseline rebuild-1.run -baseline rebuild-2.run -baseline rebuild-3.run`. The gate then allows as many large drops as the most it counts from one of these runs to another, or `-max-drops` if that is more, and an upper end of the interval as low as the most negative change in the mean from one of these runs to another, or `-min-change` if that is lower; the report names the pair of each. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed, and its mean nDCG@10 changes by at most 0.0040 (12 ordered pairs; 5 to 48 drops over all eight models).
+A rebuild moves no query when both runs search the same build of the index, or a deterministic one such as exact search, so any large drop between such runs is the change's own. When the candidate's run comes from a new build of an approximate index, the rebuild alone moves queries: pass the serving run and the runs of three rebuilds of the serving index with other seeds, each after a `-baseline` of its own and the serving run first, as in `-baseline serving.run -baseline rebuild-1.run -baseline rebuild-2.run -baseline rebuild-3.run`. The gate then allows as many large drops as the most it counts from one of these runs to another, whatever the sign test gives, or `-max-drops` if that is given and more, and an upper end of the interval as low as the most negative change in the mean from one of these runs to another, or `-min-change` if that is lower; the report names the pair of each. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed, and its mean nDCG@10 changes by at most 0.0040 (12 ordered pairs; 5 to 48 drops over all eight models).
 
-The gate prints a summary to stderr. With six queries, five of them in two groups, and one `-must` query, where the candidate lacks one query, loses the `-must` query's relevant document and drops 0.5 or more on three queries, those two among them, it prints:
+The gate prints a summary to stderr. With six queries, five of them in two groups, and one `-must` query, where the candidate lacks one query, loses the `-must` query's relevant document and drops 0.5 or more on three queries, those two among them, it prints with `-max-drops 0`:
 
 ```text
-gate: 6 queries, nDCG@10 0.8333 to 0.5218, change -0.3115 [-1.0000, +0.4744]; 1 better, 1 equal, 4 worse, 3 worse by at least 0.5
+gate: 6 queries, nDCG@10 0.8333 to 0.5218, change -0.3115 [-1.0000, +0.4744]; 1 better, 1 equal, 4 worse, 3 worse by at least 0.5, 1 better by at least 0.5
 gate: unjudged share of the top 10: baseline 0.1667, candidate 0.5278
 gate: on judged documents only: nDCG@10 0.8333 to 0.8333, change +0.0000 [-0.6637, +0.6637]
-gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, +1.0000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5
-gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +0.7998]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5
+gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, +1.0000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5, 0 better by at least 0.5
+gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +0.7998]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5, 0 better by at least 0.5
 gate: 1 queries missing from the candidate run, scored 0
 gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
 gate: fail: 1 -must queries lost every relevant document from the top 10
 gate: fail: 3 queries worse by at least 0.5, more than -max-drops 0
 ```
+
+The first line always gives the numbers of large drops and large gains. Without `-max-drops`, a fourth line gives the sign test, here `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line is gone.
 
 A document the qrels do not judge counts as not relevant, so a new engine that ranks documents nobody has judged can fail for them alone: the summary's second line gives the share of each run's top k that the qrels do not judge, and a candidate's share well above the baseline's asks for judging its new documents before the verdict is trusted. The third line gives the change with the documents the qrels do not judge left out of both runs, as `trec_eval -J` scores them, which shows what those documents cost the candidate and leaves the verdict as it is. The line of the worst queries names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs; a `-worst` below 5 shortens it.
 
@@ -81,15 +85,16 @@ The JSON report holds these keys:
 
 | Key | Value |
 |---|---|
-| `k`, `drop`, `max_drops`, `min_change` | the values of `-k`, `-drop`, `-max-drops` and `-min-change` |
+| `k`, `drop`, `max_drops`, `min_change` | the values of `-k`, `-drop`, `-max-drops` and `-min-change`; `max_drops` is −1 when `-max-drops` is not given |
+| `drop_rule`, `sign_test_p` | the rule that judged the large drops, `sign-test` or, with `-max-drops`, `max-drops`; and under either the p-value of the one-sided exact sign test of `worse_by_drop` against `better_by_drop` |
 | `rebuild_floor` | with more than one `-baseline` only: the most queries worse by at least `-drop` from one baseline run to another, `worse_by_drop`, from the run `from` to the run `to`, and the most negative change in the mean, `change`, from `change_from` to `change_to` |
 | `queries` | the number of queries of the qrels |
 | `baseline`, `candidate` | the mean nDCG@k of the first baseline run and of the candidate run |
 | `change`, `interval` | the candidate's mean minus the baseline's, and its paired t 95% interval within [−1, 1], the range of a change in nDCG@k and the interval of a single query |
-| `better`, `equal`, `worse`, `worse_by_drop` | the numbers of queries whose nDCG@k is higher, the same and lower in the candidate at four decimals, and lower by at least `-drop` |
+| `better`, `equal`, `worse`, `worse_by_drop`, `better_by_drop` | the numbers of queries whose nDCG@k is higher, the same and lower in the candidate at four decimals, lower by at least `-drop`, and higher by at least `-drop` |
 | `unjudged` | 1 − Judged@k as ir-measures computes it, for the first baseline run, `baseline`, and the candidate run, `candidate`: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, a query the run lacks counting as wholly unjudged; tied scores are ranked as trec_eval ranks them, by document ID descending, where ir-measures ranks them ascending |
 | `judged_only` | the mean nDCG@k of the first baseline run, `baseline`, and of the candidate run, `candidate`, their `change` and its paired t 95% `interval`, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `judged_only` score them; no fail rule reads them |
-| `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `worse_by_drop` over its queries |
+| `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `better_by_drop` over its queries |
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
 | `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, which score 0 |
 | `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |

@@ -480,6 +480,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Amended 2026-12-19 (D074): a query of the qrels with a relevant document that the candidate's run holds and the first baseline lacks is an error, exit status 1, and so is a candidate whose top k holds no document the qrels judge for any query
 - Amended 2026-12-20 (D079): the interval of the change is the paired t interval, `eval.PairedTInterval`, within [−1, 1]
 - Amended 2026-12-20 (D081): `eval.ReadQrels` also reads BEIR's qrels, as TREC qrels with iteration 0
+- Amended 2026-12-22 (D082): without `-max-drops`, a sign test of the queries worse by at least `-drop` against those better by as much takes the place of a `-max-drops` of 0
 
 ## D067 A hybrid search answered from one branch, requests whose client has gone, and the wait for a slot
 - Date: 2026-12-17
@@ -494,6 +495,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: a candidate from a new build of an approximate index failed the default `-max-drops` of 0 on first use, since on NQ a rebuild that changes only the seed moves 13 to 33 queries by 0.5 or more (D066, Update 2026-12-17), and a team ran the gate on 12 ordered pairs by hand to set `-max-drops`. The default stays 0, so a single baseline keeps D066's rule for runs of the same build
 - Alternatives: a command of its own that prints the floor for `-max-drops`, which leaves the copy by hand
 - Amended 2026-12-18 (D071): the runs of the rebuilds also lower the rule on the mean to the most negative change in the mean between two of them, when it is below `-min-change`
+- Amended 2026-12-22 (D082): without `-max-drops`, a candidate with more large drops than the rebuild floor fails only when the sign test fails it as well
 - Amended 2026-12-19 (D074): a rebuild's run that lacks a query of the qrels with no relevant document is no error, since that query scores 0 in every run
 
 ## D069 Round M9: the seconds and dollars per query of reranking, served
@@ -577,3 +579,22 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `eval.ReadQrels`, with which `cmd/gate` reads its qrels, reads a file whose first line is BEIR's header, `query-id`, `corpus-id` and `score` separated by tabs, as TREC qrels with iteration 0: each later line's three columns are the query ID, the document ID and the grade. This replaces the rule of gate-v0.2.0, which no earlier decision records, that BEIR's qrels are an error giving the `awk` line that converts them; the README and docs/OWN-DATA.md no longer give that line
 - Rationale: Windows PowerShell has no `awk`, so a reader there could not use a BEIR dataset's `qrels/test.tsv` as the README said. The gate already recognised the header, and the converted file holds the same judgments: on SciFact and NFCorpus, flat BM25 against multifield BM25 at k 5, 10, 20 and 100, the report and the summary from `qrels/test.tsv` are byte for byte those from the file the `awk` line writes
 - Alternatives: a PowerShell line beside the `awk` line, a second conversion to keep in step with the first; `internal/beir`'s reader, which splits on tabs alone, where `eval.ReadQrels` splits on any white space as trec_eval does
+
+## D082 By default the gate tests the large drops against the large gains
+- Date: 2026-12-22
+- Decision: without `-max-drops`, the queries worse by at least `-drop` fail the candidate when they significantly outnumber the queries better by at least `-drop`: a one-sided exact sign test, `eval.SignTestP`, the chance of at least as many drops among as many fair coins as there are drops and gains, with p at most 0.025. With `-max-drops N`, 0 included, more than N such drops fail it, as in gate-v0.1.0, whose default was 0. The default is therefore less strict than the published gate-v0.1.0's, and `-max-drops 0` gives that rule. The rule on the mean and `-must` stay
+- Decision, rebuilds: with more than one `-baseline` and no `-max-drops`, the candidate fails on its large drops only when the sign test fails it and they are more than the rebuild floor. The floor alone judged them before, with a `-max-drops` of 0, so a candidate that only rebuilds an approximate index with another seed fails in a subset of the cases in which it failed. With `-max-drops`, D068's rule stays, the larger of the two
+- Decision, report and summary: `worse_by_drop` keeps its meaning and `better_by_drop` stands beside it, for all queries and in each group; the summary's first line gives both, so a release that passes with 83 large drops says so there. `drop_rule` is `sign-test` or `max-drops`, and `sign_test_p` is the p-value under either. `max_drops` is −1 when the flag is absent. No `-max-drops` can be −1, since a value below 0 is an error, while a null would read as 0 in Go's `encoding/json` and compare as 0 in JavaScript, which is 0 allowed
+- Rationale: the default of 0 failed releases that are better. `scripts/gate-default.py` compares the two rules on every ordered pair of two systems of one dataset in `results/rerank/perquery`, and on the pairs of rebuilds of `results/gate-noise.tsv`, and writes `results/gate-default.tsv`; `cmd/gate`'s `TestDefaultRuleOnTheCommittedRuns` requires the gate's own comparison to give every line of it and these counts. A pair is better or worse when the gate's paired t 95% interval of the change lies above or below 0
+
+  | Ordered pairs | Pairs | Fail with `-max-drops 0` | Fail by default |
+  |---|---|---|---|
+  | better on the mean | 180 | 109 | 1 |
+  | undecided | 66 | 37 | 3 |
+  | worse on the mean | 180 | 180 | 180 |
+  | rebuilds with another seed, the rule on the drops alone (HNSW 96, RRF 96) | 192 | 192 | 5 |
+
+- What the counts do not show: the 180 worse pairs fail because of the rule on the mean, which nearly defines them. The sign test alone fails 85 of them, and the rule of 0 drops alone 142. The better and the worse pairs are the two directions of the same comparisons, over shared systems and datasets, so they are one body of evidence. The count of rebuilds covers the rule on the drops alone, since `results/gate-noise.tsv` holds no score of a query for the rule on the mean; its two directions are of the same builds as well
+- What is given up: five large drops against no gain have p = 1/32, pass the sign test and are left to the rule on the mean, and six, p = 1/64, fail. On NQ, gte over the hybrid's top 20 passes with 83 large drops against 480 large gains. A team that accepts none gives `-max-drops 0`, and `-must` holds the queries it names. The one better pair that still fails is ArguAna's hybrid.minilm-k20 to hybrid.minilm-k10, 16 drops against 3 gains
+- gate-v0.1.0's interval: it was the paired bootstrap's of 10,000 samples, where the gate's is the paired t interval (D079). Under the bootstrap's, 181 pairs are better, 64 undecided and 181 worse, of which `-max-drops 0` fails 109, 36 and 181 and the default 1, 3 and 181: TREC-COVID's hybrid and hybrid.minilm-k100 are the one comparison that moves, and from hybrid.minilm-k100 to hybrid, 1 drop against no gain, the default passes under the t interval and would fail under the bootstrap's. The verdict of `-max-drops 0` is the same under both: the test requires it to be gate-v0.1.0's on each of the 426 pairs
+- Alternatives: a share of the queries for `-max-drops`, a number each team would have to choose; a null for `max_drops`, or leaving the key out, which Go reads as 0

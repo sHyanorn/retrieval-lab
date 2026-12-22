@@ -387,3 +387,19 @@ func TestFormOfAFileThatIsNoTrecFile(t *testing.T) {
 		t.Errorf("ReadQrels = %v, %v", q, err)
 	}
 }
+
+// P(X >= k) for X binomial with n trials of probability 1/2, by hand: one
+// sequence of 2^n for k = n, all of them for k = 0, and for 3 of 4 the 4 + 1
+// of 16. 83 of 563 is the lower tail's complement, 1 to nine digits, and
+// 3,000 of 6,000 is half of 1 + P(X = 3,000), beyond the range of 2^-n in
+// float64.
+func TestSignTestP(t *testing.T) {
+	for _, c := range []struct {
+		k, n int
+		want float64
+	}{{0, 0, 1}, {0, 7, 1}, {5, 5, 1. / 32}, {6, 6, 1. / 64}, {3, 4, 5. / 16}, {16, 19, 1160. / 524288}, {83, 563, 1}, {3000, 6000, 0.5051501}} {
+		if got := SignTestP(c.k, c.n); math.Abs(got-c.want) > 1e-7 {
+			t.Errorf("SignTestP(%d, %d) = %v, want %v", c.k, c.n, got, c.want)
+		}
+	}
+}

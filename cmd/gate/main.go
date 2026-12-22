@@ -19,17 +19,20 @@
 // them.
 //
 // The candidate fails when a query of -must had a relevant document in the
-// baseline's top k and has none in the candidate's, when more than
-// -max-drops queries are worse by at least -drop, or when the upper end of
-// the paired t 95% interval of the change in the mean is below -min-change
-// (D079).
+// baseline's top k and has none in the candidate's, when the queries worse
+// by at least -drop significantly outnumber those better by at least -drop,
+// one-sided exact sign test with p at most 0.025 (D082), or when the upper
+// end of the paired t 95% interval of the change in the mean is below
+// -min-change (D079). With -max-drops, more than that many queries worse by
+// at least -drop fail it in place of the sign test; -max-drops 0 is the
+// default rule of gate-v0.1.0.
 //
 // -baseline may be given more than once: the first is the run serving now,
 // with which the candidate is compared, and the others are runs of rebuilds
 // of its index. The most queries worse by at least -drop from one of these
 // runs to another, over every ordered pair, is the rebuild floor, and the
-// candidate may have as many as the larger of the floor and -max-drops; the
-// upper end of its interval may be as low as the lower of -min-change and
+// candidate may have as many whatever the sign test gives, or with -max-drops
+// as many as the larger of the floor and -max-drops; the upper end of its interval may be as low as the lower of -min-change and
 // the most negative change in the mean from one of these runs to another
 // (D071). A rebuild's run that lacks a query of the qrels with a relevant
 // document that the first holds is an error, as is the first when it lacks
@@ -76,14 +79,21 @@ func main() {
 	os.Exit(gate(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-// options are the measure's depth and the fail rules.
+// options are the measure's depth and the fail rules. countRule is whether
+// -max-drops was given: maxDrops then bounds the queries worse by at least
+// drop, which the sign test judges without it.
 type options struct {
 	k, worst, maxDrops int
 	drop, minChange    float64
+	countRule          bool
 }
 
+// signTestLevel is the highest p-value at which the sign test fails a
+// candidate, one-sided as the upper end of a 95% interval is.
+const signTestLevel = 0.025
+
 func defaults() options {
-	return options{k: 10, worst: 20, maxDrops: 0, drop: 0.5, minChange: 0}
+	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, minChange: 0}
 }
 
 // pair is one query's nDCG@k in the two runs.
@@ -93,18 +103,19 @@ type pair struct {
 }
 
 // summary holds the means of a set of queries, the change and its paired t
-// 95% interval within [-1, 1], and how many queries are better, equal and
-// worse.
+// 95% interval within [-1, 1], how many queries are better, equal and worse,
+// and how many are worse and better by at least -drop.
 type summary struct {
-	Queries     int        `json:"queries"`
-	Baseline    float64    `json:"baseline"`
-	Candidate   float64    `json:"candidate"`
-	Change      float64    `json:"change"`
-	Interval    [2]float64 `json:"interval"`
-	Better      int        `json:"better"`
-	Equal       int        `json:"equal"`
-	Worse       int        `json:"worse"`
-	WorseByDrop int        `json:"worse_by_drop"`
+	Queries      int        `json:"queries"`
+	Baseline     float64    `json:"baseline"`
+	Candidate    float64    `json:"candidate"`
+	Change       float64    `json:"change"`
+	Interval     [2]float64 `json:"interval"`
+	Better       int        `json:"better"`
+	Equal        int        `json:"equal"`
+	Worse        int        `json:"worse"`
+	WorseByDrop  int        `json:"worse_by_drop"`
+	BetterByDrop int        `json:"better_by_drop"`
 }
 
 type group struct {
@@ -151,10 +162,17 @@ type judgedOnly struct {
 	Interval  [2]float64 `json:"interval"`
 }
 
+// report is the JSON report. MaxDrops is -1 without -max-drops, which no
+// -max-drops can be, so that a reader that knows the count rule alone does
+// not take it for 0 allowed, as it could a null. DropRule is the rule that
+// judged the queries worse by at least -drop, "sign-test" or "max-drops", and
+// SignTestP the sign test's p-value under either.
 type report struct {
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
 	MaxDrops     int     `json:"max_drops"`
+	DropRule     string  `json:"drop_rule"`
+	SignTestP    float64 `json:"sign_test_p"`
 	MinChange    float64 `json:"min_change"`
 	RebuildFloor *floor  `json:"rebuild_floor,omitempty"`
 	summary
@@ -185,7 +203,8 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
 		fmt.Fprint(stderr, "Usage: gate -qrels file -baseline run [-baseline run]... -candidate run [flags]\n\n"+ //nolint:errcheck // help text; the exit status does not depend on it
-			"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails.\n\nFlags:\n")
+			"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails.\n\n"+
+			"The default is less strict than gate-v0.1.0's, which failed a candidate on a single query worse by at least -drop; -max-drops 0 gives that rule.\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 	opt := defaults()
@@ -199,7 +218,11 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
 	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list in the report; the summary lists the first five of them")
 	fs.Float64Var(&opt.drop, "drop", opt.drop, "a drop in nDCG@k that counts as large")
-	fs.IntVar(&opt.maxDrops, "max-drops", opt.maxDrops, "most queries allowed to drop by at least -drop")
+	fs.Func("max-drops", "fail on more than `N` queries worse by at least -drop; without it, fail when they significantly outnumber the queries better by at least -drop (one-sided exact sign test, p at most 0.025)", func(v string) error {
+		n, err := strconv.Atoi(v)
+		opt.maxDrops, opt.countRule = n, true
+		return err
+	})
 	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the paired t 95% interval of the change in the mean")
 	version := fs.Bool("version", false, "print the gate's module version and exit")
 	if err := fs.Parse(args); err != nil {
@@ -252,7 +275,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("-k %d is below 1", opt.k)
 	case opt.worst < 0:
 		return report{}, fmt.Errorf("-worst %d is below 0", opt.worst)
-	case opt.maxDrops < 0:
+	case opt.countRule && opt.maxDrops < 0:
 		return report{}, fmt.Errorf("-max-drops %d is below 0", opt.maxDrops)
 	case !(opt.drop > 0 && opt.drop <= 1):
 		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
@@ -728,6 +751,9 @@ func summarize(pairs []pair, drop float64) summary {
 		switch {
 		case c > b:
 			s.Better++
+			if worseByDrop(p.Candidate, p.Baseline, drop) {
+				s.BetterByDrop++
+			}
 		case c == b:
 			s.Equal++
 		default:
@@ -776,12 +802,22 @@ func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *fl
 		rep.MustLost = mustLost
 		rep.Failures = append(rep.Failures, fmt.Sprintf("%d -must queries lost every relevant document from the top %d", len(mustLost), opt.k))
 	}
-	allowed, by := opt.maxDrops, fmt.Sprintf("-max-drops %d", opt.maxDrops)
-	if fl != nil && fl.WorseByDrop > allowed {
-		allowed, by = fl.WorseByDrop, fmt.Sprintf("the rebuild floor %d", fl.WorseByDrop)
-	}
-	if rep.WorseByDrop > allowed {
-		rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than %s", rep.WorseByDrop, opt.drop, by))
+	rep.DropRule, rep.SignTestP = "sign-test", eval.SignTestP(rep.WorseByDrop, rep.WorseByDrop+rep.BetterByDrop)
+	if opt.countRule {
+		rep.DropRule = "max-drops"
+		allowed, by := opt.maxDrops, fmt.Sprintf("-max-drops %d", opt.maxDrops)
+		if fl != nil && fl.WorseByDrop > allowed {
+			allowed, by = fl.WorseByDrop, fmt.Sprintf("the rebuild floor %d", fl.WorseByDrop)
+		}
+		if rep.WorseByDrop > allowed {
+			rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than %s", rep.WorseByDrop, opt.drop, by))
+		}
+	} else if rep.SignTestP <= signTestLevel && !rep.withinFloor() {
+		f := fmt.Sprintf("%d queries worse by at least %g significantly outnumber the %d better by as much", rep.WorseByDrop, opt.drop, rep.BetterByDrop)
+		if fl != nil {
+			f += fmt.Sprintf(" and are more than the rebuild floor %d", fl.WorseByDrop)
+		}
+		rep.Failures = append(rep.Failures, f)
 	}
 	lowest, by := opt.minChange, fmt.Sprintf("-min-change %g", opt.minChange)
 	if fl != nil && fl.Change < lowest {
@@ -792,6 +828,12 @@ func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *fl
 	}
 	rep.Pass = len(rep.Failures) == 0
 	return rep
+}
+
+// withinFloor reports whether the queries worse by at least -drop are no more
+// than the rebuild floor, where there is one.
+func (r report) withinFloor() bool {
+	return r.RebuildFloor != nil && r.WorseByDrop <= r.RebuildFloor.WorseByDrop
 }
 
 // write writes the report as JSON to path, or to stdout if path is empty.
@@ -809,19 +851,30 @@ func write(path string, stdout io.Writer, rep report) error {
 }
 
 // summaryText is the short summary of the report, a line for all queries,
-// one for the unjudged shares, one for judged documents only, one for each
-// group, the missing queries, the first five of the report's worst queries,
+// one for the unjudged shares, one for judged documents only, one for the
+// sign test where it is the rule, one for each group, the missing queries, the first five of the report's worst queries,
 // and the verdict.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {
-		fmt.Fprintf(&w, "gate: %s%d queries, nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]; %d better, %d equal, %d worse, %d worse by at least %g\n",
-			name, s.Queries, rep.K, s.Baseline, s.Candidate, s.Change, s.Interval[0], s.Interval[1], s.Better, s.Equal, s.Worse, s.WorseByDrop, rep.Drop)
+		fmt.Fprintf(&w, "gate: %s%d queries, nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]; %d better, %d equal, %d worse, %d worse by at least %g, %d better by at least %g\n",
+			name, s.Queries, rep.K, s.Baseline, s.Candidate, s.Change, s.Interval[0], s.Interval[1], s.Better, s.Equal, s.Worse, s.WorseByDrop, rep.Drop, s.BetterByDrop, rep.Drop)
 	}
 	line("", rep.summary)
 	fmt.Fprintf(&w, "gate: unjudged share of the top %d: baseline %.4f, candidate %.4f\n", rep.K, rep.Unjudged.Baseline, rep.Unjudged.Candidate)
 	j := rep.JudgedOnly
 	fmt.Fprintf(&w, "gate: on judged documents only: nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]\n", rep.K, j.Baseline, j.Candidate, j.Change, j.Interval[0], j.Interval[1])
+	if rep.DropRule == "sign-test" {
+		side := "above"
+		if rep.SignTestP <= signTestLevel {
+			side = "at most"
+		}
+		fmt.Fprintf(&w, "gate: sign test of the %d queries worse by at least %g against the %d better by as much: p %.3g, %s %g", rep.WorseByDrop, rep.Drop, rep.BetterByDrop, rep.SignTestP, side, signTestLevel)
+		if rep.SignTestP <= signTestLevel && rep.withinFloor() {
+			fmt.Fprintf(&w, ", but within the rebuild floor %d", rep.RebuildFloor.WorseByDrop)
+		}
+		fmt.Fprintln(&w)
+	}
 	if fl := rep.RebuildFloor; fl != nil {
 		fmt.Fprintf(&w, "gate: rebuild floor %d queries worse by at least %g, from %s to %s\n", fl.WorseByDrop, rep.Drop, fl.From, fl.To)
 		fmt.Fprintf(&w, "gate: rebuild floor change in the mean %+.4f, from %s to %s\n", fl.Change, fl.ChangeFrom, fl.ChangeTo)

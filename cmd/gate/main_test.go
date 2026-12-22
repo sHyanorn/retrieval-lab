@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -171,8 +172,8 @@ func TestFailOnTooManyLargeDrops(t *testing.T) {
 	// 1/log2(4) = 0.5, a drop of exactly 0.5.
 	cand := run(4, except(1, 3))
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand})
-	code, rep, summary := gateRun(t, f, "-min-change", "-1")
-	if code != 2 || rep.WorseByDrop != 1 || rep.Worse != 1 || rep.Equal != 3 || len(rep.Failures) != 1 {
+	code, rep, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "0")
+	if code != 2 || rep.WorseByDrop != 1 || rep.MaxDrops != 0 || rep.DropRule != "max-drops" || rep.Worse != 1 || rep.Equal != 3 || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
 	if !strings.Contains(summary, "gate: fail: 1 queries worse by at least 0.5") {
@@ -184,7 +185,7 @@ func TestFailOnTooManyLargeDrops(t *testing.T) {
 	if code, _, _ := gateRun(t, f, "-min-change", "-1", "-max-drops", "1"); code != 0 {
 		t.Fatalf("-max-drops 1: exit %d", code)
 	}
-	if code, rep, _ := gateRun(t, f, "-min-change", "-1", "-drop", "0.6"); code != 0 || rep.WorseByDrop != 0 {
+	if code, rep, _ := gateRun(t, f, "-min-change", "-1", "-max-drops", "0", "-drop", "0.6"); code != 0 || rep.WorseByDrop != 0 {
 		t.Fatalf("-drop 0.6: exit %d, report %+v", code, rep)
 	}
 }
@@ -204,10 +205,10 @@ func TestFailWhenSignificantlyWorse(t *testing.T) {
 
 // The interval is the paired t interval within [-1, 1], the range of a
 // change in nDCG@k, which is the interval of one query: one query falling
-// from rank 1 to rank 3 fails on -max-drops alone.
+// from rank 1 to rank 3 fails on -max-drops 0 alone.
 func TestIntervalOfOneQuery(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(1), "baseline": run(1, first), "candidate": run(1, except(1, 3))})
-	code, rep, summary := gateRun(t, f)
+	code, rep, summary := gateRun(t, f, "-max-drops", "0")
 	if code != 2 || rep.Interval != [2]float64{-1, 1} || len(rep.Failures) != 1 || !strings.Contains(summary, "change -0.5000 [-1.0000, +1.0000]") {
 		t.Fatalf("exit %d, interval %v, failures %v\n%s", code, rep.Interval, rep.Failures, summary)
 	}
@@ -419,12 +420,22 @@ func TestNQHybridAgainstGte(t *testing.T) {
 	if want := "3452 1448 1455 549 83 +0.1123 [+0.1026, +0.1221]"; got != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
-	if rep.Pass || len(rep.Failures) != 1 || len(rep.Worst) != 20 {
-		t.Fatalf("pass %v, failures %v, %d worst", rep.Pass, rep.Failures, len(rep.Worst))
+	// Its 83 large drops stand against 480 large gains: it passes, and the
+	// summary's first line gives both numbers.
+	if !rep.Pass || rep.BetterByDrop != 480 || rep.SignTestP < 0.999 || len(rep.Worst) != 20 {
+		t.Fatalf("pass %v, %d large gains, p %v, %d worst", rep.Pass, rep.BetterByDrop, rep.SignTestP, len(rep.Worst))
+	}
+	if line, _, _ := strings.Cut(summaryText(rep), "\n"); !strings.HasSuffix(line, "549 worse, 83 worse by at least 0.5, 480 better by at least 0.5") {
+		t.Fatalf("first line %q", line)
+	}
+	opt := defaults()
+	opt.countRule, opt.maxDrops = true, 0
+	if rep := compare(pairs, nil, nil, nil, opt); rep.Pass || len(rep.Failures) != 1 {
+		t.Fatalf("-max-drops 0: pass %v, failures %v", rep.Pass, rep.Failures)
 	}
 }
 
-// With one baseline the exit status, 2, the report and the summary are as
+// With one baseline and -max-drops 0, the exit status, 2, the report and the summary are as
 // e3d83f5 gave them, byte for byte, from the files below, but for q6 and
 // what is new since. e3d83f5's baseline lacked q6, and the gate now requires
 // the first baseline to hold every query of the qrels the candidate holds
@@ -433,12 +444,13 @@ func TestNQHybridAgainstGte(t *testing.T) {
 // summary's line of queries missing from the baseline. The report's
 // unjudged, 1 − Judged@k of each run (D076), and judged_only, nDCG@k on
 // judged documents only (D077), are new, as are the summary's second and
-// third lines, which give them, and its line of the worst queries.
+// third lines, which give them, its line of the worst queries and, with the
+// sign test of D082, better_by_drop, drop_rule and sign_test_p.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
 	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
 		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"})
-	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"]}
+	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"], "-max-drops", "0"}
 	var stdout, stderr bytes.Buffer
 	if code := gate(args, &stdout, &stderr); code != 2 {
 		t.Fatalf("exit %d", code)
@@ -658,7 +670,7 @@ func TestRebuildFloor(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, rank(1, 2)), "b2": run(4, rank()), "b3": run(4, rank(1, 2, 3)), "b4": run(4, rank(1, 4)),
 		"candidate": run(4, func(i int) int { return [5]int{0, 3, 11, 3, 3}[i] }),
 		"worse":     run(4, func(i int) int { return [5]int{0, 11, 11, 3, 3}[i] })})
-	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-min-change", "-1"}
+	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-min-change", "-1", "-max-drops", "0"}
 	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"], Change: -0.375, ChangeFrom: f["b2"], ChangeTo: f["b3"]}
 
 	code, rep, summary := gateRun(t, f, rebuilds...)
@@ -679,6 +691,68 @@ func TestRebuildFloor(t *testing.T) {
 	}
 	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 0 {
 		t.Fatalf("4 drops, -max-drops 4: exit %d", code)
+	}
+}
+
+// Without -max-drops, the queries worse by at least -drop fail a candidate
+// when they significantly outnumber those better by as much, one-sided exact
+// sign test at 0.025: 6 against none give p = 1/64 and 5 against none 1/32,
+// and 5 against 0 or 0 against 6 pass. The report says which rule was used,
+// and max_drops is -1, which no -max-drops can be.
+func TestSignTestOfTheLargeDrops(t *testing.T) {
+	for _, c := range []struct {
+		drops, gains int
+		p            float64
+		fail         bool
+	}{{0, 0, 1, false}, {5, 0, 1. / 32, false}, {6, 0, 1. / 64, true}, {0, 6, 1, false}, {3, 3, 42. / 64, false},
+		{8, 1, 10. / 512, true}, {7, 1, 9. / 256, false}, {16, 3, 1160. / 524288, true}, {3, 16, 1 - 191./524288, false}} {
+		rank := func(from, to int) func(int) int {
+			return func(i int) int {
+				switch {
+				case i <= c.drops:
+					return from
+				case i <= c.drops+c.gains:
+					return to
+				}
+				return 1
+			}
+		}
+		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, rank(1, 3)), "candidate": run(20, rank(3, 1))})
+		code, rep, summary := gateRun(t, f, "-min-change", "-1")
+		if code != map[bool]int{false: 0, true: 2}[c.fail] || rep.WorseByDrop != c.drops || rep.BetterByDrop != c.gains ||
+			math.Abs(rep.SignTestP-c.p) > 1e-12 || rep.DropRule != "sign-test" || rep.MaxDrops != -1 {
+			t.Errorf("%d against %d: exit %d, report %+v", c.drops, c.gains, code, rep)
+		}
+		side := "above"
+		if c.fail {
+			side = "at most"
+		}
+		if want := fmt.Sprintf("gate: sign test of the %d queries worse by at least 0.5 against the %d better by as much: p %.3g, %s 0.025\n", c.drops, c.gains, c.p, side); !strings.Contains(summary, want) {
+			t.Errorf("summary:\n%s\nwant %q", summary, want)
+		}
+		if want := fmt.Sprintf("gate: fail: %d queries worse by at least 0.5 significantly outnumber the %d better by as much\n", c.drops, c.gains); strings.Contains(summary, want) != c.fail {
+			t.Errorf("summary:\n%s\nfail %v, line %q", summary, c.fail, want)
+		}
+	}
+}
+
+// With runs of rebuilds and without -max-drops, the candidate fails only when
+// its large drops are also more than the rebuild floor, so a rebuild never
+// fails where the floor alone passed it: against a floor of 6, from the
+// serving run to the rebuild, 6 drops against no gain pass and 7 fail.
+func TestSignTestWithinTheRebuildFloor(t *testing.T) {
+	low := func(n int) string {
+		return run(20, func(i int) int { return 1 + 2*max(0, min(1, n+1-i)) })
+	}
+	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": low(6), "candidate": low(6), "worse": low(7)})
+	code, rep, summary := gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1")
+	if code != 0 || rep.WorseByDrop != 6 || rep.RebuildFloor.WorseByDrop != 6 || !strings.Contains(summary, "p 0.0156, at most 0.025, but within the rebuild floor 6\n") {
+		t.Errorf("6 drops: exit %d, report %+v\n%s", code, rep, summary)
+	}
+	f["candidate"] = f["worse"]
+	code, rep, summary = gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1")
+	if code != 2 || len(rep.Failures) != 1 || !strings.Contains(summary, "gate: fail: 7 queries worse by at least 0.5 significantly outnumber the 0 better by as much and are more than the rebuild floor 6\n") {
+		t.Errorf("7 drops: exit %d, report %+v\n%s", code, rep, summary)
 	}
 }
 
@@ -836,8 +910,11 @@ func TestHelpStatesTheExitStatus(t *testing.T) {
 	if code := gate([]string{"-h"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	if want := "Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails."; !strings.Contains(stderr.String(), want) {
-		t.Fatalf("stderr:\n%s\nwant %q", stderr.String(), want)
+	for _, want := range []string{"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails.",
+		"The default is less strict than gate-v0.1.0's", "-max-drops 0 gives that rule"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Fatalf("stderr:\n%s\nwant %q", stderr.String(), want)
+		}
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"math"
+	"math/big"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -226,6 +227,21 @@ func PairedTInterval(a, b []float64) (lo, hi float64) {
 	}
 	h := float64(tQuantile975(len(a)-1) * math.Sqrt(ss/(n-1)/n))
 	return mean - h, mean + h
+}
+
+// SignTestP is the p-value of the one-sided exact sign test, the chance
+// that at least k of n fair coins fall one way: the sum of C(n, i) for i from
+// k to n over 2^n, exact before it is rounded to float64.
+func SignTestP(k, n int) float64 {
+	term := new(big.Int).Binomial(int64(n), int64(k))
+	sum := new(big.Int)
+	for i := k; i <= n; i++ {
+		sum.Add(sum, term)
+		term.Mul(term, big.NewInt(int64(n-i)))
+		term.Quo(term, big.NewInt(int64(i+1)))
+	}
+	p, _ := new(big.Rat).SetFrac(sum, new(big.Int).Lsh(big.NewInt(1), uint(n))).Float64()
+	return p
 }
 
 // tQuantile975 is the 0.975 quantile of Student's t distribution with df

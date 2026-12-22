@@ -368,5 +368,6 @@ Means over queries. Anchor: M 16, efConstruction 100, seed 0, ef 1000. HNSW colu
 - The four builds of H4 understate the spread of all possible builds.
 - Labels and readings are for the average over datasets, at the resolution δ = 0.005; on the small datasets a label per dataset cannot show equivalence. Equivalent means not apart, with the upper end of R̄'s 90% interval below δ; the registration calls it a bound, not a proof of equivalence.
 - The study covers one HNSW implementation, M 16 in the confirmatory part, corpora of up to 2.7 million documents, English text and eight models. Other indexes, other insertion orders, quantization and the reasons the models differ are outside it, and it reports no latency: equal ef is equal search parameters, not equal cost.
+- The vectors are not archived, so a rerun encodes again and its graphs and runs differ in detail.
 - BEIR's judgements are sparse, and a document nobody judged counts as not relevant, so the relevance of documents the exact run did not retrieve is not measured. The last table gives the share of unjudged documents in the top 10.
 - Only H1 to H5 are confirmatory; every other table is exploratory (Section 9 of the registration).

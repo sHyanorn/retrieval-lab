@@ -606,3 +606,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: a release needed a clone and a push of its tag, where a run by hand needs only a browser, a phone's too. The tag comes just before the draft, so a failed build leaves none. Publishing a draft without a tag would make the tag in the name of the person who publishes it, which starts the workflow again; a tag made with the workflow's own token starts no run
 - Limits: GitHub names a run before it reads the repository's files, so the version stands in the name of the build job and in the summary, and the run is called `release from main`. GitHub refuses the workflow's token a tag on a commit whose workflow files differ from main's, so a run fails without a tag when a change to them lands on main while it runs
 - Alternatives: the version typed into the form, where it can differ from CHANGELOG.md
+
+## D084 The gate's reference is docs/GATE.md, and the README keeps what a first reader needs
+- Date: 2026-12-22
+- Decision: README.md gives the gate's install, one command, its rules, one output and the three cases that change how to use it; docs/GATE.md holds the files, flags, defaults, rules, errors, summary, rebuilds and report keys. Details of the results stand in docs/BENCHMARKS.md, docs/STUDY.md and docs/RERUN.md alone. `cmd/gate`'s tests require README.md's output to be the gate's byte for byte, and docs/GATE.md's output, table of flags with their defaults and table of the report's keys to be the gate's
+- Rationale: the README had 3,814 words, 1,832 of them on the gate, so a reader had to pass a reference manual to reach the results. Its flags and defaults were bound to no test
+- Alternatives: the reference in docs/OWN-DATA.md, which would bury its walk-through

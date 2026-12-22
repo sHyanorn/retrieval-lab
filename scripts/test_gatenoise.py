@@ -1,5 +1,5 @@
 """Tests of scripts/gate-noise.py: its rules are cmd/gate's, and results/gate-noise.tsv holds the
-figures D066 and the README cite. Committed files only; nothing is downloaded."""
+figures D066 and docs/GATE.md cite. Committed files only; nothing is downloaded."""
 
 import csv
 import importlib.util

@@ -11,4 +11,5 @@ results/d024/** -text
 # The gate's tests compare these with its output byte for byte, on Windows
 # too.
 README.md -text
+docs/GATE.md -text
 cmd/gate/testdata/** -text

@@ -907,7 +907,7 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 }
 
 // A candidate that finds nothing for any query, and writes for each the line
-// of an unjudged document that the README asks for, matches no judgment
+// of an unjudged document that docs/GATE.md asks for, matches no judgment
 // either, and the error names both causes.
 func TestCandidateThatFindsNothingJudged(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(3), "baseline": run(3, first),

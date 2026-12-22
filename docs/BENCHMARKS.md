@@ -585,7 +585,7 @@ Filled from committed result files by a command, as the tables above are. `cmd/t
 
 R1's files are in `results/s4/R1/results/`: the round's directory `drive/r1/`, the selections in `sel/`, the builds in `build/` and `price.json`; `make serving-table` writes the tables below from them. R1's job ran on 2026-12-16 from 03:41:06Z to 23:05:42Z on pod za22nubcinw9nf, its served round from 15:22:59Z, from the binaries of 487ecd2 (D065). It served 13 configurations: each model's end-to-end configuration and the three dense configurations of BGE-base, mxbai and MiniLM. Arctic has no dense configuration within δ on half A up to ef 1000, the grid's largest. Its 227 timed runs took 238 attempts. Twenty-two runs were flagged in their first attempt: twelve were overloaded and not run again (Runs, Overload), and the other ten each counted from a later attempt that was neither flagged nor invalid. The working-set runs of BGE-base's end-to-end and binary dense configurations were flagged, so their working sets are marked *. No configuration was skipped, and no response's top 10 differed from the in-process run.
 
-From the query text, MiniLM's end-to-end configuration serves 14.7 queries per second per vCPU with p99 within 100 ms, BGE-base's 11.6 and Arctic's 10.3: 117.7, 92.9 and 82.6 on the server's 8 vCPUs (`drive/r1/round.json`). At cpu3g's price they cost 0.7551, 0.9569 and 1.0760 USD per million queries, and 0.5663, 0.7176 and 0.8070 at cpu3c's, whose 2 GB per vCPU (`price.json`) holds each working set on the server's 8 vCPUs. mxbai's has no capacity: its p99 on one thread in process is 101.7 ms (`sel/`), and served at 41 queries per second its p99 is 130.59 ms. BM25 takes a mean of 20.0 to 20.1 ms per end-to-end query on one thread, the median of four passes, more than the encoder of every model but mxbai, whose encoder takes 43.1 ms. With the query vector given and p99 within 10 ms, the dense configurations serve 143.3 to 354.1 queries per second per vCPU for BGE-base and mxbai, and 668.7 to 693.5 for MiniLM. BGE-base's float32 dense configuration missed 10 ms in one of its three runs at 917 queries/s, 0.8 times its capacity (p99 10.42 ms). On half B, six of the nine dense configurations lose 0.0051 to 0.0069 and Arctic's end-to-end configuration 0.0113, more than δ; the tables mark them above δ.
+From the query text, MiniLM's end-to-end configuration serves 14.7 queries per second per vCPU with p99 within 100 ms, BGE-base's 11.6 and Arctic's 10.3: 117.7, 92.9 and 82.6 on the server's 8 vCPUs (`drive/r1/round.json`). At cpu3g's price they cost 0.7551, 0.9569 and 1.0760 USD per million queries, and 0.5663, 0.7176 and 0.8070 at cpu3c's, whose 2 GB per vCPU (`price.json`) holds each working set on the server's 8 vCPUs. mxbai's has no capacity: its p99 on one thread in process is 101.7 ms (`sel/`), and served at 41 queries per second its p99 is 130.59 ms. BM25 takes a mean of 20.0 to 20.1 ms per end-to-end query on one thread, the median of four passes, more than the encoder of every model but mxbai, whose encoder takes 43.1 ms. With the query vector given and p99 within 10 ms, the dense configurations serve 143.3 to 354.1 queries per second per vCPU for BGE-base and mxbai, and 668.7 to 693.5 for MiniLM. BGE-base's float32 dense configuration serves 1,146.6 queries per second on the 8 vCPUs and missed 10 ms in one of its three runs at 917 queries/s, 0.8 times its capacity (p99 10.42 ms). On half B, six of the nine dense configurations lose 0.0051 to 0.0069 and Arctic's end-to-end configuration 0.0113, more than δ; the tables mark them above δ.
 
 #### Environment
 
@@ -659,6 +659,8 @@ BGE-base, its exact hybrid nDCG@10 above the table.
 <!-- /serving-hybrid -->
 
 #### End to end, R1
+
+A configuration's name gives the query encoder, the code, ef and, end to end, the depths fused: float32-int8-ef250-d10-b100 encodes the query in float32, searches int8 codes at ef 250, rescores the candidates in float32 and fuses the dense top 10 with BM25's top 100.
 
 USD per million queries at cpu3g's price, then at the cheapest of cpu3c, cpu3g and cpu3m whose memory for the server's 8 vCPUs, at 10^9 bytes per GB, holds the working set (Cost).
 
@@ -778,14 +780,16 @@ On NQ, neither reranker's time alone fits the p99 of at most 100 ms that the ser
 
 ## Limits
 
+- The run checksums hold on amd64; other architectures are not checked.
 - The BGE, HNSW and fusion runs depend in their last bits on the CPU (D012), so they are not checksummed. CI checks the BGE results by tolerance, on NFCorpus.
 - The reranked runs come from one machine, and their logits depend in the last bits on its CPU (D043); CI checks MiniLM over TREC-COVID's BM25 multifield top 100 by tolerance (SPEC §4, Reranking, item 13).
 - Their tables come from one machine. The machine's description and the encoding token counts have no committed source. The encoding and search times are from a shared four-core VM, and no conclusion is drawn from them.
 - Bleve's reference runs are not deterministic across index builds (D008; its two builds differ on up to 10,845 run lines, `results/bleve-variants.md`) and are not checked in CI.
+- Both rerankers read pairs cut to 512 tokens, below gte's 8,192.
 - The anchor build's comparison with Lucene's HNSW is exploratory: the implementations differ and no threshold applies.
 - Pyserini's run files were not compared line by line. The comparison covers the published metrics, the queries and qrels, and the index statistics, whose token counts differ from Anserini's by up to 0.0814%.
 - The serving figures come from one round on one pod, R1 on an AMD EPYC 9654 in EU-RO-1, so their spread across pods and CPU models is not measured, and no other system is measured beside them.
-- The reranking times come from one run of round M9 on one pod, a cpu3g AMD EPYC 9654, so their spread across runs, pods and CPU models is not measured. The times alone come from 500 of the 3,452 test queries.
+- The reranking times come from one run of round M9 on one pod, a cpu3g AMD EPYC 9654, so their spread across runs, pods and CPU models is not measured. Reranking is timed on NQ's hybrid only; elsewhere its cost is counted in tokens and model FLOPs. The times alone come from 500 of the 3,452 test queries.
 - End to end, at each common rate at least one window held fewer than 10,000 requests, so the tables give no p99.9.
 - The working set counts the pages of a configuration's files resident after one window at its lower common rate that started with them dropped from the page cache, readahead included.
 - Dollars per million queries assume the server runs at its capacity all the time, at Runpod's prices read at 2026-12-16T03:40:11Z.

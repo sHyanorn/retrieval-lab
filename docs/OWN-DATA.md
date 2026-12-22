@@ -2,13 +2,13 @@
 
 ## Gate a change on your own queries
 
-The gate needs no corpus, only the judged queries and a run of each system on them. The qrels are a TREC qrels file, a line of query ID, 0, document ID and grade for each judged document, and each run a TREC run file from any engine, a line of query ID, Q0, document ID, rank, score and tag for each document retrieved. With `gate` installed as the [README](../README.md#check-a-release-for-regressions) shows:
+The gate needs no corpus, only the judged queries and a run of each system on them. The qrels are a TREC qrels file, a line of query ID, 0, document ID and grade for each judged document, and each run a TREC run file from any engine, a line of query ID, Q0, document ID, rank, score and tag for each document retrieved. With `gate` [installed](GATE.md#install):
 
 ```bash
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-The serving run must hold every query of the qrels with a relevant document that the candidate's run holds: for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none`. The gate exits with 0 when the candidate passes, 1 on an error in its input, and 2 when the candidate fails; the README has the rules and the flags. The gate also reads BEIR's qrels, `qrels/test.tsv`, as they are.
+The gate prints why it passes or fails the candidate and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
 ## Convert a JSON or CSV file
 

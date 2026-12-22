@@ -606,6 +606,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: a release needed a clone and a push of its tag, where a run by hand needs only a browser, a phone's too. The tag comes just before the draft, so a failed build leaves none. Publishing a draft without a tag would make the tag in the name of the person who publishes it, which starts the workflow again; a tag made with the workflow's own token starts no run
 - Limits: GitHub names a run before it reads the repository's files, so the version stands in the name of the build job and in the summary, and the run is called `release from main`. GitHub refuses the workflow's token a tag on a commit whose workflow files differ from main's, so a run fails without a tag when a change to them lands on main while it runs
 - Alternatives: the version typed into the form, where it can differ from CHANGELOG.md
+- Amended 2026-12-22: `.gitignore` holds `dist/` and `notes.md`, which the build job writes in its checkout. `git status` listed them, so all four binaries carried `vcs.modified=true` and `-version` ended with `+dirty`. Each binary now also runs `-version` on its system, and the release stops unless that ends with the commit
 
 ## D084 The gate's reference is docs/GATE.md, and the README keeps what a first reader needs
 - Date: 2026-12-22

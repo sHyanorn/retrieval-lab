@@ -10,3 +10,7 @@ __pycache__/
 /fuse
 /agree
 /table
+# What gate-release.yml writes in its checkout; without these lines git status
+# lists it and go build marks the binaries as built from modified source
+/dist/
+/notes.md

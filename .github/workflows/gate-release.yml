@@ -1,13 +1,13 @@
 name: gate-release
 # On a pushed tag gate-v*, builds cmd/gate for Linux x86-64, Linux on 64-bit
-# Arm, macOS on Apple silicon and Windows x86-64, runs each binary with -h on
-# a runner of its system, and creates a draft release of the tag with the
-# four binaries and SHA256SUMS. The release notes are the CHANGELOG.md section
-# headed with the tag, with links into the repository made absolute; the build
-# fails if it has none. Run by hand on main, it does the same for the version of
-# CHANGELOG.md's newest section and makes the tag, on the commit it started
-# from, just before the draft. Run by hand on another branch, it builds and runs
-# the binaries and publishes nothing (D083).
+# Arm, macOS on Apple silicon and Windows x86-64, runs each binary with -h and
+# -version on a runner of its system, and creates a draft release of the tag
+# with the four binaries and SHA256SUMS. The release notes are the CHANGELOG.md
+# section headed with the tag, with links into the repository made absolute; the
+# build fails if it has none. Run by hand on main, it does the same for the
+# version of CHANGELOG.md's newest section and makes the tag, on the commit it
+# started from, just before the draft. Run by hand on another branch, it builds
+# and runs the binaries and publishes nothing (D083).
 run-name: ${{ github.event_name == 'push' && github.ref_name || github.ref == 'refs/heads/main' && 'release from main' || format('rehearsal on {0}', github.ref_name) }}
 
 on:
@@ -118,7 +118,14 @@ jobs:
         with:
           name: gate
           path: dist
-      - run: chmod +x "dist/$FILE" && "dist/$FILE" -h
+      # The version ends with the commit; "+dirty" after it would say that the
+      # binary was built from modified source.
+      - run: |
+          chmod +x "dist/$FILE"
+          "dist/$FILE" -h
+          version=$("dist/$FILE" -version)
+          echo "$version"
+          [[ $version == *-${GITHUB_SHA::12} ]] || { echo "::error::$FILE says \"$version\", which does not end with the commit ${GITHUB_SHA::12}."; exit 1; }
         env:
           FILE: ${{ matrix.file }}
 

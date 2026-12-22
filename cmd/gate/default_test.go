@@ -83,7 +83,7 @@ func TestDefaultRuleOnTheCommittedRuns(t *testing.T) {
 		if kind != "rerank" {
 			rules.minChange, old.minChange = -1, -1
 		}
-		rep, repOld := compare(pairs, nil, nil, nil, rules), compare(pairs, nil, nil, nil, old)
+		rep, repOld := compare(pairs, nil, nil, nil, nil, rules), compare(pairs, nil, nil, nil, nil, old)
 		want := []string{strconv.Itoa(rep.WorseByDrop), strconv.Itoa(rep.BetterByDrop), fmt.Sprintf("%.3g", rep.SignTestP), verdict(repOld.Pass), verdict(rep.Pass)}
 		if kind == "rerank" {
 			side := "undecided"

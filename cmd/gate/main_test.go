@@ -259,6 +259,12 @@ func TestGroups(t *testing.T) {
 	if tail.Name != "tail" || tail.Queries != 2 || tail.Worse != 1 || tail.Equal != 1 {
 		t.Fatalf("tail %+v", tail)
 	}
+	// q3, in both groups, falls to rank 2, no large drop, and rises back, no
+	// large gain; q4, of tail alone, rises from rank 3 to rank 1, one.
+	f["baseline"] = files(t, map[string]string{"b": run(4, except(4, 3))})["b"]
+	if _, rep, _ = gateRun(t, f, "-groups", f["groups"]); rep.Groups[0].BetterByDrop != 0 || rep.Groups[1].BetterByDrop != 1 || rep.Groups[1].WorseByDrop != 0 {
+		t.Fatalf("large gains by group: %+v", rep.Groups)
+	}
 }
 
 func TestReportToFile(t *testing.T) {
@@ -383,7 +389,7 @@ func TestErrorsExitOne(t *testing.T) {
 func TestEqualAtFourDecimals(t *testing.T) {
 	// 0.50001 and 0.50004 both print as 0.5000; 0.7 - 0.2 is below 0.5 in
 	// floating point, and a drop of 0.5000 as printed.
-	rep := compare([]pair{{"a", 0.50001, 0.50004}, {"b", 0.7, 0.2}, {"c", 0.3, 0.30006}}, nil, nil, nil, defaults())
+	rep := compare([]pair{{"a", 0.50001, 0.50004}, {"b", 0.7, 0.2}, {"c", 0.3, 0.30006}}, nil, nil, nil, nil, defaults())
 	if rep.Equal != 1 || rep.Better != 1 || rep.Worse != 1 || rep.WorseByDrop != 1 {
 		t.Fatalf("got %+v", rep.summary)
 	}
@@ -414,7 +420,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 		}
 		pairs = append(pairs, pair{b.QID, b.NDCG10, cand[i].NDCG10})
 	}
-	rep := compare(pairs, nil, nil, nil, defaults())
+	rep := compare(pairs, nil, nil, nil, nil, defaults())
 	got := fmt.Sprintf("%d %d %d %d %d %+.4f [%+.4f, %+.4f]", rep.Queries, rep.Better, rep.Equal, rep.Worse, rep.WorseByDrop,
 		rep.Change, rep.Interval[0], rep.Interval[1])
 	if want := "3452 1448 1455 549 83 +0.1123 [+0.1026, +0.1221]"; got != want {
@@ -430,8 +436,19 @@ func TestNQHybridAgainstGte(t *testing.T) {
 	}
 	opt := defaults()
 	opt.countRule, opt.maxDrops = true, 0
-	if rep := compare(pairs, nil, nil, nil, opt); rep.Pass || len(rep.Failures) != 1 {
+	if rep := compare(pairs, nil, nil, nil, nil, opt); rep.Pass || len(rep.Failures) != 1 {
 		t.Fatalf("-max-drops 0: pass %v, failures %v", rep.Pass, rep.Failures)
+	}
+	// A run of gte's cut short, without the last 759 queries: the mean and the
+	// sign test pass it, and the queries it lacks fail it.
+	var lacks []string
+	for i := len(pairs) - 759; i < len(pairs); i++ {
+		pairs[i].Candidate = 0
+		lacks = append(lacks, pairs[i].QID)
+	}
+	rep = compare(pairs, nil, nil, lacks, nil, defaults())
+	if rep.Pass || len(rep.Failures) != 1 || !strings.Contains(rep.Failures[0], "missing from the candidate run") || rep.SignTestP <= signTestLevel || rep.Interval[1] < 0 {
+		t.Fatalf("cut short: pass %v, failures %v, p %v, interval %v", rep.Pass, rep.Failures, rep.SignTestP, rep.Interval)
 	}
 }
 
@@ -753,6 +770,62 @@ func TestSignTestWithinTheRebuildFloor(t *testing.T) {
 	code, rep, summary = gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1")
 	if code != 2 || len(rep.Failures) != 1 || !strings.Contains(summary, "gate: fail: 7 queries worse by at least 0.5 significantly outnumber the 0 better by as much and are more than the rebuild floor 6\n") {
 		t.Errorf("7 drops: exit %d, report %+v\n%s", code, rep, summary)
+	}
+	f["candidate"] = files(t, map[string]string{"c": low(3)})["c"]
+	if code, _, summary = gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1"); code != 0 || !strings.Contains(summary, "p 0.125, above 0.025\n") {
+		t.Errorf("3 drops: exit %d\n%s", code, summary)
+	}
+}
+
+// Without -max-drops, a candidate that lacks a query that scored at least
+// -drop in the first baseline fails, however few they are, as a run cut short
+// does: a missing query is no change of ranking for the sign test to weigh.
+// The rebuild floor does not cover it, and a query that scored less, here q8
+// at rank 4, 0.4307, is not counted. With -max-drops the count alone judges.
+func TestCandidateLackingQueriesOfTheBaseline(t *testing.T) {
+	cut := func(from int) string {
+		return run(20, func(i int) int {
+			if i >= from {
+				return 0
+			}
+			return 1
+		})
+	}
+	for _, c := range []struct {
+		from int
+		want string
+	}{{20, "1 queries that scored at least 0.5 in the baseline are missing from the candidate run: q20"},
+		{14, "7 queries that scored at least 0.5 in the baseline are missing from the candidate run: q14, q15, q16, q17, q18 and 2 more"}} {
+		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": run(20, func(i int) int { return 1 + 2*min(1, i/11) }), "candidate": cut(c.from)})
+		for _, extra := range [][]string{nil, {"-baseline", f["rebuild"]}} {
+			code, rep, summary := gateRun(t, f, append(extra, "-min-change", "-1")...)
+			if code != 2 || !slices.Contains(rep.Failures, c.want) || !strings.Contains(summary, "gate: fail: "+c.want+"\n") {
+				t.Errorf("from q%d, %v: exit %d\n%s", c.from, extra, code, summary)
+			}
+		}
+		if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "7"); code != 0 {
+			t.Errorf("from q%d, -max-drops 7: exit %d\n%s", c.from, code, summary)
+		}
+	}
+	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, except(8, 4)), "candidate": run(20, except(8, 0))})
+	if code, _, summary := gateRun(t, f, "-min-change", "-1"); code != 0 {
+		t.Errorf("q8 at 0.4307: exit %d\n%s", code, summary)
+	}
+}
+
+// -max-drops reads the numbers the other flags read, octal, hexadecimal and
+// with underscores, and a value that is no number is an error.
+func TestMaxDropsReadsNumbersAsTheOtherFlags(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
+	for v, want := range map[string]int{"0": 0, "010": 8, "0x5": 5, "1_0": 10} {
+		if code, rep, summary := gateRun(t, f, "-max-drops", v); code != 0 || rep.MaxDrops != want {
+			t.Errorf("-max-drops %s: exit %d, max_drops %d, want %d\n%s", v, code, rep.MaxDrops, want, summary)
+		}
+	}
+	for _, v := range []string{"x", "", "1.5"} {
+		if code, _, summary := gateRun(t, f, "-max-drops", v); code != 1 || !strings.Contains(summary, "max-drops") {
+			t.Errorf("-max-drops %q: exit %d\n%s", v, code, summary)
+		}
 	}
 }
 
@@ -1076,6 +1149,18 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
 		if code, _, summary := gateRun(t, f); code != 2 {
 			t.Errorf("tied, ranks %v: exit %d\n%s", ranks, code, summary)
+		}
+	}
+	// The ranks of every line count, not the last one's alone: with three
+	// lines, 1, 2, 1 hold an order, and with x or - on any line there is none.
+	for ranks, tied := range map[[3]string]bool{{"1", "2", "1"}: true, {"1", "1", "2"}: true, {"x", "2", "3"}: false, {"1", "-", "2"}: false, {"1", "2", "-"}: false} {
+		var b strings.Builder
+		for i := 1; i <= 4; i++ {
+			fmt.Fprintf(&b, "q%[1]d Q0 r%[1]d %[2]s 1 t\nq%[1]d Q0 u%[1]d %[3]s 1 t\nq%[1]d Q0 v%[1]d %[4]s 1 t\n", i, ranks[0], ranks[1], ranks[2])
+		}
+		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": b.String()})
+		if code, _, summary := gateRun(t, f); (code == 1) != tied || tied && summary != want(f["candidate"], 4) {
+			t.Errorf("three lines tied, ranks %v: exit %d, stderr %q", ranks, code, summary)
 		}
 	}
 }

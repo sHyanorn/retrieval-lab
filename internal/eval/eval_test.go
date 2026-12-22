@@ -366,6 +366,7 @@ func TestFormOfAFileThatIsNoTrecFile(t *testing.T) {
 		{"[1] Q0 d1 1 1.5\n", ""},
 		{"a,b,c Q0 d1 1 1.5\n", ""},
 		{"q1 Q0 d1 1 1.5 t\nq2,Q0,d1,1,1.5,t\n", ""},
+		{"q1,d1\n", ""},
 	} {
 		_, runErr := ReadRun(strings.NewReader(c.text))
 		_, qrelsErr := ReadQrels(strings.NewReader(c.text))
@@ -378,6 +379,15 @@ func TestFormOfAFileThatIsNoTrecFile(t *testing.T) {
 			case c.form != "" && !strings.Contains(err.Error(), " is "+c.form+"; "):
 				t.Errorf("%s %q: %v, want one that names %s", kind, c.text, err, c.form)
 			}
+		}
+	}
+	// Once a line has parsed, the file is TREC's, whatever its first ID.
+	for _, id := range []string{`{"q"}`, "a,b,c,d,e,f"} {
+		if _, err := ReadRun(strings.NewReader(id + " Q0 d1 1 1.5 t\nq2 Q0 d1 1 1.5\n")); err == nil || !strings.HasPrefix(err.Error(), "run line 2: ") {
+			t.Errorf("ReadRun, a bad line after %s: %v", id, err)
+		}
+		if _, err := ReadQrels(strings.NewReader(id + " 0 d1 1\nq2 0 d1\n")); err == nil || !strings.HasPrefix(err.Error(), "qrels line 2: ") {
+			t.Errorf("ReadQrels, a bad line after %s: %v", id, err)
 		}
 	}
 	if run, err := ReadRun(strings.NewReader("{q} Q0 a,b,c 1 2.0 t\n")); err != nil || len(run["{q}"]) != 1 {

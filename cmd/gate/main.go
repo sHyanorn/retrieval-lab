@@ -1,6 +1,7 @@
 // Command gate compares a candidate run with a baseline run on the same
-// qrels, query by query, and fails the candidate when it loses queries that
-// a higher mean would hide (D066).
+// qrels, query by query, and fails the candidate when it is significantly
+// worse on the mean, when its large losses significantly outnumber its large
+// gains, or when it loses a query that must hold (D066, D082).
 //
 // Both runs are scored with nDCG@k as trec_eval -c scores them: a query of
 // the qrels missing from a run scores 0 and is listed, and queries missing
@@ -10,33 +11,35 @@
 // the most, up to -worst in the report and the first five of them in the
 // summary. Both give, for the first baseline and the candidate, the share of
 // the documents in a query's top k that the qrels do not judge, which count
-// as not relevant, as a new engine's finds may be: ir-measures' 1 − Judged@k
-// with tied scores ranked as trec_eval ranks them, by document ID
-// descending, where ir-measures ranks them ascending, a query the run lacks
-// counting as wholly unjudged.
-// Beside the verdict, which they do not enter, they give the change in
-// nDCG@k and its interval on judged documents only, as trec_eval -J scores
-// them.
+// as not relevant, as a new engine's finds may be: ir-measures'
+// 1 − Judged@k with tied scores ranked as trec_eval ranks them, by document
+// ID descending, where ir-measures ranks them ascending, a query the run
+// lacks counting as wholly unjudged. Beside the verdict, which they do not
+// enter, they give the change in nDCG@k and its interval on judged documents
+// only, as trec_eval -J scores them.
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when the queries worse
 // by at least -drop significantly outnumber those better by at least -drop,
-// one-sided exact sign test with p at most 0.025 (D082), or when the upper
-// end of the paired t 95% interval of the change in the mean is below
+// one-sided exact sign test with p at most 0.025 (D082), when its run lacks
+// a query that scored at least -drop in the baseline, or when the upper end
+// of the paired t 95% interval of the change in the mean is below
 // -min-change (D079). With -max-drops, more than that many queries worse by
-// at least -drop fail it in place of the sign test; -max-drops 0 is the
-// default rule of gate-v0.1.0.
+// at least -drop, those its run lacks among them, fail it in place of the
+// sign test and of a missing query; -max-drops 0 is the default rule of
+// gate-v0.1.0.
 //
 // -baseline may be given more than once: the first is the run serving now,
 // with which the candidate is compared, and the others are runs of rebuilds
 // of its index. The most queries worse by at least -drop from one of these
 // runs to another, over every ordered pair, is the rebuild floor, and the
-// candidate may have as many whatever the sign test gives, or with -max-drops
-// as many as the larger of the floor and -max-drops; the upper end of its interval may be as low as the lower of -min-change and
-// the most negative change in the mean from one of these runs to another
-// (D071). A rebuild's run that lacks a query of the qrels with a relevant
-// document that the first holds is an error, as is the first when it lacks
-// one the candidate holds (D074).
+// candidate may have as many whatever the sign test gives, or with
+// -max-drops as many as the larger of the floor and -max-drops; the upper
+// end of its interval may be as low as the lower of -min-change and the most
+// negative change in the mean from one of these runs to another (D071). A
+// rebuild's run that lacks a query of the qrels with a relevant document
+// that the first holds is an error, as is the first when it lacks one the
+// candidate holds (D074).
 //
 // Qrels that judge no document relevant are an error. A run that shares no
 // query ID with the qrels is an error, as is a run whose top k holds no
@@ -218,9 +221,10 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
 	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list in the report; the summary lists the first five of them")
 	fs.Float64Var(&opt.drop, "drop", opt.drop, "a drop in nDCG@k that counts as large")
-	fs.Func("max-drops", "fail on more than `N` queries worse by at least -drop; without it, fail when they significantly outnumber the queries better by at least -drop (one-sided exact sign test, p at most 0.025)", func(v string) error {
-		n, err := strconv.Atoi(v)
-		opt.maxDrops, opt.countRule = n, true
+	// As fs.IntVar reads a number, whose default -help would print as -1.
+	fs.Func("max-drops", "fail on more than `N` queries worse by at least -drop; without it, fail when they significantly outnumber the queries better by at least -drop (one-sided exact sign test, p at most 0.025) or when the candidate's run lacks one that scored at least -drop in the baseline", func(v string) error {
+		n, err := strconv.ParseInt(v, 0, strconv.IntSize)
+		opt.maxDrops, opt.countRule = int(n), true
 		return err
 	})
 	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the paired t 95% interval of the change in the mean")
@@ -377,8 +381,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	if len(basePaths) > 1 {
 		fl = rebuildFloor(basePaths, baseScores, opt.drop)
 	}
-	rep := compare(pairs, groups, mustLost, fl, opt)
-	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), missing(qrels, cand)
+	lacks := missing(qrels, cand)
+	rep := compare(pairs, groups, mustLost, lacks, fl, opt)
+	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), lacks
 	rep.Unjudged = unjudged{baseUnjudged, candUnjudged}
 	j := summarize(judgedPairs, opt.drop)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
@@ -777,9 +782,9 @@ func summarize(pairs []pair, drop float64) summary {
 }
 
 // compare summarizes the pairs overall and by group, lists the worst
-// regressions and applies the fail rules, with the rebuild floor fl if it is
-// not nil.
-func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *floor, opt options) report {
+// regressions and applies the fail rules, with the queries the candidate's
+// run lacks, in ID order, and the rebuild floor fl if it is not nil.
+func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string, fl *floor, opt options) report {
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
 	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop),
 		Groups: []group{}, Worst: []regression{}, MustLost: []string{}, Failures: []string{}}
@@ -812,12 +817,25 @@ func compare(pairs []pair, groups map[string][]string, mustLost []string, fl *fl
 		if rep.WorseByDrop > allowed {
 			rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than %s", rep.WorseByDrop, opt.drop, by))
 		}
-	} else if rep.SignTestP <= signTestLevel && !rep.withinFloor() {
-		f := fmt.Sprintf("%d queries worse by at least %g significantly outnumber the %d better by as much", rep.WorseByDrop, opt.drop, rep.BetterByDrop)
-		if fl != nil {
-			f += fmt.Sprintf(" and are more than the rebuild floor %d", fl.WorseByDrop)
+	} else {
+		// A query the candidate's run lacks is no change of ranking for the
+		// sign test to weigh, and a run cut short lacks too few to fail it.
+		var cut []string
+		for _, p := range pairs {
+			if _, ok := slices.BinarySearch(lacks, p.QID); ok && worseByDrop(p.Baseline, p.Candidate, opt.drop) {
+				cut = append(cut, p.QID)
+			}
 		}
-		rep.Failures = append(rep.Failures, f)
+		if len(cut) > 0 {
+			rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries that scored at least %g in the baseline are missing from the candidate run: %s", len(cut), opt.drop, listed(cut, 5)))
+		}
+		if rep.SignTestP <= signTestLevel && !rep.withinFloor() {
+			f := fmt.Sprintf("%d queries worse by at least %g significantly outnumber the %d better by as much", rep.WorseByDrop, opt.drop, rep.BetterByDrop)
+			if fl != nil {
+				f += fmt.Sprintf(" and are more than the rebuild floor %d", fl.WorseByDrop)
+			}
+			rep.Failures = append(rep.Failures, f)
+		}
 	}
 	lowest, by := opt.minChange, fmt.Sprintf("-min-change %g", opt.minChange)
 	if fl != nil && fl.Change < lowest {
@@ -852,8 +870,8 @@ func write(path string, stdout io.Writer, rep report) error {
 
 // summaryText is the short summary of the report, a line for all queries,
 // one for the unjudged shares, one for judged documents only, one for the
-// sign test where it is the rule, one for each group, the missing queries, the first five of the report's worst queries,
-// and the verdict.
+// sign test where it is the rule, one for each group, the missing queries,
+// the first five of the report's worst queries, and the verdict.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {

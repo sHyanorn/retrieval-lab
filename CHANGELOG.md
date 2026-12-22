@@ -4,6 +4,8 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## Unreleased
 
+## gate-v0.2.0 - 2026-12-22
+
 - **The default verdict is less strict.** Without `-max-drops`, the queries worse by at least `-drop` fail the candidate only when they significantly outnumber the queries better by at least `-drop`, by a one-sided exact sign test with p at most 0.025 ([D082](docs/DECISIONS.md)). gate-v0.1.0 failed a candidate on a single such query; `-max-drops 0` gives that rule. A candidate whose run lacks a query that scored at least `-drop` in the baseline still fails, however few they are and whatever the rebuild floor. This entry leaves the rules on the mean and on `-must` alone. `go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest` takes the main branch, so it brings the new default before the next `gate-v*` release does.
 - With more than one `-baseline`, the rule on the mean allows an upper end of the interval as low as the most negative change in the mean from one of these runs to another, when that is below `-min-change` ([D071](docs/DECISIONS.md)). gate-v0.1.0 held the candidate of a rebuilt index to `-min-change` alone.
 - The summary gives the queries better by at least `-drop` beside those worse by as much, for all queries and in each group, and without `-max-drops` the sign test's p-value on a line of its own. The report has three new keys: `better_by_drop`; `drop_rule`, `sign-test` or `max-drops`; and `sign_test_p`. `max_drops` is −1 when `-max-drops` is not given.
@@ -24,7 +26,6 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 - A qrels, run, `-groups` or `-must` file that starts with a UTF-8 byte order mark, as Windows PowerShell's `-Encoding utf8` and Excel's CSV UTF-8 write one, reads as the same file without it. The mark joined the query ID on the file's first line alone, which made it a query no other file has: in a run that line's document dropped out of its query, and in the qrels that judgment was lost and a new query was listed as missing from both runs, which could hide a regression or fail an equal candidate. A `-groups` or `-must` file with the mark was an error on its first line, naming a query the qrels seemed to hold.
 - `-max-drops` below 0, `-drop` outside (0, 1] and a `-min-change` that is not finite are errors, exit status 1, naming the flag before any file is read. `-drop NaN` panicked with exit status 2, that of a failed candidate, and `-max-drops -1` failed two equal runs.
 
-## gate-v0.2.0
 
 - The first `-baseline` must hold every query of the qrels with a relevant document that the candidate's run holds: one that lacks any is an error, exit status 1, naming their count and up to five IDs, where it scored them 0 and could pass a worse candidate ([D074](docs/DECISIONS.md)).
 - A candidate whose top k holds no document the qrels judge for any query is an error, exit status 1, as such a baseline already was, where it failed as a regression with exit status 2. The error, for a baseline too, says that either the run's document IDs are not the qrels' or it found no judged document for any query.

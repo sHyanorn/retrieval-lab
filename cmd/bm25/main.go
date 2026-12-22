@@ -67,40 +67,20 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 			return err
 		}
 	}
-	// Taken before the build reads the corpus, so that a corpus that changes
-	// meanwhile gives an index of another corpus.
-	sum, err := corpusSum(data)
-	if err != nil {
-		return err
-	}
-	corpus := func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) }
-	_, err = os.Stat(indexPath)
-	build := errors.Is(err, os.ErrNotExist)
-
 	var (
 		searchFn func(string, int) ([]eval.Hit, error)
 		tag      string
 		stats    any
 	)
 	if multifield {
-		var x *bm25.Multifield
-		if build {
-			x, err = bm25.BuildMultifield(indexPath, corpus)
-		} else {
-			x, err = bm25.OpenMultifield(indexPath)
-		}
+		x, err := openIndex(indexPath, data, bm25.BuildMultifield, bm25.OpenMultifield)
 		if err != nil {
 			return err
 		}
 		defer x.Close() //nolint:errcheck // read-only after the build
 		searchFn, tag, stats = x.Search, "bm25-multifield", x.Stats()
 	} else {
-		var x *bm25.Index
-		if build {
-			x, err = bm25.Build(indexPath, corpus)
-		} else {
-			x, err = bm25.Open(indexPath)
-		}
+		x, err := openIndex(indexPath, data, bm25.Build, bm25.Open)
 		if err != nil {
 			return err
 		}
@@ -114,15 +94,6 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 			search.BM25_k1, search.BM25_b = 0.9, 0.4
 			searchFn, tag = x.SearchBleve, "bleve-bm25"
 		}
-	}
-
-	if build {
-		err = os.WriteFile(filepath.Join(indexPath, sumFile), []byte(sum+"\n"), 0o644)
-	} else {
-		err = checkSum(indexPath, data, sum)
-	}
-	if err != nil {
-		return err
 	}
 
 	f, err := os.Create(out)
@@ -156,6 +127,32 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 // corpus.jsonl the index was built from.
 const sumFile = "corpus.sha256"
 
+// openIndex opens the index at indexPath with open if it is there and was
+// built from data's corpus, or builds it with build if it is not there.
+func openIndex[T io.Closer](indexPath, data string, build func(string, func(func(beir.Doc) error) error) (T, error), open func(string) (T, error)) (T, error) {
+	var none T
+	// Taken before the build reads the corpus, so that a corpus that changes
+	// meanwhile gives an index of another corpus.
+	sum, err := corpusSum(data)
+	if err != nil {
+		return none, err
+	}
+	if _, err := os.Stat(indexPath); !errors.Is(err, os.ErrNotExist) {
+		if err := checkSum(indexPath, data, sum); err != nil {
+			return none, err
+		}
+		return open(indexPath)
+	}
+	x, err := build(indexPath, func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) })
+	if err != nil {
+		return none, err
+	}
+	if err := os.WriteFile(filepath.Join(indexPath, sumFile), []byte(sum+"\n"), 0o644); err != nil {
+		return none, errors.Join(err, x.Close())
+	}
+	return x, nil
+}
+
 // corpusSum returns the SHA-256 of data's corpus.jsonl in hexadecimal.
 func corpusSum(data string) (string, error) {
 	f, err := os.Open(filepath.Join(data, "corpus.jsonl"))
@@ -170,13 +167,17 @@ func corpusSum(data string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// checkSum returns an error unless the index holds sum, the SHA-256 of
-// data's corpus.jsonl.
+// checkSum returns an error if the index does not hold sum, the SHA-256 of
+// data's corpus.jsonl. A directory without Bleve's index_meta.json is no
+// index and has no such error, which says to delete it: opening it fails.
 func checkSum(indexPath, data, sum string) error {
 	const rebuild = "delete it and run the same command again to rebuild it"
 	b, err := os.ReadFile(filepath.Join(indexPath, sumFile))
 	if errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("the index %s does not hold the SHA-256 of the corpus it was built from; %s", indexPath, rebuild)
+		if _, err := os.Stat(filepath.Join(indexPath, "index_meta.json")); errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return fmt.Errorf("the index %s does not hold the SHA-256 of the corpus it was built from, as when a build was interrupted; %s", indexPath, rebuild)
 	}
 	if err != nil {
 		return err

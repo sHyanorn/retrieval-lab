@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/blevesearch/bleve/v2"
+
 	"github.com/sHyanorn/retrieval-lab/internal/beir"
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
@@ -130,7 +132,7 @@ func TestIndexOfAnotherCorpus(t *testing.T) {
 		if err := os.Remove(filepath.Join(index, "corpus.sha256")); err != nil {
 			t.Fatal(err)
 		}
-		want = fmt.Sprintf("the index %s does not hold the SHA-256 of the corpus it was built from; delete it and run the same command again to rebuild it", index)
+		want = fmt.Sprintf("the index %s does not hold the SHA-256 of the corpus it was built from, as when a build was interrupted; delete it and run the same command again to rebuild it", index)
 		if err := bm25(); err == nil || err.Error() != want {
 			t.Fatalf("multifield %v, no SHA-256: %v, want %q", multifield, err, want)
 		}
@@ -145,6 +147,76 @@ func TestIndexOfAnotherCorpus(t *testing.T) {
 		}
 		if b, err := os.ReadFile(out); err != nil || !strings.Contains(string(b), "1 Q0 5 ") {
 			t.Fatalf("multifield %v, built again: %v, document 5 is not in\n%s", multifield, err, b)
+		}
+	}
+}
+
+// A build that was interrupted leaves an index that does not hold its
+// corpus's SHA-256, and the error says to delete it, where opening it said
+// that it holds no statistics. A directory that is no index, such as the
+// dataset's own, is not to be deleted.
+func TestInterruptedBuild(t *testing.T) {
+	data, index := ownData(t, "1\t1\t1\n"), filepath.Join(t.TempDir(), "index")
+	x, err := bleve.New(index, bleve.NewIndexMapping())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := x.Close(); err != nil {
+		t.Fatal(err)
+	}
+	bm25 := func(index string) error {
+		return run(data, index, filepath.Join(t.TempDir(), "bm25.run"), 1000, false, false, false, true, io.Discard)
+	}
+	if err := bm25(index); err == nil || !strings.HasSuffix(err.Error(), "as when a build was interrupted; delete it and run the same command again to rebuild it") {
+		t.Errorf("an interrupted build: %v", err)
+	}
+	if err := bm25(data); err == nil || strings.Contains(err.Error(), "delete") {
+		t.Errorf("a directory that is no index: %v", err)
+	}
+}
+
+// built is an index as openIndex takes one.
+type built struct{}
+
+func (built) Close() error { return nil }
+
+// The SHA-256 an index holds is of the whole corpus as it was before the
+// build: a corpus that changes while the index is built, or beyond its first
+// megabytes afterwards, is another one.
+func TestSumOfTheWholeCorpusBeforeTheBuild(t *testing.T) {
+	data := t.TempDir()
+	corpus := filepath.Join(data, "corpus.jsonl")
+	text := strings.Repeat(`{"_id": "1", "text": "espresso"}`+"\n", 100000)
+	write := func(s string) {
+		if err := os.WriteFile(corpus, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	index := func(path string, during func()) error {
+		_, err := openIndex(path, data, func(path string, _ func(func(beir.Doc) error) error) (built, error) {
+			during()
+			return built{}, os.WriteFile(filepath.Join(path, "index_meta.json"), nil, 0o644)
+		}, func(string) (built, error) { return built{}, nil })
+		return err
+	}
+	for name, during := range map[string]func(){"changed during the build": func() { write(text + "{}\n") }, "unchanged during the build": func() {}} {
+		write(text)
+		path := filepath.Join(t.TempDir(), "index")
+		if err := index(path, func() {
+			if err := os.Mkdir(path, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			during()
+		}); err != nil {
+			t.Fatal(err)
+		}
+		changed := name == "changed during the build"
+		if err := index(path, nil); (err != nil) != changed {
+			t.Errorf("%s: %v", name, err)
+		}
+		write(text + "[]\n")
+		if err := index(path, nil); err == nil {
+			t.Errorf("%s, then in its last line: no error", name)
 		}
 	}
 }

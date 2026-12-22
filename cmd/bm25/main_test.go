@@ -3,9 +3,11 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/sHyanorn/retrieval-lab/internal/beir"
@@ -88,5 +90,60 @@ func TestQueriesWhoseOwnDocumentIsLeftOut(t *testing.T) {
 	log.Reset()
 	if err := run(data, filepath.Join(dir, "index"), filepath.Join(dir, "bm25.run"), 1000, false, false, false, true, &log); err != nil || log.Len() != 0 {
 		t.Fatalf("-keep-self: %v, stderr %q", err, log.String())
+	}
+}
+
+// An index built from another corpus is an error that names it and says how
+// to rebuild it: with a document added to the corpus, a run on the old index
+// would never find it. So is an index that does not hold its corpus's
+// SHA-256, as one built before it was recorded. Built again, the index finds
+// the new document, and a run on the same corpus uses the index as it is.
+func TestIndexOfAnotherCorpus(t *testing.T) {
+	for _, multifield := range []bool{false, true} {
+		data, dir := ownData(t, "1\t1\t1\n2\t2\t1\n3\t4\t1\n"), t.TempDir()
+		index, out, corpus := filepath.Join(dir, "index"), filepath.Join(dir, "bm25.run"), filepath.Join(data, "corpus.jsonl")
+		bm25 := func() error { return run(data, index, out, 1000, false, false, multifield, true, io.Discard) }
+		if err := bm25(); err != nil {
+			t.Fatal(err)
+		}
+		if err := bm25(); err != nil {
+			t.Fatalf("multifield %v, the same corpus: %v", multifield, err)
+		}
+		f, err := os.OpenFile(corpus, os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.WriteString(`{"_id": "5", "title": "Ristretto", "text": "A short espresso."}` + "\n"); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Remove(out); err != nil {
+			t.Fatal(err)
+		}
+		want := fmt.Sprintf("the index %s was built from another corpus than %s; delete it and run the same command again to rebuild it", index, corpus)
+		if err := bm25(); err == nil || err.Error() != want {
+			t.Fatalf("multifield %v, a document added: %v, want %q", multifield, err, want)
+		}
+		if err := os.Remove(filepath.Join(index, "corpus.sha256")); err != nil {
+			t.Fatal(err)
+		}
+		want = fmt.Sprintf("the index %s does not hold the SHA-256 of the corpus it was built from; delete it and run the same command again to rebuild it", index)
+		if err := bm25(); err == nil || err.Error() != want {
+			t.Fatalf("multifield %v, no SHA-256: %v, want %q", multifield, err, want)
+		}
+		if _, err := os.Stat(out); !os.IsNotExist(err) {
+			t.Fatalf("multifield %v: a run was written from a stale index", multifield)
+		}
+		if err := os.RemoveAll(index); err != nil {
+			t.Fatal(err)
+		}
+		if err := bm25(); err != nil {
+			t.Fatal(err)
+		}
+		if b, err := os.ReadFile(out); err != nil || !strings.Contains(string(b), "1 Q0 5 ") {
+			t.Fatalf("multifield %v, built again: %v, document 5 is not in\n%s", multifield, err, b)
+		}
 	}
 }

@@ -157,6 +157,17 @@ make reproduce
 
 This downloads the six BEIR datasets and checks them against `scripts/data.sha256`, builds two indexes per dataset, writes the BM25 run files, flat and multifield, and checks each against its SHA-256 in `results/` and its per-query metrics against trec_eval v10.0 built from source. It then regenerates the tables in `docs/BENCHMARKS.md` and fails if anything differs from the committed files. CI runs it on every push; it takes a few minutes on four cores.
 
+One dataset, SciFact here, takes four commands: download it, build the commands, index and rank with BM25, and score the run.
+
+```bash
+make data DATASETS=scifact
+make build
+bin/bm25 -data ../retrieval-lab-data/scifact -index ../retrieval-lab-data/scifact-index -run ../retrieval-lab-data/scifact.run
+bin/eval -data ../retrieval-lab-data/scifact -run ../retrieval-lab-data/scifact.run
+```
+
+`bin/eval` prints each query's nDCG@10 and Recall@100, then their means, 0.6789 and 0.9253. `bin/bm25` builds the index if it is not there and uses it again if it is. When `corpus.jsonl` has changed since, it exits with 1; delete the index directory and run the command again.
+
 `make dense-assets`, then `make embed dense dense-table`, encode the corpora and write and check the dense runs. `make ann ann-table` and `make fuse fusion-table` do the same for HNSW and fusion. [docs/RERUN.md](docs/RERUN.md) has every step, the study's encoder and its collection of per-query files.
 
 [docs/OWN-DATA.md](docs/OWN-DATA.md) gates a change on your own queries and runs the pipeline on your own corpus.

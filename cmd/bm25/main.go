@@ -7,17 +7,22 @@
 // ranks as BM25 multifield (D042) instead. -keep-self keeps the hit whose
 // document ID is the query's, which the runs leave out by default; without
 // it, a query whose own document the qrels judge relevant is an error (D074),
-// and stderr says for how many queries the run left it out (D075).
+// and stderr says for how many queries the run left it out (D075). The index
+// holds the SHA-256 of the corpus.jsonl it was built from, and one built from
+// another corpus, or without it, is an error.
 package main
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/blevesearch/bleve/v2/search"
 
@@ -62,6 +67,12 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 			return err
 		}
 	}
+	// Taken before the build reads the corpus, so that a corpus that changes
+	// meanwhile gives an index of another corpus.
+	sum, err := corpusSum(data)
+	if err != nil {
+		return err
+	}
 	corpus := func(fn func(beir.Doc) error) error { return beir.Corpus(data, fn) }
 	_, err = os.Stat(indexPath)
 	build := errors.Is(err, os.ErrNotExist)
@@ -105,6 +116,15 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 		}
 	}
 
+	if build {
+		err = os.WriteFile(filepath.Join(indexPath, sumFile), []byte(sum+"\n"), 0o644)
+	} else {
+		err = checkSum(indexPath, data, sum)
+	}
+	if err != nil {
+		return err
+	}
+
 	f, err := os.Create(out)
 	if err != nil {
 		return err
@@ -130,4 +150,39 @@ func run(data, indexPath, out string, k int, exhaustive, bleveScoring, multifiel
 		}
 	}
 	return json.NewEncoder(os.Stdout).Encode(stats)
+}
+
+// sumFile is the file of an index directory that holds the SHA-256 of the
+// corpus.jsonl the index was built from.
+const sumFile = "corpus.sha256"
+
+// corpusSum returns the SHA-256 of data's corpus.jsonl in hexadecimal.
+func corpusSum(data string) (string, error) {
+	f, err := os.Open(filepath.Join(data, "corpus.jsonl"))
+	if err != nil {
+		return "", err
+	}
+	defer f.Close() //nolint:errcheck // read-only
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// checkSum returns an error unless the index holds sum, the SHA-256 of
+// data's corpus.jsonl.
+func checkSum(indexPath, data, sum string) error {
+	const rebuild = "delete it and run the same command again to rebuild it"
+	b, err := os.ReadFile(filepath.Join(indexPath, sumFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("the index %s does not hold the SHA-256 of the corpus it was built from; %s", indexPath, rebuild)
+	}
+	if err != nil {
+		return err
+	}
+	if string(b) != sum+"\n" {
+		return fmt.Errorf("the index %s was built from another corpus than %s; %s", indexPath, filepath.Join(data, "corpus.jsonl"), rebuild)
+	}
+	return nil
 }

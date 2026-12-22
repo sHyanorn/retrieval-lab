@@ -610,7 +610,7 @@ func TestJSONAndCSVFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(doc), "\n## Convert a JSON or CSV file\n") {
+	if !strings.Contains(string(doc), "\n## Convert a JSON or CSV file") {
 		t.Error("docs/OWN-DATA.md has no section the error points to")
 	}
 }

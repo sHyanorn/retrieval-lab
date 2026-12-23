@@ -710,13 +710,14 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, judging: README.md and docs/GATE.md say to judge the documents that nobody has judged in the top 10 of both runs, where they said the candidate's. A document that only the serving run lists stays not relevant when the candidate's alone are judged, so a relevant one found that way counts for the candidate or for both, and never for the serving run alone. In the trial, a release that fails at -0.0122 on all judgements passed at +0.0076 with the candidate's new documents judged and failed at -0.0142 with those of both runs. Its data is not in this repository
 - Decision, the change on judged documents only: docs/GATE.md explains the direction in which it is lower than the first line's change, too. Leaving the unjudged documents out can only raise a run's nDCG, so the serving run gains more by it than the candidate, and it listed more of them above its relevant documents
 
-## D091 A pass says how large a loss it does not rule out
+## D091 A pass names a loss that it does not rule out
 - Date: 2026-12-23
-- Decision: `gate: pass` goes on with the lower end of the interval of the change, for all queries and for the group whose interval reaches lowest, if that is lower than the whole's: `gate: pass; these 25 queries do not rule out a loss of up to 0.2314 for the average search and 0.3120 in group questions, on nDCG@5's scale from 0 to 1`. It gives the number and no advice. The report has no new key, since `interval` holds the number
+- Decision: `gate: pass` goes on with the lower end of the interval of the change, for all queries and for the group whose interval reaches lowest, if that is lower than the whole's: `gate: pass; these 25 queries do not rule out a loss of 0.2314 for the average search and 0.3120 in group questions, on nDCG@5's scale from 0 to 1`. It gives the number and no advice. The report has no new key, since `interval` holds the number
 - Decision, no loss to name: where no interval reaches below 0, the line is `gate: pass` alone. A sentence that a loss is ruled out would say more than an interval does. When no query changes, the interval is [0, 0], which the t interval gives for any number of equal changes, and docs/GATE.md says that it tells nothing about other searches
 - Decision, one group: an interval of four groups is a 98.75% one over a part of the queries, so nearly every group's lower end is below the whole's, and a list of all of them would be the longest line of the summary. A group too small to fail is often the lowest, down to 1.0000, and that is what is known of it
 - Rationale: in the trial, with 25 questions and `-k 5`, passages cut twice passed twice while the hit rate on 3,000 held out questions fell from 0.918 to 0.733. The first pass had the interval [-0.2314, +0.0186] on the summary's first line. Whoever reads one line reads the verdict
 - Alternatives: a line of its own under `gate: pass`, which a message that quotes the verdict would drop. A script that wants the line `gate: pass` whole has the exit status and the report's `pass`
+- Amended 2026-12-23 (D094): the line said `a loss of up to 0.2314`, and the true loss can be larger
 
 ## D092 A query taken out of the qrels shows, and small repairs of the first use
 - Date: 2026-12-23
@@ -766,7 +767,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | 100 | 0.0397 (92.1%), 0.0320 (74.1%) | 1,598, 2,979 | 286, 488 |
   | 300 | 0.0291 (67.5%), 0.0202 (46.8%) | 3,325, 3,691 | 670, 819 |
 
-- What follows: at 100 queries the second comparison keeps back 19.5% of the loss that ships without it, less than the quarter registered, so docs/GATE.md does not recommend it for every release. It names it as a way to look for a slide that has shipped, since some release fails in 78% of the seasons in place of 42%. Going from 100 to 300 queries keeps back 26.7%. More queries do not always do more: from 25 to 50 they keep back 1.5% and from 50 to 100 6.3%, where the second comparison keeps back 5.6% at 25 and 12.0% at 50. In the trial, with 120 queries, a slide of eight releases ended at -0.018 with one comparison and at -0.016 with two, which agrees
+- What follows: at 100 queries the second comparison keeps back 19.5% of the loss that ships without it, less than the quarter registered, so docs/GATE.md does not recommend it for every release. It names it as a way to look for a slide that has shipped, since some release fails in 78% of the seasons in place of 42%. Going from 100 to 300 queries keeps back 26.7%. More queries do not always do more: from 25 to 50 they keep back 1.5% and from 50 to 100 6.3%, where the second comparison keeps back 5.6% at 25 and 12.0% at 50. In the trial, with 120 queries, about half of a slide shipped, -0.018 of -0.035, where this table has 92% at 100, because its releases cut the loss in another way (D094). The second comparison left -0.016 there, so it added little in both
 - A lower band of the slide, 0.015 to 0.03, ships 95.4% at 100 queries and 85.2% with the second comparison; the band above, 0.07 to 0.15, ships 70.7% and 46.0%
 
 ## D094 The slow slide cut evenly, and how often a loss is larger than the one a pass names, registered
@@ -777,3 +778,25 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The number of a pass: for the losing pairs of all four bands, on the draws of D093's `losses.tsv`, the lower end of the whole's interval against the pair's loss over all queries of the dataset. Counts, in `results/gate-seasons/bounds.tsv`: the draws in which the true loss is larger than that end allows, those that pass by default, and those that do both. Reported by band and number of queries
 - `TestSeasonRates` runs both beside D093's cells, whose random numbers do not depend on others, so D093's three files have to come out as they are
 - What follows from it: the page shows both cuts and words its advice from both. The advice on the second comparison stays on the rule that D093 registered. No other rule is set here, since the numbers are known
+- Result, measured once on 2026-12-23 at 19cb7a3, in 239 seconds. D093's three files came out byte for byte as they are, and `TestStatedSeasonRates` holds these tables and the page's to the files. The even cut of a slow slide of 0.03 to 0.07, 3,800 seasons at each number of queries:
+
+  | Judged queries | Loss that ships against the last run, and against the first too | Seasons with a failure | Seasons with a failure when nothing changes |
+  |---|---|---|---|
+  | 25 | 0.0334 (77.5%), 0.0334 (77.5%) | 841, 844 | 88, 88 |
+  | 50 | 0.0243 (56.5%), 0.0243 (56.4%) | 1,635, 1,650 | 65, 66 |
+  | 100 | 0.0139 (32.2%), 0.0137 (31.7%) | 2,554, 2,641 | 92, 99 |
+  | 300 | 0.0025 (5.7%), 0.0022 (5.1%) | 3,557, 3,639 | 108, 150 |
+
+- Result, the number of a pass: the draws in which the true loss is larger, and those among the draws that pass, by the size of the loss:
+
+  | Loss over all queries | Draws at each number of queries | 25 queries | 50 | 100 | 300 |
+  |---|---|---|---|---|---|
+  | 0.0075 to 0.015 | 4,400 | 387; 384 of 4,110 | 260; 252 of 3,782 | 145; 130 of 3,296 | 147; 124 of 1,996 |
+  | 0.015 to 0.03 | 6,800 | 398; 398 of 6,037 | 300; 296 of 5,236 | 263; 260 of 3,835 | 230; 169 of 1,349 |
+  | 0.03 to 0.07 | 7,600 | 435; 430 of 6,025 | 323; 318 of 4,403 | 297; 266 of 2,432 | 221; 76 of 416 |
+  | 0.07 to 0.15 | 8,000 | 306; 262 of 3,635 | 282; 207 of 1,696 | 251; 117 of 371 | 224; 4 of 4 |
+
+- What follows for the slide: at 100 queries 32.2% of the loss ships under the even cut, where 92.1% does when each query changes once. The trial's own code gave 34%, and two slides of a real setting in its search engine shipped 63% and 59% there, between the two cuts. The page therefore shows both and says that releases mostly lie between. They need not: releases that move the queries back and forth beside the slide have more noise than either cut, and more of the loss ships
+- What follows for the second comparison: under the even cut it keeps back 1.5% of what ships without it at 100 queries, since each release has the same ratio of mean to spread as the sum of all so far, and the two verdicts differ only by the large drops that add up. That is further from a quarter than D093's 19.5%, so the page still does not recommend it for every release. Going from 100 to 300 queries keeps back 82.3% there
+- What follows for the line of a pass: over all bands, the true loss was larger in 3.6% of the draws of 100 queries and in 5.7% of those of 25, where the interval's level says 2.5%. Among the draws that pass it was so more often, in 11% at 0.03 to 0.07 and 32% at 0.07 to 0.15 with 100 queries, because a loss that the gate mostly sees passes where the drawn queries hide it. The line said `a loss of up to 0.2314`, which reads as a ceiling. Without `up to` it names one loss that is not ruled out and says nothing of larger ones, and docs/GATE.md says how often they occur
+- Corrected with it: the page of D093 said that a release which changes one setting shows less than the tables, because it moves fewer queries. What hides a mean is the spread of the changes, and two systems move many queries far in both directions, so a setting that moves them little or mostly one way shows more. That a team's queries are seldom a fair sample still makes it see less

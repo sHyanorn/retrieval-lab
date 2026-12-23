@@ -239,9 +239,10 @@ func TestSeasonRates(t *testing.T) {
 	bounds.write(t, "bounds.tsv", "dataset\tbaseline\tcandidate\tchange\tqueries\tdraws\tlarger\tpassed\tpassed_larger")
 }
 
-// TestStatedSeasonRates holds the tables of D093 and of docs/GATE.md on many
-// releases, with the sentence on the second comparison and README.md's on
-// -max-drops 0, to results/gate-seasons. By D093's rule the page would
+// TestStatedSeasonRates holds the tables of D093, of D094 and of docs/GATE.md
+// on many releases, with the sentences on the second comparison and on losses
+// larger than the one a pass names and README.md's on -max-drops 0, to
+// results/gate-seasons. By D093's rule the page would
 // recommend a second comparison, with the season's first run, if at 100 queries
 // that kept back a quarter of a loss of 0.03 to 0.07 that ships without it.
 func TestStatedSeasonRates(t *testing.T) {
@@ -284,6 +285,7 @@ func TestStatedSeasonRates(t *testing.T) {
 		return out
 	}
 	still, sizes, slow := sums("seasons.tsv", 2), sums("losses.tsv", 5), sums("slides.tsv", 6)
+	even, bounds := sums("even.tsv", 6), sums("bounds.tsv", 5)
 	percent := func(n, of float64) string { return fmt.Sprintf("%.0f%%", 100*n/of) }
 	// thousands writes a count as the tables of D093 do.
 	thousands := func(n float64) string {
@@ -309,13 +311,17 @@ func TestStatedSeasonRates(t *testing.T) {
 		}
 		states(log, fmt.Sprintf("%s %s, %s, %s |", row, thousands(c[4]), thousands(c[5]), thousands(c[6])))
 
-		loss, null := slow[n+" 2 loss"], slow[n+" 2 none"]
-		all, last, both := slideReleases*loss.weighted[0], loss.weighted[1], loss.weighted[3]
-		states(page, fmt.Sprintf("| %s | %s | %s |", n, percent(last, all), percent(both, all)))
-		ships := func(w float64) string {
-			return fmt.Sprintf("%.4f (%.1f%%)", w/slideReleases/loss.n[0], 100*w/all)
+		row = "| " + n + " |"
+		for _, cut := range []map[string]sum{slow, even} {
+			loss, null := cut[n+" 2 loss"], cut[n+" 2 none"]
+			all, last, both := slideReleases*loss.weighted[0], loss.weighted[1], loss.weighted[3]
+			row += fmt.Sprintf(" %s | %s |", percent(last, all), percent(both, all))
+			ships := func(w float64) string {
+				return fmt.Sprintf("%.4f (%.1f%%)", w/slideReleases/loss.n[0], 100*w/all)
+			}
+			states(log, fmt.Sprintf("| %s | %s, %s | %s, %s | %s, %s |", n, ships(last), ships(both), thousands(loss.n[2]), thousands(loss.n[4]), thousands(null.n[2]), thousands(null.n[4])))
 		}
-		states(log, fmt.Sprintf("| %s | %s, %s | %s, %s | %s, %s |", n, ships(last), ships(both), thousands(loss.n[2]), thousands(loss.n[4]), thousands(null.n[2]), thousands(null.n[4])))
+		states(page, row)
 	}
 	for i, b := range bands {
 		for _, way := range []string{"loss", "gain"} {
@@ -334,7 +340,21 @@ func TestStatedSeasonRates(t *testing.T) {
 			states(page, shares)
 			states(log, counts)
 		}
+		row := fmt.Sprintf("| %g to %g | %s |", b[0], b[1], thousands(bounds[fmt.Sprint("25 ", i, " loss")].n[0]))
+		for _, n := range numbers {
+			c := bounds[fmt.Sprint(n, " ", i, " loss")].n
+			row += fmt.Sprintf(" %s; %s of %s |", thousands(c[1]), thousands(c[3]), thousands(c[2]))
+		}
+		states(log, row)
 	}
+	var larger, draws float64
+	for i := range bands {
+		c := bounds[fmt.Sprint("100 ", i, " loss")].n
+		larger, draws = larger+c[1], draws+c[0]
+	}
+	middle, upper := bounds["100 2 loss"].n, bounds["100 3 loss"].n
+	states(page, fmt.Sprintf("in draws of 100 queries for worse candidates from this repository's runs it was in %s of all, and among the losses that passed in %s of those of 0.03 to 0.07 and %s of those of 0.07 to 0.15",
+		percent(larger, draws), percent(middle[3], middle[2]), percent(upper[3], upper[2])))
 	loss, null := slow["100 2 loss"], slow["100 2 none"]
 	states(page, fmt.Sprintf("some release failed in %s of these seasons, against %s without it, and in %s against %s of the seasons that change nothing",
 		percent(loss.n[4], loss.n[0]), percent(loss.n[2], loss.n[0]), percent(null.n[4], null.n[0]), percent(null.n[2], null.n[0])))

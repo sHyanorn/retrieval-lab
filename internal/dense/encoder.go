@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -26,8 +27,16 @@ const Dim = 768
 // every query.
 const QueryPrefix = "Represent this sentence for searching relevant passages: "
 
-// Init loads the ONNX Runtime shared library at lib, once per process.
+// Init loads the ONNX Runtime shared library at lib, once per process. ONNX
+// Runtime's official builds send telemetry to Microsoft unless
+// ORT_DISABLE_TELEMETRY is 1 before they start, so Init sets it, but for a user
+// who has set it to something else (D089).
 func Init(lib string) error {
+	if _, ok := os.LookupEnv("ORT_DISABLE_TELEMETRY"); !ok {
+		if err := os.Setenv("ORT_DISABLE_TELEMETRY", "1"); err != nil {
+			return err
+		}
+	}
 	ort.SetSharedLibraryPath(lib)
 	return ort.InitializeEnvironment()
 }

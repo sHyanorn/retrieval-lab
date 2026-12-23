@@ -5,7 +5,11 @@ Runtime's quantize_dynamic: the int8 serving encoders of MiniLM and BGE-base
 usage: python encode/quantize.py IN.onnx OUT.onnx
 """
 
+import os
 import sys
+
+# ONNX Runtime sends telemetry to Microsoft unless this is set before it starts (D089).
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
 
 import onnx
 import onnxruntime

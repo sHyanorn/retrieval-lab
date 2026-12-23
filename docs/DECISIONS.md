@@ -537,6 +537,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Limits: when the qrels leave a query's own document unjudged, or judge it 0, `cmd/bm25` and `cmd/dense` leave it out with no message, and the score can come out too high; OWN-DATA.md tells a team whose queries are not documents of its corpus but share IDs with them to give `-keep-self`
 - Amended 2026-12-19 (D075): `cmd/bm25` and the exact run of `cmd/dense` say on stderr for how many queries they left out that document
 - Amended 2026-12-23 (D087): the line for a query without results is `q7 Q0 none 1 0 none`, and in the candidate's run it leaves the query missing
+- Amended 2026-12-23 (D090): the error sends a team to run production on the query first, and the line `none` is only for a query that production was run on
 
 ## D075 `cmd/bm25` and `cmd/dense` say for how many queries they left out the query's own document
 - Date: 2026-12-19
@@ -683,6 +684,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: D074's error told a team to write such a line for the serving run, and a team writes it in the export script, which serves both runs. In the trial of D085, a candidate that found nothing for 5% of SciFact's queries was caught in 4% of 200 draws at 50 queries with these lines and in 68% without. Text that says to write the line for the serving run only leaves the mistake open. The gate knows the line that its own error and reference spell out, so reading it takes three lines and changes no other run
 - Limits: a document of another name, such as `dummy`, still counts as an answer. Where the qrels judge a document whose ID is `none`, for any query, the line is an answer like any other. A corpus that holds such a document, which the qrels do not judge, loses a query for which it is the only result
 - Alternatives: taking a query as missing when neither the qrels nor the serving run know any document of the candidate's answer, whatever its name: a new engine whose first ten documents for one query are all new would fail by rule 4 on that query alone, which D082 leaves to the sign test
+- Amended 2026-12-23 (D090): the errors that name the line say first that the query has to be run
 
 ## D088 What the gate prints for a first reader, its version and its example for CI
 - Date: 2026-12-23
@@ -690,6 +692,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, version: `-version` prints the constant `version`, which a test holds to CHANGELOG.md's newest section with a version, and the commit from the module version that the go command writes into the binary. `go install` of a tag `gate-v*` writes a pseudo-version, since such a tag is no version of the module, so the constant is the only place that can name it. README.md and docs/GATE.md install that version in place of `@latest`, which follows main
 - Decision, CI: docs/GATE.md holds a GitHub Actions workflow, and `scripts/test_gateworkflow.py` runs its steps as they are written there, with bash -e as GitHub runs them, once with a candidate that passes and once with one that fails. The gate's step has no pipe. In the trial of D085 a workflow piped the gate into `tee`, and a failed candidate turned the job green. A workflow that GitHub itself ran with a failing candidate would leave this repository's CI red
 - Decision, judged documents: README.md and docs/GATE.md send a reader who doubts a failure to the change on judged documents only. In the trial, half of SciFact's documents were indexed again under new IDs: the unjudged share went from 0.9133 to 0.9173, and the change was -0.127 on all documents and -0.0049 on judged ones
+- Amended 2026-12-23 (D090, D091): a reader who doubts a failure judges the unjudged documents of both runs, and a pass names the loss it does not rule out. The example for CI has `-groups` (D092)
 
 ## D089 ONNX Runtime's telemetry is off
 - Date: 2026-12-23
@@ -698,3 +701,26 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Checked once, on 2026-12-23, with the wheel's Linux x86-64 library: a program that calls `dense.Init`, opens a session on a small model and waits 20 seconds, with the variable unset, in a network namespace whose only way out was a local proxy that refused every request, so that nothing was sent. Without the change it asked the proxy twice for `mobile.events.data.microsoft.com:443` and wrote a device ID and a database into `~/.cache/Microsoft/DeveloperTools/.onnxruntime`. With the change it opened no connection and wrote no file
 - Limits: earlier versions of the four commands ran with the library's default, on the machines of the recorded runs too
 - Alternatives: a build of ONNX Runtime without telemetry, which would leave the official wheel that the recorded runs used; the C API's switch, before which the library may already have sent an event
+
+## D090 A query that production was never run on, and the judging of both runs
+- Date: 2026-12-23
+- Decision, the error: when the serving run, or a rebuild's, lacks queries that the run beside it holds, the error says first to run production, or the rebuild, on them and add the results. The line `q7 Q0 none 1 0 none` comes after it, only for a query that was run and found nothing, with what it does: it scores the query 0. The error of a query ID in another form (D086) names the two steps in the same order, and so does the table of errors in docs/GATE.md
+- Rationale: in a trial of a season of releases, a team judged five new queries, did not run production on them, and wrote the line as the error told it. The five scored 0 in production, the change became +0.0178 and the gate passed. With production run on them it was -0.0127, and the gate failed the candidate. In a rebuild's run the same zeros raise the rebuild floor, which lets the candidate lose more
+- The gate does not guess which of the two causes it is. A serving run without any line `none` is what a script writes that leaves such queries out, and also what a run from before the new queries looks like, which was the trial's case. A serving run with such lines may come from a script that writes them, so that a query it lacks was not run, or from somebody who wrote them by hand for other queries. The case that did the harm is the one the file does not show, so the error names both causes every time
+- Decision, judging: README.md and docs/GATE.md say to judge the documents that nobody has judged in the top 10 of both runs, where they said the candidate's. A document that only the serving run lists stays not relevant when the candidate's alone are judged, so every relevant one found that way counts for the candidate. In the trial, a release that fails at -0.0122 on all judgements passed at +0.0076 with the candidate's new documents judged and failed at -0.0142 with those of both runs. Its data is not in this repository
+- Decision, the change on judged documents only: docs/GATE.md explains the direction in which it is lower than the first line's change, too. Leaving the unjudged documents out can only raise a run's nDCG, so the serving run gains more by it than the candidate, and it listed more of them above its relevant documents
+
+## D091 A pass says how large a loss it does not rule out
+- Date: 2026-12-23
+- Decision: `gate: pass` goes on with the lower end of the interval of the change, for all queries and for the group whose interval reaches lowest, if that is lower than the whole's: `gate: pass; these 25 queries do not rule out a loss of up to 0.2314 for the average search and 0.3120 in group questions, on nDCG@5's scale from 0 to 1`. It gives the number and no advice. The report has no new key, since `interval` holds the number
+- Decision, no loss to name: where no interval reaches below 0, the line is `gate: pass` alone. A sentence that a loss is ruled out would say more than an interval does. When no query changes, the interval is [0, 0], which the t interval gives for any number of equal changes, and docs/GATE.md says that it tells nothing about other searches
+- Decision, one group: an interval of four groups is a 98.75% one over a part of the queries, so nearly every group's lower end is below the whole's, and a list of all of them would be the longest line of the summary. A group too small to fail is often the lowest, down to 1.0000, and that is what is known of it
+- Rationale: in the trial, with 25 questions and `-k 5`, passages cut twice passed twice while the hit rate on 3,000 held out questions fell from 0.918 to 0.733. The first pass had the interval [-0.2314, +0.0186] on the summary's first line. Whoever reads one line reads the verdict
+- Alternatives: a line of its own under `gate: pass`, which a message that quotes the verdict would drop. A script that wants the line `gate: pass` whole has the exit status and the report's `pass`
+
+## D092 A query taken out of the qrels shows, and small repairs of the first use
+- Date: 2026-12-23
+- Decision, queries that the qrels lack: the summary gives their number in the serving run and the candidate's together, and the first five, since taking the three worst queries out of the qrels turned a failure of the trial into a pass that only the number of queries gave away. The line stands only where there are no more of them than queries in the qrels. A team that gates on runs of its whole log has thousands of them in every release, where three more would not show and the line would be noise
+- Decision, groups: spaces around a group's name do not count. A name with a space at its end made a fifth group of the same class, and five groups are judged at a stricter level than four. A name spelled in two ways still makes two groups, which the summary lists
+- Decision, conversion: the two scripts of docs/OWN-DATA.md write run.txt, and qrels.txt only where there are qrels to convert, and say so when there are none. A team converts its qrels once and a run for every release
+- Decision, CI: the workflow of docs/GATE.md gives `-groups`, and the page says what the file holds. `scripts/test_gateworkflow.py` runs it with a file of groups

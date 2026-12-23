@@ -2,6 +2,28 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.4.0 - DATE
+
+Changes since gate-v0.3.0. No rule changed. On the same files a verdict can differ only where the names of groups have spaces around them.
+
+**If you followed the error of gate-v0.3.0 or gate-v0.2.0 and wrote the line `q7 Q0 none 1 0 none` for a query that production was never run on, run production on it, put its results in place of the line and gate again.** The line scores the query 0 in production, so the candidate can only gain on it, and a candidate that is worse can pass.
+
+### Changed
+
+- The error for a serving run or a rebuild's run that lacks queries says first to run production, or the rebuild, on them. The line `q7 Q0 none 1 0 none` is for a query that was run and found nothing ([D090](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- **`gate: pass` goes on with the loss that the queries do not rule out,** the lower end of the interval of the whole and of the group whose interval reaches lowest: `gate: pass; these 25 queries do not rule out a loss of up to 0.2314 for the average search, on nDCG@5's scale from 0 to 1` ([D091](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). A script that looks for a whole line `gate: pass` needs the exit status or the report's `pass`.
+- Spaces around a group's name in the `-groups` file do not count. A name with a space at its end made a further group, and each group lowers the level of all.
+
+### Added
+
+- The summary names queries that the runs hold and the qrels lack, unless they outnumber the queries of the qrels, so that a query taken out of the qrels shows ([D092](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- The GitHub Actions workflow of [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci) gives `-groups`.
+
+### Fixed
+
+- README.md and docs/GATE.md said to judge the candidate's new documents when the change on judged documents only differs from the change. That favours the candidate. Judge the documents that nobody has judged in the top 10 of both runs.
+- The conversions of [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) write run.txt and end without an error when there are no qrels to convert.
+
 ## gate-v0.3.0 - 2026-12-23
 
 Changes since gate-v0.2.0. Those under Changed can turn a verdict around or stop a comparison that gave one.

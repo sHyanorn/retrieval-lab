@@ -6,6 +6,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # The answers of Elasticsearch 9.2.0 to an _msearch of three searches: in the first the second search finds
@@ -63,3 +65,12 @@ def test_msearch_with_a_failed_search(tmp_path):
 def test_csv(tmp_path):
     files = {"run.csv": "query_id,doc_id,rank,score\nq1,d1,1,0.9\n", "qrels.csv": "query_id,doc_id,relevance\nq1,d1,1\n"}
     assert convert(tmp_path, 1, files) == ["q1 Q0 d1 1 0.9 run\n", "q1 0 d1 1\n"]
+
+
+# A second run needs no second qrels: without the file, a script writes the run and says what it did not write.
+@pytest.mark.parametrize("which, run, qrels", [(0, {"run.json": '{"q1": {"d1": 0.9}}'}, "qrels.json"),
+                                               (1, {"run.csv": "query_id,doc_id,rank,score\nq1,d1,0,0.9\n"}, "qrels.csv")])
+def test_without_qrels(tmp_path, which, run, qrels):
+    done = execute(tmp_path, which, run)
+    assert (done.returncode, done.stdout, done.stderr) == (0, f"run.txt is written; there is no {qrels}, so qrels.txt is not\n", "")
+    assert (tmp_path / "run.txt").read_text(encoding="utf-8") == "q1 Q0 d1 0 0.9 run\n" and not (tmp_path / "qrels.txt").exists()

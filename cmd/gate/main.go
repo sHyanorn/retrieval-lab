@@ -6,7 +6,8 @@
 //
 // Both runs are scored with nDCG@k as trec_eval -c scores them: a query of
 // the qrels missing from a run scores 0 and is listed, and queries missing
-// from the qrels are ignored. Two scores are equal when they print the same
+// from the qrels are ignored, and named in the summary unless they outnumber
+// the qrels' own. Two scores are equal when they print the same
 // to four decimals, as trec_eval prints them. The JSON report goes to -out
 // or stdout, and a short summary to stderr. Both name the queries that lose
 // the most, up to -worst in the report and the first five of them in the
@@ -17,7 +18,9 @@
 // ID descending, where ir-measures ranks them ascending, a query the run
 // lacks counting as wholly unjudged. Beside the verdict, which they do not
 // enter, they give the change in nDCG@k and its interval on judged documents
-// only, as trec_eval -J scores them.
+// only, as trec_eval -J scores them. The summary of a candidate that passes
+// says how large a loss the queries do not rule out, the lower end of the
+// interval (D091).
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when the queries worse
@@ -102,7 +105,7 @@ type options struct {
 
 // version is that of CHANGELOG.md's newest section with one, whose tag the
 // release makes.
-const version = "gate-v0.3.0"
+const version = "gate-v0.4.0"
 
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
@@ -208,6 +211,7 @@ type report struct {
 	MustLost         []string     `json:"must_lost"`
 	Failures         []string     `json:"failures"`
 	Pass             bool         `json:"pass"`
+	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
 
 // paths is a flag that may be given more than once.
@@ -381,7 +385,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 			base, baseJudged, baseUnjudged = run, sj, u
 		}
 		if lacks := lacking(qrels, run, base); len(lacks) > 0 {
-			return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s", path, len(lacks), basePaths[0], listed(lacks, 5))
+			return report{}, lacksQueries(path, basePaths[0], "the rebuild", lacks)
 		}
 		baseScores = append(baseScores, s)
 	}
@@ -392,8 +396,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	// A query the first baseline lacks would score 0 there, as in a run cut
 	// short, and hide what the candidate loses on the others (D074).
 	if lacks := lacking(qrels, base, cand); len(lacks) > 0 {
-		return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; for a query the engine finds nothing for, write the line \"%s Q0 none 1 0 none\", which the gate reads as no result",
-			basePaths[0], len(lacks), candPath, listed(lacks, 5), lacks[0])
+		return report{}, lacksQueries(basePaths[0], candPath, "production", lacks)
 	}
 	// Queries that neither run holds score 0 in both. Where the runs hold
 	// others instead, their IDs are not the qrels' (D086).
@@ -439,6 +442,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	lacks := unanswered(qrels, cand)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base), lacks
+	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
 	rep.Unjudged = unjudged{baseUnjudged, candUnjudged}
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
@@ -471,7 +475,7 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 		}
 	}
 	if err := cmp.Or(
-		anotherForm(path, "queries", "if both are queries of yours, write the line \"%[1]s Q0 none 1 0 none\" into the run", renamed),
+		anotherForm(path, "queries", "if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\" into the run", renamed),
 		anotherForm(path, "judged documents", "if both are documents of yours, judge %[2]s too, with a qrels line of grade 0 where it is not relevant", renamedDocuments(qrels, run))); err != nil {
 		return nil, nil, err
 	}
@@ -726,7 +730,8 @@ func (g *gzipRead) Read(p []byte) (int, error) {
 }
 
 // readGroups reads "qid<TAB>group" lines into the query IDs of each group.
-// A query may belong to several groups; every query must be in the qrels.
+// Spaces around a group's name do not count. A query may belong to several
+// groups; every query must be in the qrels.
 func readGroups(r io.Reader, qrels eval.Qrels) (map[string][]string, error) {
 	groups, seen := map[string][]string{}, map[[2]string]bool{}
 	sc := bufio.NewScanner(r)
@@ -741,11 +746,12 @@ func readGroups(r io.Reader, qrels eval.Qrels) (map[string][]string, error) {
 		if qrels[f[0]] == nil {
 			return nil, fmt.Errorf("groups line %d: query %s is not in the qrels", n, f[0])
 		}
-		if seen[[2]string{f[1], f[0]}] {
-			return nil, fmt.Errorf("groups line %d: query %s listed twice in group %s", n, f[0], f[1])
+		name := strings.TrimSpace(f[1])
+		if seen[[2]string{name, f[0]}] {
+			return nil, fmt.Errorf("groups line %d: query %s listed twice in group %s", n, f[0], name)
 		}
-		seen[[2]string{f[1], f[0]}] = true
-		groups[f[1]] = append(groups[f[1]], f[0])
+		seen[[2]string{name, f[0]}] = true
+		groups[name] = append(groups[name], f[0])
 	}
 	if len(groups) == 0 && sc.Err() == nil {
 		return nil, errors.New("the file holds no group, so -groups would judge nothing")
@@ -837,6 +843,15 @@ func unanswered(qrels eval.Qrels, run eval.Run) []string {
 // scores 0 in every run, so its absence hides nothing.
 func lacking(qrels eval.Qrels, run, held eval.Run) []string {
 	return slices.DeleteFunc(missing(qrels, run), func(qid string) bool { return len(held[qid]) == 0 || !relevant(qrels[qid]) })
+}
+
+// lacksQueries is the error of the run at path, of the search that system
+// names, which lacks queries that the run at held has. The queries it was never
+// run on come first: the line of no result would score them 0 there and favour
+// the candidate (D090).
+func lacksQueries(path, held, system string, lacks []string) error {
+	return fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; if %s was never run on them, as when they are new to the qrels or its run was cut short, run it on them and add the results; only for a query that it was run on and found nothing for, write the line \"%s Q0 none 1 0 none\", which scores it 0",
+		path, len(lacks), held, listed(lacks, 5), system, lacks[0])
 }
 
 // listed joins the first n IDs, and says how many more there are.
@@ -1129,7 +1144,8 @@ func write(path string, stdout io.Writer, rep report) error {
 // summaryText is the short summary of the report, a line for all queries,
 // one for the unjudged shares, one for judged documents only, one for the
 // sign test where it is the rule, one for each group, the missing queries,
-// the first five of the report's worst queries, and the verdict.
+// those the qrels lack, the first five of the report's worst queries, and the
+// verdict, a pass with the loss it does not rule out.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {
@@ -1170,6 +1186,12 @@ func summaryText(rep report) string {
 	if n := len(rep.MissingCandidate); n > 0 {
 		fmt.Fprintf(&w, "gate: %d queries missing from the candidate run, scored 0\n", n)
 	}
+	// A query taken out of the qrels shows here. Runs that hold more queries
+	// than the qrels were not made for them, and the line would say so of every
+	// release (D092).
+	if n := len(rep.unknown); n > 0 && n <= rep.Queries {
+		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, listed(rep.unknown, 5))
+	}
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))
 	}
@@ -1177,7 +1199,31 @@ func summaryText(rep report) string {
 		fmt.Fprintln(&w, "gate: fail:", f)
 	}
 	if rep.Pass {
-		fmt.Fprintln(&w, "gate: pass")
+		fmt.Fprintln(&w, "gate: pass"+notRuledOut(rep))
 	}
 	return w.String()
+}
+
+// notRuledOut says how large a loss the queries of a candidate that passes do
+// not rule out: the lower end of the interval of the whole, and that of the
+// group with the lowest one where it is below the whole's (D091). It says
+// nothing where no interval reaches below 0.
+func notRuledOut(rep report) string {
+	var losses []string
+	low, inGroup := min(rep.Interval[0], 0), ""
+	if printed(low) < 0 {
+		losses = append(losses, fmt.Sprintf("%.4f for the average search", -low))
+	}
+	for _, g := range rep.Groups {
+		if printed(g.Interval[0]) < printed(low) {
+			low, inGroup = g.Interval[0], fmt.Sprintf("%.4f in group %s", -g.Interval[0], g.Name)
+		}
+	}
+	if inGroup != "" {
+		losses = append(losses, inGroup)
+	}
+	if len(losses) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; these %d queries do not rule out a loss of up to %s, on nDCG@%d's scale from 0 to 1", rep.Queries, strings.Join(losses, " and "), rep.K)
 }

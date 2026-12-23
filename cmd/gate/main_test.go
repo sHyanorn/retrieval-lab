@@ -327,6 +327,20 @@ func TestBrokenGroupFails(t *testing.T) {
 	}
 }
 
+// With twenty groups, the lines of the one that fails are the last.
+func TestFailuresStandLast(t *testing.T) {
+	groups := ""
+	for g := range 20 {
+		groups += inGroup(fmt.Sprintf("g%02d", g), 1+20*g, 20+20*g)
+	}
+	f := files(t, map[string]string{"qrels": qrels(400), "baseline": run(400, ranks(1, 20, 1, 3)), "candidate": run(400, ranks(1, 20, 11, 1)), "groups": groups})
+	_, rep, summary := gateRun(t, f, "-groups", f["groups"])
+	last := strings.Split(strings.TrimSpace(summary), "\n")
+	if last = last[len(last)-2:]; len(rep.Groups) != 20 || !strings.HasPrefix(last[0], "gate: fail: group g00: ") || !strings.HasPrefix(last[1], "gate: fail: group g00: ") {
+		t.Fatalf("%d groups, summary\n%s", len(rep.Groups), summary)
+	}
+}
+
 // The groups share the level: with one group, 6 large drops against no gain
 // fail it, p 1/64, and with four, at 0.00625, 7 pass, p 1/128, and 8 fail. A
 // query may count in two groups.
@@ -1141,6 +1155,53 @@ func TestQueryIDsWrittenAsNumbers(t *testing.T) {
 			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) {
 				t.Errorf("%s: exit %d, stderr %q, want %q", name, code, summary, c.want)
 			}
+		}
+	}
+}
+
+// A run's ID that the qrels hold too is no other form of one of theirs: the
+// qrels judge the queries 1 and 001, and the runs hold the first alone.
+func TestQueryIDsThatDifferInTheirZeros(t *testing.T) {
+	f := files(t, map[string]string{"qrels": "1 0 d1 1\n001 0 d2 1\n2 0 d3 1\n", "baseline": "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n", "candidate": "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n"})
+	if code, rep, summary := gateRun(t, f); code != 0 || !slices.Equal(rep.MissingCandidate, []string{"001"}) {
+		t.Fatalf("exit %d\n%s", code, summary)
+	}
+}
+
+// A run that holds 3 judged documents under the same number written in
+// another way, each for the query that judges it, is an error (D086), whether
+// the run or the qrels lost the zeros. Two such documents are none, and
+// neither are more in a catalog that holds both 012 and 12: the run holds one
+// of the judged ones as the qrels write it, here for a query that does not
+// judge it, or another judged document whose ID starts with a zero. The
+// queries q1 to q9 judge the documents 011 to 019 and q10 to q20 judge x10 to
+// x20.
+func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
+	doc := func(zero string) func(int) string {
+		return func(i int) string { return fmt.Sprintf(map[bool]string{true: zero + "1%d", false: "x%d"}[i <= 9], i) }
+	}
+	file := func(line string, doc func(int) string) string {
+		var b strings.Builder
+		for i := 1; i <= 20; i++ {
+			fmt.Fprintf(&b, line, i, doc(i))
+		}
+		return b.String()
+	}
+	judge, found := "q%d 0 %s 1\n", "q%d Q0 %s 1 9 t\n"
+	short, long := file(found, doc("")), file(found, doc("0"))
+	two := strings.NewReplacer("q1 Q0 011", "q1 Q0 11", "q2 Q0 012", "q2 Q0 12").Replace(long)
+	for name, c := range map[string]struct{ qrels, baseline, candidate, want string }{
+		"both runs lost the zeros":     {file(judge, doc("0")), short, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
+		"the candidate lost the zeros": {file(judge, doc("0")), long, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
+		"the qrels lost the zeros":     {file(judge, doc("")), long, long, "9 of the qrels' judged documents in another way, such as 011 where the qrels have 11: "},
+		"two documents":                {file(judge, doc("0")), long, two, ""},
+		"one as written":               {file(judge, doc("0")), long, short + "q20 Q0 013 2 8 t\n", ""},
+		"another as written":           {file(judge, doc("0")) + "q20 0 077 0\n", long, short + "q20 Q0 077 2 8 t\n", ""},
+	} {
+		f := files(t, map[string]string{"qrels": c.qrels, "baseline": c.baseline, "candidate": c.candidate})
+		code, _, summary := gateRun(t, f, "-max-drops", "20", "-min-change", "-1")
+		if c.want == "" && code != 0 || c.want != "" && (code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want)) {
+			t.Errorf("%s: exit %d, want %q\n%s", name, code, c.want, summary)
 		}
 	}
 }

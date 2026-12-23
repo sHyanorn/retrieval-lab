@@ -19,7 +19,6 @@ Changes since gate-v0.2.0. Those under Changed can turn a verdict around or stop
 
 - [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci) has a GitHub Actions workflow that installs a fixed version, shows the summary and fails when the gate does.
 - The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) reads the answer of Elasticsearch or OpenSearch to an `_msearch`.
-
 - The report gives each group's `sign_test_p`, `can_fail`, false when the group would pass even if every query in it scored 0, and `pass`, and with more than one `-baseline` its `rebuild_floor`.
 
 ### Fixed

@@ -18,7 +18,7 @@ go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install). For CI, copy the [workflow](docs/GATE.md#in-ci). [docs/GATE.md](docs/GATE.md) has every flag, error, report key and count.
+Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install). For CI, copy the [workflow](docs/GATE.md#in-ci). [docs/GATE.md](docs/GATE.md) has every flag, error and count.
 
 The candidate fails when:
 
@@ -26,9 +26,9 @@ The candidate fails when:
 - the 95% interval of the change in the mean lies below 0;
 - its run lacks a query that scored 0.5 or more in the serving run;
 - a query you list with `-must` loses every relevant document from its top 10;
-- a group you name with `-groups` itself fails one of the first two rules. A candidate that breaks a whole class with 20 or more working queries and improves the rest failed in all draws from this repository's runs, and in 85% when half broke; without `-groups`, 83% and 61%.
+- a group you name with `-groups` itself fails one of the first two rules. With 20 or more working queries of a class broken and the rest better, all draws from this repository's runs failed, 85% with half broken; without `-groups`, 83% and 61%.
 
-This candidate improves 17 of 40 queries. It fails: eight drop by 0.5 or more and one gains as much.
+This candidate improves 17 of 40 queries and fails: eight drop by 0.5 or more, one gains as much.
 
 ```text
 gate: 40 queries, nDCG@10 0.7875 to 0.7062, change -0.0813 [-0.1944, +0.0318]; 17 better, 15 equal, 8 worse, 8 worse by at least 0.5, 1 better by at least 0.5
@@ -39,9 +39,9 @@ gate: worst queries: q1 1.0000 to 0.0000, q2 1.0000 to 0.0000, q3 1.0000 to 0.00
 gate: fail: searches that got much worse: 8, against 1 that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 0.0195, at most 0.025)
 ```
 
-- **Few judged queries:** five large drops against no gain pass the sign test, and six fail. To allow none, give `-max-drops 0` or a `-must` file.
-- **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. If the change `on judged documents only` is much higher, judge the unjudged documents in the top 10 of both runs.
-- **A rebuilt approximate index** moves queries. Give the runs of three rebuilds with other seeds as further `-baseline` flags, and the gate [allows for it](docs/GATE.md#rebuilds-of-an-approximate-index).
+- **Few judged queries:** five large drops against no gain pass, and six fail. To allow none, give a `-must` file or `-max-drops 0`, which stops 11% to 34% of true gains with 25 queries, 20% to 67% with 100.
+- **Unjudged documents** count as not relevant, so a new engine can fail for finding good ones. If the change `on judged documents only` is much higher, judge the rest of both runs' top 10.
+- **A rebuilt approximate index** moves queries. Give the runs of three rebuilds with other seeds as further `-baseline` flags to [allow for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 
 ## Results
 

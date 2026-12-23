@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -205,4 +206,110 @@ func TestSeasonRates(t *testing.T) {
 	still.write(t, "seasons.tsv", "dataset\tqueries\tseasons\tfailed\tfailed_4_groups\tfailed_max_drops_0\treleases_failed\treleases_failed_4_groups\treleases_failed_max_drops_0")
 	sizes.write(t, "losses.tsv", "dataset\tbaseline\tcandidate\tchange\tqueries\tdraws\tfailed\tfailed_max_drops_0")
 	slow.write(t, "slides.tsv", "dataset\tbaseline\tcandidate\tchange\tqueries\tdirection\tseasons\tshipped_last\tfailed_last\tshipped_both\tfailed_both")
+}
+
+// TestStatedSeasonRates holds the tables of D093 and of docs/GATE.md on many
+// releases, with the sentence on the second comparison and README.md's on
+// -max-drops 0, to results/gate-seasons. By D093's rule the page would
+// recommend a second comparison, with the season's first run, if at 100 queries
+// that kept back a quarter of a loss of 0.03 to 0.07 that ships without it.
+func TestStatedSeasonRates(t *testing.T) {
+	// sum adds up the counts of some lines, and each times its line's change.
+	type sum struct{ n, weighted [7]float64 }
+	// sums reads a file whose counts start at the column first, and whose
+	// change is the column before the number of queries where it has one, and
+	// adds up the lines of the same number of queries, band and direction.
+	sums := func(name string, first int) map[string]sum {
+		b, err := os.ReadFile(filepath.Join(seasonResults, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		number := func(v string) float64 {
+			n, err := strconv.ParseFloat(v, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		out := map[string]sum{}
+		for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
+			f := strings.Split(line, "\t")
+			key, size := f[1], 0.0
+			if first > 2 {
+				change := number(f[3])
+				size = max(change, -change)
+				key = fmt.Sprint(f[4], " ", band(size), map[bool]string{true: " loss", false: " gain"}[change < 0])
+			}
+			if first == 6 {
+				key = strings.Replace(key, "loss", f[5], 1)
+			}
+			s := out[key]
+			for i, v := range f[first:] {
+				s.n[i] += number(v)
+				s.weighted[i] += number(v) * size
+			}
+			out[key] = s
+		}
+		return out
+	}
+	still, sizes, slow := sums("seasons.tsv", 2), sums("losses.tsv", 5), sums("slides.tsv", 6)
+	percent := func(n, of float64) string { return fmt.Sprintf("%.0f%%", 100*n/of) }
+	// thousands writes a count as the tables of D093 do.
+	thousands := func(n float64) string {
+		if n < 1000 {
+			return fmt.Sprint(n)
+		}
+		return fmt.Sprintf("%d,%03d", int(n)/1000, int(n)%1000)
+	}
+	states := func(path, text string) {
+		t.Helper()
+		if !strings.Contains(string(document(t, path)), text) {
+			t.Errorf("%s does not say %q", path, text)
+		}
+	}
+	const page, log = "docs/GATE.md", "docs/DECISIONS.md"
+	numbers := []string{"25", "50", "100", "300"}
+	for _, n := range numbers {
+		c := still[n].n
+		states(page, fmt.Sprintf("| %s | %s | %s | %s |", n, percent(c[1], c[0]), percent(c[2], c[0]), percent(c[3], c[0])))
+		row := "| " + n + " |"
+		for _, failed := range c[1:4] {
+			row += fmt.Sprintf(" %s (%.1f%%) |", thousands(failed), 100*failed/c[0])
+		}
+		states(log, fmt.Sprintf("%s %s, %s, %s |", row, thousands(c[4]), thousands(c[5]), thousands(c[6])))
+
+		loss, null := slow[n+" 2 loss"], slow[n+" 2 none"]
+		all, last, both := slideReleases*loss.weighted[0], loss.weighted[1], loss.weighted[3]
+		states(page, fmt.Sprintf("| %s | %s | %s |", n, percent(last, all), percent(both, all)))
+		ships := func(w float64) string {
+			return fmt.Sprintf("%.4f (%.1f%%)", w/slideReleases/loss.n[0], 100*w/all)
+		}
+		states(log, fmt.Sprintf("| %s | %s, %s | %s, %s | %s, %s |", n, ships(last), ships(both), thousands(loss.n[2]), thousands(loss.n[4]), thousands(null.n[2]), thousands(null.n[4])))
+	}
+	for i, b := range bands {
+		for _, way := range []string{"loss", "gain"} {
+			size := fmt.Sprintf("%s of %g to %g |", way, b[0], b[1])
+			shares, counts := "| a "+size, "| "+size+" "+thousands(sizes[fmt.Sprint("25 ", i, " ", way)].n[0])+" |"
+			for _, n := range numbers {
+				c := sizes[fmt.Sprint(n, " ", i, " ", way)].n
+				if way == "loss" {
+					shares += " " + percent(c[1], c[0]) + ","
+				} else if c[1] > 0.01*c[0] {
+					t.Errorf("%s queries, a gain of %g to %g: %v of %v fail by default, above 1%%", n, b[0], b[1], c[1], c[0])
+				}
+				shares += " with it " + percent(c[2], c[0]) + " |"
+				counts += fmt.Sprintf(" %s, %s |", thousands(c[1]), thousands(c[2]))
+			}
+			states(page, shares)
+			states(log, counts)
+		}
+	}
+	loss, null := slow["100 2 loss"], slow["100 2 none"]
+	states(page, fmt.Sprintf("some release failed in %s of these seasons, against %s without it, and in %s against %s of the seasons that change nothing",
+		percent(loss.n[4], loss.n[0]), percent(loss.n[2], loss.n[0]), percent(null.n[4], null.n[0]), percent(null.n[2], null.n[0])))
+	if kept := 1 - loss.weighted[3]/loss.weighted[1]; kept >= 0.25 {
+		t.Errorf("the second comparison keeps back %.3f of the loss, which D093 recommends from 0.25 on", kept)
+	}
+	stops := func(key string) string { return percent(sizes[key].n[2], sizes[key].n[0]) }
+	states("README.md", fmt.Sprintf("%s to %s of true gains with 25 queries, %s to %s with 100", stops("25 0 gain"), stops("25 3 gain"), stops("100 0 gain"), stops("100 3 gain")))
 }

@@ -17,6 +17,7 @@ Changes since gate-v0.3.0. No rule changed. On the same files a verdict can diff
 ### Added
 
 - The summary names queries that the runs hold and the qrels lack, unless they outnumber the queries of the qrels, so that a query taken out of the qrels shows ([D092](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#over-many-releases) says how often a season of 12 releases that change nothing has a failure, how large a loss 25 to 300 queries show, what `-max-drops 0` adds and costs, and how much of a loss spread over eight releases ships ([D093](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The GitHub Actions workflow of [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci) gives `-groups`.
 
 ### Fixed

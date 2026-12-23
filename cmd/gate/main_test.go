@@ -11,8 +11,11 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -176,7 +179,7 @@ func TestFailOnTooManyLargeDrops(t *testing.T) {
 	if code != 2 || rep.WorseByDrop != 1 || rep.MaxDrops != 0 || rep.DropRule != "max-drops" || rep.Worse != 1 || rep.Equal != 3 || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
-	if !strings.Contains(summary, "gate: fail: 1 queries worse by at least 0.5") {
+	if !strings.Contains(summary, "gate: fail: searches that got much worse: 1, more than -max-drops 0; each lost at least 0.5 on nDCG@10's scale from 0 to 1\n") {
 		t.Fatalf("summary:\n%s", summary)
 	}
 	if len(rep.Worst) != 1 || rep.Worst[0] != (regression{QID: "q1", Baseline: 1, Candidate: 0.5, Change: -0.5}) {
@@ -264,6 +267,173 @@ func TestGroups(t *testing.T) {
 	f["baseline"] = files(t, map[string]string{"b": run(4, except(4, 3))})["b"]
 	if _, rep, _ = gateRun(t, f, "-groups", f["groups"]); rep.Groups[0].BetterByDrop != 0 || rep.Groups[1].BetterByDrop != 1 || rep.Groups[1].WorseByDrop != 0 {
 		t.Fatalf("large gains by group: %+v", rep.Groups)
+	}
+}
+
+// ranks gives the queries from..to the rank to and every other query the
+// rank rest.
+func ranks(from, to, rank, rest int) func(int) int {
+	return func(i int) int {
+		if from <= i && i <= to {
+			return rank
+		}
+		return rest
+	}
+}
+
+// inGroup is the lines of a groups file that put the queries from..to into
+// the group name.
+func inGroup(name string, from, to int) string {
+	var b strings.Builder
+	for i := from; i <= to; i++ {
+		fmt.Fprintf(&b, "q%d\t%s\n", i, name)
+	}
+	return b.String()
+}
+
+// A class of 32 queries that lose their relevant document while the 268
+// others rise from rank 3 to rank 1 raises the mean, and the whole passes. As
+// a group of -groups the class fails the candidate (D085), and the group of
+// 40 others, and the 228 queries of no group, do not. The failures of the
+// whole are the same with groups and without.
+func TestBrokenGroupFails(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(300), "baseline": run(300, ranks(1, 32, 1, 3)), "candidate": run(300, ranks(1, 32, 11, 1)),
+		"groups": inGroup("parentheses", 1, 32) + inGroup("questions", 33, 72)})
+	if code, rep, summary := gateRun(t, f); code != 0 || rep.Change <= 0 {
+		t.Fatalf("without groups: exit %d\n%s", code, summary)
+	}
+	code, rep, summary := gateRun(t, f, "-groups", f["groups"])
+	if code != 2 || rep.Pass || len(rep.Groups) != 2 || rep.Groups[0].Pass || !rep.Groups[1].Pass || !rep.Groups[1].CanFail {
+		t.Fatalf("exit %d, report %+v", code, rep)
+	}
+	want := []string{
+		"group parentheses: searches that got much worse: 32, against 0 that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 2.33e-10, at most 0.0125)",
+		"group parentheses: the average search got worse: from 1.0000 to 0.0000 on nDCG@10's scale from 0 to 1, a change of -1.0000 whose 97.5% interval ends at -1.0000, below 0 (-min-change)"}
+	if !slices.Equal(rep.Failures, want) {
+		t.Errorf("failures %q, want %q", rep.Failures, want)
+	}
+	for _, line := range []string{"gate: groups: 2, each judged at p 0.0125, 0.025 shared over them, and shown with its 97.5% interval\n", "gate: fail: " + want[0] + "\n"} {
+		if !strings.Contains(summary, line) {
+			t.Errorf("summary:\n%s\nwant %q", summary, line)
+		}
+	}
+	// With every rank turned around, the whole fails, and so does the group of
+	// questions: the whole's failures come first, as without groups.
+	f["baseline"], f["candidate"] = f["candidate"], f["baseline"]
+	_, alone, _ := gateRun(t, f)
+	_, rep, _ = gateRun(t, f, "-groups", f["groups"])
+	if n := len(alone.Failures); n != 2 || len(rep.Failures) != n+2 || !slices.Equal(rep.Failures[:n], alone.Failures) || !reflect.DeepEqual(rep.summary, alone.summary) {
+		t.Errorf("failures %q with groups, %q without", rep.Failures, alone.Failures)
+	}
+}
+
+// The groups share the level: with one group, 6 large drops against no gain
+// fail it, p 1/64, and with four, at 0.00625, 7 pass, p 1/128, and 8 fail. A
+// query may count in two groups.
+func TestGroupsShareTheLevel(t *testing.T) {
+	for _, c := range []struct {
+		drops, groups int
+		pass          bool
+	}{{5, 1, true}, {6, 1, false}, {7, 4, true}, {8, 4, false}} {
+		groups := ""
+		for g := range c.groups {
+			groups += inGroup(fmt.Sprint("g", g), 1, 20)
+		}
+		f := files(t, map[string]string{"qrels": qrels(100), "baseline": run(100, ranks(1, 20, 1, 3)), "candidate": run(100, ranks(1, c.drops, 3, 1)), "groups": groups})
+		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-min-change", "-1")
+		if rep.Pass != c.pass || len(rep.Groups) != c.groups || rep.Groups[0].Pass != c.pass || !rep.Groups[0].CanFail {
+			t.Errorf("%d drops, %d groups: pass %v\n%s", c.drops, c.groups, rep.Pass, summary)
+		}
+	}
+}
+
+// A group that could not fail even if every query in it scored 0 is reported
+// so, with -must as the way to judge its queries: 5 queries of one group,
+// whose sign test has p 1/32 when all drop, though the t interval of their
+// equal changes is a point below 0; and 40 queries of which the serving run
+// finds 3 alone. Six queries that all drop fail.
+func TestGroupThatCannotFail(t *testing.T) {
+	for _, c := range []struct {
+		name           string
+		size, found    int
+		canFail, fails bool
+	}{{"five", 5, 5, false, false}, {"three found of 40", 40, 3, false, false}, {"six", 6, 6, true, true}} {
+		serving := func(i int) int {
+			switch {
+			case i <= c.found:
+				return 1
+			case i <= c.size:
+				return 11
+			}
+			return 3
+		}
+		f := files(t, map[string]string{"qrels": qrels(200), "baseline": run(200, serving), "candidate": run(200, ranks(1, c.size, 11, 1)), "groups": inGroup("rare", 1, c.size)})
+		code, rep, summary := gateRun(t, f, "-groups", f["groups"])
+		if g := rep.Groups[0]; code != map[bool]int{false: 0, true: 2}[c.fails] || g.CanFail != c.canFail || g.Pass == c.fails {
+			t.Errorf("%s: exit %d, group %+v", c.name, code, g)
+		}
+		want := fmt.Sprintf("gate: group rare cannot fail: it would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", c.size)
+		if strings.Contains(summary, want) == c.canFail {
+			t.Errorf("%s: summary\n%s\nline %q", c.name, summary, want)
+		}
+	}
+}
+
+// What the other flags mean for a group. -max-drops counts the drops over
+// the whole, so a group is judged on its mean alone; -min-change below 0
+// allows each group as much, and above 0 it asks nothing of a group.
+func TestGroupsWithTheOtherRules(t *testing.T) {
+	// 8 of the group's 100 queries fall from rank 1 to rank 3, by 0.5, and 8
+	// others rise from rank 2 to rank 1, by 0.37; every query of no group rises
+	// from rank 3 to rank 1.
+	serving := func(i int) int {
+		switch {
+		case i <= 8 || 17 <= i && i <= 100:
+			return 1
+		case i <= 16:
+			return 2
+		}
+		return 3
+	}
+	f := files(t, map[string]string{"qrels": qrels(300), "groups": inGroup("a", 1, 100), "baseline": run(300, serving),
+		"candidate": run(300, ranks(1, 8, 3, 1)), "same": run(300, ranks(1, 100, 1, 3)), "up": run(300, first), "low": run(300, ranks(1, 100, 2, 1))})
+	if _, rep, _ := gateRun(t, f, "-groups", f["groups"]); rep.Pass || len(rep.Failures) != 1 || !strings.HasPrefix(rep.Failures[0], "group a: searches that got much worse: 8, against 0") {
+		t.Errorf("sign test: failures %q", rep.Failures)
+	}
+	if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-max-drops", "8"); !rep.Pass || !rep.Groups[0].CanFail {
+		t.Errorf("-max-drops 8: failures %q", rep.Failures)
+	}
+	// The group stays as it is and the others rise.
+	f["baseline"], f["candidate"] = f["same"], f["up"]
+	if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-min-change", "0.01"); !rep.Pass {
+		t.Errorf("-min-change 0.01, group unchanged: failures %q", rep.Failures)
+	}
+	// Every query of the group falls by 0.3691.
+	f["candidate"] = f["low"]
+	for _, c := range []struct {
+		min  string
+		pass bool
+	}{{"-0.36", false}, {"-0.37", true}} {
+		if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-min-change", c.min, "-max-drops", "0"); rep.Pass != c.pass {
+			t.Errorf("-min-change %s: failures %q", c.min, rep.Failures)
+		}
+	}
+}
+
+// With runs of rebuilds, a group is allowed what the rebuilds move in its own
+// queries: 8 large drops where a rebuild has 8 in the group pass, and fail
+// where the rebuild has them in no group. The mean of the group is allowed the
+// change between the runs in the group.
+func TestGroupsWithinTheirRebuildFloor(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(200), "groups": inGroup("a", 1, 100), "baseline": run(200, first),
+		"in": run(200, ranks(1, 8, 3, 1)), "out": run(200, ranks(101, 108, 3, 1)), "candidate": run(200, ranks(5, 12, 3, 1))})
+	_, rep, _ := gateRun(t, f, "-groups", f["groups"], "-baseline", f["in"])
+	if g := rep.Groups[0]; !rep.Pass || g.RebuildFloor == nil || g.RebuildFloor.WorseByDrop != 8 || fmt.Sprintf("%.4f", g.RebuildFloor.Change) != "-0.0400" {
+		t.Errorf("rebuild moves the group: failures %q, floor %+v", rep.Failures, g.RebuildFloor)
+	}
+	_, rep, _ = gateRun(t, f, "-groups", f["groups"], "-baseline", f["out"])
+	if g := rep.Groups[0]; rep.Pass || g.Pass || g.RebuildFloor.WorseByDrop != 0 || len(rep.Failures) != 2 || !strings.HasPrefix(rep.Failures[0], "group a: searches that got much worse: 8, against 0 that got much better, and more than the rebuild floor 0;") {
+		t.Errorf("rebuild moves others: failures %q, floor %+v", rep.Failures, g.RebuildFloor)
 	}
 }
 
@@ -447,7 +617,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 		lacks = append(lacks, pairs[i].QID)
 	}
 	rep = compare(pairs, nil, nil, lacks, nil, defaults())
-	if rep.Pass || len(rep.Failures) != 1 || !strings.Contains(rep.Failures[0], "missing from the candidate run") || rep.SignTestP <= signTestLevel || rep.Interval[1] < 0 {
+	if rep.Pass || len(rep.Failures) != 1 || !strings.Contains(rep.Failures[0], "none in the candidate's: ") || rep.SignTestP <= level || rep.Interval[1] < 0 {
 		t.Fatalf("cut short: pass %v, failures %v, p %v, interval %v", rep.Pass, rep.Failures, rep.SignTestP, rep.Interval)
 	}
 }
@@ -462,7 +632,8 @@ func TestNQHybridAgainstGte(t *testing.T) {
 // unjudged, 1 − Judged@k of each run (D076), and judged_only, nDCG@k on
 // judged documents only (D077), are new, as are the summary's second and
 // third lines, which give them, its line of the worst queries and, with the
-// sign test of D082, better_by_drop, drop_rule and sign_test_p.
+// sign test of D082, better_by_drop, drop_rule and sign_test_p. The groups'
+// interval, verdict and lines are D085's, and the failures' sentences D088's.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
 	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
@@ -703,7 +874,7 @@ func TestRebuildFloor(t *testing.T) {
 	if code != 2 || rep.WorseByDrop != 4 || *rep.RebuildFloor != want || len(rep.Failures) != 1 {
 		t.Fatalf("4 drops: exit %d, report %+v", code, rep)
 	}
-	if !strings.Contains(summary, "gate: fail: 4 queries worse by at least 0.5, more than the rebuild floor 3\n") {
+	if !strings.Contains(summary, "gate: fail: searches that got much worse: 4, more than the rebuild floor 3; each lost at least 0.5 on nDCG@10's scale from 0 to 1\n") {
 		t.Fatalf("summary:\n%s", summary)
 	}
 	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 0 {
@@ -747,7 +918,7 @@ func TestSignTestOfTheLargeDrops(t *testing.T) {
 		if want := fmt.Sprintf("gate: sign test of the %d queries worse by at least 0.5 against the %d better by as much: p %.3g, %s 0.025\n", c.drops, c.gains, c.p, side); !strings.Contains(summary, want) {
 			t.Errorf("summary:\n%s\nwant %q", summary, want)
 		}
-		if want := fmt.Sprintf("gate: fail: %d queries worse by at least 0.5 significantly outnumber the %d better by as much\n", c.drops, c.gains); strings.Contains(summary, want) != c.fail {
+		if want := fmt.Sprintf("gate: fail: searches that got much worse: %d, against %d that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p %.3g, at most 0.025)\n", c.drops, c.gains, c.p); strings.Contains(summary, want) != c.fail {
 			t.Errorf("summary:\n%s\nfail %v, line %q", summary, c.fail, want)
 		}
 	}
@@ -768,7 +939,7 @@ func TestSignTestWithinTheRebuildFloor(t *testing.T) {
 	}
 	f["candidate"] = f["worse"]
 	code, rep, summary = gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1")
-	if code != 2 || len(rep.Failures) != 1 || !strings.Contains(summary, "gate: fail: 7 queries worse by at least 0.5 significantly outnumber the 0 better by as much and are more than the rebuild floor 6\n") {
+	if code != 2 || len(rep.Failures) != 1 || !strings.Contains(summary, "gate: fail: searches that got much worse: 7, against 0 that got much better, and more than the rebuild floor 6; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 0.00781, at most 0.025)\n") {
 		t.Errorf("7 drops: exit %d, report %+v\n%s", code, rep, summary)
 	}
 	f["candidate"] = files(t, map[string]string{"c": low(3)})["c"]
@@ -794,8 +965,8 @@ func TestCandidateLackingQueriesOfTheBaseline(t *testing.T) {
 	for _, c := range []struct {
 		from int
 		want string
-	}{{20, "1 queries that scored at least 0.5 in the baseline are missing from the candidate run: q20"},
-		{14, "7 queries that scored at least 0.5 in the baseline are missing from the candidate run: q14, q15, q16, q17, q18 and 2 more"}} {
+	}{{20, "searches with good results in the baseline run and none in the candidate's: 1, q20; each scored at least 0.5 on nDCG@10's scale from 0 to 1"},
+		{14, "searches with good results in the baseline run and none in the candidate's: 7, q14, q15, q16, q17, q18 and 2 more; each scored at least 0.5 on nDCG@10's scale from 0 to 1"}} {
 		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": run(20, func(i int) int { return 1 + 2*min(1, i/11) }), "candidate": cut(c.from)})
 		for _, extra := range [][]string{nil, {"-baseline", f["rebuild"]}} {
 			code, rep, summary := gateRun(t, f, append(extra, "-min-change", "-1")...)
@@ -893,7 +1064,7 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 		baseline, candidate, want string
 	}{
 		"document IDs":             {docs, docs, "no query's top 10 holds a document the qrels judge"},
-		"query IDs":                {qids, qids, "shares no query ID with the qrels"},
+		"query IDs":                {qids, qids, "shares no query ID with the qrels, which has 1 where the qrels have q1\n"},
 		"candidate's query IDs":    {run(4, first), qids, "shares no query ID with the qrels"},
 		"baseline's query IDs":     {qids, run(4, first), "shares no query ID with the qrels"},
 		"baseline's document IDs":  {docs, run(4, first), "no query's top 10 holds a document the qrels judge"},
@@ -902,6 +1073,79 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": c.baseline, "candidate": c.candidate})
 		if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, c.want) {
 			t.Errorf("%s: exit %d, stderr %q", name, code, summary)
+		}
+	}
+}
+
+// renamed is a qrels or run file with each query ID q<i> as id gives it.
+func renamed(file string, id func(i int) string) string {
+	return regexp.MustCompile(`(?m)^q\d+`).ReplaceAllStringFunc(file, func(q string) string {
+		i, err := strconv.Atoi(q[1:])
+		if err != nil {
+			panic(err) // the expression matches digits alone
+		}
+		return id(i)
+	})
+}
+
+// A run that holds a query of the qrels under the same number written in
+// another way is an error, however few such queries there are, and the error
+// shows the two side by side (D086): both runs lack those queries, which would
+// score 0 in both.
+func TestQueryIDsWrittenAsNumbers(t *testing.T) {
+	id := func(format string) func(int) string { return func(i int) string { return fmt.Sprintf(format, i) } }
+	one := func(i int) string { return map[bool]string{true: "07", false: strconv.Itoa(i)}[i == 7] }
+	for name, c := range map[string]struct {
+		qrels, runs func(int) string
+		want        string
+	}{
+		"no leading zeros":  {id("%03d"), id("%d"), "99 of the qrels' queries in another way, such as 1 where the qrels have 001: "},
+		"leading zeros":     {id("%d"), id("%03d"), "99 of the qrels' queries in another way, such as 001 where the qrels have 1: "},
+		"a point and 0":     {id("%d"), id("%d.0"), "100 of the qrels' queries in another way, such as 1.0 where the qrels have 1: "},
+		"one leading zero":  {id("%d"), one, "1 of the qrels' queries in another way, such as 07 where the qrels have 7: "},
+		"both, from floats": {id("%03d"), id("%d.0"), "100 of the qrels' queries in another way, such as 1.0 where the qrels have 001: "},
+	} {
+		good, bad := renamed(run(100, first), c.qrels), renamed(run(100, first), c.runs)
+		for _, runs := range [][2]string{{bad, bad}, {bad, good}, {good, bad}} {
+			f := files(t, map[string]string{"qrels": renamed(qrels(100), c.qrels), "baseline": runs[0], "candidate": runs[1]})
+			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) {
+				t.Errorf("%s: exit %d, stderr %q, want %q", name, code, summary, c.want)
+			}
+		}
+	}
+}
+
+// Runs that both lack more than half of the queries with a relevant document
+// and hold others are an error that shows one ID of each (D086). Runs that
+// lack 8% of them, as an engine finds nothing for, among queries nobody
+// judged, are compared, and so are runs of part of the qrels' queries that
+// hold no other. Each run below holds the queries 1 to 100 of the qrels, the
+// ones from first on under an ID the qrels lack, or not at all.
+func TestQueriesThatNeitherRunHolds(t *testing.T) {
+	other := func(from int) string {
+		return renamed(run(100, first), func(i int) string {
+			if i >= from {
+				return fmt.Sprintf("query-%d", i)
+			}
+			return fmt.Sprintf("q%d", i)
+		})
+	}
+	unjudged := strings.ReplaceAll(run(500, first), "q", "log")
+	for name, c := range map[string]struct {
+		baseline, candidate string
+		code                int
+	}{
+		"51 under other IDs":                        {other(50), other(50), 1},
+		"50 under other IDs":                        {other(51), other(51), 0},
+		"51 in the candidate alone":                 {run(100, first), other(50), 2},
+		"8 with no result, among 500 nobody judged": {run(100, ranks(93, 100, 0, 1)) + unjudged, run(100, ranks(93, 100, 0, 1)) + unjudged, 0},
+		"a run of 30 queries":                       {run(100, ranks(31, 100, 0, 1)), run(100, ranks(31, 100, 0, 1)), 0},
+	} {
+		f := files(t, map[string]string{"qrels": qrels(100) + "q101 0 d 0\n", "baseline": c.baseline, "candidate": c.candidate})
+		code, _, summary := gateRun(t, f)
+		want := fmt.Sprintf("gate: %s and %s lack 51 of the 100 queries with a relevant document and hold others, such as query-100 where the qrels have q100; ", f["baseline"], f["candidate"])
+		if code != c.code || strings.HasPrefix(summary, want) != (code == 1) {
+			t.Errorf("%s: exit %d, want %d, stderr %q", name, code, c.code, summary)
 		}
 	}
 }
@@ -1199,7 +1443,7 @@ func TestRebuildFloorOfTheMean(t *testing.T) {
 	if code != 2 || rep.Interval[1] >= -0.1107 || len(rep.Failures) != 1 {
 		t.Fatalf("worse: exit %d, report %+v", code, rep)
 	}
-	if want := fmt.Sprintf("gate: fail: the interval's upper end %+.4f is below the rebuild floor's change -0.1107\n", rep.Interval[1]); !strings.Contains(summary, want) {
+	if want := fmt.Sprintf("gate: fail: the average search got worse: from 0.9262 to 0.6309 on nDCG@10's scale from 0 to 1, a change of -0.2953 whose 95%% interval ends at %+.4f, below -0.1107 (the rebuild floor's change)\n", rep.Interval[1]); !strings.Contains(summary, want) {
 		t.Fatalf("summary:\n%s\nwant %q", summary, want)
 	}
 }

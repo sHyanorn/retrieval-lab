@@ -113,7 +113,7 @@ func TestDefaultRuleOnTheCommittedRuns(t *testing.T) {
 			t.Errorf("%s %s, %s to %s: %s, want %s", kind, dataset, a, b, line, strings.Join(want, " "))
 		}
 		c := got[kind+" "+mean]
-		for i, hit := range []bool{true, !repOld.Pass, !rep.Pass, rep.WorseByDrop > 0, rep.SignTestP <= signTestLevel} {
+		for i, hit := range []bool{true, !repOld.Pass, !rep.Pass, rep.WorseByDrop > 0, rep.SignTestP <= level} {
 			if hit {
 				c[i]++
 			}

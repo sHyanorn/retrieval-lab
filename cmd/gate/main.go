@@ -1,7 +1,8 @@
 // Command gate compares a candidate run with a baseline run on the same
 // qrels, query by query, and fails the candidate when it is significantly
 // worse on the mean, when its large losses significantly outnumber its large
-// gains, or when it loses a query that must hold (D066, D082).
+// gains, on all queries or in a group of them, or when it loses a query that
+// must hold (D066, D082, D085).
 //
 // Both runs are scored with nDCG@k as trec_eval -c scores them: a query of
 // the qrels missing from a run scores 0 and is listed, and queries missing
@@ -29,6 +30,10 @@
 // sign test and of a missing query; -max-drops 0 is the default rule of
 // gate-v0.1.0.
 //
+// Each of the G groups of -groups is judged by the sign test and the interval
+// as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
+// The summary names a group that would pass even if every query in it scored 0.
+//
 // -baseline may be given more than once: the first is the run serving now,
 // with which the candidate is compared, and the others are runs of rebuilds
 // of its index. The most queries worse by at least -drop from one of these
@@ -41,17 +46,19 @@
 // that the first holds is an error, as is the first when it lacks one the
 // candidate holds (D074).
 //
-// Qrels that judge no document relevant are an error. A run that shares no
-// query ID with the qrels is an error, as is a run whose top k holds no
-// document the qrels judge for any query, because its document IDs are not
-// the qrels' or because it found none, and a run whose score rises with the
-// rank in most of its queries, as a distance does, or whose lines all have
-// the same score in most of its queries while their ranks differ, since nDCG
-// orders a run by score. BEIR's qrels, a header line and three columns, read
-// as TREC qrels with iteration 0. A file compressed with gzip reads as the
-// file it holds, and one compressed with bzip2, xz or zstd, a file in UTF-16,
-// a run or qrels file in JSON or CSV and two files joined that each start
-// with a UTF-8 byte order mark are errors.
+// Qrels that judge no document relevant are an error. A run that writes a
+// query ID of the qrels without its leading zeros or with a ".0" is an error,
+// and so are two runs that lack most queries of the qrels and hold others
+// (D086). A run that shares no query ID with the qrels is an error, as is a
+// run whose top k holds no document the qrels judge for any query, because
+// its document IDs are not the qrels' or because it found none, and a run
+// whose score rises with the rank in most of its queries, as a distance does,
+// or whose lines all have the same score in most of its queries while their
+// ranks differ, since nDCG orders a run by score. BEIR's qrels, a header line
+// and three columns, read as TREC qrels with iteration 0. A file compressed
+// with gzip reads as the file it holds, and one compressed with bzip2, xz or
+// zstd, a file in UTF-16, a run or qrels file in JSON or CSV and two files
+// joined that each start with a UTF-8 byte order mark are errors.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
 // unreadable input, 2 when the candidate fails.
@@ -91,9 +98,9 @@ type options struct {
 	countRule          bool
 }
 
-// signTestLevel is the highest p-value at which the sign test fails a
-// candidate, one-sided as the upper end of a 95% interval is.
-const signTestLevel = 0.025
+// level is the one-sided p-value at which the sign test and the interval of
+// the change, a 95% one, fail a candidate; the groups share it (D085).
+const level = 0.025
 
 func defaults() options {
 	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, minChange: 0}
@@ -106,8 +113,9 @@ type pair struct {
 }
 
 // summary holds the means of a set of queries, the change and its paired t
-// 95% interval within [-1, 1], how many queries are better, equal and worse,
-// and how many are worse and better by at least -drop.
+// interval within [-1, 1], 95% for the whole, how many queries are better,
+// equal and worse, how many are worse and better by at least -drop, and the
+// sign test's p-value of these two.
 type summary struct {
 	Queries      int        `json:"queries"`
 	Baseline     float64    `json:"baseline"`
@@ -119,11 +127,17 @@ type summary struct {
 	Worse        int        `json:"worse"`
 	WorseByDrop  int        `json:"worse_by_drop"`
 	BetterByDrop int        `json:"better_by_drop"`
+	SignTestP    float64    `json:"sign_test_p"`
 }
 
+// group is a group's summary, with the interval of its level, and its verdict
+// (D085). CanFail is whether it would fail if every query in it scored 0.
 type group struct {
 	Name string `json:"name"`
 	summary
+	RebuildFloor *floor `json:"rebuild_floor,omitempty"`
+	CanFail      bool   `json:"can_fail"`
+	Pass         bool   `json:"pass"`
 }
 
 type regression struct {
@@ -168,14 +182,12 @@ type judgedOnly struct {
 // report is the JSON report. MaxDrops is -1 without -max-drops, which no
 // -max-drops can be, so that a reader that knows the count rule alone does
 // not take it for 0 allowed, as it could a null. DropRule is the rule that
-// judged the queries worse by at least -drop, "sign-test" or "max-drops", and
-// SignTestP the sign test's p-value under either.
+// judged the queries worse by at least -drop, "sign-test" or "max-drops".
 type report struct {
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
 	MaxDrops     int     `json:"max_drops"`
 	DropRule     string  `json:"drop_rule"`
-	SignTestP    float64 `json:"sign_test_p"`
 	MinChange    float64 `json:"min_change"`
 	RebuildFloor *floor  `json:"rebuild_floor,omitempty"`
 	summary
@@ -215,7 +227,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	var basePaths paths
 	fs.Var(&basePaths, "baseline", "TREC run file of the baseline, the run serving now; given again, a run of a rebuild of its index, for the rebuild floor")
 	candPath := fs.String("candidate", "", "TREC run file of the candidate")
-	groupsPath := fs.String("groups", "", "file of query ID, tab, group name per line")
+	groupsPath := fs.String("groups", "", "file of query ID, tab, group name per line; each group is judged as the whole is")
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
 	out := fs.String("out", "", "file for the JSON report (default stdout)")
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
@@ -297,17 +309,19 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	if !slices.ContainsFunc(qids, func(qid string) bool { return relevant(qrels[qid]) }) {
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
+	unknown := map[string][]string{}
 	// cut keeps of the run read from path what the rules need, the top k of
 	// each query of the qrels in trec_eval's order, so that a large run is
 	// not held while the next is read. It returns them, their nDCG@k in the
 	// order of qids, the same on judged documents only and their unjudged
-	// share. A run whose top k holds a document the qrels judge for no query
-	// is an error.
+	// share, and notes in unknown the run's queries that the qrels lack. A run
+	// whose top k holds a document the qrels judge for no query is an error.
 	cut := func(path string) (eval.Run, []float64, []float64, float64, error) {
-		run, err := readRun(path, qrels)
+		run, others, err := readRun(path, qrels)
 		if err != nil {
 			return nil, nil, nil, 0, err
 		}
+		unknown[path] = others
 		top, s, sj, judged, unj := eval.Run{}, make([]float64, len(qids)), make([]float64, len(qids)), false, 0.0
 		for i, qid := range qids {
 			hits, ok := run[qid]
@@ -358,6 +372,22 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as \"%s Q0 none 1 0 none\"",
 			basePaths[0], len(lacks), candPath, listed(lacks, 5), lacks[0])
 	}
+	// Queries that neither run holds score 0 in both. Where the runs hold
+	// others instead, their IDs are not the qrels' (D086).
+	var neither []string
+	judged := 0
+	for _, qid := range qids {
+		if relevant(qrels[qid]) {
+			judged++
+			if base[qid] == nil && cand[qid] == nil {
+				neither = append(neither, qid)
+			}
+		}
+	}
+	if others := unknown[basePaths[0]]; 2*len(neither) > judged && len(others) > 0 && len(unknown[candPath]) > 0 {
+		return report{}, fmt.Errorf("%s and %s lack %d of the %d queries with a relevant document and hold others, such as %s where the qrels have %s; write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels",
+			basePaths[0], candPath, len(neither), judged, others[0], neither[0])
+	}
 	var groups map[string][]string
 	if groupsPath != "" {
 		if groups, err = read(groupsPath, func(r io.Reader) (map[string][]string, error) { return readGroups(r, qrels) }); err != nil {
@@ -377,43 +407,59 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		pairs = append(pairs, pair{qid, baseScores[0][i], candScores[i]})
 		judgedPairs = append(judgedPairs, pair{qid, baseJudged[i], candJudged[i]})
 	}
-	var fl *floor
+	var rebuilds *baselines
 	if len(basePaths) > 1 {
-		fl = rebuildFloor(basePaths, baseScores, opt.drop)
+		rebuilds = &baselines{basePaths, baseScores}
 	}
 	lacks := missing(qrels, cand)
-	rep := compare(pairs, groups, mustLost, lacks, fl, opt)
+	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
 	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), lacks
 	rep.Unjudged = unjudged{baseUnjudged, candUnjudged}
-	j := summarize(judgedPairs, opt.drop)
+	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	return rep, nil
 }
 
-// readRun reads the TREC run at path. A run that holds no query of the
-// qrels is an error, and so is one whose score rises with the rank in most
-// of its queries, or whose lines all have the same score in most of its
-// queries while their ranks differ: nDCG orders a run by score, so it would
-// score a run of distances in reverse, and one ordered by its rank column
-// alone by document ID.
-func readRun(path string, qrels eval.Qrels) (eval.Run, error) {
+// readRun reads the TREC run at path and returns it with the IDs of its
+// queries that the qrels lack. A run that holds a query of the qrels under its
+// ID without the leading zeros, or with a ".0", is an error (D086), and so is
+// one that holds no query of the qrels, one whose score rises with the rank in
+// most of its queries, and one whose lines all have the same score in most of
+// its queries while their ranks differ: nDCG orders a run by score, so it
+// would score a run of distances in reverse, and one ordered by its rank
+// column alone by document ID.
+func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
 	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, rise.line) })
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if len(missing(qrels, run)) == len(qrels) {
-		return nil, fmt.Errorf("%s shares no query ID with the qrels", path)
+	lacks, others := missing(qrels, run), missing(run, qrels)
+	number := func(id string) string { return strings.TrimLeft(strings.TrimSuffix(id, ".0"), "0") }
+	written := map[string]string{}
+	for _, id := range others {
+		written[number(id)] = id
+	}
+	if same := slices.DeleteFunc(slices.Clone(lacks), func(qid string) bool { return written[number(qid)] == "" }); len(same) > 0 {
+		return nil, nil, fmt.Errorf("%s writes the IDs of %d of the qrels' queries in another way, such as %s where the qrels have %s: an ID read as a number loses its leading zeros or gains a .0; keep the IDs as text in every file, as dtype=str does in pandas",
+			path, len(same), written[number(same[0])], same[0])
+	}
+	if len(lacks) == len(qrels) {
+		such := ""
+		if len(others) > 0 {
+			such = fmt.Sprintf(", which has %s where the qrels have %s", others[0], lacks[0])
+		}
+		return nil, nil, fmt.Errorf("%s shares no query ID with the qrels%s", path, such)
 	}
 	n := rise.count()
 	if 2*n > len(run) {
-		return nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
+		return nil, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
 	}
 	if n := rise.tied(); 2*n > len(run) {
-		return nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
+		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
-	return run, nil
+	return run, others, nil
 }
 
 // rising holds, by query of a TREC run, the ends of its lines.
@@ -663,8 +709,9 @@ func lost(qrels eval.Qrels, base, cand eval.Run, must []string, k int) []string 
 	return slices.Compact(out)
 }
 
-// missing returns, in ID order, the queries of qrels that run does not hold.
-func missing(qrels eval.Qrels, run eval.Run) []string {
+// missing returns, in ID order, the queries of qrels that run does not hold,
+// or those of a run that the qrels do not.
+func missing[A, B any](qrels map[string]A, run map[string]B) []string {
 	out := []string{}
 	for _, qid := range slices.Sorted(maps.Keys(qrels)) {
 		if _, ok := run[qid]; !ok {
@@ -709,11 +756,38 @@ func worseByDrop(base, cand, drop float64) bool {
 	return c < b && b-c >= printed(drop)
 }
 
-// rebuildFloor returns the most queries worse by at least drop from one run
-// to another over every ordered pair of the runs, whose scores are by query
-// in the same order, and the most negative change in the mean, each with the
-// first pair, in the order of paths, that has it.
-func rebuildFloor(paths []string, scores [][]float64, drop float64) *floor {
+// baselines are the runs of -baseline, given more than once: their paths and
+// their scores by query, in ID order.
+type baselines struct {
+	paths  []string
+	scores [][]float64
+}
+
+// of returns the runs with the scores of the queries at the indices in alone.
+func (b *baselines) of(in []int) *baselines {
+	if b == nil {
+		return nil
+	}
+	sub := &baselines{paths: b.paths}
+	for _, s := range b.scores {
+		var kept []float64
+		for _, i := range in {
+			kept = append(kept, s[i])
+		}
+		sub.scores = append(sub.scores, kept)
+	}
+	return sub
+}
+
+// floor returns the most queries worse by at least drop from one run to
+// another over every ordered pair of the runs, and the most negative change in
+// the mean, each with the first pair, in the order of paths, that has it, or
+// nil without runs.
+func (b *baselines) floor(drop float64) *floor {
+	if b == nil {
+		return nil
+	}
+	paths, scores := b.paths, b.scores
 	fl := &floor{WorseByDrop: -1, Change: math.Inf(1)}
 	means := make([]float64, len(scores))
 	for i, s := range scores {
@@ -744,8 +818,9 @@ func rebuildFloor(paths []string, scores [][]float64, drop float64) *floor {
 	return fl
 }
 
-// summarize computes the summary of pairs, which are in query ID order.
-func summarize(pairs []pair, drop float64) summary {
+// summarize computes the summary of pairs, which are in query ID order, with
+// the interval that leaves the probability tail on each side.
+func summarize(pairs []pair, drop, tail float64) summary {
 	s := summary{Queries: len(pairs)}
 	base, cand := make([]float64, len(pairs)), make([]float64, len(pairs))
 	for i, p := range pairs {
@@ -775,27 +850,80 @@ func summarize(pairs []pair, drop float64) summary {
 	// which is the interval of one query.
 	s.Interval = [2]float64{-1, 1}
 	if len(pairs) > 1 {
-		lo, hi := eval.PairedTInterval(cand, base)
+		lo, hi := eval.PairedTInterval(cand, base, tail)
 		s.Interval = [2]float64{max(lo, -1), min(hi, 1)}
 	}
+	s.SignTestP = eval.SignTestP(s.WorseByDrop, s.WorseByDrop+s.BetterByDrop)
 	return s
+}
+
+// failures returns a sentence for each rule, on the large drops by the sign
+// test and on the mean, that the queries of s fail at the one-sided level p,
+// which s.Interval has, and past the rebuild floor fl of these queries if it
+// is not nil. With -max-drops, which counts the drops over the whole, the mean
+// alone judges.
+func (s summary) failures(p float64, fl *floor, opt options) []string {
+	var out []string
+	if !opt.countRule && s.SignTestP <= p && !s.within(fl) {
+		f := fmt.Sprintf("searches that got much worse: %d, against %d that got much better", s.WorseByDrop, s.BetterByDrop)
+		if fl != nil {
+			f += fmt.Sprintf(", and more than the rebuild floor %d", fl.WorseByDrop)
+		}
+		out = append(out, f+fmt.Sprintf("; each lost or gained at least %g on nDCG@%d's scale from 0 to 1 (sign test, p %.3g, at most %.3g)", opt.drop, opt.k, s.SignTestP, p))
+	}
+	lowest, by := opt.minChange, "-min-change"
+	if fl != nil && fl.Change < lowest {
+		lowest, by = fl.Change, "the rebuild floor's change"
+	}
+	if s.Interval[1] < lowest {
+		what := "got worse"
+		if s.Change >= 0 {
+			what = "improved too little"
+		}
+		out = append(out, fmt.Sprintf("the average search %s: from %.4f to %.4f on nDCG@%d's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g (%s)",
+			what, s.Baseline, s.Candidate, opt.k, s.Change, 100-200*p, s.Interval[1], lowest, by))
+	}
+	return out
+}
+
+// within reports whether the queries worse by at least -drop are no more than
+// the rebuild floor fl, where there is one.
+func (s summary) within(fl *floor) bool { return fl != nil && s.WorseByDrop <= fl.WorseByDrop }
+
+// judgeGroup returns the group of pairs, which are in query ID order, judged
+// as one of n groups that share the level, and the sentences of its failures.
+// A sign test in which every query drops has the lowest p-value that a test
+// of the queries' signs can give, so a group fails only when that one could,
+// however small the t interval of a few equal changes is. A -min-change above
+// 0 asks a gain of the whole, not of each group.
+func judgeGroup(name string, pairs []pair, n int, fl *floor, opt options) (group, []string) {
+	p := level / float64(n)
+	opt.minChange = min(opt.minChange, 0)
+	judge := func(pairs []pair) (summary, []string) {
+		s := summarize(pairs, opt.drop, p)
+		if eval.SignTestP(len(pairs), len(pairs)) > p {
+			return s, nil
+		}
+		return s, s.failures(p, fl, opt)
+	}
+	s, failures := judge(pairs)
+	zero := slices.Clone(pairs)
+	for i := range zero {
+		zero[i].Candidate = 0
+	}
+	_, broken := judge(zero)
+	pass := len(failures) == 0
+	return group{name, s, fl, !pass || len(broken) > 0, pass}, failures
 }
 
 // compare summarizes the pairs overall and by group, lists the worst
 // regressions and applies the fail rules, with the queries the candidate's
-// run lacks, in ID order, and the rebuild floor fl if it is not nil.
-func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string, fl *floor, opt options) report {
+// run lacks, in ID order, and the runs of rebuilds if they are not nil.
+func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string, rebuilds *baselines, opt options) report {
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
-	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop),
+	fl := rebuilds.floor(opt.drop)
+	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
 		Groups: []group{}, Worst: []regression{}, MustLost: []string{}, Failures: []string{}}
-	for _, name := range slices.Sorted(maps.Keys(groups)) {
-		in := map[string]bool{}
-		for _, qid := range groups[name] {
-			in[qid] = true
-		}
-		sub := slices.DeleteFunc(slices.Clone(pairs), func(p pair) bool { return !in[p.QID] })
-		rep.Groups = append(rep.Groups, group{name, summarize(sub, opt.drop)})
-	}
 	for _, p := range pairs {
 		if printed(p.Candidate) < printed(p.Baseline) {
 			rep.Worst = append(rep.Worst, regression{p.QID, p.Baseline, p.Candidate, p.Candidate - p.Baseline})
@@ -805,17 +933,16 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 	rep.Worst = rep.Worst[:min(opt.worst, len(rep.Worst))]
 	if len(mustLost) > 0 {
 		rep.MustLost = mustLost
-		rep.Failures = append(rep.Failures, fmt.Sprintf("%d -must queries lost every relevant document from the top %d", len(mustLost), opt.k))
+		rep.Failures = append(rep.Failures, fmt.Sprintf("searches of -must with no relevant document left in the top %d: %d, %s", opt.k, len(mustLost), listed(mustLost, 5)))
 	}
-	rep.DropRule, rep.SignTestP = "sign-test", eval.SignTestP(rep.WorseByDrop, rep.WorseByDrop+rep.BetterByDrop)
 	if opt.countRule {
 		rep.DropRule = "max-drops"
-		allowed, by := opt.maxDrops, fmt.Sprintf("-max-drops %d", opt.maxDrops)
+		allowed, by := opt.maxDrops, "-max-drops"
 		if fl != nil && fl.WorseByDrop > allowed {
-			allowed, by = fl.WorseByDrop, fmt.Sprintf("the rebuild floor %d", fl.WorseByDrop)
+			allowed, by = fl.WorseByDrop, "the rebuild floor"
 		}
 		if rep.WorseByDrop > allowed {
-			rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries worse by at least %g, more than %s", rep.WorseByDrop, opt.drop, by))
+			rep.Failures = append(rep.Failures, fmt.Sprintf("searches that got much worse: %d, more than %s %d; each lost at least %g on nDCG@%d's scale from 0 to 1", rep.WorseByDrop, by, allowed, opt.drop, opt.k))
 		}
 	} else {
 		// A query the candidate's run lacks is no change of ranking for the
@@ -827,31 +954,30 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			}
 		}
 		if len(cut) > 0 {
-			rep.Failures = append(rep.Failures, fmt.Sprintf("%d queries that scored at least %g in the baseline are missing from the candidate run: %s", len(cut), opt.drop, listed(cut, 5)))
+			rep.Failures = append(rep.Failures, fmt.Sprintf("searches with good results in the baseline run and none in the candidate's: %d, %s; each scored at least %g on nDCG@%d's scale from 0 to 1", len(cut), listed(cut, 5), opt.drop, opt.k))
 		}
-		if rep.SignTestP <= signTestLevel && !rep.withinFloor() {
-			f := fmt.Sprintf("%d queries worse by at least %g significantly outnumber the %d better by as much", rep.WorseByDrop, opt.drop, rep.BetterByDrop)
-			if fl != nil {
-				f += fmt.Sprintf(" and are more than the rebuild floor %d", fl.WorseByDrop)
+	}
+	rep.Failures = append(rep.Failures, rep.failures(level, fl, opt)...)
+	for _, name := range slices.Sorted(maps.Keys(groups)) {
+		member := map[string]bool{}
+		for _, qid := range groups[name] {
+			member[qid] = true
+		}
+		var in []int
+		var sub []pair
+		for i, p := range pairs {
+			if member[p.QID] {
+				in, sub = append(in, i), append(sub, p)
 			}
-			rep.Failures = append(rep.Failures, f)
 		}
-	}
-	lowest, by := opt.minChange, fmt.Sprintf("-min-change %g", opt.minChange)
-	if fl != nil && fl.Change < lowest {
-		lowest, by = fl.Change, fmt.Sprintf("the rebuild floor's change %+.4f", fl.Change)
-	}
-	if rep.Interval[1] < lowest {
-		rep.Failures = append(rep.Failures, fmt.Sprintf("the interval's upper end %+.4f is below %s", rep.Interval[1], by))
+		g, failures := judgeGroup(name, sub, len(groups), rebuilds.of(in).floor(opt.drop), opt)
+		rep.Groups = append(rep.Groups, g)
+		for _, f := range failures {
+			rep.Failures = append(rep.Failures, "group "+name+": "+f)
+		}
 	}
 	rep.Pass = len(rep.Failures) == 0
 	return rep
-}
-
-// withinFloor reports whether the queries worse by at least -drop are no more
-// than the rebuild floor, where there is one.
-func (r report) withinFloor() bool {
-	return r.RebuildFloor != nil && r.WorseByDrop <= r.RebuildFloor.WorseByDrop
 }
 
 // write writes the report as JSON to path, or to stdout if path is empty.
@@ -884,11 +1010,11 @@ func summaryText(rep report) string {
 	fmt.Fprintf(&w, "gate: on judged documents only: nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]\n", rep.K, j.Baseline, j.Candidate, j.Change, j.Interval[0], j.Interval[1])
 	if rep.DropRule == "sign-test" {
 		side := "above"
-		if rep.SignTestP <= signTestLevel {
+		if rep.SignTestP <= level {
 			side = "at most"
 		}
-		fmt.Fprintf(&w, "gate: sign test of the %d queries worse by at least %g against the %d better by as much: p %.3g, %s %g", rep.WorseByDrop, rep.Drop, rep.BetterByDrop, rep.SignTestP, side, signTestLevel)
-		if rep.SignTestP <= signTestLevel && rep.withinFloor() {
+		fmt.Fprintf(&w, "gate: sign test of the %d queries worse by at least %g against the %d better by as much: p %.3g, %s %g", rep.WorseByDrop, rep.Drop, rep.BetterByDrop, rep.SignTestP, side, level)
+		if rep.SignTestP <= level && rep.within(rep.RebuildFloor) {
 			fmt.Fprintf(&w, ", but within the rebuild floor %d", rep.RebuildFloor.WorseByDrop)
 		}
 		fmt.Fprintln(&w)
@@ -897,8 +1023,14 @@ func summaryText(rep report) string {
 		fmt.Fprintf(&w, "gate: rebuild floor %d queries worse by at least %g, from %s to %s\n", fl.WorseByDrop, rep.Drop, fl.From, fl.To)
 		fmt.Fprintf(&w, "gate: rebuild floor change in the mean %+.4f, from %s to %s\n", fl.Change, fl.ChangeFrom, fl.ChangeTo)
 	}
+	if n := float64(len(rep.Groups)); n > 0 {
+		fmt.Fprintf(&w, "gate: groups: %g, each judged at p %.3g, %g shared over them, and shown with its %.4g%% interval\n", n, level/n, level, 100-200*level/n)
+	}
 	for _, g := range rep.Groups {
 		line("group "+g.Name+": ", g.summary)
+		if !g.CanFail {
+			fmt.Fprintf(&w, "gate: group %s cannot fail: it would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", g.Name, g.Queries)
+		}
 	}
 	if n := len(rep.MissingBaseline); n > 0 {
 		fmt.Fprintf(&w, "gate: %d queries missing from the baseline run, scored 0\n", n)

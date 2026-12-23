@@ -87,7 +87,7 @@ func TestIntervalFalsePositiveRates(t *testing.T) {
 				d := setups[w[0]].trials[w[1]][w[2]]
 				zero := make([]float64, len(d))
 				_, boot := PairedInterval(d, zero, 10000)
-				_, tHi := PairedTInterval(d, zero)
+				_, tHi := PairedTInterval(d, zero, 0.025)
 				mu.Lock()
 				if boot < 0 {
 					fails[w[0]][w[1]][0]++

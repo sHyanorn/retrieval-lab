@@ -282,19 +282,23 @@ func TestReadQrelsRejectsAGradeThatIsNoInteger(t *testing.T) {
 
 // The quantiles of Student's t at 0.975 to within 2e-15 relatively for 9
 // degrees of freedom and fewer, from mpmath's incomplete beta function at 40
-// digits, and to within 4e-13 up to 3,451, NQ's queries less one.
-func TestTQuantile975(t *testing.T) {
+// digits, and to within 4e-13 up to 3,451, NQ's queries less one; and at
+// smaller tails, the first above the 16 at which the search for it starts.
+func TestTQuantile(t *testing.T) {
 	for _, c := range []struct {
 		df   int
+		tail float64
 		want float64
 		tol  float64
 	}{
-		{1, 12.70620473617470464602168, 2e-15}, {2, 4.302652729749463852320944, 2e-15}, {5, 2.570581835636315514696246, 2e-15},
-		{9, 2.26215716279820554260777, 2e-15}, {29, 2.045229642132704298193772, 1e-14}, {99, 1.984216951586417495104622, 1e-14},
-		{3451, 1.960651637198245935556104, 4e-13},
+		{1, 0.025, 12.70620473617470464602168, 2e-15}, {2, 0.025, 4.302652729749463852320944, 2e-15}, {5, 0.025, 2.570581835636315514696246, 2e-15},
+		{9, 0.025, 2.26215716279820554260777, 2e-15}, {29, 0.025, 2.045229642132704298193772, 1e-14}, {99, 0.025, 1.984216951586417495104622, 1e-14},
+		{3451, 0.025, 1.960651637198245935556104, 4e-13},
+		{1, 0.00625, 50.92303663648553483924064, 1e-13}, {7, 0.00625, 3.335294939817079798228783, 1e-14}, {31, 0.00625, 2.65191268903080043390475, 1e-14},
+		{49, 0.0025, 2.939729818420928052496601, 1e-13}, {3451, 0.0025, 2.80884047553137784937818, 4e-12},
 	} {
-		if got := tQuantile975(c.df); math.Abs(got-c.want) > c.tol*c.want {
-			t.Errorf("tQuantile975(%d) = %v, want %v", c.df, got, c.want)
+		if got := tQuantile(c.df, c.tail); math.Abs(got-c.want) > c.tol*c.want {
+			t.Errorf("tQuantile(%d, %g) = %v, want %v", c.df, c.tail, got, c.want)
 		}
 	}
 }
@@ -303,11 +307,11 @@ func TestTQuantile975(t *testing.T) {
 // √3.5, so the interval is 3.5 ± t·√(3.5/6), with t of 5 degrees of freedom
 // 2.5705818356363155; with every change equal, it is that change.
 func TestPairedTInterval(t *testing.T) {
-	lo, hi := PairedTInterval([]float64{1, 2, 3, 4, 5, 6}, make([]float64, 6))
+	lo, hi := PairedTInterval([]float64{1, 2, 3, 4, 5, 6}, make([]float64, 6), 0.025)
 	if h := 2.5705818356363155 * math.Sqrt(3.5/6); math.Abs(lo-(3.5-h)) > 1e-14 || math.Abs(hi-(3.5+h)) > 1e-14 {
 		t.Errorf("PairedTInterval = [%v, %v], want [%v, %v]", lo, hi, 3.5-h, 3.5+h)
 	}
-	if lo, hi := PairedTInterval([]float64{0.5, 0.5, 0.5}, []float64{1, 1, 1}); lo != -0.5 || hi != -0.5 {
+	if lo, hi := PairedTInterval([]float64{0.5, 0.5, 0.5}, []float64{1, 1, 1}, 0.025); lo != -0.5 || hi != -0.5 {
 		t.Errorf("PairedTInterval of equal changes = [%v, %v], want [-0.5, -0.5]", lo, hi)
 	}
 }

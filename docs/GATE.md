@@ -81,7 +81,17 @@ A class of queries that breaks while the others improve can pass every rule on t
 - **Name few groups.** Each further one lowers the level of all of them. A query may be in several groups, and one in none counts in the whole alone.
 - **With `-max-drops`**, which counts the drops over all queries, a group is judged on its mean alone.
 
-[D085](DECISIONS.md) has the reasons.
+What counts is how many queries of the class found something in the serving run. This is how often a candidate fails that gives a class another query's results and improves the rest, in draws of 50 queries and more from this repository's runs, with at most four groups in all:
+
+| Queries of the class that scored above 0 before | Draws | Fail without `-groups` | Fail with it |
+|---|---|---|---|
+| 1 to 4 | 52,747 | 1% | 2% |
+| 5 to 7 | 32,670 | 12% | 42% |
+| 8 to 11 | 39,445 | 44% | 99% |
+| 12 to 19 | 53,353 | 71% | 100% |
+| 20 or more | 237,116 | 83% | 100% |
+
+A class that gets worse without breaking is caught less often. Groups that say nothing, with each query put into one of 4 or of 10 at random, failed the 180 better pairs above in 2 of 72,000 tries. Of candidates as good as the serving run, they failed at most 1.8%. [D085](DECISIONS.md) has the reasons and all counts.
 
 ## Exit status and errors
 

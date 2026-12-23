@@ -96,7 +96,7 @@ The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an err
 | a file is compressed with bzip2, xz or zstd | decompress it, or compress it with gzip |
 | a line after a file's first starts with a UTF-8 byte order mark, as where two files that each start with one are joined | remove the mark from the line the error names |
 | the qrels judge no document relevant | give relevant documents a grade above 0 |
-| a run writes a query ID of the qrels in another way, without its leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas |
+| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas |
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |

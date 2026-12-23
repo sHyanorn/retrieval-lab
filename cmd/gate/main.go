@@ -49,9 +49,9 @@
 // every other way (D087).
 //
 // Qrels that judge no document relevant are an error. A run that writes a
-// query ID of the qrels without its leading zeros or with a ".0" is an error,
-// and so are two runs that lack most queries of the qrels and hold others
-// (D086). A run that shares no query ID with the qrels is an error, as is a
+// query ID of the qrels, or those of some judged documents, without their
+// leading zeros or with a ".0" is an error, and so are two runs that lack most
+// queries of the qrels and hold others (D086). A run that shares no query ID with the qrels is an error, as is a
 // run whose top k holds no document the qrels judge for any query, because
 // its document IDs are not the qrels' or because it found none, and a run
 // whose score rises with the rank in most of its queries, as a distance does,
@@ -458,14 +458,17 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 		return nil, nil, err
 	}
 	lacks, others := missing(qrels, run), missing(run, qrels)
-	number := func(id string) string { return strings.TrimLeft(strings.TrimSuffix(id, ".0"), "0") }
-	written := map[string]string{}
+	forms, renamed := map[string]string{}, map[string]string{}
 	for _, id := range others {
-		written[number(id)] = id
+		forms[number(id)] = id
 	}
-	if same := slices.DeleteFunc(slices.Clone(lacks), func(qid string) bool { return written[number(qid)] == "" }); len(same) > 0 {
-		return nil, nil, fmt.Errorf("%s writes the IDs of %d of the qrels' queries in another way, such as %s where the qrels have %s: an ID read as a number loses its leading zeros or gains a .0; keep the IDs as text in every file, as dtype=str does in pandas",
-			path, len(same), written[number(same[0])], same[0])
+	for _, qid := range lacks {
+		if id, ok := forms[number(qid)]; ok {
+			renamed[qid] = id
+		}
+	}
+	if err := cmp.Or(anotherForm(path, "queries", renamed), anotherForm(path, "judged documents", renamedDocuments(qrels, run))); err != nil {
+		return nil, nil, err
 	}
 	if len(lacks) == len(qrels) {
 		such := ""
@@ -482,6 +485,65 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
 	return run, others, nil
+}
+
+// number is id as it is written once it was read as a number: without its
+// leading zeros and a ".0" after it.
+func number(id string) string {
+	return cmp.Or(strings.TrimLeft(strings.TrimSuffix(id, ".0"), "0"), "0")
+}
+
+// anotherForm returns the error of the run at path that holds IDs of the
+// qrels, of the given kind, under the other forms that renamed has for them,
+// or nil if it is empty.
+func anotherForm(path, kind string, renamed map[string]string) error {
+	if len(renamed) == 0 {
+		return nil
+	}
+	id := slices.Min(slices.Collect(maps.Keys(renamed)))
+	return fmt.Errorf("%s writes the IDs of %d of the qrels' %s in another way, such as %s where the qrels have %s: an ID read as a number loses its leading zeros or gains a .0; keep the IDs as text in every file, as dtype=str does in pandas",
+		path, len(renamed), kind, renamed[id], id)
+}
+
+// renamedDocuments returns the judged documents that run holds, for the
+// query that judges them, under another ID with the same number, and that ID,
+// or nil when they are no sign of IDs read as numbers (D086). A catalog may
+// hold both 12 and 012, and the qrels list few of its documents, so it takes 3
+// such documents, and the run must hold none of them as the qrels write it, for
+// any query, nor any other judged document that a number would write otherwise.
+func renamedDocuments(qrels eval.Qrels, run eval.Run) map[string]string {
+	renamed := map[string]string{}
+	for qid, judged := range qrels {
+		forms := map[string]string{}
+		for doc := range judged {
+			forms[number(doc)] = doc
+		}
+		for _, h := range run[qid] {
+			if _, listed := judged[h.DocID]; listed {
+				continue
+			}
+			if doc, ok := forms[number(h.DocID)]; ok {
+				renamed[doc] = h.DocID
+			}
+		}
+	}
+	if len(renamed) < 3 {
+		return nil
+	}
+	written := map[string]bool{}
+	for _, hits := range run {
+		for _, h := range hits {
+			written[h.DocID] = true
+		}
+	}
+	for _, judged := range qrels {
+		for doc := range judged {
+			if written[doc] && (renamed[doc] != "" || doc != number(doc)) {
+				return nil
+			}
+		}
+	}
+	return renamed
 }
 
 // rising holds, by query of a TREC run, the ends of its lines.

@@ -1,0 +1,44 @@
+"""Tests of the Python in docs/OWN-DATA.md that writes TREC files, run as it stands there."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# The answer of Elasticsearch 9.2.0 to an _msearch of three searches, the second of which finds nothing.
+MSEARCH = os.path.join(REPO, "scripts", "testdata", "msearch.json")
+
+
+def convert(tmp_path, which, files):
+    """Run the document's Python block number which on files, and return the TREC files it writes."""
+    with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
+        block = re.findall(r"(?ms)^```python\n(.*?)^```$", f.read())[which]
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    subprocess.run([sys.executable, "-c", block], cwd=tmp_path, check=True)
+    return [(tmp_path / name).read_text(encoding="utf-8") for name in ("run.txt", "qrels.txt")]
+
+
+def test_json(tmp_path):
+    run = {"q1": {"d1": 0.9, "d2": 0.5}, "q2": {}}
+    assert convert(tmp_path, 0, {"run.json": json.dumps(run), "qrels.json": '{"q1": {"d1": 1}}'}) == [
+        "q1 Q0 d1 0 0.9 run\nq1 Q0 d2 0 0.5 run\nq2 Q0 none 0 0 run\n", "q1 0 d1 1\n"]
+
+
+def test_msearch(tmp_path):
+    with open(MSEARCH, encoding="utf-8") as f:
+        answer = f.read()
+    queries = {"q9": "espresso", "q1": "submarine", "q5": "water coffee"}
+    run, _ = convert(tmp_path, 0, {"run.json": answer, "queries.json": json.dumps(queries), "qrels.json": "{}"})
+    lines = [line.split() for line in run.splitlines()]
+    want = [[q, h["_id"], str(h["_score"])] for q, r in zip(queries, json.loads(answer)["responses"]) for h in r["hits"]["hits"]]
+    want.insert(1, ["q1", "none", "0"])
+    assert [[f[0], f[2], f[4]] for f in lines] == want and len(want) == 4
+
+
+def test_csv(tmp_path):
+    files = {"run.csv": "query_id,doc_id,rank,score\nq1,d1,1,0.9\n", "qrels.csv": "query_id,doc_id,relevance\nq1,d1,1\n"}
+    assert convert(tmp_path, 1, files) == ["q1 Q0 d1 1 0.9 run\n", "q1 0 d1 1\n"]

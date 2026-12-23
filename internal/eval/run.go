@@ -115,7 +115,7 @@ func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (_ Run
 		}
 		score, err := strconv.ParseFloat(f[4], 64)
 		if err != nil {
-			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: %w", n, err))
+			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: the score %q cannot be read as a number; write a point before the decimals and nothing between the digits, as in 1234.5", n, f[4]))
 		}
 		// trec_eval compares a NaN as neither above nor below any score, so its
 		// order is not well defined.
@@ -198,7 +198,7 @@ func ReadQrels(r io.Reader) (_ Qrels, err error) {
 		qid, doc := f[0], f[want-2]
 		grade, err := strconv.Atoi(f[want-1])
 		if err != nil {
-			return nil, fmt.Errorf("qrels line %d: %w", n, err)
+			return nil, fmt.Errorf("qrels line %d: the grade %q cannot be read as a whole number", n, f[want-1])
 		}
 		if q[qid] == nil {
 			q[qid] = map[string]int{}

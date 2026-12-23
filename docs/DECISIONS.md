@@ -637,6 +637,24 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | rounded | BM25 flat against itself rounded | random, natural | the groups alone fail at most 2.5% at each number of queries and kind of groups, over the datasets |
 
   "20 or more queries of the class scored above 0 in the serving run" counts them in the draw, a query drawn twice twice, and not in the full set. "The groups alone" are the draws in which a group fails and the whole passes; beside them the file and the table of the results give the draws in which the whole fails and those in which either does, since the whole's own level is not this decision's. The 426 pairs of D082 are also judged once, whole, with the natural groups, and every better pair that they fail is listed: a candidate better on the mean can be worse on questions, so these counts have no limit. The same draws are judged without the condition on a group's size too, to show what it costs and prevents. When a limit on false alarms is not met, the groups share 0.0125 in place of 0.025 and the measurement runs once more, on other draws; when the first line is not met, the README gives the class size at which 95% is reached, or says that none is
+- Result, measured once on 2026-12-23: every registered line is met. `results/gate-groups/rates.tsv` has each kind of draw, and `cmd/gate`'s `TestStatedGroupRates` holds these counts and every limit to it
+
+  | Candidate | Draws | The whole fails | A group alone fails | Either fails | Limit |
+  |---|---|---|---|---|---|
+  | a class broken, the rest better, 20 or more found before | 237,116 | 195,823 | 41,293 | 237,116 (100%) | at least 95% |
+  | the same, 12 to 19 | 53,353 | 37,943 | 15,410 | 53,353 (100%) | |
+  | the same, 8 to 11 | 39,445 | 17,509 | 21,400 | 38,909 (98.6%) | |
+  | the same, 5 to 7 | 32,670 | 3,991 | 9,773 | 13,764 (42.1%) | |
+  | the same, 1 to 4 | 52,747 | 297 | 620 | 917 (1.7%) | |
+  | a class broken, the rest unchanged, 20 or more found before | 78,916 | 78,916 | 0 | 78,916 (100%) | |
+  | better, whole, 4 or 10 random groups | 72,000 | 400 | 2 (0.003%) | 402 | 0.56% |
+  | better, drawn, the worst cell: 200 queries, 4 random groups | 32,400 | 18 | 30 (0.09%) | 48 | 2.5% |
+  | equal, the worst cell: all queries, 4 random groups | 42,600 | 1,334 | 766 (1.80%) | 2,100 | 5% |
+  | rounded, the worst cell: all queries, the natural groups | 1,200 | 309 | 22 (1.83%) | 331 | 2.5% |
+
+- Result, D082's pairs with the natural groups (`results/gate-groups/pairs.tsv`): no better pair fails on a group alone. The one that has a failing group, digits, is ArguAna's hybrid.minilm-k20 to hybrid.minilm-k10, which the whole fails already. Of the 66 undecided pairs, 3 fail on the whole and 7 more on a group: three on NFCorpus's questions and four on ArguAna's short queries
+- What the counts do not show: the broken queries get another query's results, which score 0 for nearly all of them, so the break is total, and a class of which 12 queries lose all they had fails by the interval in every draw. A class that gets worse without breaking, or breaks for a part of its queries, is caught less often, and by how much was not measured. The draws of a dataset share its queries and its systems, so they are fewer independent trials than their number says
+- The condition on a group's size: without it, the groups alone would fail 14,462 in place of 9,773 of the draws with 5 to 7 queries found before and 3,660 in place of 620 of those with 1 to 4. For equal candidates at 50 queries in 10 random groups, it would fail 261 of 42,600 in place of 12. It stays, since groups of two or three queries, for which a t interval says least, were not drawn on purpose
 - Alternatives: a flag that turns the verdict of the groups on; the groups' verdict in place of the whole's, which catches less of a small class at 50 queries when the rest is unchanged; a test of a group's drops against the rest's, which can see a smaller class break and also fails a class that lost and gained as much, with more drops than the rest; leaving groups that cannot fail out of G (Tarone), which gives the others more and makes the level depend on the serving run
 
 ## D086 Query IDs that are not the qrels' are an error

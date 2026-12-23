@@ -435,3 +435,75 @@ func TestGroupRates(t *testing.T) {
 	}
 	committed(t, "rates.tsv", lines)
 }
+
+// The counts of D085's table are those of results/gate-groups/rates.tsv: the
+// draws, those that the whole fails, those that a group alone fails and those
+// that either does. A broken class counts by the number of its queries in the
+// draw that scored above 0 in the serving run. Every kind of draw is within
+// the limit that D085 registers for a group alone, and where 20 or more such
+// queries break and the rest is better, at least 95% fail.
+func TestStatedGroupRates(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(groupResults, "rates.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")
+	column := map[string]int{}
+	for i, name := range strings.Split(lines[0], "\t") {
+		column[name] = i
+	}
+	got := map[string][4]int{}
+	for _, line := range lines[1:] {
+		f := strings.Split(line, "\t")
+		at := func(name string) string { return f[column[name]] }
+		key := strings.Join([]string{at("candidate"), at("queries"), at("groups")}, " ")
+		if at("candidate") == "broken" {
+			key = "broken " + at("rest") + " " + strings.NewReplacer("20-49", "20+", "50+", "20+").Replace(at("found_before"))
+		}
+		c := got[key]
+		for i, name := range []string{"draws", "whole", "group_alone", "either"} {
+			n, err := strconv.Atoi(at(name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			c[i] += n
+		}
+		got[key] = c
+	}
+	for key, want := range map[string][4]int{
+		"broken better 01-04": {52747, 297, 620, 917}, "broken better 05-07": {32670, 3991, 9773, 13764}, "broken better 08-11": {39445, 17509, 21400, 38909},
+		"broken better 12-19": {53353, 37943, 15410, 53353}, "broken better 20+": {237116, 195823, 41293, 237116}, "broken unchanged 20+": {78916, 78916, 0, 78916},
+		"better undrawn random-4": {36000, 200, 1, 201}, "better undrawn random-10": {36000, 200, 1, 201}, "better 200 random-4": {32400, 18, 30, 48},
+		"equal all random-4": {42600, 1334, 766, 2100}, "rounded all natural": {1200, 309, 22, 331},
+	} {
+		if got[key] != want {
+			t.Errorf("%s: %v, want %v", key, got[key], want)
+		}
+	}
+	if c := got["broken better 20+"]; float64(c[3]) < 0.95*float64(c[0]) {
+		t.Errorf("%d of %d broken classes fail, below 95%%", c[3], c[0])
+	}
+	// The limits, and the cell that D085 names as the worst of its kind.
+	worst := map[string]string{}
+	for key, c := range got {
+		kind, limit := strings.Fields(key)[0], 0.025
+		switch {
+		case kind == "broken":
+			continue
+		case kind == "equal":
+			limit = 0.05
+		case strings.HasPrefix(key, "better undrawn"):
+			kind, limit = "undrawn", 1./180
+		}
+		if share := float64(c[2]) / float64(c[0]); share > limit {
+			t.Errorf("%s: a group alone fails %d of %d, above %g", key, c[2], c[0], limit)
+		}
+		if w, ok := got[worst[kind]]; !ok || c[2]*w[0] > w[2]*c[0] {
+			worst[kind] = key
+		}
+	}
+	delete(worst, "undrawn")
+	if want := map[string]string{"better": "better 200 random-4", "equal": "equal all random-4", "rounded": "rounded all natural"}; !maps.Equal(worst, want) {
+		t.Errorf("the worst cells are %v, want %v", worst, want)
+	}
+}

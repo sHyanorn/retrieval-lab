@@ -2,7 +2,7 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
-## gate-v0.4.0 - DATE
+## gate-v0.4.0 - 2026-12-23
 
 Changes since gate-v0.3.0. No rule changed. On the same files a verdict can differ only where the names of groups have spaces around them.
 

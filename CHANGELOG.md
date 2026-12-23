@@ -11,13 +11,13 @@ Changes since gate-v0.3.0. No rule changed. On the same files a verdict can diff
 ### Changed
 
 - The error for a serving run or a rebuild's run that lacks queries says first to run production, or the rebuild, on them. The line `q7 Q0 none 1 0 none` is for a query that was run and found nothing ([D090](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
-- **`gate: pass` goes on with the loss that the queries do not rule out,** the lower end of the interval of the whole and of the group whose interval reaches lowest: `gate: pass; these 25 queries do not rule out a loss of up to 0.2314 for the average search, on nDCG@5's scale from 0 to 1` ([D091](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). A script that looks for a whole line `gate: pass` needs the exit status or the report's `pass`.
+- **`gate: pass` goes on with a loss that the queries do not rule out,** the lower end of the interval of the whole and of the group whose interval reaches lowest: `gate: pass; these 25 queries do not rule out a loss of 0.2314 for the average search, on nDCG@5's scale from 0 to 1` ([D091](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). A script that looks for a whole line `gate: pass` needs the exit status or the report's `pass`.
 - Spaces around a group's name in the `-groups` file do not count. A name with a space at its end made a further group, and each group lowers the level of all.
 
 ### Added
 
 - The summary names queries that the runs hold and the qrels lack, unless they outnumber the queries of the qrels, so that a query taken out of the qrels shows ([D092](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
-- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#over-many-releases) says how often a season of 12 releases that change nothing has a failure, how large a loss 25 to 300 queries show, what `-max-drops 0` adds and costs, and how much of a loss spread over eight releases ships ([D093](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#over-many-releases) says how often a season of 12 releases that change nothing has a failure, how large a loss 25 to 300 queries show, what `-max-drops 0` adds and costs, and how much of a loss spread over eight releases ships, from 32% to 92% at 100 queries by the way it is spread. It also says how often the true loss is larger than the one a pass names ([D093, D094](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The GitHub Actions workflow of [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci) gives `-groups`.
 
 ### Fixed

@@ -1829,9 +1829,9 @@ func TestUnjudgedShareOfATieAtRankK(t *testing.T) {
 	}
 }
 
-// The line of a pass says how large a loss the queries do not rule out: the
-// lower end of the interval of the whole, and that of the group with the
-// lowest one where it is below the whole's (D091). Where no interval reaches
+// The line of a pass names a loss that the queries do not rule out: the lower
+// end of the interval of the whole, and that of the group with the lowest one
+// where it is below the whole's (D091). Where no interval reaches
 // below 0 it is "gate: pass" alone, and a failure has no such line.
 func TestPassSaysWhatItDoesNotRuleOut(t *testing.T) {
 	groups := inGroup("head", 1, 20) + inGroup("tail", 21, 40)
@@ -1839,9 +1839,9 @@ func TestPassSaysWhatItDoesNotRuleOut(t *testing.T) {
 		serving, candidate func(int) int
 		groups, want       string
 	}{
-		{first, except(8, 4), "", "; these 40 queries do not rule out a loss of up to 0.0430 for the average search, on nDCG@10's scale from 0 to 1"},
-		{first, except(8, 4), groups, "; these 40 queries do not rule out a loss of up to 0.0430 for the average search and 0.0977 in group head, on nDCG@10's scale from 0 to 1"},
-		{ranks(21, 40, 2, 1), except(1, 3), groups, "; these 40 queries do not rule out a loss of up to 0.0858 in group head, on nDCG@10's scale from 0 to 1"},
+		{first, except(8, 4), "", "; these 40 queries do not rule out a loss of 0.0430 for the average search, on nDCG@10's scale from 0 to 1"},
+		{first, except(8, 4), groups, "; these 40 queries do not rule out a loss of 0.0430 for the average search and 0.0977 in group head, on nDCG@10's scale from 0 to 1"},
+		{ranks(21, 40, 2, 1), except(1, 3), groups, "; these 40 queries do not rule out a loss of 0.0858 in group head, on nDCG@10's scale from 0 to 1"},
 		{ranks(21, 40, 2, 1), except(1, 3), "", ""},
 		{first, first, groups, ""},
 		{first, ranks(1, 20, 0, 1), groups, "no pass"},

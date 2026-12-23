@@ -19,8 +19,8 @@
 // lacks counting as wholly unjudged. Beside the verdict, which they do not
 // enter, they give the change in nDCG@k and its interval on judged documents
 // only, as trec_eval -J scores them. The summary of a candidate that passes
-// says how large a loss the queries do not rule out, the lower end of the
-// interval (D091).
+// names a loss that the queries do not rule out, the lower end of the interval
+// (D091).
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when the queries worse
@@ -1204,10 +1204,10 @@ func summaryText(rep report) string {
 	return w.String()
 }
 
-// notRuledOut says how large a loss the queries of a candidate that passes do
-// not rule out: the lower end of the interval of the whole, and that of the
-// group with the lowest one where it is below the whole's (D091). It says
-// nothing where no interval reaches below 0.
+// notRuledOut names a loss that the queries of a candidate that passes do not
+// rule out: the lower end of the interval of the whole, and that of the group
+// with the lowest one where it is below the whole's (D091). The true loss can be
+// larger (D094). It says nothing where no interval reaches below 0.
 func notRuledOut(rep report) string {
 	var losses []string
 	low, inGroup := min(rep.Interval[0], 0), ""
@@ -1225,5 +1225,5 @@ func notRuledOut(rep report) string {
 	if len(losses) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("; these %d queries do not rule out a loss of up to %s, on nDCG@%d's scale from 0 to 1", rep.Queries, strings.Join(losses, " and "), rep.K)
+	return fmt.Sprintf("; these %d queries do not rule out a loss of %s, on nDCG@%d's scale from 0 to 1", rep.Queries, strings.Join(losses, " and "), rep.K)
 }

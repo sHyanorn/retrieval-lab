@@ -146,7 +146,7 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or `gate: pass`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries.
-- **A pass says how large a loss the queries do not rule out,** the lower end of the interval on the first line, and that of the group whose interval reaches lowest, if it is lower: `gate: pass; these 25 queries do not rule out a loss of up to 0.2314 for the average search, on nDCG@5's scale from 0 to 1`. The line is `gate: pass` alone when no interval reaches below 0. An interval knows only the changes among these queries, so when none of them changes it is [0, 0] and says nothing about other searches.
+- **A pass names a loss that the queries do not rule out,** the lower end of the interval on the first line, and that of the group whose interval reaches lowest, if it is lower: `gate: pass; these 25 queries do not rule out a loss of 0.2314 for the average search, on nDCG@5's scale from 0 to 1`. The true loss can be larger: in draws of 100 queries for worse candidates from this repository's runs it was in 4% of all, and among the losses that passed in 11% of those of 0.03 to 0.07 and 32% of those of 0.07 to 0.15, since a large loss passes only when the drawn queries hide it. The line is `gate: pass` alone when no interval reaches below 0. An interval knows only the changes among these queries, so when none of them changes it is [0, 0] and says nothing about other searches.
 
 ## Rebuilds of an approximate index
 
@@ -204,7 +204,10 @@ The job fails when the gate exits with 1 or 2, and the summary is in the log and
 
 ## Over many releases
 
-A verdict on one release can be wrong, and over a season the errors add up. These numbers come from this repository's own runs: pairs of its search systems on six English test collections, judged on queries drawn at random from each collection, whose queries all together give the truth. A release that changes one setting moves fewer queries than another system does, and a team's judged queries are seldom a fair sample of its searches, so expect to see less than the tables say. [D093](DECISIONS.md) has every count.
+A verdict on one release can be wrong, and over a season the errors add up. These numbers come from this repository's own runs: pairs of its search systems on six English test collections, judged on queries drawn at random from each collection, whose queries all together give the truth. [D093 and D094](DECISIONS.md) have every count. Two things differ for releases of your own:
+
+- **You see less** where your judged queries are no fair sample of your searches, and they seldom are.
+- **You see more** where a release moves the queries little or mostly one way, as the change of one setting often does. Two systems move many queries far in both directions, and that noise hides the mean.
 
 **Some releases that change nothing fail.** In 3,000 seasons of 12 releases for each number of queries, every query was as likely to gain as to lose, and the four groups were drawn at random. These seasons had at least one failure:
 
@@ -230,18 +233,18 @@ A verdict on one release can be wrong, and over a season the errors add up. Thes
 
 With 25 queries, `-max-drops 0` finds three times as many losses of 0.03 to 0.07, and it stops a quarter of the gains of that size. Its cost grows with the number of queries, so it suits a small set whose failures somebody looks at one by one.
 
-**A slow slide ships.** Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it. A release that fails is held back. This is the part of the loss that ships:
+**A slow slide can ship.** Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and a release that fails is held back. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
 
-| Judged queries | Gated against the run released last | And against the season's first run |
-|---|---|---|
-| 25 | 100% | 94% |
-| 50 | 98% | 87% |
-| 100 | 92% | 74% |
-| 300 | 68% | 47% |
+| Judged queries | Each query changes once | And against the first run | Every query changes each time | And against the first run |
+|---|---|---|---|---|
+| 25 | 100% | 94% | 78% | 77% |
+| 50 | 98% | 87% | 56% | 56% |
+| 100 | 92% | 74% | 32% | 32% |
+| 300 | 68% | 47% | 6% | 5% |
 
-With the second comparison at 100 queries, some release failed in 78% of these seasons, against 42% without it, and in 13% against 8% of the seasons that change nothing. Most of the loss has shipped by then.
+When each query changes once, the second comparison at 100 queries tells of more slides: some release failed in 78% of these seasons, against 42% without it, and in 13% against 8% of the seasons that change nothing. Most of the loss has shipped by then. When every query changes each time, it adds next to nothing.
 
-**Keep the run released last as the serving run, and judge more queries where a slow slide matters:** 300 in place of 100 held back more of this one than the second comparison did. To look for a slide that has shipped, keep the season's first run and gate the current one against it by itself. A further `-baseline` flag is for [rebuilds](#rebuilds-of-an-approximate-index) and would allow the loss.
+**Keep the run released last as the serving run, and judge more queries where a slow slide matters:** either way, 300 in place of 100 held back more than the second comparison did. To look for a slide that has shipped, keep the season's first run and gate the current one against it by itself. A further `-baseline` flag is for [rebuilds](#rebuilds-of-an-approximate-index) and would allow the loss.
 
 ## The JSON report
 

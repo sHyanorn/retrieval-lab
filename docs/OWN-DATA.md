@@ -12,14 +12,20 @@ The gate prints why it passes or fails the candidate and writes the details to `
 
 ## Convert a JSON or CSV file
 
-The gate and `bin/eval` read TREC files, and an error names a run or qrels file that is JSON or CSV. This Python turns a JSON run and JSON qrels, `{"q1": {"d1": 0.9}}` with a score or a grade for each document, into TREC files:
+The gate and `bin/eval` read TREC files, and an error names a run or qrels file that is JSON or CSV. This Python turns a JSON run and JSON qrels, `{"q1": {"d1": 0.9}}` with a score or a grade for each document, into TREC files. The run may also be the answer of Elasticsearch or OpenSearch to an `_msearch`. It holds no query IDs, so `queries.json` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
 
 ```python
 import json
 
-with open("run.json", encoding="utf-8-sig") as f, open("run.txt", "w", encoding="utf-8") as out:
-    for q, docs in json.load(f).items():
-        for d, score in docs.items():
+with open("run.json", encoding="utf-8-sig") as f:
+    run = json.load(f)
+if "responses" in run:
+    with open("queries.json", encoding="utf-8-sig") as f:
+        answers = zip(json.load(f), run["responses"], strict=True)
+    run = {q: {h["_id"]: h["_score"] for h in a["hits"]["hits"]} for q, a in answers}
+with open("run.txt", "w", encoding="utf-8") as out:
+    for q, docs in run.items():
+        for d, score in (docs or {"none": 0}).items():  # no result
             print(q, "Q0", d, 0, score, "run", file=out)
 
 with open("qrels.json", encoding="utf-8-sig") as f, open("qrels.txt", "w", encoding="utf-8") as out:
@@ -42,7 +48,7 @@ with open("qrels.csv", encoding="utf-8-sig", newline="") as f, open("qrels.txt",
         print(r["query_id"], 0, r["doc_id"], r["relevance"], file=out)
 ```
 
-Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, write the negated distance.
+The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, write the negated distance.
 
 ## Run the pipeline on your own corpus
 

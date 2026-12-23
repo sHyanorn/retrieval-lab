@@ -270,6 +270,20 @@ func TestPairedIntervalQuantiles(t *testing.T) {
 	}
 }
 
+// A score with a decimal comma, as a spreadsheet or a printf in many locales
+// writes it, and a grade of 1.0 are errors in the file's words, not in those of
+// Go's strconv.
+func TestNumbersThatCannotBeRead(t *testing.T) {
+	_, err := ReadRun(strings.NewReader("q1 Q0 d1 1 0,9 r\n"))
+	if want := `run line 1: the score "0,9" cannot be read as a number; write a point before the decimals and nothing between the digits, as in 1234.5`; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %s", err, want)
+	}
+	_, err = ReadQrels(strings.NewReader("q1 0 d1 1.0\n"))
+	if want := `qrels line 1: the grade "1.0" cannot be read as a whole number`; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %s", err, want)
+	}
+}
+
 // A grade that is not an integer is an error that names its line: read as a
 // number and cut to an integer, 0.5 would be a grade of 0.
 func TestReadQrelsRejectsAGradeThatIsNoInteger(t *testing.T) {

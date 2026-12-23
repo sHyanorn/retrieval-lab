@@ -341,6 +341,20 @@ func TestFailuresStandLast(t *testing.T) {
 	}
 }
 
+// Spaces around a group's name do not count, so they make no further group,
+// which would lower the level of all; spaces within it do.
+func TestSpacesAroundAGroupsName(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": run(4, first),
+		"groups": "q1\tpart number\nq2\tpart number \nq3\t part number\r\nq4\tpartnumber\n", "twice": "q1\tnav\nq1\tnav \n"})
+	_, rep, summary := gateRun(t, f, "-groups", f["groups"])
+	if len(rep.Groups) != 2 || rep.Groups[0].Name != "part number" || rep.Groups[0].Queries != 3 {
+		t.Errorf("summary\n%s", summary)
+	}
+	if code, _, summary := gateRun(t, f, "-groups", f["twice"]); code != 1 || !strings.HasSuffix(summary, "groups line 2: query q1 listed twice in group nav\n") {
+		t.Errorf("q1 twice in nav: exit %d\n%s", code, summary)
+	}
+}
+
 // The groups share the level: with one group, 6 large drops against no gain
 // fail it, p 1/64, and with four, at 0.00625, 7 pass, p 1/128, and 8 fail. A
 // query may count in two groups.
@@ -1086,17 +1100,22 @@ func TestMaxDropsReadsNumbersAsTheOtherFlags(t *testing.T) {
 	}
 }
 
+// neverRun is what the error of a run that lacks queries says to do before it
+// gives the line of no result, which would score a query that production was
+// never run on 0 there and favour the candidate (D090).
+const neverRun = "as when they are new to the qrels or its run was cut short, run it on them and add the results; only for a query that it was run on and found nothing for, write the line "
+
 // A rebuild run that lacks a query the serving run holds is an error, since
 // its 0 would raise the floor; a query missing from every run is not.
 func TestRebuildMissingAQuery(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, first), "candidate": run(7, first),
 		"b2": run(7, except(3, 0)), "b3": run(7, func(i int) int { return min(i/7, 1) })})
 	code, _, summary := gateRun(t, f, "-baseline", f["b2"])
-	if want := fmt.Sprintf("gate: %s lacks 1 queries of the qrels that %s holds: q3\n", f["b2"], f["baseline"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 1 queries of the qrels that %s holds: q3; if the rebuild was never run on them, %s\"q3 Q0 none 1 0 none\", which scores it 0\n", f["b2"], f["baseline"], neverRun); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	code, _, summary = gateRun(t, f, "-baseline", f["b3"])
-	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q1, q2, q3, q4, q5 and 1 more\n", f["b3"], f["baseline"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q1, q2, q3, q4, q5 and 1 more; if the rebuild was never run on them, %s\"q1 Q0 none 1 0 none\", which scores it 0\n", f["b3"], f["baseline"], neverRun); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 
@@ -1158,7 +1177,7 @@ func TestBaselineLackingQueriesOfTheCandidate(t *testing.T) {
 	}
 	f["baseline"] = f["cut"]
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; for a query the engine finds nothing for, write the line \"q15 Q0 none 1 0 none\", which the gate reads as no result\n", f["cut"], f["candidate"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; if production was never run on them, %s\"q15 Q0 none 1 0 none\", which scores it 0\n", f["cut"], f["candidate"], neverRun); code != 1 || summary != want {
 		t.Fatalf("baseline cut short: exit %d, stderr %q, want %q", code, summary, want)
 	}
 }
@@ -1231,7 +1250,7 @@ func TestQueryIDsWrittenAsNumbers(t *testing.T) {
 		good, bad := renamed(run(100, first), c.qrels), renamed(run(100, first), c.runs)
 		for _, runs := range [][2]string{{bad, bad}, {bad, good}, {good, bad}} {
 			f := files(t, map[string]string{"qrels": renamed(qrels(100), c.qrels), "baseline": runs[0], "candidate": runs[1]})
-			wayOut := fmt.Sprintf("; if both are queries of yours, write the line \"%s Q0 none 1 0 none\" into the run\n", strings.Trim(c.want[strings.Index(c.want, "have ")+5:], ": "))
+			wayOut := fmt.Sprintf("; if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\" into the run\n", strings.Trim(c.want[strings.Index(c.want, "have ")+5:], ": "))
 			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) || !strings.HasSuffix(summary, wayOut) {
 				t.Errorf("%s: exit %d, stderr %q, want %q and %q", name, code, summary, c.want, wayOut)
 			}
@@ -1807,5 +1826,59 @@ func TestUnjudgedShareOfATieAtRankK(t *testing.T) {
 	code, rep, summary := gateRun(t, f, "-k", "1")
 	if code != 0 || rep.Unjudged != (unjudged{0.5, 0.5}) || !strings.Contains(summary, "gate: unjudged share of the top 1: baseline 0.5000, candidate 0.5000\n") {
 		t.Fatalf("exit %d, unjudged %+v, want 0.5 for both\n%s", code, rep.Unjudged, summary)
+	}
+}
+
+// The line of a pass says how large a loss the queries do not rule out: the
+// lower end of the interval of the whole, and that of the group with the
+// lowest one where it is below the whole's (D091). Where no interval reaches
+// below 0 it is "gate: pass" alone, and a failure has no such line.
+func TestPassSaysWhatItDoesNotRuleOut(t *testing.T) {
+	groups := inGroup("head", 1, 20) + inGroup("tail", 21, 40)
+	for _, c := range []struct {
+		serving, candidate func(int) int
+		groups, want       string
+	}{
+		{first, except(8, 4), "", "; these 40 queries do not rule out a loss of up to 0.0430 for the average search, on nDCG@10's scale from 0 to 1"},
+		{first, except(8, 4), groups, "; these 40 queries do not rule out a loss of up to 0.0430 for the average search and 0.0977 in group head, on nDCG@10's scale from 0 to 1"},
+		{ranks(21, 40, 2, 1), except(1, 3), groups, "; these 40 queries do not rule out a loss of up to 0.0858 in group head, on nDCG@10's scale from 0 to 1"},
+		{ranks(21, 40, 2, 1), except(1, 3), "", ""},
+		{first, first, groups, ""},
+		{first, ranks(1, 20, 0, 1), groups, "no pass"},
+	} {
+		f := files(t, map[string]string{"qrels": qrels(40), "baseline": run(40, c.serving), "candidate": run(40, c.candidate), "groups": c.groups})
+		var extra []string
+		if c.groups != "" {
+			extra = []string{"-groups", f["groups"]}
+		}
+		_, rep, summary := gateRun(t, f, extra...)
+		lines := strings.Split(strings.TrimSpace(summary), "\n")
+		if got, passed := strings.CutPrefix(lines[len(lines)-1], "gate: pass"); passed != (c.want != "no pass") || passed && got != c.want || rep.Pass != passed {
+			t.Errorf("summary\n%s\nwant the pass to end %q", summary, c.want)
+		}
+	}
+}
+
+// Queries taken out of the qrels are named by the summary while the runs hold
+// them, whichever run does, and change no key of the report. Runs that hold
+// more queries that the qrels lack than queries of the qrels were not made
+// for them, and the summary leaves the line out (D092).
+func TestQueriesTheQrelsLack(t *testing.T) {
+	const line = "gate: %s queries of the runs are not in the qrels and do not count: %s\n"
+	for _, c := range []struct {
+		judged, serving, candidate int
+		want                       string
+	}{
+		{7, 7, 7, ""},
+		{7, 9, 8, fmt.Sprintf(line, "2", "q8, q9")},
+		{7, 8, 9, fmt.Sprintf(line, "2", "q8, q9")},
+		{7, 14, 14, fmt.Sprintf(line, "7", "q10, q11, q12, q13, q14 and 2 more")},
+		{7, 15, 7, ""},
+	} {
+		f := files(t, map[string]string{"qrels": qrels(c.judged), "baseline": run(c.serving, first), "candidate": run(c.candidate, first)})
+		_, rep, summary := gateRun(t, f)
+		if rep.Queries != c.judged || strings.Contains(summary, "not in the qrels") != (c.want != "") || !strings.Contains(summary, c.want) {
+			t.Errorf("%+v: summary\n%s", c, summary)
+		}
 	}
 }

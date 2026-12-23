@@ -66,12 +66,14 @@ def test_workflow(tmp_path, installed, ranked, status, verdict):
     search.mkdir(parents=True)
     run = lambda docs: "".join(f"q{q} Q0 {d} {i} {9 - i} t\n" for q in range(1, 21) for i, d in enumerate(docs.split()))  # noqa: E731
     (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" for q in range(1, 21)))
+    (search / "groups.txt").write_text("".join(f"q{q}\tpart numbers\n" for q in range(1, 9)))
     (search / "serving.run").write_text(run("good bad"))
     (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(ranked)}END\n")
     (search / "run-queries.sh").chmod(0o755)
     done = run_job(steps, search.parent, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
     assert done.pop("Gate") == status and set(done.values()) == {0} and "Show the gate's summary" in done
-    assert "    " + verdict in summary.read_text(encoding="utf-8")
+    text = summary.read_text(encoding="utf-8")
+    assert "    " + verdict in text and "    gate: group part numbers: 8 queries, " in text
     # go install writes the tag's commit into the binary, which -version prints.
     version = subprocess.run(["gate", "-version"], env=env, check=True, capture_output=True, text=True).stdout
     assert version == f"{tag}, commit {git('-C', REPO, 'rev-parse', 'HEAD')[:12]}\n"

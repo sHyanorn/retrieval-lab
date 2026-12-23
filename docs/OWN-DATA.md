@@ -16,6 +16,7 @@ The gate and `bin/eval` read TREC files, and an error names a run or qrels file 
 
 ```python
 import json
+import os
 
 with open("run.json", encoding="utf-8-sig") as f:
     run = json.load(f)
@@ -31,24 +32,31 @@ with open("run.txt", "w", encoding="utf-8") as out:
         for d, score in (docs or {"none": 0}).items():  # no result
             print(q, "Q0", d, 0, score, "run", file=out)
 
-with open("qrels.json", encoding="utf-8-sig") as f, open("qrels.txt", "w", encoding="utf-8") as out:
-    for q, docs in json.load(f).items():
-        for d, grade in docs.items():
-            print(q, 0, d, grade, file=out)
+if os.path.exists("qrels.json"):
+    with open("qrels.json", encoding="utf-8-sig") as f, open("qrels.txt", "w", encoding="utf-8") as out:
+        for q, docs in json.load(f).items():
+            for d, grade in docs.items():
+                print(q, 0, d, grade, file=out)
+else:
+    print("run.txt is written; there is no qrels.json, so qrels.txt is not")
 ```
 
 And this a CSV run and CSV qrels, with the names of their columns in place of `query_id`, `doc_id`, `rank`, `score` and `relevance`:
 
 ```python
 import csv
+import os
 
 with open("run.csv", encoding="utf-8-sig", newline="") as f, open("run.txt", "w", encoding="utf-8") as out:
     for r in csv.DictReader(f):
         print(r["query_id"], "Q0", r["doc_id"], r["rank"], r["score"], "run", file=out)
 
-with open("qrels.csv", encoding="utf-8-sig", newline="") as f, open("qrels.txt", "w", encoding="utf-8") as out:
-    for r in csv.DictReader(f):
-        print(r["query_id"], 0, r["doc_id"], r["relevance"], file=out)
+if os.path.exists("qrels.csv"):
+    with open("qrels.csv", encoding="utf-8-sig", newline="") as f, open("qrels.txt", "w", encoding="utf-8") as out:
+        for r in csv.DictReader(f):
+            print(r["query_id"], 0, r["doc_id"], r["relevance"], file=out)
+else:
+    print("run.txt is written; there is no qrels.csv, so qrels.txt is not")
 ```
 
 The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, write the negated distance.

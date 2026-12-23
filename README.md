@@ -14,7 +14,7 @@ Hybrid search in Go, measured against published numbers, and a release gate: a c
 `gate` compares the run of a candidate release with the run serving now, query by query. It exits with 0 when the candidate passes, 2 when it fails and 1 on an error.
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.3.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
@@ -40,7 +40,7 @@ gate: fail: searches that got much worse: 8, against 1 that got much better; eac
 ```
 
 - **Few judged queries:** five large drops against no gain pass the sign test, and six fail. To allow none, give `-max-drops 0` or a `-must` file.
-- **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. If the change `on judged documents only` is much smaller, judge its new documents first.
+- **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. If the change `on judged documents only` is much higher, judge the unjudged documents in the top 10 of both runs.
 - **A rebuilt approximate index** moves queries. Give the runs of three rebuilds with other seeds as further `-baseline` flags, and the gate [allows for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 
 ## Results

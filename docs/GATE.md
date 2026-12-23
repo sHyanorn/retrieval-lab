@@ -7,7 +7,7 @@
 With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.3.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
 ```
 
 Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
@@ -26,7 +26,7 @@ This page describes the version above. [CHANGELOG.md](../CHANGELOG.md) lists wha
 ## Files
 
 - The runs are TREC run files from any engine, and the qrels a TREC qrels file. BEIR's `qrels/test.tsv`, three columns under a header, reads as TREC qrels with iteration 0.
-- `-groups` takes lines of query ID, tab and group name. A query may be in several groups.
+- `-groups` takes lines of query ID, tab and group name. Spaces around the name do not count. A query may be in several groups.
 - `-must` takes one query ID per line. Each needs a relevant document in the qrels.
 - Each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it.
 
@@ -100,15 +100,15 @@ The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an err
 
 | Error | What to do |
 |---|---|
-| the serving run lacks a query with a relevant document that the candidate's run holds: a run cut short would score the queries it lacks 0 and hide what the candidate loses | for a query the engine finds nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document |
-| the run of a rebuild lacks such a query that the serving run holds | the same |
+| the serving run lacks a query with a relevant document that the candidate's run holds, as when the query is new to the qrels or the run was cut short | run production on the query and add the results to the serving run. Only for a query that production was run on and found nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document. It scores the query 0 in production, so on a query that production was never run on it hides what the candidate loses |
+| the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
 | a run or qrels file is JSON or CSV | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
 | a file is in UTF-16, as Windows PowerShell 5.1's `>` writes one | save it as UTF-8 |
 | a file is compressed with bzip2, xz or zstd | decompress it, or compress it with gzip |
 | a line after a file's first starts with a UTF-8 byte order mark, as where two files that each start with one are joined | remove the mark from the line the error names |
 | the file of `-groups` or `-must` holds no entry, so it would judge nothing | write its lines, or leave the flag out |
 | the qrels judge no document relevant | give relevant documents a grade above 0 |
-| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas. Where 7 and 007 are both IDs of yours, write the line `007 Q0 none 1 0 none` for a query, and for a document judge the one that the run holds too, with a qrels line such as `q1 0 7 0` |
+| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas. Where 7 and 007 are both IDs of yours, run query 007 too, or write the line `007 Q0 none 1 0 none` if it was run and found nothing, and for a document judge the one that the run holds too, with a qrels line such as `q1 0 7 0` |
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
@@ -141,10 +141,12 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 
 - **The first line** covers all queries: the mean nDCG@10 of the serving run and of the candidate, the change with its paired t 95% interval, the numbers of queries better, equal and worse, and the numbers of large drops and large gains. A line then gives the level and the interval of [the groups](#groups), and each group has a line of the first one's form.
 - **Unjudged share** is the share of each run's top 10 that the qrels do not judge.
-- **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. A candidate can fail for ranking documents nobody has judged, and this line shows it: when its change is much smaller than the first line's, judge the candidate's new documents before you trust the verdict. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
+- **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. When it is much higher than the first line's change, the candidate may fail for ranking documents that nobody has judged. When it is lower, the serving run ranks more of them above its relevant ones, and what the candidate gains by dropping them is real only if they are bad results; the verdict follows the first line even so. In both cases judge the documents that nobody has judged in the top 10 of both runs, and gate again. Judging the candidate's alone favours it, since those of the serving run still count as not relevant. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query: `gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q5; each scored at least 0.5 on nDCG@10's scale from 0 to 1`.
+- **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or `gate: pass`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries.
+- **A pass says how large a loss the queries do not rule out,** the lower end of the interval on the first line, and that of the group whose interval reaches lowest, if it is lower: `gate: pass; these 25 queries do not rule out a loss of up to 0.2314 for the average search, on nDCG@5's scale from 0 to 1`. The line is `gate: pass` alone when no interval reaches below 0. An interval knows only the changes among these queries, so when none of them changes it is [0, 0] and says nothing about other searches.
 
 ## Rebuilds of an approximate index
 
@@ -185,16 +187,18 @@ jobs:
         with:
           go-version: '1.27.3'
           cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.3.0
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
       - run: search/run-queries.sh > candidate.run
       - name: Gate
-        run: gate -qrels search/qrels.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
+        run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
       - name: Show the gate's summary
         if: always()
         run: sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
 ```
 
 The job fails when the gate exits with 1 or 2, and the summary is in the log and on the run's page, which the check on the pull request links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+
+`search/groups.txt` names the classes of searches that must not break, which you write by hand: a line for each query of a class, with its ID in the qrels, a tab and the class, such as `part numbers`. [Groups](#groups) says how many to name. Without the file, leave `-groups` out.
 
 `search/serving.run` is what the same script prints for the search in production. Commit it beside the qrels, and replace it with `candidate.run` when that candidate is released, never before: a serving run taken from a candidate that failed hides what it lost. Run the script on production again as well when its documents or the judged queries change, so that both runs search the same documents.
 

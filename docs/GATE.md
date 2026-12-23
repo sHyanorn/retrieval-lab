@@ -56,7 +56,7 @@ The candidate fails when any of these holds, with the default flags:
 1. **A `-must` query is lost.** It has a relevant document in the serving run's top 10 and none in the candidate's.
 2. **Large drops outnumber large gains.** The queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain 0.5 or more, by a one-sided exact sign test with p at most 0.025. With `-max-drops N`, more than N queries lose 0.5 or more.
 3. **The mean falls.** The upper end of the paired t 95% interval of the change in the mean is below `-min-change`.
-4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run; the line of any other document counts as an answer.
+4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run, unless the qrels judge a document of that ID; the line of any other document counts as an answer.
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
@@ -77,21 +77,22 @@ Rule 3 nearly defines the worse pairs, so their count shows little of rule 2: th
 A class of queries that breaks while the others improve can pass every rule on the whole. Name the classes that must not break, such as part numbers, questions or a language, in a `-groups` file, and a candidate that breaks one fails:
 
 - **Each group is judged by rules 2 and 3** as the whole is. The groups share the level: with G groups, each is tested at 0.025/G and shown with its 1 − 0.05/G interval, which is 98.75% for four. The whole's own rules stay as they are without groups.
-- **A group of few queries cannot fail.** The least that can is 6 queries for one group, 7 for two or three, 8 for four to six and 9 for seven to twelve, all of them worse. When a group would pass even if none of its queries found anything, the summary says that it cannot fail. Give its queries to `-must`.
+- **A group of few queries cannot fail.** The least that can is 6 queries for one group, 7 for two or three, 8 for four to six and 9 for seven to twelve. When a group would pass even if none of its queries found anything, the summary says so. Give its queries to `-must`.
 - **Name few groups.** Each further one lowers the level of all of them. A query may be in several groups, and one in none counts in the whole alone.
 - **With `-max-drops`**, which counts the drops over all queries, a group is judged on its mean alone.
 
-What counts is how many queries of the class found something in the serving run. This is how often a candidate fails that gives a class another query's results and improves the rest, in draws of 50 queries and more from this repository's runs, with at most four groups in all:
+What counts is how many queries of the class found something in the serving run, and how many of them break. These are the candidates that fail without `-groups` and with it, in draws of 50 queries and more from this repository's runs, with at most four groups. Some queries of a class get another query's results, and all others get better:
 
-| Queries of the class that scored above 0 before | Draws | Fail without `-groups` | Fail with it |
+| Queries of the class that scored above 0 before | All of the class break | Half break | A third break |
 |---|---|---|---|
-| 1 to 4 | 52,747 | 1% | 2% |
-| 5 to 7 | 32,670 | 12% | 42% |
-| 8 to 11 | 39,445 | 44% | 99% |
-| 12 to 19 | 53,353 | 71% | 100% |
-| 20 or more | 237,116 | 83% | 100% |
+| 1 to 4 | 1%, with it 2% | 0%, with it 1% | 0%, with it 1% |
+| 5 to 7 | 12%, with it 42% | 2%, with it 4% | 1%, with it 2% |
+| 8 to 11 | 44%, with it 99% | 9%, with it 18% | 3%, with it 6% |
+| 12 to 19 | 71%, with it 100% | 32%, with it 53% | 14%, with it 22% |
+| 20 to 49 | 74%, with it 100% | 46%, with it 75% | 29%, with it 48% |
+| 50 or more | 91%, with it 100% | 76%, with it 94% | 58%, with it 79% |
 
-A class that gets worse without breaking is caught less often. Groups that say nothing, with each query put into one of 4 or of 10 at random, failed the 180 better pairs above in 2 of 72,000 tries. Of candidates as good as the serving run, they failed at most 1.8%. [D085](DECISIONS.md) has the reasons and all counts.
+Groups that say nothing, with each query put into one of 4 or of 10 at random, failed the 180 better pairs above in 2 of 72,000 tries. Of candidates as good as the serving run, they failed at most 1.8% over the seven datasets, and 2.8% on NQ, the one with the most. [D085](DECISIONS.md) has the reasons and all counts.
 
 ## Exit status and errors
 
@@ -105,8 +106,9 @@ The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an err
 | a file is in UTF-16, as Windows PowerShell 5.1's `>` writes one | save it as UTF-8 |
 | a file is compressed with bzip2, xz or zstd | decompress it, or compress it with gzip |
 | a line after a file's first starts with a UTF-8 byte order mark, as where two files that each start with one are joined | remove the mark from the line the error names |
+| the file of `-groups` or `-must` holds no entry, so it would judge nothing | write its lines, or leave the flag out |
 | the qrels judge no document relevant | give relevant documents a grade above 0 |
-| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas |
+| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas. Where 7 and 007 are both IDs of yours, write the line `007 Q0 none 1 0 none` for a query, and for a document judge the one that the run holds too, with a qrels line such as `q1 0 7 0` |
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
@@ -128,9 +130,9 @@ gate: unjudged share of the top 10: baseline 0.1667, candidate 0.5278
 gate: on judged documents only: nDCG@10 0.8333 to 0.8333, change +0.0000 [-0.6637, +0.6637]
 gate: groups: 2, each judged at p 0.0125, 0.025 shared over them, and shown with its 97.5% interval
 gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, +1.0000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5, 0 better by at least 0.5
-gate: group nav cannot fail: it would pass even if none of its 2 queries found anything; give them to -must, which judges each alone
+gate: group nav would pass even if none of its 2 queries found anything; give them to -must, which judges each alone
 gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +1.0000]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5, 0 better by at least 0.5
-gate: group tail cannot fail: it would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
+gate: group tail would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
 gate: 1 queries missing from the candidate run, scored 0
 gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
 gate: fail: searches of -must with no relevant document left in the top 10: 1, q2
@@ -142,7 +144,7 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. A candidate can fail for ranking documents nobody has judged, and this line shows it: when its change is much smaller than the first line's, judge the candidate's new documents before you trust the verdict. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query: `gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q5; each scored at least 0.5 on nDCG@10's scale from 0 to 1`.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
-- **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or `gate: pass`. A reason says what happened to the searches, then names the rule.
+- **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or `gate: pass`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries.
 
 ## Rebuilds of an approximate index
 
@@ -210,7 +212,7 @@ The job fails when the gate exits with 1 or 2, and the summary is in the log and
 | `sign_test_p` | the p-value of the one-sided exact sign test of `worse_by_drop` against `better_by_drop`, whichever rule judged the large drops |
 | `unjudged` | 1 − Judged@k as ir-measures computes it, for the first baseline run, `baseline`, and the candidate run, `candidate`: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, a query the run lacks counting as wholly unjudged; tied scores are ranked as trec_eval ranks them, by document ID descending, where ir-measures ranks them ascending |
 | `judged_only` | the mean nDCG@k of the first baseline run, `baseline`, and of the candidate run, `candidate`, their `change` and its paired t 95% `interval`, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `judged_only` score them; no fail rule reads them |
-| `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `sign_test_p` over its queries, with the 1 − 0.05/G `interval` for G groups; with more than one `-baseline`, the `rebuild_floor` of its queries; `can_fail`, false when the group would pass even if every query in it scored 0; and `pass`, false when it fails the candidate |
+| `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `sign_test_p` over its queries, with the 1 − 0.05/G `interval` for G groups; with more than one `-baseline`, the `rebuild_floor` of its queries; `fails_if_all_zero`, false when the group would pass even if every query in it scored 0; and `pass`, false when it fails the candidate |
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
 | `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, or answers with the document "none" alone, which score 0 |
 | `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |

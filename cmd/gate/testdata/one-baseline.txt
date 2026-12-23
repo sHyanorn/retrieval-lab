@@ -3,9 +3,9 @@ gate: unjudged share of the top 10: baseline 0.1667, candidate 0.5278
 gate: on judged documents only: nDCG@10 0.8333 to 0.8333, change +0.0000 [-0.6637, +0.6637]
 gate: groups: 2, each judged at p 0.0125, 0.025 shared over them, and shown with its 97.5% interval
 gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, +1.0000]; 0 better, 0 equal, 2 worse, 2 worse by at least 0.5, 0 better by at least 0.5
-gate: group nav cannot fail: it would pass even if none of its 2 queries found anything; give them to -must, which judges each alone
+gate: group nav would pass even if none of its 2 queries found anything; give them to -must, which judges each alone
 gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +1.0000]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5, 0 better by at least 0.5
-gate: group tail cannot fail: it would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
+gate: group tail would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
 gate: 1 queries missing from the candidate run, scored 0
 gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
 gate: fail: searches of -must with no relevant document left in the top 10: 1, q2

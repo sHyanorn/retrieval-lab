@@ -137,13 +137,15 @@ type summary struct {
 }
 
 // group is a group's summary, with the interval of its level, and its verdict
-// (D085). CanFail is whether it would fail if every query in it scored 0.
+// (D085). FailsIfAllZero is whether it would fail if every query in it scored
+// 0, which a group of few queries may not, though it fails on a smaller loss
+// that is more even.
 type group struct {
 	Name string `json:"name"`
 	summary
-	RebuildFloor *floor `json:"rebuild_floor,omitempty"`
-	CanFail      bool   `json:"can_fail"`
-	Pass         bool   `json:"pass"`
+	RebuildFloor   *floor `json:"rebuild_floor,omitempty"`
+	FailsIfAllZero bool   `json:"fails_if_all_zero"`
+	Pass           bool   `json:"pass"`
 }
 
 type regression struct {
@@ -333,6 +335,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	// order of qids, the same on judged documents only and their unjudged
 	// share, and notes in unknown the run's queries that the qrels lack. A run
 	// whose top k holds a document the qrels judge for no query is an error.
+	noneIsDoc := slices.ContainsFunc(qids, func(qid string) bool { _, ok := qrels[qid]["none"]; return ok })
 	cut := func(path string) (eval.Run, []float64, []float64, float64, error) {
 		run, others, err := readRun(path, qrels)
 		if err != nil {
@@ -342,7 +345,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		top, s, sj, judged, unj := eval.Run{}, make([]float64, len(qids)), make([]float64, len(qids)), false, 0.0
 		for i, qid := range qids {
 			hits := run[qid]
-			if len(hits) == 1 && hits[0].DocID == "none" { // the line that says the engine found nothing (D087)
+			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
 				hits, top[qid] = nil, nil
 			}
 			if len(hits) == 0 {
@@ -467,7 +470,9 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 			renamed[qid] = id
 		}
 	}
-	if err := cmp.Or(anotherForm(path, "queries", renamed), anotherForm(path, "judged documents", renamedDocuments(qrels, run))); err != nil {
+	if err := cmp.Or(
+		anotherForm(path, "queries", "if both are queries of yours, write the line \"%[1]s Q0 none 1 0 none\" into the run", renamed),
+		anotherForm(path, "judged documents", "if both are documents of yours, judge %[2]s too, with a qrels line of grade 0 where it is not relevant", renamedDocuments(qrels, run))); err != nil {
 		return nil, nil, err
 	}
 	if len(lacks) == len(qrels) {
@@ -495,14 +500,15 @@ func number(id string) string {
 
 // anotherForm returns the error of the run at path that holds IDs of the
 // qrels, of the given kind, under the other forms that renamed has for them,
-// or nil if it is empty.
-func anotherForm(path, kind string, renamed map[string]string) error {
+// or nil if it is empty. wayOut says what to do where both forms are IDs, %[1]s
+// the qrels' and %[2]s the run's.
+func anotherForm(path, kind, wayOut string, renamed map[string]string) error {
 	if len(renamed) == 0 {
 		return nil
 	}
 	id := slices.Min(slices.Collect(maps.Keys(renamed)))
-	return fmt.Errorf("%s writes the IDs of %d of the qrels' %s in another way, such as %s where the qrels have %s: an ID read as a number loses its leading zeros or gains a .0; keep the IDs as text in every file, as dtype=str does in pandas",
-		path, len(renamed), kind, renamed[id], id)
+	return fmt.Errorf("%s writes the IDs of %d of the qrels' %s in another way, such as %s where the qrels have %s: an ID read as a number loses its leading zeros or gains a .0; keep the IDs as text in every file, as dtype=str does in pandas; %s",
+		path, len(renamed), kind, renamed[id], id, fmt.Sprintf(wayOut, id, renamed[id]))
 }
 
 // renamedDocuments returns the judged documents that run holds, for the
@@ -511,6 +517,8 @@ func anotherForm(path, kind string, renamed map[string]string) error {
 // hold both 12 and 012, and the qrels list few of its documents, so it takes 3
 // such documents, and the run must hold none of them as the qrels write it, for
 // any query, nor any other judged document that a number would write otherwise.
+// Nor may the qrels judge one of the other forms, for any query, since both
+// are then documents.
 func renamedDocuments(qrels eval.Qrels, run eval.Run) map[string]string {
 	renamed := map[string]string{}
 	for qid, judged := range qrels {
@@ -530,15 +538,18 @@ func renamedDocuments(qrels eval.Qrels, run eval.Run) map[string]string {
 	if len(renamed) < 3 {
 		return nil
 	}
-	written := map[string]bool{}
+	written, form := map[string]bool{}, map[string]bool{}
 	for _, hits := range run {
 		for _, h := range hits {
 			written[h.DocID] = true
 		}
 	}
+	for _, id := range renamed {
+		form[id] = true
+	}
 	for _, judged := range qrels {
 		for doc := range judged {
-			if written[doc] && (renamed[doc] != "" || doc != number(doc)) {
+			if form[doc] || written[doc] && (renamed[doc] != "" || doc != number(doc)) {
 				return nil
 			}
 		}
@@ -733,6 +744,9 @@ func readGroups(r io.Reader, qrels eval.Qrels) (map[string][]string, error) {
 		seen[[2]string{f[1], f[0]}] = true
 		groups[f[1]] = append(groups[f[1]], f[0])
 	}
+	if len(groups) == 0 && sc.Err() == nil {
+		return nil, errors.New("the file holds no group, so -groups would judge nothing")
+	}
 	return groups, sc.Err()
 }
 
@@ -750,6 +764,9 @@ func readMust(r io.Reader, qrels eval.Qrels) ([]string, error) {
 			return nil, fmt.Errorf("must line %d: query %s has no relevant document in the qrels", n, qid)
 		}
 		must = append(must, qid)
+	}
+	if len(must) == 0 && sc.Err() == nil {
+		return nil, errors.New("the file holds no query, so -must would judge nothing")
 	}
 	return must, sc.Err()
 }
@@ -959,16 +976,19 @@ func (s summary) failures(p float64, fl *floor, opt options) []string {
 		}
 		out = append(out, f+fmt.Sprintf("; each lost or gained at least %g on nDCG@%d's scale from 0 to 1 (sign test, p %.3g, at most %.3g)", opt.drop, opt.k, s.SignTestP, p))
 	}
-	lowest, by := opt.minChange, "-min-change"
+	lowest, by := opt.minChange, " (-min-change)"
 	if fl != nil && fl.Change < lowest {
-		lowest, by = fl.Change, "the rebuild floor's change"
+		lowest, by = fl.Change, " (the rebuild floor's change)"
+	}
+	if lowest == 0 { // the default, and a group's when -min-change is above 0
+		by = ""
 	}
 	if s.Interval[1] < lowest {
 		what := "got worse"
 		if s.Change >= 0 {
 			what = "improved too little"
 		}
-		out = append(out, fmt.Sprintf("the average search %s: from %.4f to %.4f on nDCG@%d's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g (%s)",
+		out = append(out, fmt.Sprintf("the average search %s: from %.4f to %.4f on nDCG@%d's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g%s",
 			what, s.Baseline, s.Candidate, opt.k, s.Change, 100-200*p, s.Interval[1], lowest, by))
 	}
 	return out
@@ -1000,8 +1020,34 @@ func judgeGroup(name string, pairs []pair, n int, fl *floor, opt options) (group
 		zero[i].Candidate = 0
 	}
 	_, broken := judge(zero)
-	pass := len(failures) == 0
-	return group{name, s, fl, !pass || len(broken) > 0, pass}, failures
+	if len(failures) > 0 {
+		if worst := named(worse(pairs)); worst != "" {
+			failures[len(failures)-1] += "; the worst of the group: " + worst
+		}
+	}
+	return group{name, s, fl, len(broken) > 0, len(failures) == 0}, failures
+}
+
+// worse returns the queries of pairs that are worse in the candidate, the
+// largest drop first.
+func worse(pairs []pair) []regression {
+	out := []regression{}
+	for _, p := range pairs {
+		if printed(p.Candidate) < printed(p.Baseline) {
+			out = append(out, regression{p.QID, p.Baseline, p.Candidate, p.Candidate - p.Baseline})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b regression) int { return cmp.Compare(a.Change, b.Change) })
+	return out
+}
+
+// named joins the first five of rs, each with its scores in the two runs.
+func named(rs []regression) string {
+	var out []string
+	for _, r := range rs[:min(5, len(rs))] {
+		out = append(out, fmt.Sprintf("%s %.4f to %.4f", r.QID, r.Baseline, r.Candidate))
+	}
+	return strings.Join(out, ", ")
 }
 
 // compare summarizes the pairs overall and by group, lists the worst
@@ -1011,13 +1057,8 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
 	fl := rebuilds.floor(opt.drop)
 	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
-		Groups: []group{}, Worst: []regression{}, MustLost: []string{}, Failures: []string{}}
-	for _, p := range pairs {
-		if printed(p.Candidate) < printed(p.Baseline) {
-			rep.Worst = append(rep.Worst, regression{p.QID, p.Baseline, p.Candidate, p.Candidate - p.Baseline})
-		}
-	}
-	slices.SortStableFunc(rep.Worst, func(a, b regression) int { return cmp.Compare(a.Change, b.Change) })
+		Groups: []group{}, MustLost: []string{}, Failures: []string{}}
+	rep.Worst = worse(pairs)
 	rep.Worst = rep.Worst[:min(opt.worst, len(rep.Worst))]
 	if len(mustLost) > 0 {
 		rep.MustLost = mustLost
@@ -1116,8 +1157,8 @@ func summaryText(rep report) string {
 	}
 	for _, g := range rep.Groups {
 		line("group "+g.Name+": ", g.summary)
-		if !g.CanFail {
-			fmt.Fprintf(&w, "gate: group %s cannot fail: it would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", g.Name, g.Queries)
+		if g.Pass && !g.FailsIfAllZero {
+			fmt.Fprintf(&w, "gate: group %s would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", g.Name, g.Queries)
 		}
 	}
 	if n := len(rep.MissingBaseline); n > 0 {
@@ -1126,12 +1167,8 @@ func summaryText(rep report) string {
 	if n := len(rep.MissingCandidate); n > 0 {
 		fmt.Fprintf(&w, "gate: %d queries missing from the candidate run, scored 0\n", n)
 	}
-	if n := min(5, len(rep.Worst)); n > 0 {
-		var worst []string
-		for _, r := range rep.Worst[:n] {
-			worst = append(worst, fmt.Sprintf("%s %.4f to %.4f", r.QID, r.Baseline, r.Candidate))
-		}
-		fmt.Fprintf(&w, "gate: worst queries: %s\n", strings.Join(worst, ", "))
+	if len(rep.Worst) > 0 {
+		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))
 	}
 	for _, f := range rep.Failures {
 		fmt.Fprintln(&w, "gate: fail:", f)

@@ -48,7 +48,7 @@
       "worse_by_drop": 2,
       "better_by_drop": 0,
       "sign_test_p": 0.25,
-      "can_fail": false,
+      "fails_if_all_zero": false,
       "pass": true
     },
     {
@@ -67,7 +67,7 @@
       "worse_by_drop": 1,
       "better_by_drop": 0,
       "sign_test_p": 0.5,
-      "can_fail": false,
+      "fails_if_all_zero": false,
       "pass": true
     }
   ],

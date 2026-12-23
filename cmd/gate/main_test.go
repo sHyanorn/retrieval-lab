@@ -303,12 +303,12 @@ func TestBrokenGroupFails(t *testing.T) {
 		t.Fatalf("without groups: exit %d\n%s", code, summary)
 	}
 	code, rep, summary := gateRun(t, f, "-groups", f["groups"])
-	if code != 2 || rep.Pass || len(rep.Groups) != 2 || rep.Groups[0].Pass || !rep.Groups[1].Pass || !rep.Groups[1].CanFail {
+	if code != 2 || rep.Pass || len(rep.Groups) != 2 || rep.Groups[0].Pass || !rep.Groups[1].Pass || !rep.Groups[1].FailsIfAllZero {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
 	want := []string{
 		"group parentheses: searches that got much worse: 32, against 0 that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 2.33e-10, at most 0.0125)",
-		"group parentheses: the average search got worse: from 1.0000 to 0.0000 on nDCG@10's scale from 0 to 1, a change of -1.0000 whose 97.5% interval ends at -1.0000, below 0 (-min-change)"}
+		"group parentheses: the average search got worse: from 1.0000 to 0.0000 on nDCG@10's scale from 0 to 1, a change of -1.0000 whose 97.5% interval ends at -1.0000, below 0; the worst of the group: q1 1.0000 to 0.0000, q10 1.0000 to 0.0000, q11 1.0000 to 0.0000, q12 1.0000 to 0.0000, q13 1.0000 to 0.0000"}
 	if !slices.Equal(rep.Failures, want) {
 		t.Errorf("failures %q, want %q", rep.Failures, want)
 	}
@@ -355,23 +355,23 @@ func TestGroupsShareTheLevel(t *testing.T) {
 		}
 		f := files(t, map[string]string{"qrels": qrels(100), "baseline": run(100, ranks(1, 20, 1, 3)), "candidate": run(100, ranks(1, c.drops, 3, 1)), "groups": groups})
 		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-min-change", "-1")
-		if rep.Pass != c.pass || len(rep.Groups) != c.groups || rep.Groups[0].Pass != c.pass || !rep.Groups[0].CanFail {
+		if rep.Pass != c.pass || len(rep.Groups) != c.groups || rep.Groups[0].Pass != c.pass || !rep.Groups[0].FailsIfAllZero {
 			t.Errorf("%d drops, %d groups: pass %v\n%s", c.drops, c.groups, rep.Pass, summary)
 		}
 	}
 }
 
-// A group that could not fail even if every query in it scored 0 is reported
-// so, with -must as the way to judge its queries: 5 queries of one group,
-// whose sign test has p 1/32 when all drop, though the t interval of their
-// equal changes is a point below 0; and 40 queries of which the serving run
-// finds 3 alone. Six queries that all drop fail.
-func TestGroupThatCannotFail(t *testing.T) {
+// A group that would pass even if every query in it scored 0 is reported so,
+// with -must as the way to judge its queries: 5 queries of one group, whose
+// sign test has p 1/32 when all drop, though the t interval of their equal
+// changes is a point below 0; and 40 queries of which the serving run finds 3
+// alone. Six queries that all drop fail.
+func TestGroupThatPassesWhenAllIsLost(t *testing.T) {
 	for _, c := range []struct {
-		name           string
-		size, found    int
-		canFail, fails bool
-	}{{"five", 5, 5, false, false}, {"three found of 40", 40, 3, false, false}, {"six", 6, 6, true, true}} {
+		name        string
+		size, found int
+		fails       bool
+	}{{"five", 5, 5, false}, {"three found of 40", 40, 3, false}, {"six", 6, 6, true}} {
 		serving := func(i int) int {
 			switch {
 			case i <= c.found:
@@ -383,12 +383,82 @@ func TestGroupThatCannotFail(t *testing.T) {
 		}
 		f := files(t, map[string]string{"qrels": qrels(200), "baseline": run(200, serving), "candidate": run(200, ranks(1, c.size, 11, 1)), "groups": inGroup("rare", 1, c.size)})
 		code, rep, summary := gateRun(t, f, "-groups", f["groups"])
-		if g := rep.Groups[0]; code != map[bool]int{false: 0, true: 2}[c.fails] || g.CanFail != c.canFail || g.Pass == c.fails {
+		if g := rep.Groups[0]; code != map[bool]int{false: 0, true: 2}[c.fails] || g.FailsIfAllZero != c.fails || g.Pass == c.fails {
 			t.Errorf("%s: exit %d, group %+v", c.name, code, g)
 		}
-		want := fmt.Sprintf("gate: group rare cannot fail: it would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", c.size)
-		if strings.Contains(summary, want) == c.canFail {
+		want := fmt.Sprintf("gate: group rare would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", c.size)
+		if strings.Contains(summary, want) == c.fails {
 			t.Errorf("%s: summary\n%s\nline %q", c.name, summary, want)
+		}
+	}
+}
+
+// The condition on a group's size is at the level the groups share: 7 queries
+// that all drop, p 1/128, fail as one group and pass as one of four, whose
+// t interval of equal changes is a point below 0 too. 8 fail as one of four.
+func TestGroupSizeAtTheSharedLevel(t *testing.T) {
+	for _, c := range []struct {
+		size, groups int
+		fails        bool
+	}{{7, 1, true}, {7, 4, false}, {8, 4, true}} {
+		groups := inGroup("rare", 1, c.size)
+		for g := 1; g < c.groups; g++ {
+			groups += inGroup(fmt.Sprint("other", g), 30*g, 30*g+20)
+		}
+		f := files(t, map[string]string{"qrels": qrels(200), "baseline": run(200, ranks(1, c.size, 1, 3)), "candidate": run(200, ranks(1, c.size, 11, 1)), "groups": groups})
+		_, rep, summary := gateRun(t, f, "-groups", f["groups"])
+		if g := rep.Groups[len(rep.Groups)-1]; g.Name != "rare" || g.Pass == c.fails || g.FailsIfAllZero != c.fails || rep.Pass == c.fails {
+			t.Errorf("%d queries in one of %d groups: %+v\n%s", c.size, c.groups, g, summary)
+		}
+	}
+}
+
+// A group can fail on a loss that is smaller and more even than the loss of
+// everything, which it would pass: of 8 queries, the serving run finds two at
+// rank 1 and two at rank 10. When these fall to rank 2 and out of the top 10,
+// the group fails, and the report still says that it would pass at 0.
+func TestGroupThatFailsOnASmallerLoss(t *testing.T) {
+	at := func(top, tenth int) func(int) int {
+		return func(i int) int {
+			return map[bool]int{true: top, false: map[bool]int{true: tenth, false: 11}[i <= 4]}[i <= 2]
+		}
+	}
+	f := files(t, map[string]string{"qrels": qrels(8) + "q9 0 r9 1\nq10 0 r10 1\n", "baseline": run(8, at(1, 10)) + "q9 Q0 r9 1 9 t\nq10 Q0 r10 1 9 t\n",
+		"candidate": run(8, at(2, 11)) + "q9 Q0 r9 1 9 t\nq10 Q0 r10 1 9 t\n", "groups": inGroup("a", 1, 8)})
+	note := "gate: group a would pass even if none of its 8 queries found anything"
+	if _, rep, summary := gateRun(t, f, "-groups", f["groups"]); rep.Groups[0].Pass || rep.Groups[0].FailsIfAllZero || strings.Contains(summary, note) {
+		t.Errorf("a smaller loss: %+v\n%s", rep.Groups[0], summary)
+	}
+	f["candidate"] = files(t, map[string]string{"c": run(8, at(11, 11)) + "q9 Q0 r9 1 9 t\nq10 Q0 r10 1 9 t\n"})["c"]
+	if _, rep, summary := gateRun(t, f, "-groups", f["groups"]); !rep.Groups[0].Pass || !strings.Contains(summary, note) {
+		t.Errorf("everything lost: %+v\n%s", rep.Groups[0], summary)
+	}
+}
+
+// The sentence of a failed group names the group's own worst queries: 25
+// queries of no group lose everything and fill the lists of the worst of the
+// whole, and the 40 of the group fall from rank 1 to rank 2.
+func TestFailedGroupNamesItsWorst(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(400), "baseline": run(400, ranks(1, 65, 1, 3)), "groups": inGroup("a", 26, 65),
+		"candidate": run(400, func(i int) int {
+			return map[bool]int{true: 11, false: map[bool]int{true: 2, false: 1}[i <= 65]}[i <= 25]
+		})})
+	_, rep, summary := gateRun(t, f, "-groups", f["groups"])
+	want := "; the worst of the group: q26 1.0000 to 0.6309, q27 1.0000 to 0.6309, q28 1.0000 to 0.6309, q29 1.0000 to 0.6309, q30 1.0000 to 0.6309"
+	if n := len(rep.Failures); n != 1 || !strings.HasSuffix(rep.Failures[0], want) || !strings.HasSuffix(summary, want+"\n") {
+		t.Errorf("failures %q, want one that ends %q", rep.Failures, want)
+	}
+}
+
+// A file of -groups or -must without an entry would judge nothing, and is an
+// error.
+func TestFilesWithoutAnEntry(t *testing.T) {
+	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": run(4, first), "empty": "", "blank": "\n\n"})
+	for _, name := range []string{"empty", "blank"} {
+		for flag, want := range map[string]string{"-groups": "the file holds no group, so -groups would judge nothing", "-must": "the file holds no query, so -must would judge nothing"} {
+			if code, _, summary := gateRun(t, f, flag, f[name]); code != 1 || summary != "gate: "+f[name]+": "+want+"\n" {
+				t.Errorf("%s, %s: exit %d, stderr %q", flag, name, code, summary)
+			}
 		}
 	}
 }
@@ -414,7 +484,7 @@ func TestGroupsWithTheOtherRules(t *testing.T) {
 	if _, rep, _ := gateRun(t, f, "-groups", f["groups"]); rep.Pass || len(rep.Failures) != 1 || !strings.HasPrefix(rep.Failures[0], "group a: searches that got much worse: 8, against 0") {
 		t.Errorf("sign test: failures %q", rep.Failures)
 	}
-	if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-max-drops", "8"); !rep.Pass || !rep.Groups[0].CanFail {
+	if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-max-drops", "8"); !rep.Pass || !rep.Groups[0].FailsIfAllZero {
 		t.Errorf("-max-drops 8: failures %q", rep.Failures)
 	}
 	// The group stays as it is and the others rise.
@@ -425,11 +495,13 @@ func TestGroupsWithTheOtherRules(t *testing.T) {
 	// Every query of the group falls by 0.3691.
 	f["candidate"] = f["low"]
 	for _, c := range []struct {
-		min  string
-		pass bool
-	}{{"-0.36", false}, {"-0.37", true}} {
-		if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-min-change", c.min, "-max-drops", "0"); rep.Pass != c.pass {
-			t.Errorf("-min-change %s: failures %q", c.min, rep.Failures)
+		min   string
+		pass  bool
+		below string
+	}{{"-0.36", false, "ends at -0.3691, below -0.36 (-min-change); "}, {"-0.37", true, ""}, {"0.05", false, "ends at -0.3691, below 0; "}} {
+		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-min-change", c.min, "-max-drops", "0")
+		if rep.Pass != c.pass || !c.pass && !strings.Contains(summary, c.below) {
+			t.Errorf("-min-change %s: failures %q, want %q", c.min, rep.Failures, c.below)
 		}
 	}
 }
@@ -1039,17 +1111,24 @@ func TestRebuildMissingAQuery(t *testing.T) {
 // (D087). An export script that writes it for the serving run writes it for the
 // candidate too, and there the query is missing as without the line, so the
 // candidate fails: the exit status, the report and the summary are the same.
-// The line of any other document is an answer. In the serving run the line
+// The line of any other document is an answer, and so are results that start
+// with a document "none", and "none" alone where the qrels judge a document of
+// that ID for some query. In the serving run the line
 // holds the query, which the candidate finds, and scores it 0.
 func TestLineOfNoResult(t *testing.T) {
 	lost := run(20, except(20, 0))
 	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "candidate": lost})
 	code, _, without := gateRun(t, f)
-	for doc, same := range map[string]bool{"none": true, "u1": false} {
+	judged := files(t, map[string]string{"q": qrels(20) + "q1 0 none 0\n"})["q"]
+	for _, c := range []struct {
+		doc, qrels string
+		same       bool
+	}{{"none", f["qrels"], true}, {"u1", f["qrels"], false}, {"none 1 9 t\nq20 Q0 u1", f["qrels"], false}, {"none", judged, false}} {
+		doc, same := c.doc, c.same
 		if err := os.WriteFile(f["candidate"], []byte(lost+"q20 Q0 "+doc+" 1 0 none\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		withLine, rep, summary := gateRun(t, f)
+		withLine, rep, summary := gateRun(t, map[string]string{"qrels": c.qrels, "baseline": f["baseline"], "candidate": f["candidate"]})
 		if same && (code != 2 || withLine != code || summary != without || !slices.Equal(rep.MissingCandidate, []string{"q20"})) || !same && withLine != 0 {
 			t.Errorf("%s: exit %d, summary\n%s\nwithout the line, exit %d\n%s", doc, withLine, summary, code, without)
 		}
@@ -1152,19 +1231,32 @@ func TestQueryIDsWrittenAsNumbers(t *testing.T) {
 		good, bad := renamed(run(100, first), c.qrels), renamed(run(100, first), c.runs)
 		for _, runs := range [][2]string{{bad, bad}, {bad, good}, {good, bad}} {
 			f := files(t, map[string]string{"qrels": renamed(qrels(100), c.qrels), "baseline": runs[0], "candidate": runs[1]})
-			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) {
-				t.Errorf("%s: exit %d, stderr %q, want %q", name, code, summary, c.want)
+			wayOut := fmt.Sprintf("; if both are queries of yours, write the line \"%s Q0 none 1 0 none\" into the run\n", strings.Trim(c.want[strings.Index(c.want, "have ")+5:], ": "))
+			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) || !strings.HasSuffix(summary, wayOut) {
+				t.Errorf("%s: exit %d, stderr %q, want %q and %q", name, code, summary, c.want, wayOut)
 			}
 		}
 	}
 }
 
 // A run's ID that the qrels hold too is no other form of one of theirs: the
-// qrels judge the queries 1 and 001, and the runs hold the first alone.
+// qrels judge the queries 1 and 001, and the runs hold the first alone. Where
+// the qrels judge 001 alone, the runs' 1 is an error until they say that 001 has
+// no result, as the error does.
 func TestQueryIDsThatDifferInTheirZeros(t *testing.T) {
 	f := files(t, map[string]string{"qrels": "1 0 d1 1\n001 0 d2 1\n2 0 d3 1\n", "baseline": "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n", "candidate": "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n"})
 	if code, rep, summary := gateRun(t, f); code != 0 || !slices.Equal(rep.MissingCandidate, []string{"001"}) {
 		t.Fatalf("exit %d\n%s", code, summary)
+	}
+	lone := "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n"
+	f = files(t, map[string]string{"qrels": "001 0 d2 1\n2 0 d3 1\n", "baseline": lone, "candidate": lone})
+	if code, _, summary := gateRun(t, f); code != 1 {
+		t.Fatalf("1 for 001: exit %d\n%s", code, summary)
+	}
+	lone += "001 Q0 none 1 0 none\n"
+	f = files(t, map[string]string{"qrels": "001 0 d2 1\n2 0 d3 1\n", "baseline": lone, "candidate": lone})
+	if code, _, summary := gateRun(t, f); code != 0 {
+		t.Fatalf("with the line of no result: exit %d\n%s", code, summary)
 	}
 }
 
@@ -1173,7 +1265,8 @@ func TestQueryIDsThatDifferInTheirZeros(t *testing.T) {
 // the run or the qrels lost the zeros. Two such documents are none, and
 // neither are more in a catalog that holds both 012 and 12: the run holds one
 // of the judged ones as the qrels write it, here for a query that does not
-// judge it, or another judged document whose ID starts with a zero. The
+// judge it, or each of them beside its other form, or another judged document
+// whose ID starts with a zero, or the qrels judge one of the other forms. The
 // queries q1 to q9 judge the documents 011 to 019 and q10 to q20 judge x10 to
 // x20; of two documents, q3 to q9 judge x3 to x9 too.
 func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
@@ -1195,13 +1288,16 @@ func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
 		"both runs lost the zeros":     {file(judge, doc("0", 9)), short, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
 		"the candidate lost the zeros": {file(judge, doc("0", 9)), long, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
 		"the qrels lost the zeros":     {file(judge, doc("", 9)), long, long, "9 of the qrels' judged documents in another way, such as 011 where the qrels have 11: "},
+		"three documents":              {file(judge, doc("0", 3)), file(found, doc("0", 3)), file(found, doc("", 3)), "3 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
 		"two documents":                {file(judge, doc("0", 2)), file(found, doc("0", 2)), file(found, doc("", 2)), ""},
 		"one as written":               {file(judge, doc("0", 9)), long, short + "q20 Q0 013 2 8 t\n", ""},
+		"each beside its other form":   {file(judge, doc("0", 9)), long, short + strings.ReplaceAll(strings.Join(strings.SplitAfter(long, "\n")[:9], ""), " 1 9 t", " 2 8 t"), ""},
+		"the other form judged":        {file(judge, doc("0", 9)) + "q20 0 13 0\n", short, short, ""},
 		"another as written":           {file(judge, doc("0", 9)) + "q20 0 077 0\n", long, short + "q20 Q0 077 2 8 t\n", ""},
 	} {
 		f := files(t, map[string]string{"qrels": c.qrels, "baseline": c.baseline, "candidate": c.candidate})
 		code, _, summary := gateRun(t, f, "-max-drops", "20", "-min-change", "-1")
-		if c.want == "" && code != 0 || c.want != "" && (code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want)) {
+		if c.want == "" && code != 0 || c.want != "" && (code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) || !strings.Contains(summary, "; if both are documents of yours, judge ")) {
 			t.Errorf("%s: exit %d, want %q\n%s", name, code, c.want, summary)
 		}
 	}
@@ -1211,8 +1307,9 @@ func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
 // and hold others are an error that shows one ID of each (D086). Runs that
 // lack 8% of them, as an engine finds nothing for, among queries nobody
 // judged, are compared, and so are runs of part of the qrels' queries that
-// hold no other. Each run below holds the queries 1 to 100 of the qrels, the
-// ones from first on under an ID the qrels lack, or not at all.
+// hold no other, or of which one holds others. Queries with no relevant
+// document do not count. Each run below holds the queries 1 to 100 of the
+// qrels, the ones from from on under an ID the qrels lack, or not at all.
 func TestQueriesThatNeitherRunHolds(t *testing.T) {
 	other := func(from int) string {
 		return renamed(run(100, first), func(i int) string {
@@ -1232,8 +1329,10 @@ func TestQueriesThatNeitherRunHolds(t *testing.T) {
 		"51 in the candidate alone":                 {run(100, first), other(50), 2},
 		"8 with no result, among 500 nobody judged": {run(100, ranks(93, 100, 0, 1)) + unjudged, run(100, ranks(93, 100, 0, 1)) + unjudged, 0},
 		"a run of 30 queries":                       {run(100, ranks(31, 100, 0, 1)), run(100, ranks(31, 100, 0, 1)), 0},
+		"others in the serving run alone":           {other(50), run(100, ranks(50, 100, 0, 1)), 0},
+		"others in the candidate alone":             {run(100, ranks(50, 100, 0, 1)), other(50), 0},
 	} {
-		f := files(t, map[string]string{"qrels": qrels(100) + "q101 0 d 0\n", "baseline": c.baseline, "candidate": c.candidate})
+		f := files(t, map[string]string{"qrels": qrels(100) + strings.ReplaceAll(strings.ReplaceAll(qrels(10), " 1\n", " 0\n"), "q", "none-relevant-"), "baseline": c.baseline, "candidate": c.candidate})
 		code, _, summary := gateRun(t, f)
 		want := fmt.Sprintf("gate: %s and %s lack 51 of the 100 queries with a relevant document and hold others, such as query-100 where the qrels have q100; ", f["baseline"], f["candidate"])
 		if code != c.code || strings.HasPrefix(summary, want) != (code == 1) {

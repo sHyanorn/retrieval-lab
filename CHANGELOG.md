@@ -2,6 +2,20 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.3.0 - 2026-12-23
+
+Changes since gate-v0.2.0. Those under Changed can turn a verdict around or stop a comparison that gave one.
+
+### Changed
+
+- **The groups of `-groups` are judged.** Each is tested as the whole is, on its large drops and on its mean, and a group that fails fails the candidate ([D085](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). gate-v0.2.0 printed their lines and passed a candidate that broke one class of queries while the others improved. The groups share the level of 0.025, so with four each is tested at 0.00625, and the verdict on the whole is the same with groups and without. A group so small that it would pass even if none of its queries found anything is named in the summary; list its queries with `-must`.
+- In the report, a group's `interval` is the one it is judged by, 98.75% for four groups, where it was the 95% interval.
+- **Query IDs that are not the qrels' are an error,** exit status 1, which shows one ID of the run beside one of the qrels ([D086](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). gate-v0.2.0 scored such queries 0 in both runs and could pass the candidate. The errors are a run that writes a query ID of the qrels without its leading zeros or with `.0` after it, as a table does that reads the IDs as numbers, and a serving run and a candidate's that both lack more than half of the queries with a relevant document and hold queries the qrels lack.
+
+### Added
+
+- The report gives each group's `sign_test_p`, `can_fail`, false when the group would pass even if every query in it scored 0, and `pass`, and with more than one `-baseline` its `rebuild_floor`.
+
 ## gate-v0.2.0 - 2026-12-23
 
 Changes since gate-v0.1.0. Those under Changed can turn a verdict around or stop a comparison that gave one.

@@ -207,14 +207,15 @@ func PairedInterval(a, b []float64, samples int) (lo, hi float64) {
 	return means[samples/40], means[samples-samples/40-1]
 }
 
-// PairedTInterval is the paired t 95% interval of the mean of a[i] − b[i]:
-// the mean plus and minus the 0.975 quantile of Student's t distribution with
+// PairedTInterval is the paired t interval of the mean of a[i] − b[i] that
+// leaves the probability tail on each side, 0.025 for the 95% interval: the
+// mean plus and minus the 1 − tail quantile of Student's t distribution with
 // n − 1 degrees of freedom times s/√n, s the standard deviation of the
 // differences with n − 1 in its denominator. a and b hold n ≥ 2 values.
 // Each product is rounded before a sum takes it, as float64 does below, so
 // that arm64, where Go fuses a multiply and an add into one instruction,
 // gives the bits amd64 gives.
-func PairedTInterval(a, b []float64) (lo, hi float64) {
+func PairedTInterval(a, b []float64, tail float64) (lo, hi float64) {
 	n := float64(len(a))
 	var sum, ss float64
 	for i := range a {
@@ -225,7 +226,7 @@ func PairedTInterval(a, b []float64) (lo, hi float64) {
 		d := a[i] - b[i] - mean
 		ss += float64(d * d)
 	}
-	h := float64(tQuantile975(len(a)-1) * math.Sqrt(ss/(n-1)/n))
+	h := float64(tQuantile(len(a)-1, tail) * math.Sqrt(ss/(n-1)/n))
 	return mean - h, mean + h
 }
 
@@ -244,12 +245,12 @@ func SignTestP(k, n int) float64 {
 	return p
 }
 
-// tQuantile975 is the 0.975 quantile of Student's t distribution with df
-// degrees of freedom, the t at which P(|T| < t) is 0.95, by bisection on
+// tQuantile is the 1 − tail quantile of Student's t distribution with df
+// degrees of freedom, the t at which P(|T| < t) is 1 − 2·tail, by bisection on
 // that probability's finite series for an integer df (Abramowitz and
 // Stegun, 26.7.3 and 26.7.4) in θ = arctan(t/√df), whose cos² θ is
 // df/(df + t²) and sin θ cos θ is t√df/(df + t²).
-func tQuantile975(df int) float64 {
+func tQuantile(df int, tail float64) float64 {
 	within := func(t float64) float64 {
 		r := float64(df) + float64(t*t)
 		c2 := float64(df) / r
@@ -265,12 +266,15 @@ func tQuantile975(df int) float64 {
 		return 2 / math.Pi * (arctan(t/root) + float64(t*root/r*sum))
 	}
 	lo, hi := 0.0, 16.0
+	for within(hi) < 1-2*tail {
+		hi *= 2
+	}
 	for {
 		mid := (lo + hi) / 2
 		if mid == lo || mid == hi {
 			return hi
 		}
-		if within(mid) < 0.95 {
+		if within(mid) < 1-2*tail {
 			lo = mid
 		} else {
 			hi = mid

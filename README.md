@@ -35,7 +35,7 @@ gate: unjudged share of the top 10: baseline 0.1000, candidate 0.1075
 gate: on judged documents only: nDCG@10 0.7875 to 0.7062, change -0.0813 [-0.1944, +0.0318]
 gate: sign test of the 8 queries worse by at least 0.5 against the 1 better by as much: p 0.0195, at most 0.025
 gate: worst queries: q1 1.0000 to 0.0000, q2 1.0000 to 0.0000, q3 1.0000 to 0.0000, q4 1.0000 to 0.4307, q5 1.0000 to 0.4307
-gate: fail: 8 queries worse by at least 0.5 significantly outnumber the 1 better by as much
+gate: fail: searches that got much worse: 8, against 1 that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 0.0195, at most 0.025)
 ```
 
 - **Few judged queries:** five large drops against no gain pass the sign test, and six fail. Where no loss is acceptable, give `-max-drops 0` or list the queries in a `-must` file.

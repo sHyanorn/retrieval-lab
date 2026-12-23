@@ -481,6 +481,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Amended 2026-12-20 (D079): the interval of the change is the paired t interval, `eval.PairedTInterval`, within [−1, 1]
 - Amended 2026-12-20 (D081): `eval.ReadQrels` also reads BEIR's qrels, as TREC qrels with iteration 0
 - Amended 2026-12-22 (D082): without `-max-drops`, a sign test of the queries worse by at least `-drop` against those better by as much takes the place of a `-max-drops` of 0
+- Amended 2026-12-23 (D085): the groups of `-groups` are judged
 
 ## D067 A hybrid search answered from one branch, requests whose client has gone, and the wait for a slot
 - Date: 2026-12-17

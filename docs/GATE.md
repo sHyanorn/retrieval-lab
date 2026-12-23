@@ -60,7 +60,7 @@ The candidate fails when any of these holds, with the default flags:
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
-The sign test needs six large drops to fail a candidate, so five against no gain pass it and are left to the rule on the mean. With few judged queries, or where no loss is acceptable, give `-max-drops` or `-must`. `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.
+The sign test needs six large drops to fail a candidate, so five against no gain pass it and are left to the rule on the mean. With few judged queries, or where no loss is acceptable, give `-must`, or `-max-drops`, which also [stops many gains](#over-many-releases). `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.
 
 [D082](DECISIONS.md) compares the two defaults on 426 pairs of runs of this repository's own systems: every ordered pair of two systems on one dataset, first stages included, so each two runs in both directions. The second run of a pair is better or worse when the interval of rule 3 lies above or below 0:
 
@@ -201,6 +201,47 @@ The job fails when the gate exits with 1 or 2, and the summary is in the log and
 `search/groups.txt` names the classes of searches that must not break, which you write by hand: a line for each query of a class, with its ID in the qrels, a tab and the class, such as `part numbers`. [Groups](#groups) says how many to name. Without the file, leave `-groups` out.
 
 `search/serving.run` is what the same script prints for the search in production. Commit it beside the qrels, and replace it with `candidate.run` when that candidate is released, never before: a serving run taken from a candidate that failed hides what it lost. Run the script on production again as well when its documents or the judged queries change, so that both runs search the same documents.
+
+## Over many releases
+
+A verdict on one release can be wrong, and over a season the errors add up. These numbers come from this repository's own runs: pairs of its search systems on six English test collections, judged on queries drawn at random from each collection, whose queries all together give the truth. A release that changes one setting moves fewer queries than another system does, and a team's judged queries are seldom a fair sample of its searches, so expect to see less than the tables say. [D093](DECISIONS.md) has every count.
+
+**Some releases that change nothing fail.** In 3,000 seasons of 12 releases for each number of queries, every query was as likely to gain as to lose, and the four groups were drawn at random. These seasons had at least one failure:
+
+| Judged queries | By default | With four groups | With `-max-drops 0` |
+|---|---|---|---|
+| 25 | 21% | 22% | 80% |
+| 50 | 25% | 29% | 85% |
+| 100 | 29% | 37% | 91% |
+| 300 | 30% | 42% | 99% |
+
+**Few queries show only large losses.** These are the candidates that fail by default and with `-max-drops 0`, by their true change in the mean nDCG@10. By default the gate fails at most 1% of the gains:
+
+| True change | 25 queries | 50 queries | 100 queries | 300 queries |
+|---|---|---|---|---|
+| a loss of 0.0075 to 0.015 | 7%, with it 21% | 14%, with it 35% | 25%, with it 51% | 55%, with it 82% |
+| a loss of 0.015 to 0.03 | 11%, with it 29% | 23%, with it 47% | 44%, with it 69% | 80%, with it 95% |
+| a loss of 0.03 to 0.07 | 21%, with it 62% | 42%, with it 82% | 68%, with it 95% | 95%, with it 100% |
+| a loss of 0.07 to 0.15 | 55%, with it 94% | 79%, with it 99% | 95%, with it 100% | 100%, with it 100% |
+| a gain of 0.0075 to 0.015 | with it 11% | with it 16% | with it 20% | with it 27% |
+| a gain of 0.015 to 0.03 | with it 13% | with it 19% | with it 26% | with it 38% |
+| a gain of 0.03 to 0.07 | with it 24% | with it 36% | with it 46% | with it 59% |
+| a gain of 0.07 to 0.15 | with it 34% | with it 51% | with it 67% | with it 84% |
+
+With 25 queries, `-max-drops 0` finds three times as many losses of 0.03 to 0.07, and it stops a quarter of the gains of that size. Its cost grows with the number of queries, so it suits a small set whose failures somebody looks at one by one.
+
+**A slow slide ships.** Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it. A release that fails is held back. This is the part of the loss that ships:
+
+| Judged queries | Gated against the run released last | And against the season's first run |
+|---|---|---|
+| 25 | 100% | 94% |
+| 50 | 98% | 87% |
+| 100 | 92% | 74% |
+| 300 | 68% | 47% |
+
+With the second comparison at 100 queries, some release failed in 78% of these seasons, against 42% without it, and in 13% against 8% of the seasons that change nothing. Most of the loss has shipped by then.
+
+**Keep the run released last as the serving run, and judge more queries where a slow slide matters:** 300 in place of 100 held back more of this one than the second comparison did. To look for a slide that has shipped, keep the season's first run and gate the current one against it by itself. A further `-baseline` flag is for [rebuilds](#rebuilds-of-an-approximate-index) and would allow the loss.
 
 ## The JSON report
 

@@ -735,3 +735,36 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What decides the advice: docs/GATE.md recommends the second comparison when, at 100 queries and in the band 0.03 to 0.07, it keeps back at least a quarter of the loss that ships without it. The rule on the number of queries follows from the same table
 - What the sets cannot show: the pairs are whole systems of one repository, on English test collections and nDCG@10. A release that changes a setting moves fewer queries. Drawn queries are a fair sample of the truth, which a team's judged queries seldom are, so a team sees less than these numbers say. The pairs of a dataset share its queries and systems, so there are fewer independent trials than draws
 - The registration was committed in aae782c. Before anything was measured, the numbers of pairs in the two lower bands were corrected from 21 and 36, counted on changes rounded to four decimals, and the code was tried with 1 to 4 draws a cell, whose rates were not read
+- Result, measured once on 2026-12-23 at 5012a32, in 157 seconds. `results/gate-seasons` has the counts by dataset and pair, and `TestStatedSeasonRates` holds these tables and docs/GATE.md's to them. Seasons in which nothing changes, 3,000 at each number of queries:
+
+  | Judged queries | A failure without groups | With four groups | With `-max-drops 0` | Releases that fail, of 36,000: without groups, with four, with `-max-drops 0` |
+  |---|---|---|---|---|
+  | 25 | 625 (20.8%) | 646 (21.5%) | 2,394 (79.8%) | 704, 730, 14,332 |
+  | 50 | 742 (24.7%) | 875 (29.2%) | 2,544 (84.8%) | 832, 1,024, 18,065 |
+  | 100 | 864 (28.8%) | 1,119 (37.3%) | 2,740 (91.3%) | 972, 1,347, 20,937 |
+  | 300 | 904 (30.1%) | 1,267 (42.2%) | 2,958 (98.6%) | 1,053, 1,620, 24,980 |
+
+- Result, a change of a given size, the draws that fail by default and with `-max-drops 0`:
+
+  | Change over all queries | Draws at each number of queries | 25 queries | 50 | 100 | 300 |
+  |---|---|---|---|---|---|
+  | loss of 0.0075 to 0.015 | 4,400 | 290, 923 | 618, 1,553 | 1,104, 2,242 | 2,404, 3,604 |
+  | loss of 0.015 to 0.03 | 6,800 | 763, 2,001 | 1,564, 3,184 | 2,965, 4,692 | 5,451, 6,464 |
+  | loss of 0.03 to 0.07 | 7,600 | 1,575, 4,691 | 3,197, 6,235 | 5,168, 7,212 | 7,184, 7,593 |
+  | loss of 0.07 to 0.15 | 8,000 | 4,365, 7,505 | 6,304, 7,916 | 7,629, 7,997 | 7,996, 8,000 |
+  | gain of 0.0075 to 0.015 | 4,400 | 29, 480 | 26, 693 | 9, 893 | 6, 1,175 |
+  | gain of 0.015 to 0.03 | 6,800 | 26, 900 | 6, 1,302 | 7, 1,791 | 24, 2,573 |
+  | gain of 0.03 to 0.07 | 7,600 | 10, 1,839 | 10, 2,768 | 0, 3,507 | 15, 4,492 |
+  | gain of 0.07 to 0.15 | 8,000 | 1, 2,691 | 0, 4,079 | 0, 5,387 | 1, 6,713 |
+
+- Result, a slow slide of 0.03 to 0.07, 0.0431 on average, over eight releases, 3,800 seasons at each number of queries:
+
+  | Judged queries | Loss that ships against the last run, and against the first too | Seasons with a failure | Seasons with a failure when nothing changes |
+  |---|---|---|---|
+  | 25 | 0.0430 (99.8%), 0.0406 (94.2%) | 54, 1,048 | 12, 168 |
+  | 50 | 0.0424 (98.3%), 0.0373 (86.5%) | 434, 2,018 | 84, 252 |
+  | 100 | 0.0397 (92.1%), 0.0320 (74.1%) | 1,598, 2,979 | 286, 488 |
+  | 300 | 0.0291 (67.5%), 0.0202 (46.8%) | 3,325, 3,691 | 670, 819 |
+
+- What follows: at 100 queries the second comparison keeps back 19.5% of the loss that ships without it, less than the quarter registered, so docs/GATE.md does not recommend it for every release. It names it as a way to look for a slide that has shipped, since some release fails in 78% of the seasons in place of 42%. Going from 100 to 300 queries keeps back 26.7%. More queries do not always do more: from 25 to 50 they keep back 1.5% and from 50 to 100 6.3%, where the second comparison keeps back 5.6% at 25 and 12.0% at 50. In the trial, with 120 queries, a slide of eight releases ended at -0.018 with one comparison and at -0.016 with two, which agrees
+- A lower band of the slide, 0.015 to 0.03, ships 95.4% at 100 queries and 85.2% with the second comparison; the band above, 0.07 to 0.15, ships 70.7% and 46.0%

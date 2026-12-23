@@ -44,7 +44,9 @@
 // negative change in the mean from one of these runs to another (D071). A
 // rebuild's run that lacks a query of the qrels with a relevant document
 // that the first holds is an error, as is the first when it lacks one the
-// candidate holds (D074).
+// candidate holds (D074). The line "q7 Q0 none 1 0 none" says that a run found
+// nothing for q7: the run holds the query, which counts as missing from it in
+// every other way (D087).
 //
 // Qrels that judge no document relevant are an error. A run that writes a
 // query ID of the qrels without its leading zeros or with a ".0" is an error,
@@ -97,6 +99,10 @@ type options struct {
 	drop, minChange    float64
 	countRule          bool
 }
+
+// version is that of CHANGELOG.md's newest section with one, whose tag the
+// release makes.
+const version = "gate-v0.3.0"
 
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
@@ -240,7 +246,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		return err
 	})
 	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the paired t 95% interval of the change in the mean")
-	version := fs.Bool("version", false, "print the gate's module version and exit")
+	showVersion := fs.Bool("version", false, "print the gate's version and the commit it was built from, and exit")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -253,13 +259,12 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gate: unexpected argument %s; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n", fs.Arg(0)) //nolint:errcheck // the exit status reports the error
 		return 1
 	}
-	if *version {
-		info, ok := debug.ReadBuildInfo()
-		if !ok {
-			fmt.Fprintln(stderr, "gate: no build information in the binary") //nolint:errcheck // the exit status reports the error
-			return 1
+	if *showVersion {
+		module := ""
+		if info, ok := debug.ReadBuildInfo(); ok {
+			module = info.Main.Version
 		}
-		if _, err := fmt.Fprintln(stdout, "gate", info.Main.Version); err != nil {
+		if _, err := fmt.Fprintln(stdout, version+", commit "+commit(module)); err != nil {
 			return 1
 		}
 		return 0
@@ -279,6 +284,18 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	return 0
+}
+
+// commit is the commit in module, the version that the go command writes into
+// a binary built from a checkout or by go install, which ends with 12 digits of
+// it: v0.0.0-20261222150022-c89354eda056, with +dirty after it when the
+// checkout was modified. A binary built without it says unknown.
+func commit(module string) string {
+	i := strings.LastIndex(module, "-")
+	if i < 0 {
+		return "unknown"
+	}
+	return module[i+1:]
 }
 
 // check reads the inputs, scores the runs and compares the candidate with
@@ -324,8 +341,11 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		unknown[path] = others
 		top, s, sj, judged, unj := eval.Run{}, make([]float64, len(qids)), make([]float64, len(qids)), false, 0.0
 		for i, qid := range qids {
-			hits, ok := run[qid]
-			if !ok {
+			hits := run[qid]
+			if len(hits) == 1 && hits[0].DocID == "none" { // the line that says the engine found nothing (D087)
+				hits, top[qid] = nil, nil
+			}
+			if len(hits) == 0 {
 				unj++
 				continue
 			}
@@ -369,7 +389,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	// A query the first baseline lacks would score 0 there, as in a run cut
 	// short, and hide what the candidate loses on the others (D074).
 	if lacks := lacking(qrels, base, cand); len(lacks) > 0 {
-		return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as \"%s Q0 none 1 0 none\"",
+		return report{}, fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; for a query the engine finds nothing for, write the line \"%s Q0 none 1 0 none\", which the gate reads as no result",
 			basePaths[0], len(lacks), candPath, listed(lacks, 5), lacks[0])
 	}
 	// Queries that neither run holds score 0 in both. Where the runs hold
@@ -379,7 +399,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	for _, qid := range qids {
 		if relevant(qrels[qid]) {
 			judged++
-			if base[qid] == nil && cand[qid] == nil {
+			_, inBase := base[qid]
+			_, inCand := cand[qid]
+			if !inBase && !inCand {
 				neither = append(neither, qid)
 			}
 		}
@@ -411,9 +433,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	if len(basePaths) > 1 {
 		rebuilds = &baselines{basePaths, baseScores}
 	}
-	lacks := missing(qrels, cand)
+	lacks := unanswered(qrels, cand)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
-	rep.MissingBaseline, rep.MissingCandidate = missing(qrels, base), lacks
+	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base), lacks
 	rep.Unjudged = unjudged{baseUnjudged, candUnjudged}
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
@@ -721,14 +743,18 @@ func missing[A, B any](qrels map[string]A, run map[string]B) []string {
 	return out
 }
 
+// unanswered returns, in ID order, the queries of qrels for which run, cut to
+// its top k, holds no document: those it lacks and those whose only line is
+// the document "none".
+func unanswered(qrels eval.Qrels, run eval.Run) []string {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(qrels)), func(qid string) bool { return len(run[qid]) > 0 })
+}
+
 // lacking returns, in ID order, the queries of qrels with a relevant
-// document that run lacks and held holds. A query with none scores 0 in
-// every run, so its absence hides nothing.
+// document that run lacks and held has documents for. A query with none
+// scores 0 in every run, so its absence hides nothing.
 func lacking(qrels eval.Qrels, run, held eval.Run) []string {
-	return slices.DeleteFunc(missing(qrels, run), func(qid string) bool {
-		_, ok := held[qid]
-		return !ok || !relevant(qrels[qid])
-	})
+	return slices.DeleteFunc(missing(qrels, run), func(qid string) bool { return len(held[qid]) == 0 || !relevant(qrels[qid]) })
 }
 
 // listed joins the first n IDs, and says how many more there are.

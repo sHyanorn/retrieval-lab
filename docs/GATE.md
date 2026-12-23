@@ -4,13 +4,13 @@
 
 ## Install
 
-With Go 1.27.3 or later, this builds the gate from the main branch:
+With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.3.0
 ```
 
-Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
+Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
 
 | System | File |
 |---|---|
@@ -21,7 +21,7 @@ Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retr
 
 Rename the file to `gate`, or `gate.exe` on Windows. On Linux and macOS make it executable with `chmod +x gate`. macOS quarantines a binary downloaded in a browser, and `xattr -d com.apple.quarantine gate` clears it once.
 
-This page describes the main branch. [CHANGELOG.md](../CHANGELOG.md) lists what changed since each release.
+This page describes the version above. [CHANGELOG.md](../CHANGELOG.md) lists what changed since each release.
 
 ## Files
 
@@ -47,7 +47,7 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 | `-max-drops` |  | the number of large drops allowed; without it, the sign test judges them |
 | `-min-change` | `0` | the lowest upper end allowed for the interval of the change in the mean, of the whole and, when it is below 0, of each group |
 | `-worst` | `20` | the number of the worst queries in the report; the summary names the first five of them |
-| `-version` |  | print the gate's module version and exit |
+| `-version` |  | print the gate's version and the commit it was built from, and exit |
 
 ## Rules
 
@@ -56,7 +56,7 @@ The candidate fails when any of these holds, with the default flags:
 1. **A `-must` query is lost.** It has a relevant document in the serving run's top 10 and none in the candidate's.
 2. **Large drops outnumber large gains.** The queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain 0.5 or more, by a one-sided exact sign test with p at most 0.025. With `-max-drops N`, more than N queries lose 0.5 or more.
 3. **The mean falls.** The upper end of the paired t 95% interval of the change in the mean is below `-min-change`.
-4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop.
+4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run; the line of any other document counts as an answer.
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
@@ -89,7 +89,7 @@ The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an err
 
 | Error | What to do |
 |---|---|
-| the serving run lacks a query with a relevant document that the candidate's run holds: a run cut short would score the queries it lacks 0 and hide what the candidate loses | for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as `q7 Q0 none 1 0 none` |
+| the serving run lacks a query with a relevant document that the candidate's run holds: a run cut short would score the queries it lacks 0 and hide what the candidate loses | for a query the engine finds nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document |
 | the run of a rebuild lacks such a query that the serving run holds | the same |
 | a run or qrels file is JSON or CSV | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
 | a file is in UTF-16, as Windows PowerShell 5.1's `>` writes one | save it as UTF-8 |
@@ -102,6 +102,8 @@ The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an err
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
 | a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score |
 | every line of most of a run's queries has the same score and the order is in the rank column alone | write a score that falls with the rank, such as the negated rank |
+| a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
+| a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
 | an argument has no flag, as when the shell expands `-baseline rebuild-*.run` | give each run its own `-baseline` |
 
 An error in a line of a file or in a flag's value names the line or the flag.
@@ -126,8 +128,8 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 ```
 
 - **The first line** covers all queries: the mean nDCG@10 of the serving run and of the candidate, the change with its paired t 95% interval, the numbers of queries better, equal and worse, and the numbers of large drops and large gains. A line then gives the level and the interval of [the groups](#groups), and each group has a line of the first one's form.
-- **Unjudged share** is the share of each run's top 10 that the qrels do not judge. A new engine that ranks documents nobody has judged can fail for them alone: a candidate's share well above the baseline's asks for judging its new documents before the verdict is trusted.
-- **On judged documents only** gives the change with the documents the qrels do not judge left out of both runs, as `trec_eval -J` scores them. It shows what those documents cost the candidate and leaves the verdict as it is.
+- **Unjudged share** is the share of each run's top 10 that the qrels do not judge.
+- **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. A candidate can fail for ranking documents nobody has judged, and this line shows it: when its change is much smaller than the first line's, judge the candidate's new documents before you trust the verdict. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query: `gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q5; each scored at least 0.5 on nDCG@10's scale from 0 to 1`.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or `gate: pass`. A reason says what happened to the searches, then names the rule.
@@ -153,6 +155,37 @@ The summary and the report name the pair of each.
 
 On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries drop by 0.5 or more between two builds that differ only in their seed, and its mean nDCG@10 changes by at most 0.0040 (12 ordered pairs; 5 to 48 drops over all eight models of the [study](STUDY.md)).
 
+## In CI
+
+This GitHub Actions workflow gates each pull request. `search/run-queries.sh` stands for your own script, which runs the judged queries on the changed search and prints a TREC run:
+
+```yaml
+name: search-gate
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.3.0
+      - run: search/run-queries.sh > candidate.run
+      - name: Gate
+        run: gate -qrels search/qrels.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
+      - name: Show the gate's summary
+        if: always()
+        run: sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
+```
+
+The job fails when the gate exits with 1 or 2, and the summary is in the log and on the run's page, which the check on the pull request links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+
+`search/serving.run` is what the same script prints for the search in production. Commit it beside the qrels, and replace it with `candidate.run` when that candidate is released, never before: a serving run taken from a candidate that failed hides what it lost. Run the script on production again as well when its documents or the judged queries change, so that both runs search the same documents.
+
 ## The JSON report
 
 | Key | Value |
@@ -169,7 +202,7 @@ On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries dr
 | `judged_only` | the mean nDCG@k of the first baseline run, `baseline`, and of the candidate run, `candidate`, their `change` and its paired t 95% `interval`, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `judged_only` score them; no fail rule reads them |
 | `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `sign_test_p` over its queries, with the 1 − 0.05/G `interval` for G groups; with more than one `-baseline`, the `rebuild_floor` of its queries; `can_fail`, false when the group would pass even if every query in it scored 0; and `pass`, false when it fails the candidate |
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
-| `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, which score 0 |
+| `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, or answers with the document "none" alone, which score 0 |
 | `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |
 | `failures` | a sentence for each rule the candidate or one of its groups fails, as the summary prints it |
 | `pass` | true when the candidate passes |

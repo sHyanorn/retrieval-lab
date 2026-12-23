@@ -97,7 +97,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   run:
-    needs: build
+    needs: [version, build]
     strategy:
       matrix:
         include:
@@ -118,16 +118,18 @@ jobs:
         with:
           name: gate
           path: dist
-      # The version ends with the commit; "+dirty" after it would say that the
-      # binary was built from modified source.
+      # -version prints the tag and the commit; "+dirty" after it would say
+      # that the binary was built from modified source.
       - run: |
           chmod +x "dist/$FILE"
           "dist/$FILE" -h
           version=$("dist/$FILE" -version)
           echo "$version"
-          [[ $version == *-${GITHUB_SHA::12} ]] || { echo "::error::$FILE says \"$version\", which does not end with the commit ${GITHUB_SHA::12}."; exit 1; }
+          want="$TAG, commit ${GITHUB_SHA::12}"
+          [ "$version" = "$want" ] || { echo "::error::$FILE says \"$version\", want \"$want\"."; exit 1; }
         env:
           FILE: ${{ matrix.file }}
+          TAG: ${{ needs.version.outputs.tag }}
 
   release:
     needs: [version, build, run]

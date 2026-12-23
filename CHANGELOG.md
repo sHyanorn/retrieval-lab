@@ -11,10 +11,20 @@ Changes since gate-v0.2.0. Those under Changed can turn a verdict around or stop
 - **The groups of `-groups` are judged.** Each is tested as the whole is, on its large drops and on its mean, and a group that fails fails the candidate ([D085](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). gate-v0.2.0 printed their lines and passed a candidate that broke one class of queries while the others improved. The groups share the level of 0.025, so with four each is tested at 0.00625, and the verdict on the whole is the same with groups and without. A group so small that it would pass even if none of its queries found anything is named in the summary; list its queries with `-must`.
 - In the report, a group's `interval` is the one it is judged by, 98.75% for four groups, where it was the 95% interval.
 - **Query IDs that are not the qrels' are an error,** exit status 1, which shows one ID of the run beside one of the qrels ([D086](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). gate-v0.2.0 scored such queries 0 in both runs and could pass the candidate. The errors are a run that writes a query ID of the qrels without its leading zeros or with `.0` after it, as a table does that reads the IDs as numbers, and a serving run and a candidate's that both lack more than half of the queries with a relevant document and hold queries the qrels lack.
+- **The line `q7 Q0 none 1 0 none` means no result in every run.** The gate asks for it in a serving run whose engine finds nothing for a query. An export script then writes it for the candidate too, where gate-v0.2.0 took it for an answer, so that a query that had lost its results was no longer missing ([D087](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). A query whose only document is `none` now counts as missing from the run. The line of any other document is an answer as before.
+- `-version` prints the version and the commit, `gate-v0.3.0, commit` and 12 digits, for a downloaded binary and after `go install` alike. It printed the Go module's version, such as `gate v0.0.0-20261222150022-c89354eda056`.
+- The sentences of `gate: fail:` and of the report's `failures` first say what happened to the searches and then name the rule ([D088](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). A script that searches them for the old words needs the new ones.
 
 ### Added
 
+- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci) has a GitHub Actions workflow that installs a fixed version, shows the summary and fails when the gate does.
+- The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) reads the answer of Elasticsearch or OpenSearch to an `_msearch`.
+
 - The report gives each group's `sign_test_p`, `can_fail`, false when the group would pass even if every query in it scored 0, and `pass`, and with more than one `-baseline` its `rebuild_floor`.
+
+### Fixed
+
+- The error for a score with a decimal comma, or a grade that is no whole number, says what to write in place of Go's `strconv.ParseFloat`.
 
 ## gate-v0.2.0 - 2026-12-23
 

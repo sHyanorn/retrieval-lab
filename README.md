@@ -14,18 +14,19 @@ Hybrid search in Go, measured against published numbers, and a release gate: a c
 `gate` compares the run of a candidate release with the run serving now, query by query. It exits with 0 when the candidate passes, 2 when it fails and 1 on an error.
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@latest
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.3.0
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install). The rules below need gate-v0.2.0 or later; gate-v0.1.0 fails a candidate on a single query that loses 0.5 or more.
+Runs and qrels are TREC files; [docs/OWN-DATA.md](docs/OWN-DATA.md) makes them from JSON or CSV. Without Go 1.27.3 or later, take a [binary](docs/GATE.md#install). For CI, copy the [workflow](docs/GATE.md#in-ci).
 
 The candidate fails when:
 
 - the queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain as much (sign test, p at most 0.025);
 - the 95% interval of the change in the mean lies below 0;
 - its run lacks a query that scored 0.5 or more in the serving run;
-- a query you list with `-must` loses every relevant document from its top 10.
+- a query you list with `-must` loses every relevant document from its top 10;
+- a group of queries you name with `-groups` fails one of the first two rules by itself.
 
 This candidate improves 17 of 40 queries, and the interval of the change in its mean includes 0. It fails because eight queries drop by 0.5 or more and only one gains as much:
 
@@ -39,10 +40,10 @@ gate: fail: searches that got much worse: 8, against 1 that got much better; eac
 ```
 
 - **Few judged queries:** five large drops against no gain pass the sign test, and six fail. Where no loss is acceptable, give `-max-drops 0` or list the queries in a `-must` file.
-- **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. When the candidate's unjudged share is well above the baseline's, judge its new documents before you trust the verdict.
+- **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. When the change `on judged documents only` is much smaller than the first line's, judge its new documents before you trust the verdict.
 - **A rebuilt approximate index** moves queries by itself. Pass the runs of three rebuilds of the serving index with other seeds as further `-baseline` flags, and the gate [allows for that movement](docs/GATE.md#rebuilds-of-an-approximate-index).
 
-The 180 pairs above are among 426: every ordered pair of two of this repository's own systems on one dataset, first stages included ([all counts](docs/GATE.md#rules)). [docs/GATE.md](docs/GATE.md) has every flag, error and report key.
+[docs/GATE.md](docs/GATE.md) has every flag, error and report key, and the [counts](docs/GATE.md#rules) behind the 180 pairs above.
 
 ## Results
 

@@ -517,13 +517,16 @@ func anotherForm(path, kind, wayOut string, renamed map[string]string) error {
 // hold both 12 and 012, and the qrels list few of its documents, so it takes 3
 // such documents, and the run must hold none of them as the qrels write it, for
 // any query, nor any other judged document that a number would write otherwise.
-// Nor may the qrels judge one of the other forms, for any query, since both
-// are then documents.
+// Nor may the qrels judge two forms of a number, for one query or for two, since
+// both are then documents.
 func renamedDocuments(qrels eval.Qrels, run eval.Run) map[string]string {
 	renamed := map[string]string{}
 	for qid, judged := range qrels {
 		forms := map[string]string{}
 		for doc := range judged {
+			if _, both := forms[number(doc)]; both {
+				return nil
+			}
 			forms[number(doc)] = doc
 		}
 		for _, h := range run[qid] {

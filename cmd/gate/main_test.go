@@ -1292,7 +1292,9 @@ func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
 		"two documents":                {file(judge, doc("0", 2)), file(found, doc("0", 2)), file(found, doc("", 2)), ""},
 		"one as written":               {file(judge, doc("0", 9)), long, short + "q20 Q0 013 2 8 t\n", ""},
 		"each beside its other form":   {file(judge, doc("0", 9)), long, short + strings.ReplaceAll(strings.Join(strings.SplitAfter(long, "\n")[:9], ""), " 1 9 t", " 2 8 t"), ""},
+		"both forms in the run":        {file(judge, doc("", 9)), short, short + strings.ReplaceAll(strings.Join(strings.SplitAfter(long, "\n")[:9], ""), " 1 9 t", " 2 8 t"), ""},
 		"the other form judged":        {file(judge, doc("0", 9)) + "q20 0 13 0\n", short, short, ""},
+		"judged for the same query":    {file(judge, doc("0", 9)) + "q3 0 13 0\n", short, short, ""},
 		"another as written":           {file(judge, doc("0", 9)) + "q20 0 077 0\n", long, short + "q20 Q0 077 2 8 t\n", ""},
 	} {
 		f := files(t, map[string]string{"qrels": c.qrels, "baseline": c.baseline, "candidate": c.candidate})
@@ -1327,6 +1329,7 @@ func TestQueriesThatNeitherRunHolds(t *testing.T) {
 		"51 under other IDs":                        {other(50), other(50), 1},
 		"50 under other IDs":                        {other(51), other(51), 0},
 		"51 in the candidate alone":                 {run(100, first), other(50), 2},
+		"51 there, and others in both":              {run(100, first) + unjudged, other(50), 2},
 		"8 with no result, among 500 nobody judged": {run(100, ranks(93, 100, 0, 1)) + unjudged, run(100, ranks(93, 100, 0, 1)) + unjudged, 0},
 		"a run of 30 queries":                       {run(100, ranks(31, 100, 0, 1)), run(100, ranks(31, 100, 0, 1)), 0},
 		"others in the serving run alone":           {other(50), run(100, ranks(50, 100, 0, 1)), 0},

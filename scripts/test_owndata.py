@@ -54,9 +54,10 @@ def test_msearch_with_a_failed_search(tmp_path):
     done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": json.dumps(queries), "qrels.json": "{}"})
     assert (done.returncode, done.stderr) == (1, "query q1 failed: Failed to parse query [coffee (hot]\n")
     # An engine that names no root cause gives its reason beside it.
-    answer["responses"][1]["error"]["root_cause"] = []
-    done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": json.dumps(queries), "qrels.json": "{}"})
-    assert done.stderr == "query q1 failed: all shards failed\n" and not (tmp_path / "run.txt").exists()
+    error = answer["responses"][1]["error"]
+    for answer["responses"][1]["error"] in ({**error, "root_cause": []}, {k: v for k, v in error.items() if k != "root_cause"}):
+        done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": json.dumps(queries), "qrels.json": "{}"})
+        assert done.stderr == "query q1 failed: all shards failed\n" and not (tmp_path / "run.txt").exists()
 
 
 def test_csv(tmp_path):

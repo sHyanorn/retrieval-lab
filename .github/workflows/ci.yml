@@ -199,7 +199,9 @@ jobs:
       - run: python -m pytest -q -p no:cacheprovider
         working-directory: step5
       # The test of the log route: its files at full size, their check, a
-      # truncated or changed log, the start command in its dry run.
+      # truncated or changed log, the start command in its dry run. And the
+      # workflow of docs/GATE.md with a candidate that passes and one that
+      # fails, and the conversions of docs/OWN-DATA.md.
       - run: python -m pytest -q -p no:cacheprovider
         working-directory: scripts
       # How many of the dry run's CPU reference files equal step 3's.

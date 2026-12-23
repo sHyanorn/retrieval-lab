@@ -1021,6 +1021,36 @@ func TestRebuildMissingAQuery(t *testing.T) {
 	}
 }
 
+// The line "q20 Q0 none 1 0 none" says that the engine found nothing for q20
+// (D087). An export script that writes it for the serving run writes it for the
+// candidate too, and there the query is missing as without the line, so the
+// candidate fails: the exit status, the report and the summary are the same.
+// The line of any other document is an answer. In the serving run the line
+// holds the query, which the candidate finds, and scores it 0.
+func TestLineOfNoResult(t *testing.T) {
+	lost := run(20, except(20, 0))
+	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "candidate": lost})
+	code, _, without := gateRun(t, f)
+	for doc, same := range map[string]bool{"none": true, "u1": false} {
+		if err := os.WriteFile(f["candidate"], []byte(lost+"q20 Q0 "+doc+" 1 0 none\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		withLine, rep, summary := gateRun(t, f)
+		if same && (code != 2 || withLine != code || summary != without || !slices.Equal(rep.MissingCandidate, []string{"q20"})) || !same && withLine != 0 {
+			t.Errorf("%s: exit %d, summary\n%s\nwithout the line, exit %d\n%s", doc, withLine, summary, code, without)
+		}
+	}
+	f = files(t, map[string]string{"qrels": qrels(20), "baseline": lost + "q20 Q0 none 1 0 none\n", "candidate": run(20, first), "neither": lost})
+	if code, rep, summary := gateRun(t, f); code != 0 || rep.Better != 1 || !slices.Equal(rep.MissingBaseline, []string{"q20"}) {
+		t.Errorf("in the serving run: exit %d\n%s", code, summary)
+	}
+	// The candidate's line for a query that the serving run lacks hides nothing.
+	f["baseline"], f["candidate"] = f["neither"], f["baseline"]
+	if code, _, summary := gateRun(t, f); code != 0 {
+		t.Errorf("in the candidate alone: exit %d\n%s", code, summary)
+	}
+}
+
 // A baseline cut short, as by a job killed before its end, lacks the
 // queries of its last lines, which would score 0 and hide the candidate's
 // losses: half of 20 queries fall from rank 1 to rank 2, a change of -0.1845
@@ -1035,7 +1065,7 @@ func TestBaselineLackingQueriesOfTheCandidate(t *testing.T) {
 	}
 	f["baseline"] = f["cut"]
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; for a query the engine finds nothing for, write a line of a document the qrels do not judge, such as \"q15 Q0 none 1 0 none\"\n", f["cut"], f["candidate"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; for a query the engine finds nothing for, write the line \"q15 Q0 none 1 0 none\", which the gate reads as no result\n", f["cut"], f["candidate"]); code != 1 || summary != want {
 		t.Fatalf("baseline cut short: exit %d, stderr %q, want %q", code, summary, want)
 	}
 }
@@ -1203,22 +1233,43 @@ func TestUnexpectedArguments(t *testing.T) {
 	}
 }
 
-// -version prints the module's version that the go command wrote into the
-// binary, and exits 0; with an argument of no flag it is an error, as
-// without -version.
+// -version prints the version of CHANGELOG.md's newest section that has one,
+// and the commit from the module's version that the go command wrote into the
+// binary, and exits 0; with an argument of no flag it is an error, as without
+// -version. README.md and docs/GATE.md install that version.
 func TestVersion(t *testing.T) {
+	newest := regexp.MustCompile(`(?m)^## (gate-v\S+) - `).FindSubmatch(document(t, "CHANGELOG.md"))
+	if newest == nil || string(newest[1]) != version {
+		t.Errorf("version is %s, CHANGELOG.md's newest section %q", version, newest)
+	}
+	for _, path := range []string{"README.md", "docs/GATE.md"} {
+		installs := regexp.MustCompile(`cmd/gate@(\S+)`).FindAllSubmatch(document(t, path), -1)
+		if len(installs) == 0 {
+			t.Errorf("%s does not install the gate", path)
+		}
+		for _, m := range installs {
+			if string(m[1]) != version {
+				t.Errorf("%s installs %s, want %s", path, m[1], version)
+			}
+		}
+	}
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		t.Fatal("no build information")
 	}
 	var stdout, stderr bytes.Buffer
-	if code := gate([]string{"-version"}, &stdout, &stderr); code != 0 || stdout.String() != "gate "+info.Main.Version+"\n" || stderr.Len() != 0 {
-		t.Fatalf("exit %d, stdout %q, stderr %q, want gate %s", code, stdout.String(), stderr.String(), info.Main.Version)
+	if want := version + ", commit " + commit(info.Main.Version) + "\n"; gate([]string{"-version"}, &stdout, &stderr) != 0 || stdout.String() != want || stderr.Len() != 0 {
+		t.Fatalf("stdout %q, stderr %q, want %q", stdout.String(), stderr.String(), want)
 	}
 	stdout.Reset()
 	want := "gate: unexpected argument extra; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n"
 	if code := gate([]string{"-version", "extra"}, &stdout, &stderr); code != 1 || stdout.Len() != 0 || stderr.String() != want {
 		t.Fatalf("-version extra: exit %d, stdout %q, stderr %q, want %q", code, stdout.String(), stderr.String(), want)
+	}
+	for module, want := range map[string]string{"v0.0.0-20261222150022-c89354eda056": "c89354eda056", "v0.0.0-20261222150022-c89354eda056+dirty": "c89354eda056+dirty", "(devel)": "unknown", "": "unknown"} {
+		if got := commit(module); got != want {
+			t.Errorf("commit(%q) = %q, want %q", module, got, want)
+		}
 	}
 }
 

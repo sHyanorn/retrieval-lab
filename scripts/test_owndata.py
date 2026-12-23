@@ -8,17 +8,25 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# The answer of Elasticsearch 9.2.0 to an _msearch of three searches, the second of which finds nothing.
+# The answers of Elasticsearch 9.2.0 to an _msearch of three searches: in the first the second search finds
+# nothing, and in the other it does not parse and the third names an index that is not there.
 MSEARCH = os.path.join(REPO, "scripts", "testdata", "msearch.json")
+FAILED = os.path.join(REPO, "scripts", "testdata", "msearch-failed.json")
 
 
-def convert(tmp_path, which, files):
-    """Run the document's Python block number which on files, and return the TREC files it writes."""
+def execute(tmp_path, which, files):
+    """Run the document's Python block number which on files."""
     with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
         block = re.findall(r"(?ms)^```python\n(.*?)^```$", f.read())[which]
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    subprocess.run([sys.executable, "-c", block], cwd=tmp_path, check=True)
+    return subprocess.run([sys.executable, "-c", block], cwd=tmp_path, check=False, capture_output=True, text=True)
+
+
+def convert(tmp_path, which, files):
+    """Run it, and return the TREC files it writes."""
+    done = execute(tmp_path, which, files)
+    assert done.returncode == 0, done.stderr
     return [(tmp_path / name).read_text(encoding="utf-8") for name in ("run.txt", "qrels.txt")]
 
 
@@ -37,6 +45,18 @@ def test_msearch(tmp_path):
     want = [[q, h["_id"], str(h["_score"])] for q, r in zip(queries, json.loads(answer)["responses"]) for h in r["hits"]["hits"]]
     want.insert(1, ["q1", "none", "0"])
     assert [[f[0], f[2], f[4]] for f in lines] == want and len(want) == 4
+
+
+def test_msearch_with_a_failed_search(tmp_path):
+    with open(FAILED, encoding="utf-8") as f:
+        answer = json.load(f)
+    queries = {"q9": "espresso", "q1": "coffee (hot", "q5": "water"}
+    done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": json.dumps(queries), "qrels.json": "{}"})
+    assert (done.returncode, done.stderr) == (1, "query q1 failed: Failed to parse query [coffee (hot]\n")
+    # An engine that names no root cause gives its reason beside it.
+    answer["responses"][1]["error"]["root_cause"] = []
+    done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": json.dumps(queries), "qrels.json": "{}"})
+    assert done.stderr == "query q1 failed: all shards failed\n" and not (tmp_path / "run.txt").exists()
 
 
 def test_csv(tmp_path):

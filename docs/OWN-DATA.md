@@ -21,8 +21,11 @@ with open("run.json", encoding="utf-8-sig") as f:
     run = json.load(f)
 if "responses" in run:
     with open("queries.json", encoding="utf-8-sig") as f:
-        answers = zip(json.load(f), run["responses"], strict=True)
-    run = {q: {h["_id"]: h["_score"] for h in a["hits"]["hits"]} for q, a in answers}
+        answers = dict(zip(json.load(f), run["responses"], strict=True))
+    for q, a in answers.items():
+        if "error" in a:
+            raise SystemExit(f"query {q} failed: {(a['error']['root_cause'] or [a['error']])[0]['reason']}")
+    run = {q: {h["_id"]: h["_score"] for h in a["hits"]["hits"]} for q, a in answers.items()}
 with open("run.txt", "w", encoding="utf-8") as out:
     for q, docs in run.items():
         for d, score in (docs or {"none": 0}).items():  # no result

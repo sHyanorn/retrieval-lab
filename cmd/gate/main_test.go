@@ -1175,10 +1175,12 @@ func TestQueryIDsThatDifferInTheirZeros(t *testing.T) {
 // of the judged ones as the qrels write it, here for a query that does not
 // judge it, or another judged document whose ID starts with a zero. The
 // queries q1 to q9 judge the documents 011 to 019 and q10 to q20 judge x10 to
-// x20.
+// x20; of two documents, q3 to q9 judge x3 to x9 too.
 func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
-	doc := func(zero string) func(int) string {
-		return func(i int) string { return fmt.Sprintf(map[bool]string{true: zero + "1%d", false: "x%d"}[i <= 9], i) }
+	doc := func(zero string, last int) func(int) string {
+		return func(i int) string {
+			return fmt.Sprintf(map[bool]string{true: zero + "1%d", false: "x%d"}[i <= last], i)
+		}
 	}
 	file := func(line string, doc func(int) string) string {
 		var b strings.Builder
@@ -1188,15 +1190,14 @@ func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
 		return b.String()
 	}
 	judge, found := "q%d 0 %s 1\n", "q%d Q0 %s 1 9 t\n"
-	short, long := file(found, doc("")), file(found, doc("0"))
-	two := strings.NewReplacer("q1 Q0 011", "q1 Q0 11", "q2 Q0 012", "q2 Q0 12").Replace(long)
+	short, long := file(found, doc("", 9)), file(found, doc("0", 9))
 	for name, c := range map[string]struct{ qrels, baseline, candidate, want string }{
-		"both runs lost the zeros":     {file(judge, doc("0")), short, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
-		"the candidate lost the zeros": {file(judge, doc("0")), long, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
-		"the qrels lost the zeros":     {file(judge, doc("")), long, long, "9 of the qrels' judged documents in another way, such as 011 where the qrels have 11: "},
-		"two documents":                {file(judge, doc("0")), long, two, ""},
-		"one as written":               {file(judge, doc("0")), long, short + "q20 Q0 013 2 8 t\n", ""},
-		"another as written":           {file(judge, doc("0")) + "q20 0 077 0\n", long, short + "q20 Q0 077 2 8 t\n", ""},
+		"both runs lost the zeros":     {file(judge, doc("0", 9)), short, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
+		"the candidate lost the zeros": {file(judge, doc("0", 9)), long, short, "9 of the qrels' judged documents in another way, such as 11 where the qrels have 011: "},
+		"the qrels lost the zeros":     {file(judge, doc("", 9)), long, long, "9 of the qrels' judged documents in another way, such as 011 where the qrels have 11: "},
+		"two documents":                {file(judge, doc("0", 2)), file(found, doc("0", 2)), file(found, doc("", 2)), ""},
+		"one as written":               {file(judge, doc("0", 9)), long, short + "q20 Q0 013 2 8 t\n", ""},
+		"another as written":           {file(judge, doc("0", 9)) + "q20 0 077 0\n", long, short + "q20 Q0 077 2 8 t\n", ""},
 	} {
 		f := files(t, map[string]string{"qrels": c.qrels, "baseline": c.baseline, "candidate": c.candidate})
 		code, _, summary := gateRun(t, f, "-max-drops", "20", "-min-change", "-1")

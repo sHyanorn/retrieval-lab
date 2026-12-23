@@ -26,9 +26,9 @@ The candidate fails when:
 - the 95% interval of the change in the mean lies below 0;
 - its run lacks a query that scored 0.5 or more in the serving run;
 - a query you list with `-must` loses every relevant document from its top 10;
-- a group you name with `-groups` fails one of the first two rules by itself. In draws from this repository's runs, a candidate that broke a class of 20 working queries and improved the rest always failed; without `-groups`, 17% passed.
+- a group you name with `-groups` itself fails one of the first two rules. A candidate that breaks a whole class with 20 or more working queries and improves the rest failed in all draws from this repository's runs, and in 85% when half broke; without `-groups`, 83% and 61%.
 
-This candidate improves 17 of 40 queries. It fails because eight drop by 0.5 or more and one gains as much:
+This candidate improves 17 of 40 queries. It fails: eight drop by 0.5 or more and one gains as much.
 
 ```text
 gate: 40 queries, nDCG@10 0.7875 to 0.7062, change -0.0813 [-0.1944, +0.0318]; 17 better, 15 equal, 8 worse, 8 worse by at least 0.5, 1 better by at least 0.5
@@ -39,9 +39,9 @@ gate: worst queries: q1 1.0000 to 0.0000, q2 1.0000 to 0.0000, q3 1.0000 to 0.00
 gate: fail: searches that got much worse: 8, against 1 that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 0.0195, at most 0.025)
 ```
 
-- **Few judged queries:** five large drops against no gain pass the sign test, and six fail. To allow none, give `-max-drops 0` or list the queries in a `-must` file.
+- **Few judged queries:** five large drops against no gain pass the sign test, and six fail. To allow none, give `-max-drops 0` or a `-must` file.
 - **Unjudged documents** count as not relevant, so a new engine can fail for finding what nobody has judged. If the change `on judged documents only` is much smaller, judge its new documents first.
-- **A rebuilt approximate index** moves queries by itself. Pass the runs of three rebuilds of the serving index with other seeds as further `-baseline` flags, and the gate [allows for that movement](docs/GATE.md#rebuilds-of-an-approximate-index).
+- **A rebuilt approximate index** moves queries. Give the runs of three rebuilds with other seeds as further `-baseline` flags, and the gate [allows for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 
 ## Results
 

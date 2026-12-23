@@ -264,6 +264,9 @@ func committed(t *testing.T, name string, lines []string) {
 // results/gate-groups/rates.tsv: how often the gate fails a candidate that
 // breaks a class of queries, one that is better, one of equal quality and one
 // with rounded scores, by the whole's rules, by a group's alone and by either.
+// Beyond what D085 registers, it breaks half and a third of a class, rounded up
+// and chosen at random in each draw, while the rest of it and the others get
+// better.
 // It takes some minutes, so it runs only with RL_GROUP_RATES set:
 //
 //	RL_GROUP_RATES=1 go test -run 'TestGroupRates|TestGroupPairs' -v -timeout 60m ./cmd/gate
@@ -408,20 +411,38 @@ func TestGroupRates(t *testing.T) {
 			})
 			for set, classes := range d.sets {
 				for class, in := range classes {
+					var queries []int
+					for q := range in {
+						if in[q] {
+							queries = append(queries, q)
+						}
+					}
 					for _, p := range slices.Concat(better, same) {
-						cell(strings.Join([]string{"broken", d.name, set, class, size, p.kind, p.a, p.b}, " "), func(r *rand.Rand) (string, outcome) {
-							idx := draw(r, n, all)
-							base, cand, hit := at(d.scores[p.a], idx), at(d.scores[p.b], idx), 0
-							for i, q := range idx {
-								if in[q] {
-									cand[i] = d.other[q]
-									if base[i] > 0 {
+						for part, of := range map[string]int{"broken": 1, "half-broken": 2, "third-broken": 3} {
+							if of > 1 && p.kind != "better" {
+								continue
+							}
+							cell(strings.Join([]string{part, d.name, set, class, size, p.kind, p.a, p.b}, " "), func(r *rand.Rand) (string, outcome) {
+								broken := in
+								if of > 1 {
+									broken = make([]bool, all)
+									for _, i := range r.Perm(len(queries))[:(len(queries)+of-1)/of] {
+										broken[queries[i]] = true
+									}
+								}
+								idx := draw(r, n, all)
+								base, cand, hit := at(d.scores[p.a], idx), at(d.scores[p.b], idx), 0
+								for i, q := range idx {
+									if broken[q] {
+										cand[i] = d.other[q]
+									}
+									if in[q] && base[i] > 0 {
 										hit++
 									}
 								}
-							}
-							return strings.Join([]string{"broken", set, d.name, class, p.kind, size, found(hit)}, "\t"), judged(base, cand, members(classes, idx), class)
-						})
+								return strings.Join([]string{part, set, d.name, class, p.kind, size, found(hit)}, "\t"), judged(base, cand, members(classes, idx), class)
+							})
+						}
 					}
 				}
 			}
@@ -436,12 +457,47 @@ func TestGroupRates(t *testing.T) {
 	committed(t, "rates.tsv", lines)
 }
 
+// The interval's level is about its own where gains and losses are lopsided
+// (D085). From ArguAna's multifield-keepself to multifield every change is a
+// gain. Shifted to a mean of 0 they are many small losses and few large gains,
+// and the interval of one of 4 groups, 2.5% shared over them, lies below 0 in
+// 23% of 4,000 draws at 12 queries a group and in 7% at 50.
+func TestIntervalOnLopsidedChanges(t *testing.T) {
+	data := readGroupData(t)
+	d := data[slices.IndexFunc(data, func(d *groupData) bool { return d.name == "arguana" })]
+	base, cand, mean := d.scores["multifield-keepself"], d.scores["multifield"], 0.0
+	for i := range base {
+		mean += (cand[i] - base[i]) / float64(len(base))
+	}
+	for size, want := range map[int]int{12: 929, 25: 424, 50: 274} {
+		r, failed := rand.New(rand.NewPCG(85, 85)), 0
+		for range 4000 {
+			below := false
+			for range 4 {
+				pairs := make([]pair, size)
+				for i := range pairs {
+					q := r.IntN(len(base))
+					pairs[i] = pair{drawIDs[i], 0, cand[q] - base[q] - mean}
+				}
+				below = below || summarize(pairs, 0.5, level/4).Interval[1] < 0
+			}
+			if below {
+				failed++
+			}
+		}
+		if failed != want {
+			t.Errorf("4 groups of %d: %d of 4000 draws, want %d", size, failed, want)
+		}
+	}
+}
+
 // The counts of D085's table are those of results/gate-groups/rates.tsv: the
 // draws, those that the whole fails, those that a group alone fails and those
 // that either does. A broken class counts by the number of its queries in the
 // draw that scored above 0 in the serving run. Every kind of draw is within
 // the limit that D085 registers for a group alone, and where 20 or more such
-// queries break and the rest is better, at least 95% fail.
+// queries break and the rest is better, at least 95% fail. The table of
+// docs/GATE.md gives the shares of the broken classes, whole, half and a third.
 func TestStatedGroupRates(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(groupResults, "rates.tsv"))
 	if err != nil {
@@ -452,32 +508,59 @@ func TestStatedGroupRates(t *testing.T) {
 	for i, name := range strings.Split(lines[0], "\t") {
 		column[name] = i
 	}
-	got := map[string][4]int{}
+	got, onNQ := map[string][4]int{}, map[string][4]int{}
 	for _, line := range lines[1:] {
 		f := strings.Split(line, "\t")
 		at := func(name string) string { return f[column[name]] }
 		key := strings.Join([]string{at("candidate"), at("queries"), at("groups")}, " ")
-		if at("candidate") == "broken" {
-			key = "broken " + at("rest") + " " + strings.NewReplacer("20-49", "20+", "50+", "20+").Replace(at("found_before"))
+		if strings.HasSuffix(at("candidate"), "broken") {
+			key = strings.Join([]string{at("candidate"), at("rest"), at("found_before")}, " ")
 		}
-		c := got[key]
+		keys := []string{key}
+		if at("found_before") == "20-49" || at("found_before") == "50+" {
+			keys = append(keys, at("candidate")+" "+at("rest")+" 20+")
+		}
+		var c [4]int
 		for i, name := range []string{"draws", "whole", "group_alone", "either"} {
-			n, err := strconv.Atoi(at(name))
-			if err != nil {
+			if c[i], err = strconv.Atoi(at(name)); err != nil {
 				t.Fatal(err)
 			}
-			c[i] += n
 		}
-		got[key] = c
+		for _, key := range keys {
+			sum := got[key]
+			for i := range sum {
+				sum[i] += c[i]
+			}
+			got[key] = sum
+		}
+		if at("dataset") == "nq" {
+			onNQ[key] = c
+		}
 	}
 	for key, want := range map[string][4]int{
 		"broken better 01-04": {52747, 297, 620, 917}, "broken better 05-07": {32670, 3991, 9773, 13764}, "broken better 08-11": {39445, 17509, 21400, 38909},
 		"broken better 12-19": {53353, 37943, 15410, 53353}, "broken better 20+": {237116, 195823, 41293, 237116}, "broken unchanged 20+": {78916, 78916, 0, 78916},
+		"half-broken better 12-19": {53168, 16931, 11166, 28097}, "half-broken better 20+": {237260, 145732, 55959, 201691},
+		"third-broken better 12-19": {53222, 7406, 4402, 11808}, "third-broken better 20+": {237143, 104143, 47922, 152065},
 		"better undrawn random-4": {36000, 200, 1, 201}, "better undrawn random-10": {36000, 200, 1, 201}, "better 200 random-4": {32400, 18, 30, 48},
 		"equal all random-4": {42600, 1334, 766, 2100}, "rounded all natural": {1200, 309, 22, 331},
 	} {
 		if got[key] != want {
 			t.Errorf("%s: %v, want %v", key, got[key], want)
+		}
+	}
+	if c, want := onNQ["equal all random-10"], [4]int{5600, 0, 158, 0}; c[0] != want[0] || c[2] != want[2] {
+		t.Errorf("NQ, equal: %v, want %v draws and groups alone", c, want)
+	}
+	doc := string(document(t, "docs/GATE.md"))
+	for bin, name := range map[string]string{"01-04": "1 to 4", "05-07": "5 to 7", "08-11": "8 to 11", "12-19": "12 to 19", "20-49": "20 to 49", "50+": "50 or more"} {
+		row := "| " + name + " |"
+		for _, part := range []string{"broken", "half-broken", "third-broken"} {
+			c := got[part+" better "+bin]
+			row += fmt.Sprintf(" %.0f%%, with it %.0f%% |", 100*float64(c[1])/float64(c[0]), 100*float64(c[3])/float64(c[0]))
+		}
+		if !strings.Contains(doc, row) {
+			t.Errorf("docs/GATE.md has no row %q", row)
 		}
 	}
 	if c := got["broken better 20+"]; float64(c[3]) < 0.95*float64(c[0]) {
@@ -488,7 +571,7 @@ func TestStatedGroupRates(t *testing.T) {
 	for key, c := range got {
 		kind, limit := strings.Fields(key)[0], 0.025
 		switch {
-		case kind == "broken":
+		case strings.HasSuffix(kind, "broken"):
 			continue
 		case kind == "equal":
 			limit = 0.05

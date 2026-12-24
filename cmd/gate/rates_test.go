@@ -214,7 +214,7 @@ func TestStatedVerdictRates(t *testing.T) {
 				row += fmt.Sprintf(" %s, %s, %s |", percent(c.n[passed], c.n[draws]), percent(c.n[draws]-c.n[passed]-c.n[failed], c.n[draws]), percent(c.n[failed], c.n[draws]))
 			}
 			if row != "" {
-				states(page, fmt.Sprintf("| %s (%d pairs) |%s\n", band.name, cells["25 "+band.name].pairs, row))
+				states(page, fmt.Sprintf("| %s (%d pairs) |%s", band.name, cells["25 "+band.name].pairs, row))
 			}
 		}
 	}
@@ -238,6 +238,6 @@ func TestStatedVerdictRates(t *testing.T) {
 			c := tables[set][n].n
 			row += fmt.Sprintf(" %s, %s, %s |", percent(c[passed], c[draws]), percent(c[draws]-c[passed]-c[failed], c[draws]), percent(c[failed], c[draws]))
 		}
-		states(log, map[string]string{"wands": "WANDS, 30 pairs", "own": "The six datasets, 370 pairs"}[set]+" |"+row+"\n")
+		states(log, map[string]string{"wands": "WANDS, 30 pairs", "own": "The six datasets, 370 pairs"}[set]+" |"+row)
 	}
 }

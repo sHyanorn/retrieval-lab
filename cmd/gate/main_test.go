@@ -95,15 +95,15 @@ func gateRun(t *testing.T, f map[string]string, extra ...string) (int, report, s
 }
 
 func TestPassWhenNothingIsLost(t *testing.T) {
-	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": run(4, first)})
+	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, first), "candidate": run(6, first)})
 	code, rep, summary := gateRun(t, f)
-	if code != 0 || !rep.Pass || len(rep.Failures) != 0 {
+	if code != 0 || !rep.Pass || rep.Verdict != pass || rep.MoreQueries != 0 || len(rep.Failures) != 0 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
-	if rep.Queries != 4 || rep.Equal != 4 || rep.Change != 0 || rep.Interval != [2]float64{0, 0} {
+	if rep.Queries != 6 || rep.Equal != 6 || rep.Change != 0 || rep.Interval != [2]float64{0, 0} {
 		t.Fatalf("got %+v", rep.summary)
 	}
-	if !strings.Contains(summary, "gate: pass") {
+	if want := "gate: pass: the average search changed by +0.0000, the 95% interval reaches down to +0.0000, and a loss of at most 0.0500 is accepted (5% of 1.0000, the default of -max-loss)\n"; !strings.HasSuffix(summary, want) {
 		t.Fatalf("summary:\n%s", summary)
 	}
 }
@@ -113,12 +113,12 @@ func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
 	// which the qrels judge not relevant.
 	cand := run(4, except(1, 11))
 	f := files(t, map[string]string{"qrels": qrels(4) + "q1 0 u1 0\n", "baseline": run(4, first), "candidate": cand, "must": "q2\nq1\n"})
-	code, rep, _ := gateRun(t, f, "-must", f["must"], "-max-drops", "10", "-min-change", "-1")
+	code, rep, _ := gateRun(t, f, "-must", f["must"], "-max-drops", "10", "-max-loss", "1")
 	if code != 2 || rep.Pass || len(rep.MustLost) != 1 || rep.MustLost[0] != "q1" || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
 	// At -k 20 the document is still in the top k.
-	if code, rep, _ := gateRun(t, f, "-must", f["must"], "-k", "20", "-max-drops", "10", "-min-change", "-1"); code != 0 || len(rep.MustLost) != 0 {
+	if code, rep, _ := gateRun(t, f, "-must", f["must"], "-k", "20", "-max-drops", "10", "-max-loss", "1"); code != 3 || len(rep.MustLost) != 0 {
 		t.Fatalf("-k 20: exit %d, report %+v", code, rep)
 	}
 }
@@ -128,7 +128,7 @@ func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
 // document is at rank 11 in both runs.
 func TestMustQueryWithNothingToLose(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, except(1, 11)), "candidate": run(4, except(1, 11)), "must": "q1\n"})
-	if code, rep, summary := gateRun(t, f, "-must", f["must"]); code != 0 || len(rep.MustLost) != 0 {
+	if code, rep, summary := gateRun(t, f, "-must", f["must"]); code != 3 || len(rep.MustLost) != 0 {
 		t.Fatalf("exit %d, must_lost %v\n%s", code, rep.MustLost, summary)
 	}
 }
@@ -156,7 +156,7 @@ func TestRunsRankedByScoreNotLineOrder(t *testing.T) {
 	slices.Reverse(reversed)
 	f := files(t, map[string]string{"qrels": q.String(), "baseline": lines.String(), "candidate": strings.Join(reversed, "\n") + "\n"})
 	code, rep, summary := gateRun(t, f)
-	if code != 0 || rep.Equal != 4 || rep.Baseline != 1 || rep.Candidate != 1 || rep.Unjudged != (unjudged{0, 0}) {
+	if code != 3 || rep.Equal != 4 || rep.Baseline != 1 || rep.Candidate != 1 || rep.Unjudged != (unjudged{0, 0}) {
 		t.Fatalf("exit %d, report %+v\n%s", code, rep, summary)
 	}
 }
@@ -165,7 +165,7 @@ func TestRunsRankedByScoreNotLineOrder(t *testing.T) {
 // 0, where the rebuild ranks two unjudged documents above q1's relevant one.
 func TestUnjudgedShareOfTheServingRun(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "rebuild": run(4, except(1, 3)), "candidate": run(4, first)})
-	if code, rep, summary := gateRun(t, f, "-baseline", f["rebuild"]); code != 0 || rep.Unjudged != (unjudged{0, 0}) {
+	if code, rep, summary := gateRun(t, f, "-baseline", f["rebuild"]); code != 3 || rep.Unjudged != (unjudged{0, 0}) {
 		t.Fatalf("exit %d, unjudged %+v\n%s", code, rep.Unjudged, summary)
 	}
 }
@@ -175,7 +175,7 @@ func TestFailOnTooManyLargeDrops(t *testing.T) {
 	// 1/log2(4) = 0.5, a drop of exactly 0.5.
 	cand := run(4, except(1, 3))
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand})
-	code, rep, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "0")
+	code, rep, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "0")
 	if code != 2 || rep.WorseByDrop != 1 || rep.MaxDrops != 0 || rep.DropRule != "max-drops" || rep.Worse != 1 || rep.Equal != 3 || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
@@ -185,10 +185,10 @@ func TestFailOnTooManyLargeDrops(t *testing.T) {
 	if len(rep.Worst) != 1 || rep.Worst[0] != (regression{QID: "q1", Baseline: 1, Candidate: 0.5, Change: -0.5}) {
 		t.Fatalf("worst %+v", rep.Worst)
 	}
-	if code, _, _ := gateRun(t, f, "-min-change", "-1", "-max-drops", "1"); code != 0 {
+	if code, _, _ := gateRun(t, f, "-max-loss", "1", "-max-drops", "1"); code != 3 {
 		t.Fatalf("-max-drops 1: exit %d", code)
 	}
-	if code, rep, _ := gateRun(t, f, "-min-change", "-1", "-max-drops", "0", "-drop", "0.6"); code != 0 || rep.WorseByDrop != 0 {
+	if code, rep, _ := gateRun(t, f, "-max-loss", "1", "-max-drops", "0", "-drop", "0.6"); code != 3 || rep.WorseByDrop != 0 {
 		t.Fatalf("-drop 0.6: exit %d, report %+v", code, rep)
 	}
 }
@@ -201,8 +201,8 @@ func TestFailWhenSignificantlyWorse(t *testing.T) {
 	if code != 2 || rep.WorseByDrop != 0 || rep.Worse != 40 || rep.Interval[1] >= 0 || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
-	if code, _, _ := gateRun(t, f, "-min-change", "-0.5"); code != 0 {
-		t.Fatalf("-min-change -0.5: exit %d", code)
+	if code, _, _ := gateRun(t, f, "-max-loss", "0.5"); code != 0 {
+		t.Fatalf("-max-loss 0.5: exit %d", code)
 	}
 }
 
@@ -220,8 +220,8 @@ func TestIntervalOfOneQuery(t *testing.T) {
 func TestQueryMissingFromARunScoresZero(t *testing.T) {
 	cand := run(4, except(4, 0))
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand})
-	code, rep, summary := gateRun(t, f, "-max-drops", "1", "-min-change", "-1")
-	if code != 0 || len(rep.MissingCandidate) != 1 || rep.MissingCandidate[0] != "q4" || len(rep.MissingBaseline) != 0 {
+	code, rep, summary := gateRun(t, f, "-max-drops", "1", "-max-loss", "1")
+	if code != 3 || len(rep.MissingCandidate) != 1 || rep.MissingCandidate[0] != "q4" || len(rep.MissingBaseline) != 0 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
 	if rep.Worst[0].QID != "q4" || rep.Worst[0].Candidate != 0 {
@@ -237,7 +237,7 @@ func TestQueryMissingFromARunScoresZero(t *testing.T) {
 func TestQueryMissingFromBothRuns(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, except(4, 0)), "candidate": run(4, except(4, 0))})
 	code, rep, summary := gateRun(t, f)
-	if code != 0 || !slices.Equal(rep.MissingBaseline, []string{"q4"}) || !slices.Equal(rep.MissingCandidate, []string{"q4"}) {
+	if code != 3 || !slices.Equal(rep.MissingBaseline, []string{"q4"}) || !slices.Equal(rep.MissingCandidate, []string{"q4"}) {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
 	for _, want := range []string{"gate: 1 queries missing from the baseline run, scored 0\n", "gate: 1 queries missing from the candidate run, scored 0\n"} {
@@ -251,8 +251,8 @@ func TestGroups(t *testing.T) {
 	cand := run(4, except(3, 2))
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand,
 		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq3\tnav\n"})
-	code, rep, _ := gateRun(t, f, "-groups", f["groups"], "-min-change", "-1")
-	if code != 0 || len(rep.Groups) != 2 {
+	code, rep, _ := gateRun(t, f, "-groups", f["groups"], "-max-loss", "1")
+	if code != 3 || len(rep.Groups) != 2 {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
 	nav, tail := rep.Groups[0], rep.Groups[1]
@@ -368,7 +368,7 @@ func TestGroupsShareTheLevel(t *testing.T) {
 			groups += inGroup(fmt.Sprint("g", g), 1, 20)
 		}
 		f := files(t, map[string]string{"qrels": qrels(100), "baseline": run(100, ranks(1, 20, 1, 3)), "candidate": run(100, ranks(1, c.drops, 3, 1)), "groups": groups})
-		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-min-change", "-1")
+		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-max-loss", "1")
 		if rep.Pass != c.pass || len(rep.Groups) != c.groups || rep.Groups[0].Pass != c.pass || !rep.Groups[0].FailsIfAllZero {
 			t.Errorf("%d drops, %d groups: pass %v\n%s", c.drops, c.groups, rep.Pass, summary)
 		}
@@ -478,8 +478,8 @@ func TestFilesWithoutAnEntry(t *testing.T) {
 }
 
 // What the other flags mean for a group. -max-drops counts the drops over
-// the whole, so a group is judged on its mean alone; -min-change below 0
-// allows each group as much, and above 0 it asks nothing of a group.
+// the whole, so a group is judged on its mean alone; -max-loss allows each group
+// as much, as a share of its own mean in the serving run.
 func TestGroupsWithTheOtherRules(t *testing.T) {
 	// 8 of the group's 100 queries fall from rank 1 to rank 3, by 0.5, and 8
 	// others rise from rank 2 to rank 1, by 0.37; every query of no group rises
@@ -494,28 +494,23 @@ func TestGroupsWithTheOtherRules(t *testing.T) {
 		return 3
 	}
 	f := files(t, map[string]string{"qrels": qrels(300), "groups": inGroup("a", 1, 100), "baseline": run(300, serving),
-		"candidate": run(300, ranks(1, 8, 3, 1)), "same": run(300, ranks(1, 100, 1, 3)), "up": run(300, first), "low": run(300, ranks(1, 100, 2, 1))})
+		"candidate": run(300, ranks(1, 8, 3, 1)), "same": run(300, ranks(1, 100, 1, 3)), "low": run(300, ranks(1, 100, 2, 1))})
 	if _, rep, _ := gateRun(t, f, "-groups", f["groups"]); rep.Pass || len(rep.Failures) != 1 || !strings.HasPrefix(rep.Failures[0], "group a: searches that got much worse: 8, against 0") {
 		t.Errorf("sign test: failures %q", rep.Failures)
 	}
 	if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-max-drops", "8"); !rep.Pass || !rep.Groups[0].FailsIfAllZero {
 		t.Errorf("-max-drops 8: failures %q", rep.Failures)
 	}
-	// The group stays as it is and the others rise.
-	f["baseline"], f["candidate"] = f["same"], f["up"]
-	if _, rep, _ := gateRun(t, f, "-groups", f["groups"], "-min-change", "0.01"); !rep.Pass {
-		t.Errorf("-min-change 0.01, group unchanged: failures %q", rep.Failures)
-	}
-	// Every query of the group falls by 0.3691.
-	f["candidate"] = f["low"]
+	// Every query of the group falls by 0.3691 from 1, and the others rise.
+	f["baseline"], f["candidate"] = f["same"], f["low"]
 	for _, c := range []struct {
-		min   string
+		loss  string
 		pass  bool
 		below string
-	}{{"-0.36", false, "ends at -0.3691, below -0.36 (-min-change); "}, {"-0.37", true, ""}, {"0.05", false, "ends at -0.3691, below 0; "}} {
-		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-min-change", c.min, "-max-drops", "0")
+	}{{"0.36", false, "ends at -0.3691, below -0.36 (-max-loss); "}, {"0.37", true, ""}, {"36%", false, "ends at -0.3691, below -0.36 (-max-loss); "}, {"37%", true, ""}, {"0", false, "ends at -0.3691, below 0 (-max-loss); "}} {
+		_, rep, summary := gateRun(t, f, "-groups", f["groups"], "-max-loss", c.loss, "-max-drops", "0")
 		if rep.Pass != c.pass || !c.pass && !strings.Contains(summary, c.below) {
-			t.Errorf("-min-change %s: failures %q, want %q", c.min, rep.Failures, c.below)
+			t.Errorf("-max-loss %s: failures %q, want %q", c.loss, rep.Failures, c.below)
 		}
 	}
 }
@@ -538,7 +533,7 @@ func TestGroupsWithinTheirRebuildFloor(t *testing.T) {
 }
 
 func TestReportToFile(t *testing.T) {
-	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
+	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, first), "candidate": run(6, first)})
 	out := filepath.Join(t.TempDir(), "report.json")
 	var stdout, stderr bytes.Buffer
 	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-out", out}
@@ -958,11 +953,11 @@ func TestRebuildFloor(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, rank(1, 2)), "b2": run(4, rank()), "b3": run(4, rank(1, 2, 3)), "b4": run(4, rank(1, 4)),
 		"candidate": run(4, func(i int) int { return [5]int{0, 3, 11, 3, 3}[i] }),
 		"worse":     run(4, func(i int) int { return [5]int{0, 11, 11, 3, 3}[i] })})
-	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-min-change", "-1", "-max-drops", "0"}
+	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-max-loss", "1", "-max-drops", "0"}
 	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"], Change: -0.375, ChangeFrom: f["b2"], ChangeTo: f["b3"]}
 
 	code, rep, summary := gateRun(t, f, rebuilds...)
-	if code != 0 || rep.WorseByDrop != 3 || rep.RebuildFloor == nil || *rep.RebuildFloor != want || rep.MaxDrops != 0 {
+	if code != 3 || rep.WorseByDrop != 3 || rep.RebuildFloor == nil || *rep.RebuildFloor != want || rep.MaxDrops != 0 {
 		t.Fatalf("3 drops: exit %d, floor %+v, report %+v", code, rep.RebuildFloor, rep)
 	}
 	if line := fmt.Sprintf("gate: rebuild floor 3 queries worse by at least 0.5, from %s to %s\n", f["b2"], f["b3"]); !strings.Contains(summary, line) {
@@ -977,7 +972,7 @@ func TestRebuildFloor(t *testing.T) {
 	if !strings.Contains(summary, "gate: fail: searches that got much worse: 4, more than the rebuild floor 3; each lost at least 0.5 on nDCG@10's scale from 0 to 1\n") {
 		t.Fatalf("summary:\n%s", summary)
 	}
-	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 0 {
+	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 3 {
 		t.Fatalf("4 drops, -max-drops 4: exit %d", code)
 	}
 }
@@ -1006,7 +1001,7 @@ func TestSignTestOfTheLargeDrops(t *testing.T) {
 			}
 		}
 		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, rank(1, 3)), "candidate": run(20, rank(3, 1))})
-		code, rep, summary := gateRun(t, f, "-min-change", "-1")
+		code, rep, summary := gateRun(t, f, "-max-loss", "1")
 		if code != map[bool]int{false: 0, true: 2}[c.fail] || rep.WorseByDrop != c.drops || rep.BetterByDrop != c.gains ||
 			math.Abs(rep.SignTestP-c.p) > 1e-12 || rep.DropRule != "sign-test" || rep.MaxDrops != -1 {
 			t.Errorf("%d against %d: exit %d, report %+v", c.drops, c.gains, code, rep)
@@ -1033,17 +1028,17 @@ func TestSignTestWithinTheRebuildFloor(t *testing.T) {
 		return run(20, func(i int) int { return 1 + 2*max(0, min(1, n+1-i)) })
 	}
 	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": low(6), "candidate": low(6), "worse": low(7)})
-	code, rep, summary := gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1")
+	code, rep, summary := gateRun(t, f, "-baseline", f["rebuild"], "-max-loss", "1")
 	if code != 0 || rep.WorseByDrop != 6 || rep.RebuildFloor.WorseByDrop != 6 || !strings.Contains(summary, "p 0.0156, at most 0.025, but within the rebuild floor 6\n") {
 		t.Errorf("6 drops: exit %d, report %+v\n%s", code, rep, summary)
 	}
 	f["candidate"] = f["worse"]
-	code, rep, summary = gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1")
+	code, rep, summary = gateRun(t, f, "-baseline", f["rebuild"], "-max-loss", "1")
 	if code != 2 || len(rep.Failures) != 1 || !strings.Contains(summary, "gate: fail: searches that got much worse: 7, against 0 that got much better, and more than the rebuild floor 6; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 0.00781, at most 0.025)\n") {
 		t.Errorf("7 drops: exit %d, report %+v\n%s", code, rep, summary)
 	}
 	f["candidate"] = files(t, map[string]string{"c": low(3)})["c"]
-	if code, _, summary = gateRun(t, f, "-baseline", f["rebuild"], "-min-change", "-1"); code != 0 || !strings.Contains(summary, "p 0.125, above 0.025\n") {
+	if code, _, summary = gateRun(t, f, "-baseline", f["rebuild"], "-max-loss", "1"); code != 0 || !strings.Contains(summary, "p 0.125, above 0.025\n") {
 		t.Errorf("3 drops: exit %d\n%s", code, summary)
 	}
 }
@@ -1069,17 +1064,17 @@ func TestCandidateLackingQueriesOfTheBaseline(t *testing.T) {
 		{14, "searches with good results in the baseline run and none in the candidate's: 7, q14, q15, q16, q17, q18 and 2 more; each scored at least 0.5 on nDCG@10's scale from 0 to 1"}} {
 		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": run(20, func(i int) int { return 1 + 2*min(1, i/11) }), "candidate": cut(c.from)})
 		for _, extra := range [][]string{nil, {"-baseline", f["rebuild"]}} {
-			code, rep, summary := gateRun(t, f, append(extra, "-min-change", "-1")...)
+			code, rep, summary := gateRun(t, f, append(extra, "-max-loss", "1")...)
 			if code != 2 || !slices.Contains(rep.Failures, c.want) || !strings.Contains(summary, "gate: fail: "+c.want+"\n") {
 				t.Errorf("from q%d, %v: exit %d\n%s", c.from, extra, code, summary)
 			}
 		}
-		if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "7"); code != 0 {
+		if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "7"); code != 0 {
 			t.Errorf("from q%d, -max-drops 7: exit %d\n%s", c.from, code, summary)
 		}
 	}
 	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, except(8, 4)), "candidate": run(20, except(8, 0))})
-	if code, _, summary := gateRun(t, f, "-min-change", "-1"); code != 0 {
+	if code, _, summary := gateRun(t, f, "-max-loss", "1"); code != 0 {
 		t.Errorf("q8 at 0.4307: exit %d\n%s", code, summary)
 	}
 }
@@ -1089,7 +1084,7 @@ func TestCandidateLackingQueriesOfTheBaseline(t *testing.T) {
 func TestMaxDropsReadsNumbersAsTheOtherFlags(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
 	for v, want := range map[string]int{"0": 0, "010": 8, "0x5": 5, "1_0": 10} {
-		if code, rep, summary := gateRun(t, f, "-max-drops", v); code != 0 || rep.MaxDrops != want {
+		if code, rep, summary := gateRun(t, f, "-max-drops", v); code != 3 || rep.MaxDrops != want {
 			t.Errorf("-max-drops %s: exit %d, max_drops %d, want %d\n%s", v, code, rep.MaxDrops, want, summary)
 		}
 	}
@@ -1148,12 +1143,12 @@ func TestLineOfNoResult(t *testing.T) {
 			t.Fatal(err)
 		}
 		withLine, rep, summary := gateRun(t, map[string]string{"qrels": c.qrels, "baseline": f["baseline"], "candidate": f["candidate"]})
-		if same && (code != 2 || withLine != code || summary != without || !slices.Equal(rep.MissingCandidate, []string{"q20"})) || !same && withLine != 0 {
+		if same && (code != 2 || withLine != code || summary != without || !slices.Equal(rep.MissingCandidate, []string{"q20"})) || !same && withLine != 3 {
 			t.Errorf("%s: exit %d, summary\n%s\nwithout the line, exit %d\n%s", doc, withLine, summary, code, without)
 		}
 	}
 	f = files(t, map[string]string{"qrels": qrels(20), "baseline": lost + "q20 Q0 none 1 0 none\n", "candidate": run(20, first), "neither": lost})
-	if code, rep, summary := gateRun(t, f); code != 0 || rep.Better != 1 || !slices.Equal(rep.MissingBaseline, []string{"q20"}) {
+	if code, rep, summary := gateRun(t, f); code != 3 || rep.Better != 1 || !slices.Equal(rep.MissingBaseline, []string{"q20"}) {
 		t.Errorf("in the serving run: exit %d\n%s", code, summary)
 	}
 	// The candidate's line for a query that the serving run lacks hides nothing.
@@ -1187,11 +1182,11 @@ func TestBaselineLackingQueriesOfTheCandidate(t *testing.T) {
 // rebuild's run is an error for lacking it.
 func TestBaselineLackingAQueryWithNoRelevantDocument(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(4) + "q5 0 r5 0\n", "baseline": run(4, first), "candidate": run(5, first)})
-	if code, rep, summary := gateRun(t, f); code != 0 || !slices.Equal(rep.MissingBaseline, []string{"q5"}) {
+	if code, rep, summary := gateRun(t, f); code != 3 || !slices.Equal(rep.MissingBaseline, []string{"q5"}) {
 		t.Fatalf("serving run: exit %d, report %+v\n%s", code, rep, summary)
 	}
 	f["baseline"], f["candidate"] = f["candidate"], f["baseline"]
-	if code, rep, summary := gateRun(t, f, "-baseline", f["candidate"]); code != 0 || rep.RebuildFloor == nil {
+	if code, rep, summary := gateRun(t, f, "-baseline", f["candidate"]); code != 3 || rep.RebuildFloor == nil {
 		t.Fatalf("rebuild's run: exit %d, report %+v\n%s", code, rep, summary)
 	}
 }
@@ -1264,7 +1259,7 @@ func TestQueryIDsWrittenAsNumbers(t *testing.T) {
 // no result, as the error does.
 func TestQueryIDsThatDifferInTheirZeros(t *testing.T) {
 	f := files(t, map[string]string{"qrels": "1 0 d1 1\n001 0 d2 1\n2 0 d3 1\n", "baseline": "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n", "candidate": "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n"})
-	if code, rep, summary := gateRun(t, f); code != 0 || !slices.Equal(rep.MissingCandidate, []string{"001"}) {
+	if code, rep, summary := gateRun(t, f); code != 3 || !slices.Equal(rep.MissingCandidate, []string{"001"}) {
 		t.Fatalf("exit %d\n%s", code, summary)
 	}
 	lone := "1 Q0 d1 1 1 t\n2 Q0 d3 1 1 t\n"
@@ -1274,7 +1269,7 @@ func TestQueryIDsThatDifferInTheirZeros(t *testing.T) {
 	}
 	lone += "001 Q0 none 1 0 none\n"
 	f = files(t, map[string]string{"qrels": "001 0 d2 1\n2 0 d3 1\n", "baseline": lone, "candidate": lone})
-	if code, _, summary := gateRun(t, f); code != 0 {
+	if code, _, summary := gateRun(t, f); code != 3 {
 		t.Fatalf("with the line of no result: exit %d\n%s", code, summary)
 	}
 }
@@ -1317,7 +1312,7 @@ func TestDocumentIDsWrittenAsNumbers(t *testing.T) {
 		"another as written":           {file(judge, doc("0", 9)) + "q20 0 077 0\n", long, short + "q20 Q0 077 2 8 t\n", ""},
 	} {
 		f := files(t, map[string]string{"qrels": c.qrels, "baseline": c.baseline, "candidate": c.candidate})
-		code, _, summary := gateRun(t, f, "-max-drops", "20", "-min-change", "-1")
+		code, _, summary := gateRun(t, f, "-max-drops", "20", "-max-loss", "1")
 		if c.want == "" && code != 0 || c.want != "" && (code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) || !strings.Contains(summary, "; if both are documents of yours, judge ")) {
 			t.Errorf("%s: exit %d, want %q\n%s", name, code, c.want, summary)
 		}
@@ -1375,8 +1370,7 @@ func TestCandidateThatFindsNothingJudged(t *testing.T) {
 	}
 }
 
-// -k below 1, -worst and -max-drops below 0, -drop outside (0, 1] and a
-// -min-change that is not finite are errors, not a pass or a failed
+// -k below 1, -worst and -max-drops below 0, -drop outside (0, 1] are errors, not a pass or a failed
 // candidate, and found before any file is read, as on files that do not
 // exist.
 func TestFlagsOutOfRange(t *testing.T) {
@@ -1384,8 +1378,7 @@ func TestFlagsOutOfRange(t *testing.T) {
 	dir := t.TempDir()
 	absent := map[string]string{"qrels": filepath.Join(dir, "qrels"), "baseline": filepath.Join(dir, "baseline"), "candidate": filepath.Join(dir, "candidate")}
 	for _, flags := range [][]string{{"-k", "0"}, {"-k", "-1"}, {"-worst", "-1"}, {"-max-drops", "-1"},
-		{"-drop", "0"}, {"-drop", "-0.5"}, {"-drop", "1.01"}, {"-drop", "NaN"}, {"-drop", "Inf"},
-		{"-min-change", "NaN"}, {"-min-change", "-Inf"}, {"-min-change", "+Inf"}} {
+		{"-drop", "0"}, {"-drop", "-0.5"}, {"-drop", "1.01"}, {"-drop", "NaN"}, {"-drop", "Inf"}} {
 		for _, g := range []map[string]string{f, absent} {
 			if code, _, summary := gateRun(t, g, flags...); code != 1 || !strings.HasPrefix(summary, "gate: "+flags[0]+" ") {
 				t.Errorf("%v: exit %d, stderr %q", flags, code, summary)
@@ -1461,8 +1454,8 @@ func TestHelpStatesTheExitStatus(t *testing.T) {
 	if code := gate([]string{"-h"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	for _, want := range []string{"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails.",
-		"The default is less strict than gate-v0.1.0's", "-max-drops 0 gives that rule"} {
+	for _, want := range []string{"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails, 3 when the queries cannot tell.",
+		"Judge 100 queries or more", "(default 5%)"} {
 		if !strings.Contains(stderr.String(), want) {
 			t.Fatalf("stderr:\n%s\nwant %q", stderr.String(), want)
 		}
@@ -1491,11 +1484,11 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 3)})
-	if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "4"); code != 1 || !strings.Contains(summary, "rises with the rank in 3 of its 4 queries") {
+	if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "4"); code != 1 || !strings.Contains(summary, "rises with the rank in 3 of its 4 queries") {
 		t.Fatalf("candidate: exit %d, stderr %q", code, summary)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 2)})
-	if code, _, summary := gateRun(t, f, "-min-change", "-1", "-max-drops", "4"); code != 0 {
+	if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "4"); code != 3 {
 		t.Fatalf("2 of 4 rising: exit %d, stderr %q", code, summary)
 	}
 }
@@ -1543,7 +1536,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 			t.Errorf("%s, distances: exit %d, stderr %q, want %q", name, code, summary, want)
 		}
 		f["baseline"] = f["scores"]
-		if code, _, summary := gateRun(t, f); code != 0 {
+		if code, _, summary := gateRun(t, f); code != 3 {
 			t.Errorf("%s, scores: exit %d\n%s", name, code, summary)
 		}
 	}
@@ -1566,7 +1559,7 @@ func TestScoresOutOfOrderWhateverTheRanks(t *testing.T) {
 			}
 		}
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": b.String(), "candidate": run(4, first)})
-		if code, rep, summary := gateRun(t, f); code != 0 || rep.Baseline != 1 {
+		if code, rep, summary := gateRun(t, f); code != 3 || rep.Baseline != 1 {
 			t.Errorf("%s: exit %d, baseline %v\n%s", name, code, rep.Baseline, summary)
 		}
 	}
@@ -1604,11 +1597,11 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 		t.Errorf("both tied: exit %d, stderr %q, want %q", code, summary, want(f["baseline"], 4))
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(3, "1", "2")})
-	if code, _, summary := gateRun(t, f, "-min-change", "-1"); code != 1 || summary != want(f["candidate"], 3) {
+	if code, _, summary := gateRun(t, f, "-max-loss", "1"); code != 1 || summary != want(f["candidate"], 3) {
 		t.Errorf("3 of 4 tied: exit %d, stderr %q, want %q", code, summary, want(f["candidate"], 3))
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(2, "1", "2")})
-	if code, _, summary := gateRun(t, f, "-min-change", "-1"); code != 0 {
+	if code, _, summary := gateRun(t, f, "-max-loss", "1"); code != 3 {
 		t.Errorf("2 of 4 tied: exit %d\n%s", code, summary)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "0", "0")})
@@ -1689,12 +1682,12 @@ func TestRebuildFloorOfTheMean(t *testing.T) {
 func TestBEIRQrels(t *testing.T) {
 	f := files(t, map[string]string{"qrels": "q1 0 r1 1\nq2 0 r2 2\nq2 0 u1 0\n", "beir": "query-id\tcorpus-id\tscore\r\nq1\tr1\t1\r\nq2\tr2\t2\r\nq2\tu1\t0\r\n",
 		"baseline": run(2, first), "candidate": run(2, except(2, 2))})
-	if code, rep, summary := gateRun(t, f, "-min-change", "-1"); code != 0 || rep.Queries != 2 || rep.Worse != 1 {
+	if code, rep, summary := gateRun(t, f, "-max-loss", "1"); code != 3 || rep.Queries != 2 || rep.Worse != 1 {
 		t.Fatalf("TREC qrels: exit %d, report %+v\n%s", code, rep, summary)
 	}
 	gateOut := func(qrels string) string {
 		var stdout, stderr bytes.Buffer
-		code := gate([]string{"-qrels", qrels, "-baseline", f["baseline"], "-candidate", f["candidate"], "-min-change", "-1"}, &stdout, &stderr)
+		code := gate([]string{"-qrels", qrels, "-baseline", f["baseline"], "-candidate", f["candidate"], "-max-loss", "1"}, &stdout, &stderr)
 		return fmt.Sprintf("exit %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 	if got, want := gateOut(f["beir"]), gateOut(f["qrels"]); got != want {
@@ -1759,7 +1752,7 @@ func TestJudgedOnlyAsTrecEvalJ(t *testing.T) {
 	f := files(t, map[string]string{"qrels": "q1 0 r1 2\nq1 0 n1 0\nq1 0 x1 -1\nq2 0 r2 1\nq3 0 r3 1\n", "baseline": base,
 		"candidate": "q1 Q0 r1 1 5 t\nq1 Q0 u1 2 4 t\nq2 Q0 r2 1 1 t\n"})
 	code, rep, summary := gateRun(t, f, "-max-drops", "1")
-	if want := "gate: on judged documents only: nDCG@10 0.8770 to 0.6667, change -0.2103 "; code != 0 || !strings.Contains(summary, want) ||
+	if want := "gate: on judged documents only: nDCG@10 0.8770 to 0.6667, change -0.2103 "; code != 3 || !strings.Contains(summary, want) ||
 		fmt.Sprintf("%.4f %.4f", rep.JudgedOnly.Baseline, rep.JudgedOnly.Candidate) != "0.8770 0.6667" {
 		t.Fatalf("exit %d, judged only %+v, summary:\n%s\nwant %q", code, rep.JudgedOnly, summary, want)
 	}
@@ -1777,7 +1770,7 @@ func TestJudgedOnlyIntervalPairsTheQueries(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": q, "baseline": run(6, func(i int) int { return 1 + 2*min(1, max(0, i-3)) }),
 		"candidate": run(6, func(i int) int { return 3 - 2*min(1, max(0, i-3)) })})
-	code, rep, summary := gateRun(t, f, "-max-drops", "3", "-min-change", "-1")
+	code, rep, summary := gateRun(t, f, "-max-drops", "3", "-max-loss", "1")
 	if want := (judgedOnly{rep.Baseline, rep.Candidate, rep.Change, rep.Interval}); code != 0 || rep.JudgedOnly != want || rep.Interval[0] >= rep.Interval[1] {
 		t.Fatalf("exit %d, judged only %+v, want %+v\n%s", code, rep.JudgedOnly, want, summary)
 	}
@@ -1804,12 +1797,12 @@ func TestUnjudgedShareOfShortListsAndMissingQueries(t *testing.T) {
 	cand := run(4, func(i int) int { return [5]int{0, 2, 1, 11, 0}[i] })
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand, "graded": qrels(4) + "q1 0 u1 -1\n"})
 	for k, want := range map[string]float64{"10": 0.625, "1": 0.75} {
-		if code, rep, summary := gateRun(t, f, "-k", k, "-max-drops", "4", "-min-change", "-1"); code != 0 || rep.Unjudged != (unjudged{0, want}) {
+		if code, rep, summary := gateRun(t, f, "-k", k, "-max-drops", "4", "-max-loss", "1"); code != 3 || rep.Unjudged != (unjudged{0, want}) {
 			t.Errorf("-k %s: exit %d, unjudged %+v, want candidate %v\n%s", k, code, rep.Unjudged, want, summary)
 		}
 	}
 	f["qrels"] = f["graded"]
-	if code, rep, summary := gateRun(t, f, "-max-drops", "4", "-min-change", "-1"); code != 0 || rep.Unjudged != (unjudged{0, 0.5}) {
+	if code, rep, summary := gateRun(t, f, "-max-drops", "4", "-max-loss", "1"); code != 3 || rep.Unjudged != (unjudged{0, 0.5}) {
 		t.Errorf("u1 judged -1: exit %d, unjudged %+v, want candidate 0.5\n%s", code, rep.Unjudged, summary)
 	}
 }
@@ -1824,38 +1817,8 @@ func TestUnjudgedShareOfATieAtRankK(t *testing.T) {
 	r := "q1 Q0 a 1 1.0 t\nq1 Q0 b 2 1.0 t\nq2 Q0 c 1 1.0 t\n"
 	f := files(t, map[string]string{"qrels": "q1 0 a 1\nq2 0 c 1\n", "baseline": r, "candidate": r})
 	code, rep, summary := gateRun(t, f, "-k", "1")
-	if code != 0 || rep.Unjudged != (unjudged{0.5, 0.5}) || !strings.Contains(summary, "gate: unjudged share of the top 1: baseline 0.5000, candidate 0.5000\n") {
+	if code != 3 || rep.Unjudged != (unjudged{0.5, 0.5}) || !strings.Contains(summary, "gate: unjudged share of the top 1: baseline 0.5000, candidate 0.5000\n") {
 		t.Fatalf("exit %d, unjudged %+v, want 0.5 for both\n%s", code, rep.Unjudged, summary)
-	}
-}
-
-// The line of a pass names a loss that the queries do not rule out: the lower
-// end of the interval of the whole, and that of the group with the lowest one
-// where it is below the whole's (D091). Where no interval reaches
-// below 0 it is "gate: pass" alone, and a failure has no such line.
-func TestPassSaysWhatItDoesNotRuleOut(t *testing.T) {
-	groups := inGroup("head", 1, 20) + inGroup("tail", 21, 40)
-	for _, c := range []struct {
-		serving, candidate func(int) int
-		groups, want       string
-	}{
-		{first, except(8, 4), "", "; these 40 queries do not rule out a loss of 0.0430 for the average search, on nDCG@10's scale from 0 to 1"},
-		{first, except(8, 4), groups, "; these 40 queries do not rule out a loss of 0.0430 for the average search and 0.0977 in group head, on nDCG@10's scale from 0 to 1"},
-		{ranks(21, 40, 2, 1), except(1, 3), groups, "; these 40 queries do not rule out a loss of 0.0858 in group head, on nDCG@10's scale from 0 to 1"},
-		{ranks(21, 40, 2, 1), except(1, 3), "", ""},
-		{first, first, groups, ""},
-		{first, ranks(1, 20, 0, 1), groups, "no pass"},
-	} {
-		f := files(t, map[string]string{"qrels": qrels(40), "baseline": run(40, c.serving), "candidate": run(40, c.candidate), "groups": c.groups})
-		var extra []string
-		if c.groups != "" {
-			extra = []string{"-groups", f["groups"]}
-		}
-		_, rep, summary := gateRun(t, f, extra...)
-		lines := strings.Split(strings.TrimSpace(summary), "\n")
-		if got, passed := strings.CutPrefix(lines[len(lines)-1], "gate: pass"); passed != (c.want != "no pass") || passed && got != c.want || rep.Pass != passed {
-			t.Errorf("summary\n%s\nwant the pass to end %q", summary, c.want)
-		}
 	}
 }
 

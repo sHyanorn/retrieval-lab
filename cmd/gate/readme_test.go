@@ -84,7 +84,7 @@ func TestGateDocListsTheFlags(t *testing.T) {
 		t.Fatalf("exit %d", code)
 	}
 	d := defaults()
-	values := map[string]string{"k": fmt.Sprint(d.k), "worst": fmt.Sprint(d.worst), "drop": fmt.Sprint(d.drop), "min-change": fmt.Sprint(d.minChange)}
+	values := map[string]string{"k": fmt.Sprint(d.k), "worst": fmt.Sprint(d.worst), "drop": fmt.Sprint(d.drop), "max-loss": d.maxLoss.text}
 	want := map[string]string{}
 	for _, m := range regexp.MustCompile(`(?m)^  -(\S+)`).FindAllStringSubmatch(help.String(), -1) {
 		want[m[1]] = values[m[1]]

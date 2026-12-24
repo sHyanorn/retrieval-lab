@@ -203,7 +203,7 @@ func TestGroupPairs(t *testing.T) {
 					pairs[i] = pair{drawIDs[i], d.scores[a][i], d.scores[b][i]}
 				}
 				rep := compare(pairs, groups, nil, nil, nil, defaults())
-				whole := !compare(pairs, nil, nil, nil, nil, defaults()).Pass
+				whole := compare(pairs, nil, nil, nil, nil, defaults()).Verdict == fail
 				var failed []string
 				for _, g := range rep.Groups {
 					if !g.Pass {
@@ -214,7 +214,7 @@ func TestGroupPairs(t *testing.T) {
 				c[0]++
 				if whole {
 					c[1]++
-				} else if !rep.Pass {
+				} else if rep.Verdict == fail {
 					c[2]++
 				}
 				counts[side] = c

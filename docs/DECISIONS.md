@@ -826,3 +826,15 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - If one pair is above 2.5%: a pair is above it when 68 or more of its 2,000 draws pass, which a rate of 2.5% gives in fewer than 1% of cases. docs/GATE.md then names the pair and its rate, and README.md says it too if that happens at 100 or 300 queries. The rule stays
 - Criterion 2: the README's example and the three pairs of FiQA from hybrid.minilm-k100, hybrid.minilm-k50 and hybrid.minilm-k20 to hybrid.minilm-k10, with 12 to 14 large drops and no large gain, still fail with exit status 2
 - Reported without a threshold: criterion 1's share over the pairs alone that lose 5% to 10%, since pairs that lose far more pass almost never and lower the share over all; how often a true gain above 5% passes at 100 and at 300 queries; the shares of the three verdicts for each number of queries; and, for the first 200 draws of each cell that end with `cannot tell`, how often the verdict is settled once as many queries are drawn on top as the line asks for, up to 20,000 in all
+- Result, measured once on 2026-12-24 at 71d4e9c. The data is WANDS at its commit 3b74dcf, under the MIT licence: 42,994 products, 480 queries and 233,448 judgements of 231,873 pairs. `scripts/gate-wands.py` builds the six systems, `results/gate-verdicts/wands-queries.tsv` holds their nDCG@10 for each query, and `cmd/gate`'s `TestVerdictRates` writes the counts to `results/gate-verdicts/wands.tsv`. The means are 0.7041 for title, 0.7255 for titleclass, 0.6890 for alltext, 0.7145 for dense, 0.7581 for hybrid and 0.7641 for hybrid-all
+- Result, criterion 1: met. Eight pairs lose more than 5%, from 5.03% to 9.8%, so all of them are pairs that lose 5% to 10%, and the share that was to be reported for those alone is the same
+
+  | Queries | Draws of the 8 pairs | That pass | That fail | Highest pair |
+  |---|---|---|---|---|
+  | 25 | 16,000 | 327 (2.0%) | 4,884 (31%) | 83 of 2,000, hybrid to dense |
+  | 50 | 16,000 | 224 (1.4%) | 8,981 (56%) | 69 of 2,000, hybrid-all to titleclass |
+  | 100 | 16,000 | 157 (1.0%) | 12,841 (80%) | 57 of 2,000, hybrid-all to titleclass |
+  | 300 | 16,000 | 88 (0.6%) | 15,460 (97%) | 53 of 2,000, titleclass to alltext |
+
+- Result, single pairs: two reach the 68 draws of the registration, hybrid to dense at 25 queries, 4.2%, and hybrid-all to titleclass at 50, 3.5%. docs/GATE.md names them. None does at 100 or 300 queries, so README.md has no such line
+- Result, criterion 2: met. `TestREADMEShowsTheSummary` holds the README's example to exit status 2, and `TestDefaultRuleOnTheCommittedRuns` the three pairs of FiQA to a failure

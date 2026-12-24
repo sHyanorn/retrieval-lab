@@ -85,7 +85,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **About how many more queries.** The interval narrows with the root of the number of queries. The gate takes the number n at which half the interval's width h would be the distance D from the mean change to the line that it reaches first, the accepted loss for a pass or 0 for a failure. Half of all tries would fall short there, so it doubles the number: 2n(h/D)² queries in all, less those you have. This assumes more queries like the ones you have, with the same mean change and the same spread, and so it is a guide for planning. In draws from this repository's runs, the verdict was settled, either way, in 91% of the cases once that many were judged, and on [WANDS](#how-often-each-verdict-comes) in 92%. When the mean change itself lies below the accepted loss, the line says that more queries like these would probably not pass the candidate. With the same number added, it still passed in 7.1% and 8.7%.
 
-**Add the number that the line names, and judge once more.** Judging after every small batch gives a candidate that loses too much more chances to pass. These are the candidates that lose 5% to 10% and pass, starting with 100 queries:
+**Add the number that the line names, and judge once more.** Judging after every small batch gives a candidate that loses too much more chances to pass. These are the candidates that lose 5% to 10% and pass, starting with 100 queries, in draws of their own:
 
 | Data | Judged once | A second time, with the number of the line on top | After every 100 more, up to 1,000 |
 |---|---|---|---|
@@ -93,10 +93,10 @@ A candidate that no rule fails passes when the queries show that the average los
 | ESCI | 2.2% | 3.2% | 5.1% |
 | The repository's runs | 1.0% | 1.1% | 1.7% |
 
-**When one week has too few queries,** as the customers of a small shop, judge several weeks together: put the week before each query ID in every file, as in `2026-12-07/c42`, and join the qrels, the serving runs and the candidate runs of the weeks. In one shop's sales ([Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)), weeks of 273 to 326 customers could not tell in 5 of 8 comparisons of recommenders. Four of these weeks together, 1,175 queries, passed the recommender with newer data and failed the one that lacked half of the products. Three things have to hold:
+**When one week has too few queries,** as the customers of a small shop, judge several weeks together: put the week before each query ID in every file, as in `2026-12-07/c42`, and join the qrels, the serving runs and the candidate runs of the weeks. Three things have to hold:
 
 - **Both versions stay the same over all the weeks.** Run the same two on the customers of each week. A version that was changed on the way is another candidate.
-- **Each customer counts once.** The interval takes the queries as independent. The weeks of one customer resemble each other, so with all of them in, the interval is narrower than it should be, as in the example above, which kept them. Keep one week of each customer, chosen without a look at the scores, such as the first. The same goes for a search that comes back every week with the same right answers.
+- **Each customer counts once.** The interval takes the queries as independent. The weeks of one customer resemble each other, so with all of them in, the interval is narrower than it should be. Keep one week of each customer, chosen without a look at the scores, such as the first. The same goes for a search that comes back every week with the same right answers.
 - **The number of weeks is set before the first look,** for the reason above.
 
 ## How often each verdict comes

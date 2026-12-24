@@ -83,7 +83,7 @@ A candidate that no rule fails passes when the queries show that the average los
 - **Fewer than 6 queries never pass,** since that few cannot show anything at this level.
 - **A group cannot hold back a pass.** It can [fail the candidate](#groups), and the line of a pass names the group whose interval reaches lowest.
 
-**About how many more queries.** The interval narrows with the root of the number of queries. The gate takes the number n at which half the interval's width h would be the distance D from the mean change to the line that it reaches first, the accepted loss for a pass or 0 for a failure. Half of all tries would fall short there, so it doubles the number: 2n(h/D)² queries in all, less those you have. This assumes more queries like the ones you have, with the same mean change and the same spread, and so it is a guide for planning. In draws from [WANDS](#how-often-each-verdict-comes), the verdict was settled, either way, once that many were judged, in 92%. When the mean change itself lies below the accepted loss, the line says that more queries like these would probably not pass the candidate. With the same number added, it still passed in 8.7%.
+**About how many more queries.** The interval narrows with the root of the number of queries. The gate takes the number n at which half the interval's width h would be the distance D from the mean change to the line that it reaches first, the accepted loss for a pass or 0 for a failure. Half of all tries would fall short there, so it doubles the number: 2n(h/D)² queries in all, less those you have. This assumes more queries like the ones you have, with the same mean change and the same spread, and so it is a guide for planning. In draws from this repository's runs, the verdict was settled, either way, in 91% of the cases once that many were judged, and on [WANDS](#how-often-each-verdict-comes) in 92%. When the mean change itself lies below the accepted loss, the line says that more queries like these would probably not pass the candidate. With the same number added, it still passed in 7.1% and 8.7%.
 
 ## How often each verdict comes
 
@@ -96,9 +96,19 @@ WANDS is Wayfair's set of product searches: 480 queries, 42,994 products and 233
 | a gain of up to 5% (7 pairs) | 39%, 60%, 0.6% | 57%, 42%, 0.7% | 75%, 24%, 0.9% | 97%, 1.3%, 2.2% |
 | a gain of more than 5% (8 pairs) | 71%, 29%, 0.1% | 90%, 10%, 0.0% | 98%, 1.8%, 0.0% | 100%, 0.0%, 0.0% |
 
+The same on this repository's own runs, 370 pairs of systems on six test collections, from which the rule was made:
+
+| True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
+|---|---|---|---|---|
+| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 77% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
+| a loss of 5% to 10% (39 pairs) | 3.3%, 82%, 15% | 1.7%, 68%, 30% | 1.0%, 46%, 53% | 0.4%, 11%, 89% |
+| a loss of less than 5% (66 pairs) | 21%, 74%, 5.0% | 24%, 66%, 11% | 28%, 51%, 21% | 30%, 25%, 45% |
+| a gain of up to 5% (65 pairs) | 43%, 56%, 0.7% | 57%, 42%, 0.7% | 73%, 27%, 0.6% | 89%, 9.0%, 2.1% |
+| a gain of more than 5% (120 pairs) | 60%, 40%, 0.1% | 81%, 19%, 0.0% | 94%, 5.9%, 0.0% | 99%, 0.6%, 0.1% |
+
 These pairs are whole systems, which move many queries far in both directions. A release that changes one setting moves fewer, has a narrower interval and gets a verdict sooner.
 
-**Judge 100 queries or more.** A candidate that moves few queries, some of them far, can hide its loss from a small draw. On WANDS two of the 8 pairs that lose more than 5% pass more often than the 2.5% that the interval stands for: from hybrid to dense in 4.2% of the draws of 25 queries, and from hybrid-all to titleclass in 3.5% of those of 50. With 100 and 300 queries the highest rates are 2.9% and 2.7%, no more than chance makes of 2.5%.
+**Judge 100 queries or more.** A candidate that moves few queries, some of them far, can hide its loss from a small draw. On this repository's runs the pair that hides it best is more than 5% worse and passes in 14% of the draws of 25 queries, 5.8% of 50, 3.8% of 100 and 1.6% of 300. On WANDS two of the 8 pairs that lose more than 5% pass more often than the 2.5% that the interval stands for: from hybrid to dense in 4.2% of the draws of 25 queries, and from hybrid-all to titleclass in 3.5% of those of 50. With 100 and 300 queries the highest rates are 2.9% and 2.6%, no more than chance makes of 2.5%.
 
 ## Groups
 

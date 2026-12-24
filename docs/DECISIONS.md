@@ -838,3 +838,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 - Result, single pairs: two reach the 68 draws of the registration, hybrid to dense at 25 queries, 4.2%, and hybrid-all to titleclass at 50, 3.5%. docs/GATE.md names them. None does at 100 or 300 queries, so README.md has no such line
 - Result, criterion 2: met. `TestREADMEShowsTheSummary` holds the README's example to exit status 2, and `TestDefaultRuleOnTheCommittedRuns` the three pairs of FiQA to a failure
+- Result, reported: the shares that pass, cannot tell and fail, over all pairs. The six datasets of D093 were measured beside WANDS, 1,000 draws a cell, in `results/gate-verdicts/own.tsv`. They are the data that the rule was made on
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | WANDS, 30 pairs | 31%, 59%, 10% | 42%, 40%, 18% | 50%, 23%, 27% | 57%, 6.5%, 36% |
+  | The six datasets, 370 pairs | 31%, 54%, 15% | 41%, 37%, 22% | 48%, 22%, 29% | 53%, 7.5%, 39% |
+
+- Result, reported: a true gain above 5% passes in 98% of WANDS' draws of 100 queries and in 100% of those of 300, and in 94% and 99% on the six datasets
+- Result, reported: of the draws that end with `cannot tell`, those whose line asks for a number of queries are settled once as many are drawn on top in 12,263 of 13,296 (92%) on WANDS and in 109,676 of 120,938 (91%) on the six datasets. Where the line says that more would probably not pass the candidate, the same formula's number passes it in 228 of 2,623 (8.7%) and 3,346 of 47,423 (7.1%)
+- `TestStatedVerdictRates` holds criterion 1, the tables and these shares to the files

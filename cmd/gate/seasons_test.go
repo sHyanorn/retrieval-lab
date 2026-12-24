@@ -67,7 +67,7 @@ func (c *seasonCells) write(t *testing.T, name, header string) {
 // seasons.tsv, how many seasons of 12 releases that change nothing have a
 // failure; slides.tsv, how many releases of a loss cut into eight pass, and so
 // ship; even.tsv, the same where every release changes every query. The files
-// of D093 and D094 in results/gate-seasons are the code's of 1ae3906. It takes
+// of D093 and D094 in results/gate-seasons are the code's of c5d2829. It takes
 // some minutes, so it runs only with RL_SEASON_RATES set:
 //
 //	RL_SEASON_RATES=1 go test -run TestSeasonRates -v ./cmd/gate

@@ -129,3 +129,98 @@ func readWANDS(t *testing.T) *groupData {
 	}
 	return d
 }
+
+// verdictBands are the rows of docs/GATE.md's tables of the verdicts, by the
+// true change as a share of the serving run's mean, each up to its limit.
+var verdictBands = []struct {
+	name  string
+	below float64
+}{{"a loss of more than 10%", -0.10}, {"a loss of 5% to 10%", -0.05}, {"a loss of less than 5%", 0}, {"a gain of up to 5%", 0.05}, {"a gain of more than 5%", 10}}
+
+// TestStatedVerdictRates holds the tables of docs/GATE.md on how often each
+// verdict comes, and the sentences on them there, in README.md, CHANGELOG.md and
+// D096, to results/gate-verdicts, and the counts on WANDS to the criterion that
+// D096 registers.
+func TestStatedVerdictRates(t *testing.T) {
+	const page, log = "docs/GATE.md", "docs/DECISIONS.md"
+	states := func(path, text string) {
+		t.Helper()
+		if !strings.Contains(string(document(t, path)), text) {
+			t.Errorf("%s does not say %q", path, text)
+		}
+	}
+	share := func(n, of int) string {
+		if p := 100 * float64(n) / float64(of); p < 9.95 {
+			return fmt.Sprintf("%.1f%%", p)
+		}
+		return fmt.Sprintf("%.0f%%", 100*float64(n)/float64(of))
+	}
+	numbers := []string{"25", "50", "100", "300"}
+	// A cell sums the lines of a band and a number of queries: the draws, those
+	// that pass and fail, those asked, settled, doubted and passed_doubted.
+	type cell struct{ pairs, draws, passed, failed, asked, settled, doubted, passedDoubted int }
+	for _, set := range []string{"wands"} {
+		b, err := os.ReadFile(filepath.Join(verdictResults, set+".tsv"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cells, all := map[string]cell{}, map[string]cell{}
+		worst := map[string]string{} // the pair above 5% that passes most often, by number of queries
+		most := map[string]float64{}
+		for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
+			f := strings.Split(line, "\t")
+			var v [9]float64 // the mean, the change, the queries and draws, then the counts
+			for i := range f[3:] {
+				n, err := strconv.ParseFloat(f[3+i], 64)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if i < 9 {
+					v[i] = n
+				}
+			}
+			passedDoubted, err := strconv.Atoi(f[12])
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, n := v[1]/v[0], f[5]
+			band := 0
+			for rel > verdictBands[band].below {
+				band++
+			}
+			for _, to := range []struct {
+				m   map[string]cell
+				key string
+			}{{cells, fmt.Sprint(n, " ", band)}, {all, n}} {
+				c := to.m[to.key]
+				to.m[to.key] = cell{c.pairs + 1, c.draws + int(v[3]), c.passed + int(v[4]), c.failed + int(v[5]), c.asked + int(v[6]), c.settled + int(v[7]), c.doubted + int(v[8]), c.passedDoubted + passedDoubted}
+			}
+			if rate := v[4] / v[3]; rel < -0.05 && rate > most[n] {
+				most[n], worst[n] = rate, f[0]+" "+f[1]+" to "+f[2]
+			}
+		}
+		for i, band := range verdictBands {
+			row, pairs := "", cells[fmt.Sprint("25 ", i)].pairs
+			if pairs == 0 {
+				continue
+			}
+			for _, n := range numbers {
+				c := cells[fmt.Sprint(n, " ", i)]
+				row += fmt.Sprintf(" %s, %s, %s |", share(c.passed, c.draws), share(c.draws-c.passed-c.failed, c.draws), share(c.failed, c.draws))
+			}
+			states(page, fmt.Sprintf("| %s (%d pairs) |%s", band.name, pairs, row))
+		}
+		var sum cell
+		var verdicts, settled, doubted []string
+		for _, n := range numbers {
+			c := all[n]
+			verdicts = append(verdicts, fmt.Sprintf("%s, %s, %s", share(c.passed, c.draws), share(c.draws-c.passed-c.failed, c.draws), share(c.failed, c.draws)))
+			settled = append(settled, share(c.settled, c.asked))
+			if c.doubted > 0 {
+				doubted = append(doubted, share(c.passedDoubted, c.doubted))
+			}
+			sum.settled, sum.asked, sum.passedDoubted, sum.doubted = sum.settled+c.settled, sum.asked+c.asked, sum.passedDoubted+c.passedDoubted, sum.doubted+c.doubted
+		}
+		t.Logf("%s: verdicts %q; settled %s of %d, by number %q; doubted, and passed %s of %d, %q; most often %v %v", set, verdicts, share(sum.settled, sum.asked), sum.asked, settled, share(sum.passedDoubted, sum.doubted), sum.doubted, doubted, most, worst)
+	}
+}

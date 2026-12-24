@@ -1,13 +1,13 @@
 # The release gate
 
-`gate` compares the run of a candidate release with the run serving now, query by query, on judged queries, and passes or fails the candidate. [OWN-DATA.md](OWN-DATA.md#gate-a-change-on-your-own-queries) walks through a first use; this page has every rule, default, error and output.
+`gate` compares the run of a candidate release with the run serving now, query by query, on judged queries. It passes the candidate, fails it, or says that the queries cannot tell. [OWN-DATA.md](OWN-DATA.md#gate-a-change-on-your-own-queries) walks through a first use; this page has every rule, default, error and output.
 
 ## Install
 
 With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.5.0
 ```
 
 Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
@@ -45,7 +45,8 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 | `-k` | `10` | the depth of nDCG |
 | `-drop` | `0.5` | the change in a query's nDCG@k that counts as large, above 0 and at most 1 |
 | `-max-drops` |  | the number of large drops allowed; without it, the sign test judges them |
-| `-min-change` | `0` | the lowest upper end allowed for the interval of the change in the mean, of the whole and, when it is below 0, of each group |
+| `-max-loss` | `5%` | the [loss in the mean that you accept](#what-a-pass-takes), a number such as `0.02` or a share of the serving run's mean such as `3%`. Given, it also accepts a loss that the queries prove |
+| `-min-change` |  | gone since gate-v0.5.0, an error that says what to write in its place |
 | `-worst` | `20` | the number of the worst queries in the report; the summary names the first five of them |
 | `-version` |  | print the gate's version and the commit it was built from, and exit |
 
@@ -55,14 +56,14 @@ The candidate fails when any of these holds, with the default flags:
 
 1. **A `-must` query is lost.** It has a relevant document in the serving run's top 10 and none in the candidate's.
 2. **Large drops outnumber large gains.** The queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain 0.5 or more, by a one-sided exact sign test with p at most 0.025. With `-max-drops N`, more than N queries lose 0.5 or more.
-3. **The mean falls.** The upper end of the paired t 95% interval of the change in the mean is below `-min-change`.
+3. **The mean falls.** The paired t 95% interval of the change in the mean lies wholly below 0. With `-max-loss`, it lies wholly below minus that loss.
 4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run, unless the qrels judge a document of that ID; the line of any other document counts as an answer.
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
-The sign test needs six large drops to fail a candidate, so five against no gain pass it and are left to the rule on the mean. With few judged queries, or where no loss is acceptable, give `-must`, or `-max-drops`, which also [stops many gains](#over-many-releases). `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.
+The sign test needs six large drops to fail a candidate, so five against no gain are left to the mean. Where the loss of a single query matters, give `-must`, or `-max-drops`, which also [stops many gains](#over-many-releases). `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.
 
-[D082](DECISIONS.md) compares the two defaults on 426 pairs of runs of this repository's own systems: every ordered pair of two systems on one dataset, first stages included, so each two runs in both directions. The second run of a pair is better or worse when the interval of rule 3 lies above or below 0:
+[D082](DECISIONS.md) compares the rule of 0 drops with the sign test on 426 pairs of runs of this repository's own systems: every ordered pair of two systems on one dataset, first stages included, so each two runs in both directions. The second run of a pair is better or worse when the interval of rule 3 lies above or below 0:
 
 | Second run | Pairs | Fail with `-max-drops 0` | Fail by default |
 |---|---|---|---|
@@ -72,6 +73,33 @@ The sign test needs six large drops to fail a candidate, so five against no gain
 
 Rule 3 nearly defines the worse pairs, so their count shows little of rule 2: the sign test alone fails 85 of them, and the rule of 0 drops alone 142. On NQ, gte over the hybrid's top 20 raises the mean nDCG@10 by 0.1123, with 83 queries that lose 0.5 or more against 480 that gain as much, and passes by default. [D066](DECISIONS.md) has the reasons for the other rules.
 
+## What a pass takes
+
+A candidate that no rule fails passes when the queries show that the average loses at most the accepted loss: the lower end of the 95% interval is not below minus that loss, at the four decimals that the summary prints. Otherwise the verdict is `cannot tell`, with exit status 3.
+
+- **The accepted loss** is 5% of the serving run's mean, or what `-max-loss` gives. A share suits high scores and low ones alike: 0.02 is 4% of a search that scores 0.45 and 23% of a recommender that scores 0.09. Choose it before you see a result and write it into the CI file. A loss that is raised after a red result makes the green one worth nothing.
+- **Without the flag, a loss that the queries prove still fails, however small.** `-max-loss 5%` therefore passes more than the default does: you have then said that a loss of 2% is acceptable, even a known one. The sentence of the failure says when it would.
+- **For proof that the candidate is no worse,** write `-max-loss 0`. It passes only when the interval does not reach below 0.
+- **Fewer than 6 queries never pass,** since that few cannot show anything at this level.
+- **A group cannot hold back a pass.** It can [fail the candidate](#groups), and the line of a pass names the group whose interval reaches lowest.
+
+**About how many more queries.** The interval narrows with the root of the number of queries. The gate takes the number n at which half the interval's width h would be the distance D from the mean change to the line that it reaches first, the accepted loss for a pass or 0 for a failure. Half of all tries would fall short there, so it doubles the number: 2n(h/D)² queries in all, less those you have. This assumes more queries like the ones you have, with the same mean change and the same spread, and so it is a guide for planning. In draws from [WANDS](#how-often-each-verdict-comes), the verdict was settled, either way, once that many were judged, in 92%. When the mean change itself lies below the accepted loss, the line says that more queries like these would probably not pass the candidate. With the same number added, it still passed in 8.7%.
+
+## How often each verdict comes
+
+WANDS is Wayfair's set of product searches: 480 queries, 42,994 products and 233,448 judgements, under the [MIT licence](https://github.com/wayfair/WANDS). The rule and what it had to reach were [written down](DECISIONS.md) before the data was downloaded (D096). Six search systems on it give 30 pairs of a serving run and a candidate. Queries were drawn at random, 2,000 times for each pair and number of queries, and all 480 give the truth. These are the shares that pass, cannot tell and fail:
+
+| True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
+|---|---|---|---|---|
+| a loss of 5% to 10% (8 pairs) | 2.0%, 67%, 31% | 1.4%, 42%, 56% | 1.0%, 19%, 80% | 0.6%, 2.8%, 97% |
+| a loss of less than 5% (7 pairs) | 12%, 80%, 7.6% | 17%, 70%, 14% | 25%, 52%, 23% | 35%, 23%, 42% |
+| a gain of up to 5% (7 pairs) | 39%, 60%, 0.6% | 57%, 42%, 0.7% | 75%, 24%, 0.9% | 97%, 1.3%, 2.2% |
+| a gain of more than 5% (8 pairs) | 71%, 29%, 0.1% | 90%, 10%, 0.0% | 98%, 1.8%, 0.0% | 100%, 0.0%, 0.0% |
+
+These pairs are whole systems, which move many queries far in both directions. A release that changes one setting moves fewer, has a narrower interval and gets a verdict sooner.
+
+**Judge 100 queries or more.** A candidate that moves few queries, some of them far, can hide its loss from a small draw. On WANDS two of the 8 pairs that lose more than 5% pass more often than the 2.5% that the interval stands for: from hybrid to dense in 4.2% of the draws of 25 queries, and from hybrid-all to titleclass in 3.5% of those of 50. With 100 and 300 queries the highest rates are 2.9% and 2.7%, no more than chance makes of 2.5%.
+
 ## Groups
 
 A class of queries that breaks while the others improve can pass every rule on the whole. Name the classes that must not break, such as part numbers, questions or a language, in a `-groups` file, and a candidate that breaks one fails:
@@ -80,6 +108,7 @@ A class of queries that breaks while the others improve can pass every rule on t
 - **A group of few queries cannot fail.** The least that can is 6 queries for one group, 7 for two or three, 8 for four to six and 9 for seven to twelve. When a group would pass even if none of its queries found anything, the summary says so. Give its queries to `-must`.
 - **Name few groups.** Each further one lowers the level of all of them. A query may be in several groups, and one in none counts in the whole alone.
 - **With `-max-drops`**, which counts the drops over all queries, a group is judged on its mean alone.
+- **`-max-loss` holds for each group** too, a share as one of the group's own mean in the serving run.
 
 What counts is how many queries of the class found something in the serving run, and how many of them break. These are the candidates that fail without `-groups` and with it, in draws of 50 queries and more from this repository's runs, with at most four groups. Some queries of a class get another query's results, and all others get better:
 
@@ -96,7 +125,14 @@ Groups that say nothing, with each query put into one of 4 or of 10 at random, f
 
 ## Exit status and errors
 
-The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an error, whose cause it prints. It is an error when:
+| Exit status | Verdict |
+|---|---|
+| 0 | pass |
+| 1 | an error, whose cause it prints |
+| 2 | fail |
+| 3 | [cannot tell](#what-a-pass-takes), since gate-v0.5.0 |
+
+It is an error when:
 
 | Error | What to do |
 |---|---|
@@ -116,6 +152,7 @@ The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an err
 | every line of most of a run's queries has the same score and the order is in the rank column alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
+| `-min-change` is given | write what the error says: `-max-loss 0.02` for `-min-change -0.02`, nothing for 0, and `-max-loss 0` where a gain was asked for |
 | an argument has no flag, as when the shell expands `-baseline rebuild-*.run` | give each run its own `-baseline` |
 
 An error in a line of a file or in a flag's value names the line or the flag.
@@ -145,8 +182,13 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query: `gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q5; each scored at least 0.5 on nDCG@10's scale from 0 to 1`.
 - **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
-- **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or `gate: pass`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries.
-- **A pass names a loss that the queries do not rule out,** the lower end of the interval on the first line, and that of the group whose interval reaches lowest, if it is lower: `gate: pass; these 25 queries do not rule out a loss of 0.2314 for the average search, on nDCG@5's scale from 0 to 1`. The true loss can be larger: in draws of 100 queries for worse candidates from this repository's runs it was in 4% of all, and among the losses that passed in 11% of those of 0.03 to 0.07 and 32% of those of 0.07 to 0.15, since a large loss passes only when the drawn queries hide it. The line is `gate: pass` alone when no interval reaches below 0. An interval knows only the changes among these queries, so when none of them changes it is [0, 0] and says nothing about other searches.
+- **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or one line `gate: pass:` or `gate: cannot tell:`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries. The line of the other two gives the lower end of the interval beside the accepted loss and says where that comes from:
+
+```text
+gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it
+```
+
+An interval knows only the changes among these queries. When none of them changes it is [0, 0], which passes and says little about other searches.
 
 ## Rebuilds of an approximate index
 
@@ -158,10 +200,10 @@ When the candidate's run comes from a new build of an approximate index, the reb
 gate -qrels qrels.txt -baseline serving.run -baseline rebuild-1.run -baseline rebuild-2.run -baseline rebuild-3.run -candidate candidate.run
 ```
 
-The gate compares each of these runs with each other one and widens two rules by what it finds:
+The gate compares each of these runs with each other one and allows for what it finds:
 
 - **Large drops:** as many are allowed as the most it counts from one of these runs to another, whatever the sign test gives, or `-max-drops` if that is given and more. Rule 4 still fails a candidate whose run lacks a query.
-- **The mean:** the upper end of the interval may be as low as the most negative change in the mean from one of these runs to another, or `-min-change` if that is lower.
+- **The mean:** a loss is accepted, proven or not, that is as large as the largest from one of these runs to another, or the [accepted loss](#what-a-pass-takes) if that is larger.
 
 A group of `-groups` is allowed what the rebuilds move among its own queries.
 
@@ -187,7 +229,7 @@ jobs:
         with:
           go-version: '1.27.3'
           cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.5.0
       - run: search/run-queries.sh > candidate.run
       - name: Gate
         run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
@@ -196,7 +238,9 @@ jobs:
         run: sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
 ```
 
-The job fails when the gate exits with 1 or 2, and the summary is in the log and on the run's page, which the check on the pull request links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3, and the summary is in the log and on the run's page, which the check on the pull request links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+
+**When the queries cannot tell,** the job is red too, and the last line says about how many more to judge. Until you have them, somebody can look at the queries that the summary names and decide. To let such a release through without a look, as gate-v0.4.0 did, end the gate's line with `2> summary.txt || [ $? -eq 3 ]`.
 
 `search/groups.txt` names the classes of searches that must not break, which you write by hand: a line for each query of a class, with its ID in the qrels, a tab and the class, such as `part numbers`. [Groups](#groups) says how many to name. Without the file, leave `-groups` out.
 
@@ -218,21 +262,6 @@ A verdict on one release can be wrong, and over a season the errors add up. Thes
 | 100 | 29% | 37% | 91% |
 | 300 | 30% | 42% | 99% |
 
-**Few queries show only large losses.** These are the candidates that fail by default and with `-max-drops 0`, by their true change in the mean nDCG@10. By default the gate fails at most 1% of the gains:
-
-| True change | 25 queries | 50 queries | 100 queries | 300 queries |
-|---|---|---|---|---|
-| a loss of 0.0075 to 0.015 | 7%, with it 21% | 14%, with it 35% | 25%, with it 51% | 55%, with it 82% |
-| a loss of 0.015 to 0.03 | 11%, with it 29% | 23%, with it 47% | 44%, with it 69% | 80%, with it 95% |
-| a loss of 0.03 to 0.07 | 21%, with it 62% | 42%, with it 82% | 68%, with it 95% | 95%, with it 100% |
-| a loss of 0.07 to 0.15 | 55%, with it 94% | 79%, with it 99% | 95%, with it 100% | 100%, with it 100% |
-| a gain of 0.0075 to 0.015 | with it 11% | with it 16% | with it 20% | with it 27% |
-| a gain of 0.015 to 0.03 | with it 13% | with it 19% | with it 26% | with it 38% |
-| a gain of 0.03 to 0.07 | with it 24% | with it 36% | with it 46% | with it 59% |
-| a gain of 0.07 to 0.15 | with it 34% | with it 51% | with it 67% | with it 84% |
-
-With 25 queries, `-max-drops 0` finds three times as many losses of 0.03 to 0.07, and it stops a quarter of the gains of that size. Its cost grows with the number of queries, so it suits a small set whose failures somebody looks at one by one.
-
 **A slow slide can ship.** Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and a release that fails is held back. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
 
 | Judged queries | Each query changes once | And against the first run | Every query changes each time | And against the first run |
@@ -250,7 +279,12 @@ When each query changes once, the second comparison at 100 queries tells of more
 
 | Key | Value |
 |---|---|
-| `k`, `drop`, `max_drops`, `min_change` | the values of `-k`, `-drop`, `-max-drops` and `-min-change`; `max_drops` is −1 when `-max-drops` is not given |
+| `verdict` | "pass", "fail" or "cannot tell" |
+| `pass` | true with the verdict "pass" alone |
+| `failures` | a sentence for each rule the candidate or one of its groups fails, as the summary prints it; empty with the other two verdicts |
+| `max_loss` | the [accepted loss](#what-a-pass-takes) in the mean nDCG@k: the number of `-max-loss`, or its share of `baseline`, or what the rebuilds lose if that is more |
+| `more_queries` | with "cannot tell", about how many more judged queries like these would settle the verdict, at most 1,000,000; 0 with the other verdicts, where more would probably not pass the candidate, and with fewer than 6 queries |
+| `k`, `drop`, `max_drops` | the values of `-k`, `-drop` and `-max-drops`; `max_drops` is −1 when `-max-drops` is not given |
 | `drop_rule` | the rule that judged the large drops, `sign-test` or, with `-max-drops`, `max-drops` |
 | `rebuild_floor` | with more than one `-baseline` only: the most queries worse by at least `-drop` from one baseline run to another, `worse_by_drop`, from the run `from` to the run `to`, and the most negative change in the mean, `change`, from `change_from` to `change_to` |
 | `queries` | the number of queries of the qrels |
@@ -264,5 +298,3 @@ When each query changes once, the second comparison at 100 queries tells of more
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
 | `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, or answers with the document "none" alone, which score 0 |
 | `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |
-| `failures` | a sentence for each rule the candidate or one of its groups fails, as the summary prints it |
-| `pass` | true when the candidate passes |

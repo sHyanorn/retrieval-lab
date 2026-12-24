@@ -3,7 +3,7 @@
   "drop": 0.5,
   "max_drops": 0,
   "drop_rule": "max-drops",
-  "min_change": 0,
+  "max_loss": 0.04166666666666667,
   "queries": 6,
   "baseline": 0.8333333333333334,
   "candidate": 0.5218216255952429,
@@ -108,5 +108,7 @@
     "searches of -must with no relevant document left in the top 10: 1, q2",
     "searches that got much worse: 3, more than -max-drops 0; each lost at least 0.5 on nDCG@10's scale from 0 to 1"
   ],
+  "verdict": "fail",
+  "more_queries": 0,
   "pass": false
 }

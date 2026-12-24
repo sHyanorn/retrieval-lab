@@ -258,8 +258,8 @@ func TestSeasonRates(t *testing.T) {
 }
 
 // TestStatedSeasonRates holds the tables of D093, of D094 and of docs/GATE.md
-// on many releases, with the sentences on the second comparison and on losses
-// larger than the one a pass names, to results/gate-seasons. By D093's rule
+// on many releases, with the sentence on the second comparison, to
+// results/gate-seasons. By D093's rule
 // the page would recommend a second comparison, with the season's first run, if
 // at 100 queries that kept back a quarter of a loss of 0.03 to 0.07 that ships
 // without it.
@@ -344,18 +344,11 @@ func TestStatedSeasonRates(t *testing.T) {
 	for i, b := range bands {
 		for _, way := range []string{"loss", "gain"} {
 			size := fmt.Sprintf("%s of %g to %g |", way, b[0], b[1])
-			shares, counts := "| a "+size, "| "+size+" "+thousands(sizes[fmt.Sprint("25 ", i, " ", way)].n[0])+" |"
+			counts := "| " + size + " " + thousands(sizes[fmt.Sprint("25 ", i, " ", way)].n[0]) + " |"
 			for _, n := range numbers {
 				c := sizes[fmt.Sprint(n, " ", i, " ", way)].n
-				if way == "loss" {
-					shares += " " + percent(c[1], c[0]) + ","
-				} else if c[1] > 0.01*c[0] {
-					t.Errorf("%s queries, a gain of %g to %g: %v of %v fail by default, above 1%%", n, b[0], b[1], c[1], c[0])
-				}
-				shares += " with it " + percent(c[2], c[0]) + " |"
 				counts += fmt.Sprintf(" %s, %s |", thousands(c[1]), thousands(c[2]))
 			}
-			states(page, shares)
 			states(log, counts)
 		}
 		row := fmt.Sprintf("| %g to %g | %s |", b[0], b[1], thousands(bounds[fmt.Sprint("25 ", i, " loss")].n[0]))
@@ -365,14 +358,6 @@ func TestStatedSeasonRates(t *testing.T) {
 		}
 		states(log, row)
 	}
-	var larger, draws float64
-	for i := range bands {
-		c := bounds[fmt.Sprint("100 ", i, " loss")].n
-		larger, draws = larger+c[1], draws+c[0]
-	}
-	middle, upper := bounds["100 2 loss"].n, bounds["100 3 loss"].n
-	states(page, fmt.Sprintf("in draws of 100 queries for worse candidates from this repository's runs it was in %s of all, and among the losses that passed in %s of those of 0.03 to 0.07 and %s of those of 0.07 to 0.15",
-		percent(larger, draws), percent(middle[3], middle[2]), percent(upper[3], upper[2])))
 	loss, null := slow["100 2 loss"], slow["100 2 none"]
 	states(page, fmt.Sprintf("some release failed in %s of these seasons, against %s without it, and in %s against %s of the seasons that change nothing",
 		percent(loss.n[4], loss.n[0]), percent(loss.n[2], loss.n[0]), percent(null.n[4], null.n[0]), percent(null.n[2], null.n[0])))

@@ -6,7 +6,7 @@
 
 **It lets improvements through.** Of 180 candidates from this repository's own runs that are significantly better on average, the gate blocks 1. A rule that fails a candidate for one query that loses 0.5, on a score from 0 to 1, blocks [109](docs/GATE.md#rules).
 
-**It does not pass what the queries cannot judge.** On Wayfair's product search data, which had no part in the making of the rule, a candidate more than 5% worse passes in 1% of tries with 100 queries, and one more than 5% better in [98%](docs/GATE.md#how-often-each-verdict-comes).
+**It does not pass what the queries cannot judge.** With 100 queries, a candidate more than 5% worse passes in 1.0% of tries on Wayfair's product searches and 0.6% on Amazon's, and one more than 5% better in 98% and [85%](docs/GATE.md#how-often-each-verdict-comes). Wayfair's had no part in the making of the rule.
 
 The repository also holds [a study of hybrid search and HNSW](#study-hybrid-search-and-hnsw): hybrid search did not beat a good embedding model alone.
 
@@ -42,7 +42,7 @@ The average rises and 25 queries get better, and the candidate still fails: 8 qu
 Write 5 or 4 in place of 8, for as many queries that lose their answer, and the last line becomes one of these:
 
 ```text
-gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it
+gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it either way
 gate: pass: the average search changed by +0.1307, the 95% interval reaches down to -0.0021, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss)
 ```
 
@@ -64,7 +64,7 @@ Replace the three files with your own. They are text in the TREC format:
 | 3 | cannot tell | It may lose more than 5%. Judge more queries: the line says about how many |
 | 1 | | An error, whose cause is printed |
 
-Say what loss you accept with `-max-loss`, such as `-max-loss 0.02` or `-max-loss 3%`.
+**Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.
 
 The candidate fails when one of these holds:
 
@@ -76,7 +76,7 @@ The candidate fails when one of these holds:
 
 Three things to watch:
 
-- **Few judged queries** seldom give a pass. [Judge 100 or more](docs/GATE.md#how-often-each-verdict-comes). Up to five broken queries can still pass: list those that matter with `-must`, or allow none with `-max-drops 0`, which also blocks many good candidates.
+- **Up to five broken queries can pass.** List those that matter with `-must`, or allow none with `-max-drops 0`, which also blocks many good candidates.
 - **Documents that nobody judged** count as not relevant, so a new engine can fail for finding good ones. If the change `on judged documents only` is much higher, judge the rest of both runs' top 10 and gate again.
 - **A rebuilt approximate index** moves queries by itself. Give the runs of three rebuilds, with other seeds, as further `-baseline` flags to [allow for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 

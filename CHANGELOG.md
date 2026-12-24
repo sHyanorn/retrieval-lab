@@ -2,7 +2,7 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
-## gate-v0.5.0 - 2026-12-24
+## gate-v0.5.0 - 2026-12-31
 
 Changes since gate-v0.4.0. **A CI job that was green can now be red with the new exit status 3, `cannot tell`.** Every candidate that failed on the same files still fails, with exit status 2.
 
@@ -10,11 +10,12 @@ Changes since gate-v0.4.0. **A CI job that was green can now be red with the new
 
 **What to do,** whichever suits you:
 
-- Judge more queries. The last line says about how many more would settle it. With fewer than 100, expect to see 3 often.
-- Say what loss you accept: `-max-loss 10%`, or a number such as `-max-loss 0.05`. Choose it before you see a result.
+- Judge more queries, 100 at least. The last line says about how many more would settle it. Add that number and judge once more, since judging after every small batch lets more bad candidates pass. A new engine or model can take several hundred: with 100 queries, such candidates still got 3 in 23% of the draws on Wayfair's product searches and in 41% on Amazon's.
+- Where a week has too few queries, [judge several weeks together](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#what-a-pass-takes).
+- Say what loss you accept, as in `-max-loss 10%`. Choose it before you see a result.
 - Let these releases through as before: end the gate's line in the workflow with `|| [ $? -eq 3 ]`.
 
-**If your CI file has `-min-change`,** the gate stops with exit status 1 and says what to write: `-max-loss 0.02` in place of `-min-change -0.02`, nothing in place of 0, and `-max-loss 0` where you asked for a gain.
+**If your CI file has `-min-change`,** the gate stops with exit status 1 and says what to write: `-max-loss 0.02` in place of `-min-change -0.02`, nothing in place of 0, and `-max-loss 0` where you asked for a gain. A number such as 0.02 can be a large loss where scores are low: it is 4% of a search that scores 0.45 and 25% of a recommender that scores 0.08. If in doubt, write `-max-loss 5%`.
 
 ### Changed
 
@@ -26,7 +27,7 @@ Changes since gate-v0.4.0. **A CI job that was green can now be red with the new
 ### Added
 
 - The report's `verdict`, "pass", "fail" or "cannot tell", and `more_queries`.
-- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#how-often-each-verdict-comes) says how often each verdict comes with 25 to 300 queries. It was measured on Wayfair's WANDS, by criteria that were written down before the data was downloaded: of the candidates that lose more than 5%, 2.0% of the draws of 25 queries passed and 1.0% of those of 100 ([D096](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#how-often-each-verdict-comes) says how often each verdict comes with 25 to 300 queries. On Wayfair's WANDS it was measured by criteria that were written down before the data was downloaded: of the candidates that lose more than 5%, 2.0% of the draws of 25 queries passed and 1.0% of those of 100 ([D096](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). Amazon's ESCI and this repository's own runs stand beside it.
 - [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#over-many-releases) recommends a second call against the season's first run where a slow slide matters. With the new verdict it keeps back 39% to 61% of the loss that would ship without it at 100 queries ([D097](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
 ## gate-v0.4.0 - 2026-12-23

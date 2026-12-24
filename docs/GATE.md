@@ -85,9 +85,29 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **About how many more queries.** The interval narrows with the root of the number of queries. The gate takes the number n at which half the interval's width h would be the distance D from the mean change to the line that it reaches first, the accepted loss for a pass or 0 for a failure. Half of all tries would fall short there, so it doubles the number: 2n(h/D)² queries in all, less those you have. This assumes more queries like the ones you have, with the same mean change and the same spread, and so it is a guide for planning. In draws from this repository's runs, the verdict was settled, either way, in 91% of the cases once that many were judged, and on [WANDS](#how-often-each-verdict-comes) in 92%. When the mean change itself lies below the accepted loss, the line says that more queries like these would probably not pass the candidate. With the same number added, it still passed in 7.1% and 8.7%.
 
+**Add the number that the line names, and judge once more.** Judging after every small batch gives a candidate that loses too much more chances to pass. These are the candidates that lose 5% to 10% and pass, starting with 100 queries:
+
+| Data | Judged once | A second time, with the number of the line on top | After every 100 more, up to 1,000 |
+|---|---|---|---|
+| WANDS | 1.0% | 1.2% | 1.7% |
+| ESCI | 2.2% | 3.2% | 5.1% |
+| The repository's runs | 1.0% | 1.1% | 1.7% |
+
+**When one week has too few queries,** as the customers of a small shop, judge several weeks together: put the week before each query ID in every file, as in `2026-12-07/c42`, and join the qrels, the serving runs and the candidate runs of the weeks. In one shop's sales ([Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)), weeks of 273 to 326 customers could not tell in 5 of 8 comparisons of recommenders. Four of these weeks together, 1,175 queries, passed the recommender with newer data and failed the one that lacked half of the products. Three things have to hold:
+
+- **Both versions stay the same over all the weeks.** Run the same two on the customers of each week. A version that was changed on the way is another candidate.
+- **Each customer counts once.** The interval takes the queries as independent. The weeks of one customer resemble each other, so with all of them in, the interval is narrower than it should be, as in the example above, which kept them. Keep one week of each customer, chosen without a look at the scores, such as the first. The same goes for a search that comes back every week with the same right answers.
+- **The number of weeks is set before the first look,** for the reason above.
+
 ## How often each verdict comes
 
-WANDS is Wayfair's set of product searches: 480 queries, 42,994 products and 233,448 judgements, under the [MIT licence](https://github.com/wayfair/WANDS). The rule and what it had to reach were [written down](DECISIONS.md) before the data was downloaded (D096). Six search systems on it give 30 pairs of a serving run and a candidate. Queries were drawn at random, 2,000 times for each pair and number of queries, and all 480 give the truth. These are the shares that pass, cannot tell and fail:
+Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags.
+
+- **WANDS** is Wayfair's: 480 queries, 42,994 products and 233,448 judgements, under the [MIT licence](https://github.com/wayfair/WANDS). The rule and what it had to reach were [written down](DECISIONS.md) before the data was downloaded (D096).
+- **ESCI** is Amazon's: the 22,458 US queries of the test set of its [Shopping Queries Dataset](https://github.com/amazon-science/esci-data), with 360,873 products, under the Apache licence 2.0. It was looked at when the rule was made (D095), so it does not test the rule as WANDS does.
+- **The repository's runs** are on six English test collections, and the rule was made on them.
+
+These are the shares that pass, cannot tell and fail. On WANDS:
 
 | True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
 |---|---|---|---|---|
@@ -96,15 +116,27 @@ WANDS is Wayfair's set of product searches: 480 queries, 42,994 products and 233
 | a gain of up to 5% (7 pairs) | 39%, 60%, 0.6% | 57%, 42%, 0.7% | 75%, 24%, 0.9% | 97%, 1.3%, 2.2% |
 | a gain of more than 5% (8 pairs) | 71%, 29%, 0.1% | 90%, 10%, 0.0% | 98%, 1.8%, 0.0% | 100%, 0.0%, 0.0% |
 
-The same on this repository's own runs, 370 pairs of systems on six test collections, from which the rule was made:
+On ESCI:
 
 | True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
 |---|---|---|---|---|
-| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 77% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
-| a loss of 5% to 10% (39 pairs) | 3.3%, 82%, 15% | 1.7%, 68%, 30% | 1.0%, 46%, 53% | 0.4%, 11%, 89% |
+| a loss of more than 10% (5 pairs) | 0.3%, 66%, 33% | 0.2%, 46%, 54% | 0.1%, 24%, 76% | 0.0%, 2.1%, 98% |
+| a loss of 5% to 10% (2 pairs) | 2.5%, 85%, 13% | 1.5%, 78%, 21% | 1.8%, 62%, 36% | 1.1%, 23%, 76% |
+| a loss of less than 5% (8 pairs) | 9.6%, 85%, 5.8% | 13%, 78%, 8.3% | 19%, 68%, 13% | 32%, 38%, 30% |
+| a gain of up to 5% (8 pairs) | 21%, 77%, 1.4% | 35%, 63%, 1.4% | 54%, 45%, 1.4% | 86%, 11%, 2.4% |
+| a gain of more than 5% (7 pairs) | 43%, 57%, 0.8% | 64%, 35%, 1.4% | 85%, 13%, 2.3% | 92%, 0.2%, 7.4% |
+
+On the repository's runs:
+
+| True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
+|---|---|---|---|---|
+| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 78% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
+| a loss of 5% to 10% (39 pairs) | 3.2%, 81%, 15% | 1.7%, 67%, 31% | 1.0%, 45%, 54% | 0.4%, 11%, 89% |
 | a loss of less than 5% (66 pairs) | 21%, 74%, 5.0% | 24%, 66%, 11% | 28%, 51%, 21% | 30%, 25%, 45% |
 | a gain of up to 5% (65 pairs) | 43%, 56%, 0.7% | 57%, 42%, 0.7% | 73%, 27%, 0.6% | 89%, 9.0%, 2.1% |
 | a gain of more than 5% (120 pairs) | 60%, 40%, 0.1% | 81%, 19%, 0.0% | 94%, 5.9%, 0.0% | 99%, 0.6%, 0.1% |
+
+**A candidate that finds nothing for some queries fails more often, the more you judge.** By [rule 4](#rules) it is enough that one query had a score of 0.5 or more and now has no result. On ESCI, BM25 finds nothing for 107 to 144 of the 22,458 queries. From the vector search to BM25 the mean rises by 14% to 15%, and still 15% to 20% of the draws of 300 queries fail for such a query, which the sentence names. Give those queries a result, for example from a second search, or allow a number of them with `-max-drops`, which counts them among the large drops.
 
 These pairs are whole systems, which move many queries far in both directions. A release that changes one setting moves fewer, has a narrower interval and gets a verdict sooner.
 
@@ -162,7 +194,7 @@ It is an error when:
 | every line of most of a run's queries has the same score and the order is in the rank column alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
-| `-min-change` is given | write what the error says: `-max-loss 0.02` for `-min-change -0.02`, nothing for 0, and `-max-loss 0` where a gain was asked for |
+| `-min-change` is given | write what the error says: `-max-loss 0.02` for `-min-change -0.02`, or `-max-loss 5%` if you do not know how large 0.02 is beside your scores, nothing for 0, and `-max-loss 0` where a gain was asked for |
 | an argument has no flag, as when the shell expands `-baseline rebuild-*.run` | give each run its own `-baseline` |
 
 An error in a line of a file or in a flag's value names the line or the flag.
@@ -195,7 +227,7 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or one line `gate: pass:` or `gate: cannot tell:`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries. The line of the other two gives the lower end of the interval beside the accepted loss and says where that comes from:
 
 ```text
-gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it
+gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it either way
 ```
 
 An interval knows only the changes among these queries. When none of them changes it is [0, 0], which passes and says little about other searches.
@@ -267,10 +299,10 @@ A verdict on one release can be wrong, and over a season the errors add up. Thes
 
 | Judged queries | By default | With four groups | With `-max-drops 0` |
 |---|---|---|---|
-| 25 | 21% | 22% | 80% |
-| 50 | 25% | 29% | 85% |
-| 100 | 29% | 37% | 91% |
-| 300 | 30% | 42% | 99% |
+| 25 | 22% | 23% | 80% |
+| 50 | 26% | 31% | 85% |
+| 100 | 32% | 40% | 91% |
+| 300 | 37% | 48% | 99% |
 
 **A slow slide can ship.** The accepted loss is that of one release, so eight releases that each lose a little can all pass. Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and only a release that passes ships. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
 

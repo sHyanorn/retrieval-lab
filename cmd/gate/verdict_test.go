@@ -46,7 +46,7 @@ func TestVerdicts(t *testing.T) {
 	}{
 		// The interval of 100 queries is [-0.0199, +0.0199], that of 50 [-0.0287, +0.0287].
 		{"within the default of 5%", half(100), "", pass, 0, "the average search changed by +0.0000, the 95% interval reaches down to -0.0199, and a loss of at most 0.0250 is accepted (5% of 0.5000, the default of -max-loss)\n"},
-		{"too few queries", half(50), "", cannotTell, 82, "reaches down to -0.0287, and a loss of at most 0.0250 is accepted (5% of 0.5000, the default of -max-loss); about 82 more judged queries like these would settle it\n"},
+		{"too few queries", half(50), "", cannotTell, 82, "reaches down to -0.0287, and a loss of at most 0.0250 is accepted (5% of 0.5000, the default of -max-loss); about 82 more judged queries like these would settle it either way\n"},
 		{"the same with a larger share", half(50), "6%", pass, 0, "a loss of at most 0.0300 is accepted (-max-loss 6% of 0.5000)\n"},
 		{"the same with a larger number", half(50), "0.03", pass, 0, "a loss of at most 0.0300 is accepted (-max-loss 0.03)\n"},
 		{"the lower end equal to the loss", half(100), "0.0199", pass, 0, "reaches down to -0.0199, and a loss of at most 0.0199"},
@@ -61,7 +61,7 @@ func TestVerdicts(t *testing.T) {
 		{"every query loses more than the share", changed(40, 0.5, -0.02), "3%", fail, 0, "ends at -0.0200, below -0.015 (-max-loss)\n"},
 		{"a proven loss above the default", changed(40, 1, -0.06), "", fail, 0, "ends at -0.0600, below 0\n"},
 		// A loss that is proven, and may be above the one accepted.
-		{"proven, and too large or not", changed(40, 0.5, -0.02, repeated(0, 20)...), "0.01", cannotTell, 1000000, "; about 1000000 more judged queries like these would settle it\n"},
+		{"proven, and too large or not", changed(40, 0.5, -0.02, repeated(0, 20)...), "0.01", cannotTell, 1000000, "; about 1000000 more judged queries like these would settle it either way\n"},
 		// Fewer than 6 queries never pass, but they can fail.
 		{"one query", changed(1, 0.5, 0), "", cannotTell, 0, "1 queries are too few for a pass; judge 100 or more\n"},
 		{"five queries that gain", changed(5, 0.5, 0.3), "", cannotTell, 0, "5 queries are too few for a pass; judge 100 or more\n"},
@@ -129,7 +129,7 @@ func TestRebuildsRaiseTheAcceptedLoss(t *testing.T) {
 func TestMinChangeNamesMaxLoss(t *testing.T) {
 	absent := map[string]string{"qrels": "no-qrels", "baseline": "no-baseline", "candidate": "no-candidate"}
 	for v, want := range map[string]string{
-		"-0.02": "write -max-loss 0.02 in place of -min-change -0.02;",
+		"-0.02": "write -max-loss 0.02 in place of -min-change -0.02; it fails the same candidates, and passes one only when the queries show that it loses no more; 0.02 can be a large loss where scores are low, so if in doubt write -max-loss 5%\n",
 		"-1e-2": "write -max-loss 0.01 in place of -min-change -1e-2;",
 		"-3":    "write -max-loss 1 in place of -min-change -3;",
 		"0":     "0 was its default, so leave it out;",

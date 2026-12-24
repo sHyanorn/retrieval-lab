@@ -2,6 +2,32 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.5.0 - 2026-12-24
+
+Changes since gate-v0.4.0. **A CI job that was green can now be red with the new exit status 3, `cannot tell`.** Every candidate that failed on the same files still fails, with exit status 2.
+
+**What 3 means:** no rule fails the candidate, and the judged queries do not show that its average loses at most 5% of the serving run's. gate-v0.4.0 passed it. With few queries that was nearly every candidate: on 100 queries of Amazon's product search data it passed one that is 13% worse in 31 of 100 draws.
+
+**What to do,** whichever suits you:
+
+- Judge more queries. The last line says about how many more would settle it. With fewer than 100, expect to see 3 often.
+- Say what loss you accept: `-max-loss 10%`, or a number such as `-max-loss 0.05`. Choose it before you see a result.
+- Let these releases through as before: end the gate's line in the workflow with `|| [ $? -eq 3 ]`.
+
+**If your CI file has `-min-change`,** the gate stops with exit status 1 and says what to write: `-max-loss 0.02` in place of `-min-change -0.02`, nothing in place of 0, and `-max-loss 0` where you asked for a gain.
+
+### Changed
+
+- **Three verdicts in place of two:** pass, 0, fail, 2, and cannot tell, 3. Errors keep 1. A candidate passes when no rule fails it and the lower end of the 95% interval of the change is not below minus the accepted loss, 5% of the serving run's mean by default ([D095](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). Fewer than 6 queries never pass.
+- `gate: pass` is now `gate: pass:` with the lower end of the interval and the accepted loss, and `gate: cannot tell:` is new. The sentence `these 25 queries do not rule out a loss of` is gone.
+- `-max-loss` takes the place of `-min-change`. It gives the accepted loss, `0.02` or `3%`. With it, a loss that the queries prove passes too if it is no larger, as with `-min-change` before. Without it, a proven loss fails however small, as before.
+- In the report, `max_loss` takes the place of `min_change`, and `pass` is false for `cannot tell` too. `failures` is then empty, so a script that reads it needs `verdict`.
+
+### Added
+
+- The report's `verdict`, "pass", "fail" or "cannot tell", and `more_queries`.
+- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#how-often-each-verdict-comes) says how often each verdict comes with 25 to 300 queries. It was measured on Wayfair's WANDS, by criteria that were written down before the data was downloaded: of the candidates that lose more than 5%, 2.0% of the draws of 25 queries passed and 1.0% of those of 100 ([D096](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+
 ## gate-v0.4.0 - 2026-12-23
 
 Changes since gate-v0.3.0. No rule changed. On the same files a verdict can differ only where the names of groups have spaces around them.

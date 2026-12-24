@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/sHyanorn/retrieval-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sHyanorn/retrieval-lab/actions/workflows/ci.yml?query=branch%3Amain)
 
-**`gate` decides whether a new version of your search may go live.** Give it what the old and the new search found for the same queries, whose right answers you know. It compares the two query by query, and passes or fails the new one. It reads the results of any search engine, for teams that change an engine, an index or an embedding model.
+**`gate` decides whether a new version of your search may go live.** Give it what the old and the new search found for the same queries, whose right answers you know. It compares the two query by query, and passes the new one, fails it, or says that your queries cannot tell. It reads the results of any search engine, for teams that change an engine, an index or an embedding model.
 
 **It lets improvements through.** Of 180 candidates from this repository's own runs that are significantly better on average, the gate blocks 1. A rule that fails a candidate for one query that loses 0.5, on a score from 0 to 1, blocks [109](docs/GATE.md#rules).
+
+**It does not pass what the queries cannot judge.** On Wayfair's product search data, which had no part in the making of the rule, a candidate more than 5% worse passes in 1% of tries with 100 queries, and one more than 5% better in [98%](docs/GATE.md#how-often-each-verdict-comes).
 
 The repository also holds [a study of hybrid search and HNSW](#study-hybrid-search-and-hnsw): hybrid search did not beat a good embedding model alone.
 
@@ -13,7 +15,7 @@ The repository also holds [a study of hybrid search and HNSW](#study-hybrid-sear
 Go 1.27.3 or later installs it into `$(go env GOPATH)/bin`. Without Go, take a [binary](docs/GATE.md#install).
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.4.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.5.0
 ```
 
 This makes up 40 queries, their right answers, and what the serving search and its candidate found, in bash or zsh:
@@ -37,6 +39,13 @@ gate: fail: searches that got much worse: 8, against 0 that got much better; eac
 
 The average rises and 25 queries get better, and the candidate still fails: 8 queries lost their right answer, and none gained as much. nDCG@10 scores a query's first ten results from 0 to 1. The brackets hold the 95% interval of the change.
 
+Write 5 or 4 in place of 8, for as many queries that lose their answer, and the last line becomes one of these:
+
+```text
+gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it
+gate: pass: the average search changed by +0.1307, the 95% interval reaches down to -0.0021, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss)
+```
+
 ## Gate your own search
 
 Replace the three files with your own. They are text in the TREC format:
@@ -46,19 +55,28 @@ Replace the three files with your own. They are text in the TREC format:
 | `qrels.txt`, the judged answers | `q1 0 doc7 1` | query, 0, document, grade |
 | `serving.run`, `candidate.run`, the results | `q1 Q0 doc7 1 12.3 x` | query, Q0, document, rank, score (higher is better), any name |
 
-[OWN-DATA.md](docs/OWN-DATA.md#convert-a-json-or-csv-file) converts JSON, CSV and the answers of Elasticsearch. The gate exits with 0 when the candidate passes, 2 when it fails and 1 on an error. For CI, copy the [workflow](docs/GATE.md#in-ci).
+[OWN-DATA.md](docs/OWN-DATA.md#convert-a-json-or-csv-file) converts JSON, CSV and the answers of Elasticsearch. For CI, copy the [workflow](docs/GATE.md#in-ci). The gate's exit status is its verdict:
+
+| Exit status | Verdict | What it means |
+|---|---|---|
+| 0 | pass | No rule below fails the candidate, and the queries show that the average loses at most 5% of the serving run's |
+| 2 | fail | One of the rules below fails it |
+| 3 | cannot tell | It may lose more than 5%. Judge more queries: the line says about how many |
+| 1 | | An error, whose cause is printed |
+
+Say what loss you accept with `-max-loss`, such as `-max-loss 0.02` or `-max-loss 3%`.
 
 The candidate fails when one of these holds:
 
 - **Too many queries break.** Those that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain as much (sign test, p at most 0.025).
-- **The average falls.** The 95% interval of its change lies below 0.
+- **The average falls.** The 95% interval of its change lies below 0, or with `-max-loss` below that loss.
 - **Results are missing** for a query that scored 0.5 or more in the serving run.
 - **A query that must not break does.** One you list with `-must` loses every relevant document from its top 10.
 - **A group breaks** by one of the first two rules. Name your groups with `-groups`, such as part numbers or questions: a group can break unseen while all other queries improve.
 
 Three things to watch:
 
-- **Few judged queries** show [only large losses](docs/GATE.md#over-many-releases), and up to five broken queries can pass. List those that matter with `-must`, or allow none with `-max-drops 0`, which also blocks many good candidates.
+- **Few judged queries** seldom give a pass. [Judge 100 or more](docs/GATE.md#how-often-each-verdict-comes). Up to five broken queries can still pass: list those that matter with `-must`, or allow none with `-max-drops 0`, which also blocks many good candidates.
 - **Documents that nobody judged** count as not relevant, so a new engine can fail for finding good ones. If the change `on judged documents only` is much higher, judge the rest of both runs' top 10 and gate again.
 - **A rebuilt approximate index** moves queries by itself. Give the runs of three rebuilds, with other seeds, as further `-baseline` flags to [allow for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 

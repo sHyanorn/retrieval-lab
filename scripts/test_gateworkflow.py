@@ -1,5 +1,5 @@
 """The GitHub Actions workflow of docs/GATE.md, In CI, run as it is written there, with a candidate that
-passes and one that fails.
+passes, one that fails and one of which the queries cannot tell, and with the line that lets the last through.
 
 GitHub runs a step's script with bash -e, skips the steps after a failed one but for those with
 if: always(), and fails the job when a step fails; run_job does the same and refuses a key it does not
@@ -58,17 +58,31 @@ def installed(tmp_path_factory):
     return steps, tag, env
 
 
-@pytest.mark.parametrize("ranked, status, verdict", [("good bad", 0, "gate: pass"), ("bad worse good", 2, "gate: fail: searches that got much worse: 20, ")],
-                         ids=["passes", "fails"])
-def test_workflow(tmp_path, installed, ranked, status, verdict):
+@pytest.mark.parametrize("lost, let_through, status, verdict", [
+    (0, False, 0, "gate: pass: "),
+    (20, False, 2, "gate: fail: searches that got much worse: 20, "),
+    (1, False, 3, "gate: cannot tell: "),
+    (1, True, 0, "gate: cannot tell: "),
+    (20, True, 1, "gate: fail: searches that got much worse: 20, "),
+], ids=["passes", "fails", "cannot tell", "let through", "fails even so"])
+def test_workflow(tmp_path, installed, lost, let_through, status, verdict):
+    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3."""
     steps, tag, env = installed
+    if let_through:
+        with open(os.path.join(REPO, "docs", "GATE.md"), encoding="utf-8") as f:
+            line = re.search(r"end the gate's line with `(2> summary\.txt [^`]+)`", f.read())[1]
+        steps = [{**s, "run": s["run"].replace("2> summary.txt", line)} if s.get("name") == "Gate" else s for s in steps]
     search, summary = tmp_path / "repo" / "search", tmp_path / "step-summary.md"
     search.mkdir(parents=True)
-    run = lambda docs: "".join(f"q{q} Q0 {d} {i} {9 - i} t\n" for q in range(1, 21) for i, d in enumerate(docs.split()))  # noqa: E731
+
+    def run(lost):
+        ranked = {q: "bad worse good" if q <= lost else "good bad" for q in range(1, 21)}
+        return "".join(f"q{q} Q0 {d} {i} {9 - i} t\n" for q, docs in ranked.items() for i, d in enumerate(docs.split()))
+
     (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" for q in range(1, 21)))
     (search / "groups.txt").write_text("".join(f"q{q}\tpart numbers\n" for q in range(1, 9)))
-    (search / "serving.run").write_text(run("good bad"))
-    (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(ranked)}END\n")
+    (search / "serving.run").write_text(run(0))
+    (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(lost)}END\n")
     (search / "run-queries.sh").chmod(0o755)
     done = run_job(steps, search.parent, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
     assert done.pop("Gate") == status and set(done.values()) == {0} and "Show the gate's summary" in done

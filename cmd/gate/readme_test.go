@@ -40,30 +40,41 @@ func showsSummary(t *testing.T, path, want string) {
 // README.md's example makes up a candidate that raises the mean and improves
 // 25 of 40 queries, and that fails for the 8 whose right answer it loses. The
 // example's last line runs the gate, here on the files that the lines before
-// it wrote.
+// it wrote. With 5 or 4 such queries in place of 8 the last line of the summary
+// is one that README.md shows below it.
 func TestREADMEShowsTheSummary(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("README.md's example is for bash and zsh")
 	}
-	example := regexp.MustCompile("(?ms)^```bash\n(top2.*?)^gate (.*?)\n```$").FindSubmatch(document(t, "README.md"))
-	if example == nil {
-		t.Fatal("README.md has no example that writes the files and runs the gate")
+	readme := string(document(t, "README.md"))
+	example := regexp.MustCompile("(?ms)^```bash\n(top2.*?)^gate (.*?)\n```$").FindStringSubmatch(readme)
+	if example == nil || strings.Count(example[1], " -le 8 ]") != 1 {
+		t.Fatal("README.md has no example that writes the files, with 8 queries that lose their answer, and runs the gate")
 	}
-	dir := t.TempDir()
-	write := exec.Command("bash", "-ec", string(example[1]))
-	write.Dir = dir
-	if out, err := write.CombinedOutput(); err != nil {
-		t.Fatalf("%v\n%s", err, out)
+	for _, c := range []struct{ lost, code int }{{8, 2}, {5, 3}, {4, 0}} {
+		dir := t.TempDir()
+		write := exec.Command("bash", "-ec", strings.Replace(example[1], " -le 8 ]", fmt.Sprintf(" -le %d ]", c.lost), 1))
+		write.Dir = dir
+		if out, err := write.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		args := strings.Fields(example[2])
+		for i := 1; i < len(args); i += 2 {
+			args[i] = filepath.Join(dir, args[i])
+		}
+		var stdout, summary bytes.Buffer
+		if code := gate(args, &stdout, &summary); code != c.code || stdout.Len() != 0 {
+			t.Fatalf("%d queries lose their answer: exit %d, want %d; stdout %q, stderr %q", c.lost, code, c.code, stdout.String(), summary.String())
+		}
+		if c.lost == 8 {
+			showsSummary(t, "README.md", summary.String())
+			continue
+		}
+		lines := strings.Split(strings.TrimSpace(summary.String()), "\n")
+		if last := lines[len(lines)-1]; !strings.Contains(readme, "\n"+last+"\n") {
+			t.Errorf("%d queries lose their answer: README.md does not show the line\n%s", c.lost, last)
+		}
 	}
-	args := strings.Fields(string(example[2]))
-	for i := 1; i < len(args); i += 2 {
-		args[i] = filepath.Join(dir, args[i])
-	}
-	var stdout, summary bytes.Buffer
-	if code := gate(args, &stdout, &summary); code != 2 || stdout.Len() != 0 {
-		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout.String(), summary.String())
-	}
-	showsSummary(t, "README.md", summary.String())
 }
 
 // docs/GATE.md shows the summary of TestOneBaselineAsBefore, which that test

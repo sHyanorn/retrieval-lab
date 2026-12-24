@@ -8,7 +8,7 @@ The gate needs no corpus, only the judged queries and a run of each system on th
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-The gate prints why it passes or fails the candidate and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
+The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
 ## Convert a JSON or CSV file
 

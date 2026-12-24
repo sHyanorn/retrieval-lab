@@ -1,0 +1,9 @@
+dataset	baseline	candidate	mean	change	draws	passed_at_100	passed_topped_up	passed_by_step
+wands	titleclass	alltext	0.725502	-0.036482	2000	54	77	122
+wands	hybrid	title	0.758133	-0.054019	2000	4	4	4
+wands	hybrid	alltext	0.758133	-0.069113	2000	0	0	0
+wands	hybrid	dense	0.758133	-0.043603	2000	28	28	30
+wands	hybrid-all	title	0.764150	-0.060036	2000	3	3	3
+wands	hybrid-all	titleclass	0.764150	-0.038648	2000	54	69	100
+wands	hybrid-all	alltext	0.764150	-0.075130	2000	0	0	0
+wands	hybrid-all	dense	0.764150	-0.049619	2000	11	11	11

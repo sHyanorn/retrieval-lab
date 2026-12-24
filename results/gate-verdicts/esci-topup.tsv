@@ -1,0 +1,3 @@
+dataset	baseline	candidate	mean	change	draws	passed_at_100	passed_topped_up	passed_by_step
+esci	hybrid-all	title	0.469177	-0.024648	1000	27	42	68
+esci	hybrid-all	alltext	0.469177	-0.027815	1000	17	22	34

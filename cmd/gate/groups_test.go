@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"maps"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -78,6 +79,7 @@ func readGroupData(t *testing.T) []*groupData {
 				set[class] = append(in, make([]bool, len(d.qids)-len(in))...)
 			}
 		}
+		empty := map[string][]int{}
 		paths, err := filepath.Glob(filepath.Join("..", "..", "results", "rerank", "perquery", d.name+".*.tsv"))
 		if err != nil {
 			t.Fatal(err)
@@ -99,6 +101,18 @@ func readGroupData(t *testing.T) []*groupData {
 					t.Fatalf("%s: query %s, want %s", path, q.QID, d.qids[i])
 				}
 				d.scores[name] = append(d.scores[name], q.NDCG10)
+				// A query for which the first stage found nothing gave the
+				// reranker no pair, and so no token.
+				if strings.HasSuffix(name, ".minilm-k100") && q.Tokens == 0 {
+					first, _, _ := strings.Cut(name, ".")
+					empty[first] = append(empty[first], i)
+				}
+			}
+		}
+		for _, name := range d.systems {
+			first, _, _ := strings.Cut(name, ".")
+			for _, i := range empty[first] {
+				d.scores[name][i] = nothing
 			}
 		}
 	}
@@ -110,11 +124,29 @@ func readGroupData(t *testing.T) []*groupData {
 // would without the condition on its size.
 type outcome struct{ whole, group, own, unsized bool }
 
+// nothing is the score of a query for which a system found nothing: 0, with a
+// sign that tells it from the 0 of a query whose results are not relevant.
+var nothing = math.Copysign(0, -1)
+
+// judgeScores compares two scores of each place of a draw, with the places in
+// each group, as the command compares two runs, whose candidate's lacks the
+// queries for which it found nothing.
+func judgeScores(base, cand []float64, groups map[string][]string, opt options) report {
+	pairs, lacks := make([]pair, len(base)), []string{}
+	for i := range base {
+		pairs[i] = pair{drawIDs[i], base[i], cand[i]}
+		if cand[i] == 0 && math.Signbit(cand[i]) {
+			lacks = append(lacks, drawIDs[i])
+		}
+	}
+	return compare(pairs, groups, nil, lacks, nil, opt)
+}
+
 // drawIDs are query IDs in ID order for the places of a draw.
 var drawIDs = func() []string {
-	ids := make([]string, 4000)
+	ids := make([]string, 20000)
 	for i := range ids {
-		ids[i] = fmt.Sprintf("%04d", i)
+		ids[i] = fmt.Sprintf("%05d", i)
 	}
 	return ids
 }()

@@ -358,7 +358,7 @@ func inPlaceOf(v string) string {
 	case err != nil:
 		return "-max-loss 0.02 accepts a loss of 0.02 in the mean"
 	case n < 0:
-		return fmt.Sprintf("write -max-loss %g in place of -min-change %s; it fails the same candidates, and passes one only when the queries show that it loses no more", min(-n, 1), v)
+		return fmt.Sprintf("write -max-loss %[1]g in place of -min-change %[2]s; it fails the same candidates, and passes one only when the queries show that it loses no more; %[1]g can be a large loss where scores are low, so if in doubt write -max-loss 5%%", min(-n, 1), v)
 	case n == 0:
 		return "0 was its default, so leave it out; a loss that the queries prove still fails, and a pass now takes queries that show a loss of at most 5%, or what -max-loss gives"
 	}
@@ -1344,7 +1344,7 @@ func reason(rep report) string {
 		if rep.MoreQueries == 0 {
 			return out + "; more judged queries like these would probably not pass it"
 		}
-		return out + fmt.Sprintf("; about %d more judged queries like these would settle it", rep.MoreQueries)
+		return out + fmt.Sprintf("; about %d more judged queries like these would settle it either way", rep.MoreQueries)
 	}
 	low, inGroup := min(rep.Interval[0], 0), ""
 	for _, g := range rep.Groups {

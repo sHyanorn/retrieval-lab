@@ -820,6 +820,8 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale, the default of 5%: a share fits a search that scores 0.45 and a recommender that scores 0.09, for which 0.02 would be 23%. On the pairs of systems of the six datasets of D093, drawn 200 times at each number of queries, a loss above the accepted one passes in 1.0% of the draws of 25 queries, 0.5% at 50, 0.4% at 100 and 0.1% at 300, and a gain above 5% passes in 59%, 81%, 94% and 99%. With 3%, 85% of the gains above it pass at 100 queries. 10% would accept a loss of 0.045 on ESCI, more than the gain of fusion there
 - Limits, known before the registration of D096: the t interval takes the mean as normal, and a candidate that moves few queries, some of them far, has its loss in queries that a small draw does not hold. Over 2,000 draws, the pair of the six datasets for which a loss above the accepted one passes most often is FiQA's hybrid.minilm-k100 to multifield.minilm-k100, 6.2% worse: 10.8% of the draws of 25 queries, 8.1% at 50, 4.6% at 100 and 2.9% at 150. At 200 queries no pair is above 2.5%. docs/GATE.md and `-h` therefore ask for 100 queries or more
 - Alternatives: 0.02 as the default, too wide for low scores; an interval of the ratio of the means, which would take in the spread of the serving run's mean and could not be read off the summary's first line; a test that also bounds what unseen queries may lose, by one more query that loses 0.5, which brings the wrong passes at 25 queries to 0.03% and lets through 17% in place of 45% of the candidates that lose less than L
+- Corrected 2026-12-24 (D096): the shares of the rationale and the rates of the pair of FiQA were computed without rule 4 of docs/GATE.md, by which a candidate fails that found nothing for a query that scored 0.5 or more in the serving run. With it, 1,000 draws a cell on the six datasets pass a loss above the accepted one in 1.1%, 0.6%, 0.3% and 0.1% of the draws of 25, 50, 100 and 300 queries, and a gain above 5% in 60%, 81%, 94% and 99%. The pair of FiQA holds every query, so its rates stay. The end of the line of `cannot tell` is `would settle it either way`
+
 
 ## D096 The third verdict on data that nobody had read, registered
 - Date: 2026-12-24
@@ -853,6 +855,18 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Result, reported: a true gain above 5% passes in 98% of WANDS' draws of 100 queries and in 100% of those of 300, and in 94% and 99% on the six datasets
 - Result, reported: of the draws that end with `cannot tell`, those whose line asks for a number of queries are settled once as many are drawn on top in 12,263 of 13,296 (92%) on WANDS and in 109,676 of 120,938 (91%) on the six datasets. Where the line says that more would probably not pass the candidate, the same formula's number passes it in 228 of 2,623 (8.7%) and 3,346 of 47,423 (7.1%)
 - `TestStatedVerdictRates` holds criterion 1, the tables and these shares to the files
+- Corrected 2026-12-24: the registration has the gate's own `compare` judge the draws with the default flags. The measurement called it without the list of the queries for which the candidate found nothing, so rule 4 of docs/GATE.md never applied: a candidate fails that found nothing for a query that scored 0.5 or more in the serving run. The registration and the results above stay as they were written, and their files are in 1ae3906
+- Correction, how: `-` in `wands-queries.tsv` marks a query for which a system found nothing, where 0 stood, and `TestVerdictRates` hands those of the candidate to `compare`, as the command does. On WANDS the three BM25 systems find nothing for query 383. On the six datasets, BM25 multifield finds nothing for 15 queries of NFCorpus, so its run lacks them and so does the one that MiniLM reranks. The draws are the same
+- Correction, WANDS: no count changes, and `wands.tsv` is the same file, byte for byte, since query 383 scores 0 in every system and no candidate can lose a result on it. Both criteria hold as stated above
+- Correction, the six datasets: 14 of the 1,480 lines change. All are NFCorpus from hybrid or hybrid.gte-k20 to multifield or multifield.minilm-k100, which lose 5.9% to 12.7%. Of the pairs that lose 5% to 10%, 3.3%, 1.7%, 1.0%, 0.4% of the draws passed before and 3.2%, 1.7%, 1.0%, 0.4% do now. Over all pairs, before in the table above and now:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | The six datasets, 370 pairs | 31%, 54%, 15% | 41%, 37%, 22% | 48%, 22%, 29% | 53%, 7.4%, 39% |
+
+- Correction, the numbers of queries that the line names: settled in 109,644 of 120,879 (91%) on the six datasets, and where more would probably not pass, passed in 3,347 of 47,280 (7.1%)
+- The script is now `scripts/gate-products.py`, which gives WANDS' scores as before
+
 
 ## D097 The slow slide where only a pass ships
 - Date: 2026-12-24
@@ -864,7 +878,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | 25 | 0.0248 (57.6%), 0.0236 (54.8%) | 66%, 64% |
   | 50 | 0.0263 (61.0%), 0.0202 (46.8%) | 74%, 66% |
   | 100 | 0.0298 (69.1%), 0.0182 (42.2%) | 85%, 73% |
-  | 300 | 0.0282 (65.3%), 0.0159 (36.9%) | 96%, 86% |
+  | 300 | 0.0280 (64.9%), 0.0159 (36.9%) | 96%, 86% |
 
 - Result, every query changes each time:
 
@@ -878,3 +892,37 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the second comparison: docs/GATE.md recommends it where a slow slide matters. D093's rule asks that at 100 queries it keeps back a quarter of the loss that ships without it. That was 19.5% and 1.5% where every release shipped that did not fail, and is 39% and 61% here, since against the season's first run a release has to show that the whole slide so far is within the accepted loss. The page gives its cost beside it: more of the releases that change nothing are held back
 - What it does not solve: the accepted loss is that of one release. At 300 queries with each query changing once, 65% of the slide still ships against the run released last, about as much as before, since a release that loses 0.0054 is within 5% of the mean and often shows it
 - Removed from docs/GATE.md: the table of the losses that fail by default and with `-max-drops 0` (D093), whose place the tables of the three verdicts take, and the sentence on how often a loss is larger than the one a pass names (D094), since the line of a pass now stands beside the accepted loss
+- Corrected 2026-12-24: rule 4 of docs/GATE.md was missing here too (D096). The tables above are with it. Before it, 0.0282 (65.3%) shipped at 300 queries where each query changes once, and every other number was the same to the printed digits
+- Correction, the seasons in which nothing changes (D093): rule 4 was missing there as well, and docs/GATE.md now shows them with it. A release there takes the scores of two systems at random, and with BM25 multifield on NFCorpus some of its queries have no results where the serving run had good ones. The seasons with a failure of 3,000, in D093 and with rule 4:
+
+  | Judged queries | Without groups | With four groups |
+  |---|---|---|
+  | 25 | 625, 658 | 646, 679 |
+  | 50 | 742, 786 | 875, 917 |
+  | 100 | 864, 945 | 1,119, 1,192 |
+  | 300 | 904, 1,107 | 1,267, 1,439 |
+
+- The files of D093 and D094 in `results/gate-seasons` stay as they are, made by the code of 1ae3906
+
+## D098 ESCI beside WANDS, one judgement more, and weeks judged together
+- Date: 2026-12-24
+- Decision, ESCI: `results/gate-verdicts/esci-queries.tsv` holds the nDCG@10 of six systems on each of the 22,458 US queries of the test set of Amazon's Shopping Queries Dataset, whose licence is Apache 2.0, over 360,873 products. `scripts/gate-products.py` builds them as it builds WANDS', with the brand in place of the class and the grades 100, 10, 1 and 0. The means are 0.4445 for title, 0.4471 for titlebrand, 0.4414 for alltext, 0.3877 for dense, 0.4534 for hybrid and 0.4692 for hybrid-all, and the first three find nothing for 144, 136 and 107 queries. ESCI was looked at when the rule was made (D095), so it is no test of the rule as WANDS is. The counts of gate-v0.4.0 in the rationale of D095 come from a trial and were checked on a rebuild with its own scripts, which gave the same 31 and 82 of 100 draws. Its fusion let products count that BM25 had scored 0, so its hybrids score up to 0.0008 less than these
+- Result, ESCI, 1,000 draws a cell, the shares that pass, cannot tell and fail:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | ESCI, 30 pairs | 18%, 73%, 8.5% | 28%, 59%, 13% | 39%, 41%, 19% | 53%, 15%, 32% |
+
+- Result, ESCI: of the 7 pairs that lose more than 5%, 0.9%, 0.5%, 0.6% and 0.3% of the draws pass, and of the 7 that gain more than 5%, 43%, 64%, 85% and 92%. The gains that fail are those of rule 4, from dense to one of the three BM25 systems, which find nothing for some queries that dense had answered well: 15% to 20% of the draws of 300 queries. README.md therefore gives the shares of both sets at 100 queries, where it gave WANDS' alone
+- Decision, topping up: docs/GATE.md says to add the number of queries that the line names and to judge once more. Each further look at a candidate that loses too much is another chance to pass, and the 2.5% of the interval holds for one look. Measured on the pairs that lose 5% to 10%, from 100 queries on: those that pass at once; those that pass at once or when judged a second time with the line's number on top; and those that pass at some step when 100 are added and judged until the verdict is settled or there are 1,000 (`results/gate-verdicts/*-topup.tsv`)
+
+  | Data | Pairs | Once | A second time | Every 100 |
+  |---|---|---|---|---|
+  | WANDS | 8 | 154 (1.0%) | 192 (1.2%) | 270 (1.7%) |
+  | ESCI | 2 | 44 (2.2%) | 64 (3.2%) | 102 (5.1%) |
+  | The six datasets | 39 | 380 (1.0%) | 443 (1.1%) | 653 (1.7%) |
+
+- Decision, weeks together: a shop with 350 customers a week cannot judge the thousands more that the line may ask for, and would learn to wave the status 3 through. docs/GATE.md says to judge several weeks as one, with the week before each query ID. The example is a trial with two recommenders on Online Retail II, whose runs are not in this repository. From its weekly means and intervals, the weeks of 2011-10-03 to 2011-10-24 pooled give a change of +0.0034 [-0.0012, +0.0080] on 0.0699 for the recommender with newer data, which passes, and of -0.0052 [-0.0097, -0.0008] on 0.0733 for the one without half of the products, which fails
+- Decision, each customer once: the interval takes the queries as independent, and a customer's weeks are not. Averaging the weeks of a customer would need a change to the gate, which scores one line of the qrels at a time, so the page says to keep one week of each, chosen without a look at the scores. The trial kept all of them, so its intervals are somewhat too narrow, and the page says so
+- Decision, the same versions in every week: weeks with a version that changed on the way would average two candidates, and pass one for the merit of the other
+- Decision, `-min-change -0.02`: the error names `-max-loss 0.02` and adds that such a number can be a large loss where scores are low, and `-max-loss 5%` for who is in doubt. In the trial, whose scores are near 0.08, 0.02 passed the recommender without half of the products in 7 of 8 weeks. The error comes before any file is read, so it cannot say what share of the user's own mean the number is

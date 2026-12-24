@@ -58,6 +58,7 @@ func TestVerdicts(t *testing.T) {
 		{"the same, accepted", changed(6, 0.5, -0.01), "5%", pass, 0, "reaches down to -0.0100"},
 		{"every query loses the loss accepted", changed(40, 1, -0.05), "0.05", pass, 0, "reaches down to -0.0500, and a loss of at most 0.0500"},
 		{"every query loses more", changed(40, 1, -0.05), "0.04", fail, 0, "ends at -0.0500, below -0.04 (-max-loss)\n"},
+		{"every query loses more than the share", changed(40, 0.5, -0.02), "3%", fail, 0, "ends at -0.0200, below -0.015 (-max-loss)\n"},
 		{"a proven loss above the default", changed(40, 1, -0.06), "", fail, 0, "ends at -0.0600, below 0\n"},
 		// A loss that is proven, and may be above the one accepted.
 		{"proven, and too large or not", changed(40, 0.5, -0.02, repeated(0, 20)...), "0.01", cannotTell, 1000000, "; about 1000000 more judged queries like these would settle it\n"},

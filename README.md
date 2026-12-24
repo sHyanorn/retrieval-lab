@@ -4,7 +4,7 @@
 
 **`gate` decides whether a new version of your search may go live.** Give it what the old and the new search found for the same queries, whose right answers you know. It compares the two query by query, and passes or fails the new one. It reads the results of any search engine, for teams that change an engine, an index or an embedding model.
 
-**It lets improvements through.** In 180 pairs of this repository's own runs the second is significantly better on average, and the gate blocks 1 of them. A rule that lets no query lose 0.5, on a score from 0 to 1, blocks [109](docs/GATE.md#rules).
+**It lets improvements through.** Of 180 candidates from this repository's own runs that are significantly better on average, the gate blocks 1. A rule that fails a candidate for one query that loses 0.5, on a score from 0 to 1, blocks [109](docs/GATE.md#rules).
 
 The repository also holds [a study of hybrid search and HNSW](#study-hybrid-search-and-hnsw): hybrid search did not beat a good embedding model alone.
 
@@ -77,7 +77,7 @@ Three things to watch:
 | Hybrid, first 20 reranked by MiniLM | 0.5752 | 0.726 |
 | Hybrid, first 20 reranked by gte | 0.5952 | 6.807 |
 
-**HNSW, the approximate index, costs quality, and one setting does not cost every model the same.** `ef` is how many candidates a search keeps: a higher one finds more and is slower. At `ef` 40, eight embedding models lost 0.0040 to 0.0193 of nDCG@10 on average, against exact search. With `ef` set for each index to find 95% of the exact top 10, on six datasets, they lost about the same, 0.0101 to 0.0120, and kept the order that exact search gives them. So set `ef` for each model by what its index finds.
+**HNSW, the approximate index, costs quality, and one setting does not cost every model the same.** `ef` is how many candidates a search keeps: a higher one finds more and is slower. At `ef` 40, eight embedding models lost 0.0040 to 0.0193 of nDCG@10 on average, against exact search. With `ef` set so that each index finds 95% of the exact top 10, all eight lost about the same on six datasets, 0.0101 to 0.0120, and kept the order that exact search gives them. So set `ef` for each model by what its index finds.
 
 - **A rebuild of the graph changes results too.** nDCG@10 moved by 0.005 or more in 15 of 49 pairs of a model and a dataset, by up to 0.0203.
 - **Fusion with BM25 hides little of the loss:** 24% of it, at `ef` 100.

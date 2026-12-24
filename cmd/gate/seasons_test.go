@@ -29,7 +29,7 @@ func band(loss float64) int {
 const seasonReleases, slideReleases = 12, 8
 
 // seasonCells runs the cells of D093 on all processors. A cell is a line of a
-// file of results/gate-seasons: its key, which seeds the cell's own random
+// file of results/gate-seasons or results/gate-verdicts: its key, which seeds the cell's own random
 // numbers, and its counts.
 type seasonCells struct {
 	wg    sync.WaitGroup
@@ -52,14 +52,14 @@ func (c *seasonCells) run(key string, f func(r *rand.Rand) []int) {
 	})
 }
 
-func (c *seasonCells) write(t *testing.T, name, header string) {
+func (c *seasonCells) write(t *testing.T, path, header string) {
 	t.Helper()
 	c.wg.Wait()
 	out := header + "\n"
 	for _, line := range c.lines {
 		out += *line + "\n"
 	}
-	if err := os.WriteFile(filepath.Join(seasonResults, name), []byte(out), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(out), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -70,7 +70,9 @@ func (c *seasonCells) write(t *testing.T, name, header string) {
 // is worse, or better, by a given amount fail; slides.tsv, how many releases of
 // a loss cut into eight ship; even.tsv, the same where every release changes
 // every query; bounds.tsv, how often a loss is larger than the lower end of the
-// interval allows. It takes some minutes, so it runs only with
+// interval allows. A release ships in these files when it does not fail, as
+// gate-v0.4.0 had it. slides.tsv and even.tsv of results/gate-verdicts are of the
+// same draws, where a release ships when it passes (D097). It takes some minutes, so it runs only with
 // RL_SEASON_RATES set:
 //
 //	RL_SEASON_RATES=1 go test -run TestSeasonRates -v ./cmd/gate
@@ -88,16 +90,26 @@ func TestSeasonRates(t *testing.T) {
 		}
 		return compare(pairs, groups, nil, nil, nil, opt)
 	}
+	// ships counts in n whether the gate fails the scores cand against base, and
+	// returns whether it passes them, or, if a pass is not asked for, whether it
+	// does not fail them.
+	ships := func(n *int, base, cand []float64, asked bool) bool {
+		v := judge(base, cand, nil, defaults()).Verdict
+		if v == fail {
+			*n++
+		}
+		return v == pass || v == cannotTell && !asked
+	}
 	// fails counts in n whether the gate fails the scores cand against base.
 	fails := func(n *int, base, cand []float64, groups map[string][]string, opt options) bool {
-		failed := !judge(base, cand, groups, opt).Pass
+		failed := judge(base, cand, groups, opt).Verdict == fail
 		if failed {
 			*n++
 		}
 		return failed
 	}
 	cells := func() *seasonCells { return &seasonCells{slots: make(chan bool, runtime.NumCPU())} }
-	still, sizes, slow, even, bounds := cells(), cells(), cells(), cells(), cells()
+	still, sizes, slow, even, bounds, slowPass, evenPass := cells(), cells(), cells(), cells(), cells(), cells(), cells()
 	for _, d := range readGroupData(t) {
 		all := len(d.qids)
 		if all < 300 {
@@ -176,7 +188,7 @@ func TestSeasonRates(t *testing.T) {
 							base, cand := draw(r, queries(r, n), a, b, false)
 							rep := judge(base, cand, nil, defaults())
 							larger := change < rep.Interval[0]
-							for i, hit := range []bool{larger, rep.Pass, larger && rep.Pass} {
+							for i, hit := range []bool{larger, rep.Verdict != fail, larger && rep.Verdict != fail} {
 								if hit {
 									c[i]++
 								}
@@ -188,7 +200,7 @@ func TestSeasonRates(t *testing.T) {
 						continue
 					}
 					for _, way := range []string{"loss", "none"} {
-						slide := func(r *rand.Rand, evenly bool) []int {
+						slide := func(r *rand.Rand, evenly, asked bool) []int {
 							// The releases that ship and the seasons with a
 							// failure, against the run released last, then
 							// against that and the season's first.
@@ -210,7 +222,7 @@ func TestSeasonRates(t *testing.T) {
 												cand[i] = to[i]
 											}
 										}
-										if !fails(&failed, last, cand, nil, defaults()) && (both == 0 || !fails(&failed, from, cand, nil, defaults())) {
+										if ships(&failed, last, cand, asked) && (both == 0 || ships(&failed, from, cand, asked)) {
 											last = cand
 											c[2*both]++
 										}
@@ -221,22 +233,28 @@ func TestSeasonRates(t *testing.T) {
 							return c[:]
 						}
 						cell := fmt.Sprintf("%s\t%s\t%d", key, way, slides)
-						slow.run(cell, func(r *rand.Rand) []int { return slide(r, false) })
-						even.run(cell, func(r *rand.Rand) []int { return slide(r, true) })
+						slow.run(cell, func(r *rand.Rand) []int { return slide(r, false, false) })
+						even.run(cell, func(r *rand.Rand) []int { return slide(r, true, false) })
+						slowPass.run(cell, func(r *rand.Rand) []int { return slide(r, false, true) })
+						evenPass.run(cell, func(r *rand.Rand) []int { return slide(r, true, true) })
 					}
 				}
 			}
 		}
 	}
-	if err := os.MkdirAll(seasonResults, 0o755); err != nil {
-		t.Fatal(err)
+	for _, dir := range []string{seasonResults, verdictResults} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
-	still.write(t, "seasons.tsv", "dataset\tqueries\tseasons\tfailed\tfailed_4_groups\tfailed_max_drops_0\treleases_failed\treleases_failed_4_groups\treleases_failed_max_drops_0")
-	sizes.write(t, "losses.tsv", "dataset\tbaseline\tcandidate\tchange\tqueries\tdraws\tfailed\tfailed_max_drops_0")
+	still.write(t, filepath.Join(seasonResults, "seasons.tsv"), "dataset\tqueries\tseasons\tfailed\tfailed_4_groups\tfailed_max_drops_0\treleases_failed\treleases_failed_4_groups\treleases_failed_max_drops_0")
+	sizes.write(t, filepath.Join(seasonResults, "losses.tsv"), "dataset\tbaseline\tcandidate\tchange\tqueries\tdraws\tfailed\tfailed_max_drops_0")
 	const slideColumns = "dataset\tbaseline\tcandidate\tchange\tqueries\tdirection\tseasons\tshipped_last\tfailed_last\tshipped_both\tfailed_both"
-	slow.write(t, "slides.tsv", slideColumns)
-	even.write(t, "even.tsv", slideColumns)
-	bounds.write(t, "bounds.tsv", "dataset\tbaseline\tcandidate\tchange\tqueries\tdraws\tlarger\tpassed\tpassed_larger")
+	slow.write(t, filepath.Join(seasonResults, "slides.tsv"), slideColumns)
+	even.write(t, filepath.Join(seasonResults, "even.tsv"), slideColumns)
+	slowPass.write(t, filepath.Join(verdictResults, "slides.tsv"), slideColumns)
+	evenPass.write(t, filepath.Join(verdictResults, "even.tsv"), slideColumns)
+	bounds.write(t, filepath.Join(seasonResults, "bounds.tsv"), "dataset\tbaseline\tcandidate\tchange\tqueries\tdraws\tlarger\tpassed\tpassed_larger")
 }
 
 // TestStatedSeasonRates holds the tables of D093, of D094 and of docs/GATE.md

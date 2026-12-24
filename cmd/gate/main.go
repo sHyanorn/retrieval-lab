@@ -2,7 +2,9 @@
 // qrels, query by query, and fails the candidate when it is significantly
 // worse on the mean, when its large losses significantly outnumber its large
 // gains, on all queries or in a group of them, or when it loses a query that
-// must hold (D066, D082, D085).
+// must hold (D066, D082, D085). It passes one that does not fail only when the
+// queries show that the mean loses at most the accepted loss, and otherwise
+// says that they cannot tell (D095).
 //
 // Both runs are scored with nDCG@k as trec_eval -c scores them: a query of
 // the qrels missing from a run scores 0 and is listed, and queries missing
@@ -18,33 +20,39 @@
 // ID descending, where ir-measures ranks them ascending, a query the run
 // lacks counting as wholly unjudged. Beside the verdict, which they do not
 // enter, they give the change in nDCG@k and its interval on judged documents
-// only, as trec_eval -J scores them. The summary of a candidate that passes
-// names a loss that the queries do not rule out, the lower end of the interval
-// (D091).
+// only, as trec_eval -J scores them. The last line of the summary gives the
+// lower end of the interval beside the accepted loss.
 //
 // The candidate fails when a query of -must had a relevant document in the
 // baseline's top k and has none in the candidate's, when the queries worse
 // by at least -drop significantly outnumber those better by at least -drop,
 // one-sided exact sign test with p at most 0.025 (D082), when its run lacks
-// a query that scored at least -drop in the baseline, or when the upper end
-// of the paired t 95% interval of the change in the mean is below
-// -min-change (D079). With -max-drops, more than that many queries worse by
+// a query that scored at least -drop in the baseline, or when the paired t 95%
+// interval of the change in the mean lies wholly below 0 or, with -max-loss,
+// wholly below minus that loss (D079, D095). With -max-drops, more than that many queries worse by
 // at least -drop, those its run lacks among them, fail it in place of the
 // sign test and of a missing query; -max-drops 0 is the default rule of
 // gate-v0.1.0.
 //
+// A candidate that does not fail passes when the lower end of that interval is
+// not below minus the accepted loss, at four decimals. The accepted loss is 5%
+// of the baseline's mean, or -max-loss. Fewer than 6 queries never pass. For a
+// candidate that neither fails nor passes the summary says about how many more
+// queries would settle it (D095).
+//
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
-// The summary names a group that would pass even if every query in it scored 0.
+// A group that does not fail leaves the verdict to the whole. The summary names
+// a group that would pass even if every query in it scored 0.
 //
 // -baseline may be given more than once: the first is the run serving now,
 // with which the candidate is compared, and the others are runs of rebuilds
 // of its index. The most queries worse by at least -drop from one of these
 // runs to another, over every ordered pair, is the rebuild floor, and the
 // candidate may have as many whatever the sign test gives, or with
-// -max-drops as many as the larger of the floor and -max-drops; the upper
-// end of its interval may be as low as the lower of -min-change and the most
-// negative change in the mean from one of these runs to another (D071). A
+// -max-drops as many as the larger of the floor and -max-drops; the most
+// negative change in the mean from one of these runs to another is a loss that
+// is accepted, proven or not, where it is larger than the other (D071). A
 // rebuild's run that lacks a query of the qrels with a relevant document
 // that the first holds is an error, as is the first when it lacks one the
 // candidate holds (D074). The line "q7 Q0 none 1 0 none" says that a run found
@@ -66,7 +74,7 @@
 // joined that each start with a UTF-8 byte order mark are errors.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
-// unreadable input, 2 when the candidate fails.
+// unreadable input, 2 when the candidate fails, 3 when the queries cannot tell.
 package main
 
 import (
@@ -99,20 +107,53 @@ func main() {
 // drop, which the sign test judges without it.
 type options struct {
 	k, worst, maxDrops int
-	drop, minChange    float64
+	drop               float64
+	maxLoss            loss
 	countRule          bool
+}
+
+// loss is the value of -max-loss: a loss in the mean nDCG@k, or a share of the
+// baseline's mean, and its text. given is whether the flag was given: a loss
+// that is accepted by default still fails when the queries prove it (D095).
+type loss struct {
+	text         string
+	value        float64
+	share, given bool
+}
+
+func (l *loss) String() string { return l.text }
+
+func (l *loss) Set(v string) error {
+	number, share := strings.CutSuffix(v, "%")
+	n, err := strconv.ParseFloat(number, 64)
+	if share {
+		n /= 100
+	}
+	if err != nil || !(n >= 0 && n <= 1) {
+		return errors.New("want a loss in the mean nDCG@k from 0 to 1, such as 0.02, or a share of the baseline's mean, such as 3%")
+	}
+	*l = loss{v, n, share, true}
+	return nil
+}
+
+// of returns the loss from the baseline's mean base.
+func (l loss) of(base float64) float64 {
+	if l.share {
+		return l.value * base
+	}
+	return l.value
 }
 
 // version is that of CHANGELOG.md's newest section with one, whose tag the
 // release makes.
-const version = "gate-v0.4.0"
+const version = "gate-v0.5.0"
 
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
 const level = 0.025
 
 func defaults() options {
-	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, minChange: 0}
+	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, maxLoss: loss{text: "5%", value: 0.05, share: true}}
 }
 
 // pair is one query's nDCG@k in the two runs.
@@ -137,6 +178,7 @@ type summary struct {
 	WorseByDrop  int        `json:"worse_by_drop"`
 	BetterByDrop int        `json:"better_by_drop"`
 	SignTestP    float64    `json:"sign_test_p"`
+	half         float64    // half the width of the t interval before it is cut to [-1, 1]
 }
 
 // group is a group's summary, with the interval of its level, and its verdict
@@ -194,12 +236,16 @@ type judgedOnly struct {
 // -max-drops can be, so that a reader that knows the count rule alone does
 // not take it for 0 allowed, as it could a null. DropRule is the rule that
 // judged the queries worse by at least -drop, "sign-test" or "max-drops".
+// MaxLoss is the accepted loss, that of the rebuild floor included. Verdict is
+// "pass", "fail" or "cannot tell", and MoreQueries, with "cannot tell" alone,
+// about how many more queries would settle it, or 0 where more would probably
+// not pass the candidate.
 type report struct {
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
 	MaxDrops     int     `json:"max_drops"`
 	DropRule     string  `json:"drop_rule"`
-	MinChange    float64 `json:"min_change"`
+	MaxLoss      float64 `json:"max_loss"`
 	RebuildFloor *floor  `json:"rebuild_floor,omitempty"`
 	summary
 	Unjudged         unjudged     `json:"unjudged"`
@@ -210,7 +256,10 @@ type report struct {
 	MissingCandidate []string     `json:"missing_from_candidate"`
 	MustLost         []string     `json:"must_lost"`
 	Failures         []string     `json:"failures"`
+	Verdict          string       `json:"verdict"`
+	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
+	accepted         string       // what the accepted loss is, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
 
@@ -230,8 +279,8 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
 		fmt.Fprint(stderr, "Usage: gate -qrels file -baseline run [-baseline run]... -candidate run [flags]\n\n"+ //nolint:errcheck // help text; the exit status does not depend on it
-			"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails.\n\n"+
-			"The default is less strict than gate-v0.1.0's, which failed a candidate on a single query worse by at least -drop; -max-drops 0 gives that rule.\n\nFlags:\n")
+			"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails, 3 when the queries cannot tell.\n\n"+
+			"A pass takes queries that show that the average loses at most 5% of the baseline's, or -max-loss. Judge 100 queries or more: with 25, some candidates that lose more pass in 1 of 10 tries.\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 	opt := defaults()
@@ -251,7 +300,12 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		opt.maxDrops, opt.countRule = int(n), true
 		return err
 	})
-	fs.Float64Var(&opt.minChange, "min-change", opt.minChange, "lowest upper end allowed for the paired t 95% interval of the change in the mean")
+	fs.Var(&opt.maxLoss, "max-loss", "the `loss` in the mean nDCG@k that is accepted, such as 0.02, or as a share of the baseline's mean, such as 3%; the candidate passes when the paired t 95% interval of the change shows no more. Without the flag a loss that the interval proves fails, however small")
+	var minChange *string
+	fs.Func("min-change", "gone; -max-loss takes its place", func(v string) error {
+		minChange = &v
+		return nil
+	})
 	showVersion := fs.Bool("version", false, "print the gate's version and the commit it was built from, and exit")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -263,6 +317,10 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	// glob after -baseline gives, and would leave the rest unread.
 	if fs.NArg() > 0 {
 		fmt.Fprintf(stderr, "gate: unexpected argument %s; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n", fs.Arg(0)) //nolint:errcheck // the exit status reports the error
+		return 1
+	}
+	if minChange != nil {
+		fmt.Fprintln(stderr, "gate: -min-change is gone:", inPlaceOf(*minChange)) //nolint:errcheck // the exit status reports the error
 		return 1
 	}
 	if *showVersion {
@@ -286,10 +344,25 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "gate:", err) //nolint:errcheck // the exit status reports the error
 		return 1
 	}
-	if !rep.Pass {
-		return 2
+	return map[string]int{pass: 0, fail: 2, cannotTell: 3}[rep.Verdict]
+}
+
+// The verdicts of a report.
+const pass, fail, cannotTell = "pass", "fail", "cannot tell"
+
+// inPlaceOf says what to write in place of -min-change v, the lowest upper end
+// that gate-v0.4.0 allowed for the interval of the change.
+func inPlaceOf(v string) string {
+	n, err := strconv.ParseFloat(v, 64)
+	switch {
+	case err != nil:
+		return "-max-loss 0.02 accepts a loss of 0.02 in the mean"
+	case n < 0:
+		return fmt.Sprintf("write -max-loss %g in place of -min-change %s; it fails the same candidates, and passes one only when the queries show that it loses no more", min(-n, 1), v)
+	case n == 0:
+		return "0 was its default, so leave it out; a loss that the queries prove still fails, and a pass now takes queries that show a loss of at most 5%, or what -max-loss gives"
 	}
-	return 0
+	return fmt.Sprintf("to ask for proof that the candidate is no worse, write -max-loss 0, which passes it only when the interval of the change does not reach below 0; -min-change %s failed only a candidate proven to gain less than %s, and let through one that the queries said little about", v, v)
 }
 
 // commit is the commit in module, the version that the go command writes into
@@ -318,8 +391,6 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 		return report{}, fmt.Errorf("-max-drops %d is below 0", opt.maxDrops)
 	case !(opt.drop > 0 && opt.drop <= 1):
 		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
-	case math.IsNaN(opt.minChange) || math.IsInf(opt.minChange, 0):
-		return report{}, fmt.Errorf("-min-change %g is not finite", opt.minChange)
 	}
 	qrels, err := read(qrelsPath, eval.ReadQrels)
 	if err != nil {
@@ -974,7 +1045,7 @@ func summarize(pairs []pair, drop, tail float64) summary {
 	s.Interval = [2]float64{-1, 1}
 	if len(pairs) > 1 {
 		lo, hi := eval.PairedTInterval(cand, base, tail)
-		s.Interval = [2]float64{max(lo, -1), min(hi, 1)}
+		s.Interval, s.half = [2]float64{max(lo, -1), min(hi, 1)}, (hi-lo)/2
 	}
 	s.SignTestP = eval.SignTestP(s.WorseByDrop, s.WorseByDrop+s.BetterByDrop)
 	return s
@@ -994,40 +1065,81 @@ func (s summary) failures(p float64, fl *floor, opt options) []string {
 		}
 		out = append(out, f+fmt.Sprintf("; each lost or gained at least %g on nDCG@%d's scale from 0 to 1 (sign test, p %.3g, at most %.3g)", opt.drop, opt.k, s.SignTestP, p))
 	}
-	lowest, by := opt.minChange, " (-min-change)"
-	if fl != nil && fl.Change < lowest {
-		lowest, by = fl.Change, " (the rebuild floor's change)"
-	}
-	if lowest == 0 { // the default, and a group's when -min-change is above 0
-		by = ""
-	}
-	if s.Interval[1] < lowest {
-		what := "got worse"
-		if s.Change >= 0 {
-			what = "improved too little"
+	lowest, by := s.lowest(fl, opt)
+	if s.Interval[1] < lowest-1e-9 { // equal changes give a point, which the arithmetic rounds
+		f := fmt.Sprintf("the average search got worse: from %.4f to %.4f on nDCG@%d's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g%s",
+			s.Baseline, s.Candidate, opt.k, s.Change, 100-200*p, s.Interval[1], lowest, by)
+		if accepted, _ := s.accepted(fl, opt); printed(s.Interval[0]) >= -printed(accepted) {
+			f += fmt.Sprintf("; -max-loss %s accepts a loss this small", opt.maxLoss.text)
 		}
-		out = append(out, fmt.Sprintf("the average search %s: from %.4f to %.4f on nDCG@%d's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g%s",
-			what, s.Baseline, s.Candidate, opt.k, s.Change, 100-200*p, s.Interval[1], lowest, by))
+		out = append(out, f)
 	}
 	return out
+}
+
+// lowest is the line below which the whole interval of the change fails the
+// candidate, and what set it: 0, or minus the loss of -max-loss, or the change
+// of the rebuild floor fl where that is lower.
+func (s summary) lowest(fl *floor, opt options) (float64, string) {
+	line, by := 0.0, ""
+	if opt.maxLoss.given {
+		line, by = 0-opt.maxLoss.of(s.Baseline), " (-max-loss)"
+	}
+	if fl != nil && fl.Change < line {
+		line, by = fl.Change, " (the rebuild floor's change)"
+	}
+	return line, by
+}
+
+// accepted is the loss in the mean that a pass has to rule out, and what set
+// it: that of -max-loss, or the rebuild floor's where that is larger.
+func (s summary) accepted(fl *floor, opt options) (float64, string) {
+	l := opt.maxLoss
+	most, by := l.of(s.Baseline), "-max-loss "+l.text
+	if l.share {
+		by += fmt.Sprintf(" of %.4f", s.Baseline)
+	}
+	if !l.given {
+		by = fmt.Sprintf("%s of %.4f, the default of -max-loss", l.text, s.Baseline)
+	}
+	if fl != nil && -fl.Change > most {
+		most, by = -fl.Change, "the rebuild floor's change"
+	}
+	return most, by
+}
+
+// moreQueries is about how many more queries would settle the verdict, if they
+// are like those of s: with as many as make half the interval's width the
+// distance from the change to the line that it reaches first, -accepted for a
+// pass or lowest for a failure, half of all tries would fall short, so it is
+// twice that number, less those that s has, rounded up to two digits and at most
+// a million (D095).
+func (s summary) moreQueries(accepted, lowest float64) int {
+	distance := max(s.Change+accepted, lowest-s.Change)
+	n := float64(s.Queries)
+	more := min(max(float64(2*n*math.Pow(s.half/distance, 2))-n, 1), 1e6)
+	unit := math.Pow(10, max(math.Ceil(math.Log10(more))-2, 0))
+	return int(math.Ceil(more/unit) * unit)
 }
 
 // within reports whether the queries worse by at least -drop are no more than
 // the rebuild floor fl, where there is one.
 func (s summary) within(fl *floor) bool { return fl != nil && s.WorseByDrop <= fl.WorseByDrop }
 
+// tooFew reports whether even a sign test in which all of n queries drop stays
+// above the level p.
+func tooFew(n int, p float64) bool { return eval.SignTestP(n, n) > p }
+
 // judgeGroup returns the group of pairs, which are in query ID order, judged
 // as one of n groups that share the level, and the sentences of its failures.
 // A sign test in which every query drops has the lowest p-value that a test
 // of the queries' signs can give, so a group fails only when that one could,
-// however small the t interval of a few equal changes is. A -min-change above
-// 0 asks a gain of the whole, not of each group.
+// however small the t interval of a few equal changes is.
 func judgeGroup(name string, pairs []pair, n int, fl *floor, opt options) (group, []string) {
 	p := level / float64(n)
-	opt.minChange = min(opt.minChange, 0)
 	judge := func(pairs []pair) (summary, []string) {
 		s := summarize(pairs, opt.drop, p)
-		if eval.SignTestP(len(pairs), len(pairs)) > p {
+		if tooFew(len(pairs), p) {
 			return s, nil
 		}
 		return s, s.failures(p, fl, opt)
@@ -1074,7 +1186,7 @@ func named(rs []regression) string {
 func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string, rebuilds *baselines, opt options) report {
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
 	fl := rebuilds.floor(opt.drop)
-	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", MinChange: opt.minChange, RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
+	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
 		Groups: []group{}, MustLost: []string{}, Failures: []string{}}
 	rep.Worst = worse(pairs)
 	rep.Worst = rep.Worst[:min(opt.worst, len(rep.Worst))]
@@ -1123,7 +1235,22 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			rep.Failures = append(rep.Failures, "group "+name+": "+f)
 		}
 	}
-	rep.Pass = len(rep.Failures) == 0
+	rep.MaxLoss, rep.accepted = rep.summary.accepted(fl, opt)
+	switch {
+	case len(rep.Failures) > 0:
+		rep.Verdict = fail
+	case tooFew(rep.Queries, level):
+		rep.Verdict = cannotTell
+	case printed(rep.Interval[0]) < -printed(rep.MaxLoss):
+		rep.Verdict = cannotTell
+		if printed(rep.Change) >= -printed(rep.MaxLoss) {
+			lowest, _ := rep.lowest(fl, opt)
+			rep.MoreQueries = rep.moreQueries(rep.MaxLoss, lowest)
+		}
+	default:
+		rep.Verdict = pass
+	}
+	rep.Pass = rep.Verdict == pass
 	return rep
 }
 
@@ -1145,7 +1272,7 @@ func write(path string, stdout io.Writer, rep report) error {
 // one for the unjudged shares, one for judged documents only, one for the
 // sign test where it is the rule, one for each group, the missing queries,
 // those the qrels lack, the first five of the report's worst queries, and the
-// verdict, a pass with the loss it does not rule out.
+// verdict with its reason.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {
@@ -1198,32 +1325,32 @@ func summaryText(rep report) string {
 	for _, f := range rep.Failures {
 		fmt.Fprintln(&w, "gate: fail:", f)
 	}
-	if rep.Pass {
-		fmt.Fprintln(&w, "gate: pass"+notRuledOut(rep))
+	if rep.Verdict != fail {
+		fmt.Fprintf(&w, "gate: %s: %s\n", rep.Verdict, reason(rep))
 	}
 	return w.String()
 }
 
-// notRuledOut names a loss that the queries of a candidate that passes do not
-// rule out: the lower end of the interval of the whole, and that of the group
-// with the lowest one where it is below the whole's (D091). The true loss can be
-// larger (D094). It says nothing where no interval reaches below 0.
-func notRuledOut(rep report) string {
-	var losses []string
-	low, inGroup := min(rep.Interval[0], 0), ""
-	if printed(low) < 0 {
-		losses = append(losses, fmt.Sprintf("%.4f for the average search", -low))
+// reason says why the candidate passes or why the queries cannot tell: the lower
+// end of the interval beside the accepted loss, and what more queries would do,
+// or for a pass the group whose interval starts lowest, where that is below the
+// whole's and below 0.
+func reason(rep report) string {
+	if tooFew(rep.Queries, level) {
+		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
 	}
+	out := fmt.Sprintf("the average search changed by %+.4f, the 95%% interval reaches down to %+.4f, and a loss of at most %.4f is accepted (%s)", rep.Change, rep.Interval[0], rep.MaxLoss, rep.accepted)
+	if rep.Verdict == cannotTell {
+		if rep.MoreQueries == 0 {
+			return out + "; more judged queries like these would probably not pass it"
+		}
+		return out + fmt.Sprintf("; about %d more judged queries like these would settle it", rep.MoreQueries)
+	}
+	low, inGroup := min(rep.Interval[0], 0), ""
 	for _, g := range rep.Groups {
 		if printed(g.Interval[0]) < printed(low) {
-			low, inGroup = g.Interval[0], fmt.Sprintf("%.4f in group %s", -g.Interval[0], g.Name)
+			low, inGroup = g.Interval[0], fmt.Sprintf("; in group %s the interval reaches down to %+.4f", g.Name, g.Interval[0])
 		}
 	}
-	if inGroup != "" {
-		losses = append(losses, inGroup)
-	}
-	if len(losses) == 0 {
-		return ""
-	}
-	return fmt.Sprintf("; these %d queries do not rule out a loss of %s, on nDCG@%d's scale from 0 to 1", rep.Queries, strings.Join(losses, " and "), rep.K)
+	return out + inGroup
 }

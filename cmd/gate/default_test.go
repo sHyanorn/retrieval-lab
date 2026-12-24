@@ -14,6 +14,9 @@ import (
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
 
+// anyLoss accepts any loss in the mean, to test the other rules.
+var anyLoss = loss{text: "1", value: 1, given: true}
+
 // results/gate-default.tsv, which scripts/gate-default.py writes, holds what
 // the gate gives by default and with -max-drops 0 on every ordered pair of
 // two systems of one dataset in results/rerank/perquery, and what its rule on
@@ -37,7 +40,8 @@ func TestDefaultRuleOnTheCommittedRuns(t *testing.T) {
 		}
 		return scores[key]
 	}
-	verdict := func(pass bool) string { return map[bool]string{true: "pass", false: "fail"}[pass] }
+	// The file is of gate-v0.2.0, which passed every candidate that did not fail.
+	verdict := func(rep report) string { return map[bool]string{true: "pass", false: "fail"}[rep.Verdict != fail] }
 	count := defaults()
 	count.countRule, count.maxDrops = true, 0
 
@@ -81,10 +85,10 @@ func TestDefaultRuleOnTheCommittedRuns(t *testing.T) {
 		}
 		rules, old := defaults(), count
 		if kind != "rerank" {
-			rules.minChange, old.minChange = -1, -1
+			rules.maxLoss, old.maxLoss = anyLoss, anyLoss
 		}
 		rep, repOld := compare(pairs, nil, nil, nil, nil, rules), compare(pairs, nil, nil, nil, nil, old)
-		want := []string{strconv.Itoa(rep.WorseByDrop), strconv.Itoa(rep.BetterByDrop), fmt.Sprintf("%.3g", rep.SignTestP), verdict(repOld.Pass), verdict(rep.Pass)}
+		want := []string{strconv.Itoa(rep.WorseByDrop), strconv.Itoa(rep.BetterByDrop), fmt.Sprintf("%.3g", rep.SignTestP), verdict(repOld), verdict(rep)}
 		if kind == "rerank" {
 			side := "undecided"
 			if rep.Interval[0] > 0 {
@@ -104,8 +108,8 @@ func TestDefaultRuleOnTheCommittedRuns(t *testing.T) {
 					_, hi := eval.PairedInterval(cand, base, 10000)
 					v010 = hi >= 0
 				}
-				if repOld.Pass != v010 {
-					t.Errorf("%s, %s to %s: -max-drops 0 passes %v, gate-v0.1.0 %v", dataset, a, b, repOld.Pass, v010)
+				if (repOld.Verdict != fail) != v010 {
+					t.Errorf("%s, %s to %s: -max-drops 0 gives %s, gate-v0.1.0 passes %v", dataset, a, b, repOld.Verdict, v010)
 				}
 			})
 		}
@@ -113,7 +117,7 @@ func TestDefaultRuleOnTheCommittedRuns(t *testing.T) {
 			t.Errorf("%s %s, %s to %s: %s, want %s", kind, dataset, a, b, line, strings.Join(want, " "))
 		}
 		c := got[kind+" "+mean]
-		for i, hit := range []bool{true, !repOld.Pass, !rep.Pass, rep.WorseByDrop > 0, rep.SignTestP <= level} {
+		for i, hit := range []bool{true, repOld.Verdict == fail, rep.Verdict == fail, rep.WorseByDrop > 0, rep.SignTestP <= level} {
 			if hit {
 				c[i]++
 			}

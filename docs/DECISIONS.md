@@ -519,6 +519,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: D068 widened the count of large drops for a rebuild and left the mean at `-min-change`, 0 by default, so a candidate that only rebuilt an approximate index could still fail. On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 changes its mean by at most 0.0040 between two seeds (D066, Update 2026-12-17), yet 2 of the 12 ordered pairs have the whole interval below 0: seed 2 to seed 1, [−0.0070, −0.0009], and seed 2 to seed 4, [−0.0072, −0.0007]. With each seed in turn as the candidate and the other three as baselines, over the eight models fused and on HNSW alone (64 comparisons by the gate's code of step 6's per-query nDCG@10 from release study-files), the rule on the mean failed 3 rebuilds before and fails none now. A candidate whose interval lies wholly below every change between rebuilds still fails
 - Alternatives: a fixed tolerance on the mean, which a team would measure by hand as it measured `-max-drops` before D068; the lower end of the interval between two baselines in place of their change, which allows more than any rebuild showed
 - Published numbers: none changes. No committed result comes from `cmd/gate`: `TestOneBaselineAsBefore` holds `testdata/one-baseline.json` and `one-baseline.txt` byte for byte, `TestNQHybridAgainstGte` holds D066's counts and interval, and `scripts/gate-noise.py`, which writes `results/gate-noise.tsv`, applies no rule on the mean
+- Amended 2026-12-24 (D095): `-max-loss` takes the place of `-min-change`, and the change between rebuilds also raises the loss that a pass has to rule out
 
 ## D072 The module's zip leaves out results/ and study/, and the gate ships for Linux on 64-bit Arm
 - Date: 2026-12-18
@@ -602,6 +603,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What is given up: five large drops against no gain have p = 1/32, pass the sign test and are left to the rule on the mean, and six, p = 1/64, fail. On NQ, gte over the hybrid's top 20 passes with 83 large drops against 480 large gains. A team that accepts none gives `-max-drops 0`, and `-must` holds the queries it names. The one better pair that still fails is ArguAna's hybrid.minilm-k20 to hybrid.minilm-k10, 16 drops against 3 gains
 - gate-v0.1.0's interval: it was the paired bootstrap's of 10,000 samples, where the gate's is the paired t interval (D079). Under the bootstrap's, 181 pairs are better, 64 undecided and 181 worse, of which `-max-drops 0` fails 109, 36 and 181 and the default 1, 3 and 181: TREC-COVID's hybrid and hybrid.minilm-k100 are the one comparison that moves, and from hybrid to hybrid.minilm-k100, 1 drop against no gain, the default passes under the t interval and would fail under the bootstrap's. The verdict of `-max-drops 0` is the same under both: the test requires it to be gate-v0.1.0's on each of the 426 pairs
 - Alternatives: a share of the queries for `-max-drops`, a number each team would have to choose; a null for `max_drops`, or leaving the key out, which Go reads as 0
+- Amended 2026-12-24 (D095): a candidate that these rules do not fail passes only when the queries show that its mean loses at most the accepted loss. The counts of failures above stand
 
 ## D083 A gate release starts by hand on GitHub's Actions page too, and its run makes the tag
 - Date: 2026-12-22
@@ -670,6 +672,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What the counts do not show: a class whose queries all get a little worse. On one dataset the shares can be higher than over all: of the equal candidates, a group alone fails 158 of 5,600 (2.8%) on NQ with 10 random groups and all queries, the most of any dataset. The draws of a dataset share its queries and its systems, so they are fewer independent trials than their number says
 - The condition on a group's size: without it, the groups alone would fail 14,462 in place of 9,773 of the draws with 5 to 7 queries found before and 3,660 in place of 620 of those with 1 to 4. For equal candidates at 50 queries in 10 random groups, it would fail 261 of 42,600 in place of 12. It stays, since groups of two or three queries, for which a t interval says least, were not drawn on purpose
 - Alternatives: a flag that turns the verdict of the groups on; the groups' verdict in place of the whole's, which catches less of a small class at 50 queries when the rest is unchanged; a test of a group's drops against the rest's, which can see a smaller class break and also fails a class that lost and gained as much, with more drops than the rest; leaving groups that cannot fail out of G (Tarone), which gives the others more and makes the level depend on the serving run
+- Amended 2026-12-24 (D095): a group can fail the candidate and cannot hold back a pass
 
 ## D086 Query IDs that are not the qrels' are an error
 - Date: 2026-12-23
@@ -719,6 +722,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: in the trial, with 25 questions and `-k 5`, passages cut twice passed twice while the hit rate on 3,000 held out questions fell from 0.918 to 0.733. The first pass had the interval [-0.2314, +0.0186] on the summary's first line. Whoever reads one line reads the verdict
 - Alternatives: a line of its own under `gate: pass`, which a message that quotes the verdict would drop. A script that wants the line `gate: pass` whole has the exit status and the report's `pass`
 - Amended 2026-12-23 (D094): the line said `a loss of up to 0.2314`, and the true loss can be larger
+- Amended 2026-12-24 (D095): the line of a pass gives the lower end of the interval beside the accepted loss
 
 ## D092 A query taken out of the qrels shows, and small repairs of the first use
 - Date: 2026-12-23
@@ -770,6 +774,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 - What follows: at 100 queries the second comparison keeps back 19.5% of the loss that ships without it, less than the quarter registered, so docs/GATE.md does not recommend it for every release. It names it as a way to look for a slide that has shipped, since some release fails in 78% of the seasons in place of 42%. Going from 100 to 300 queries keeps back 26.7%. More queries do not always do more: from 25 to 50 they keep back 1.5% and from 50 to 100 6.3%, where the second comparison keeps back 5.6% at 25 and 12.0% at 50. In the trial, with 120 queries, about half of a slide shipped, -0.018 of -0.035, where this table has 92% at 100, because its releases cut the loss in another way (D094). The second comparison left -0.016 there, so it added little in both
 - A lower band of the slide, 0.015 to 0.03, ships 95.4% at 100 queries and 85.2% with the second comparison; the band above, 0.07 to 0.15, ships 70.7% and 46.0%
+- Amended 2026-12-24 (D097): only a release that passes ships, and the page recommends the second comparison where a slow slide matters
 
 ## D094 The slow slide cut evenly, and how often a loss is larger than the one a pass names, registered
 - Date: 2026-12-23
@@ -848,3 +853,28 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Result, reported: a true gain above 5% passes in 98% of WANDS' draws of 100 queries and in 100% of those of 300, and in 94% and 99% on the six datasets
 - Result, reported: of the draws that end with `cannot tell`, those whose line asks for a number of queries are settled once as many are drawn on top in 12,263 of 13,296 (92%) on WANDS and in 109,676 of 120,938 (91%) on the six datasets. Where the line says that more would probably not pass the candidate, the same formula's number passes it in 228 of 2,623 (8.7%) and 3,346 of 47,423 (7.1%)
 - `TestStatedVerdictRates` holds criterion 1, the tables and these shares to the files
+
+## D097 The slow slide where only a pass ships
+- Date: 2026-12-24
+- Decision: docs/GATE.md shows the slow slide of D093 and D094 as the third verdict leaves it: a release ships only when it passes. `TestSeasonRates` runs both cuts again on the same draws, and `results/gate-verdicts/slides.tsv` and `even.tsv` have the counts. The files of D093 and D094 came out byte for byte as they are
+- Result, each query changes once, 3,800 seasons at each number of queries, a loss of 0.0431 on average:
+
+  | Judged queries | Loss that ships against the last run, and against the first too | Releases that change nothing and ship |
+  |---|---|---|
+  | 25 | 0.0248 (57.6%), 0.0236 (54.8%) | 66%, 64% |
+  | 50 | 0.0263 (61.0%), 0.0202 (46.8%) | 74%, 66% |
+  | 100 | 0.0298 (69.1%), 0.0182 (42.2%) | 85%, 73% |
+  | 300 | 0.0282 (65.3%), 0.0159 (36.9%) | 96%, 86% |
+
+- Result, every query changes each time:
+
+  | Judged queries | Loss that ships against the last run, and against the first too | Releases that change nothing and ship |
+  |---|---|---|
+  | 25 | 0.0290 (67.4%), 0.0077 (18.0%) | 91%, 37% |
+  | 50 | 0.0238 (55.3%), 0.0072 (16.7%) | 98%, 49% |
+  | 100 | 0.0139 (32.2%), 0.0054 (12.6%) | 98%, 63% |
+  | 300 | 0.0025 (5.7%), 0.0014 (3.2%) | 97%, 83% |
+
+- Decision, the second comparison: docs/GATE.md recommends it where a slow slide matters. D093's rule asks that at 100 queries it keeps back a quarter of the loss that ships without it. That was 19.5% and 1.5% where every release shipped that did not fail, and is 39% and 61% here, since against the season's first run a release has to show that the whole slide so far is within the accepted loss. The page gives its cost beside it: more of the releases that change nothing are held back
+- What it does not solve: the accepted loss is that of one release. At 300 queries with each query changing once, 65% of the slide still ships against the run released last, about as much as before, since a release that loses 0.0054 is within 5% of the mean and often shows it
+- Removed from docs/GATE.md: the table of the losses that fail by default and with `-max-drops 0` (D093), whose place the tables of the three verdicts take, and the sentence on how often a loss is larger than the one a pass names (D094), since the line of a pass now stands beside the accepted loss

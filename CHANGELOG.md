@@ -27,6 +27,7 @@ Changes since gate-v0.4.0. **A CI job that was green can now be red with the new
 
 - The report's `verdict`, "pass", "fail" or "cannot tell", and `more_queries`.
 - [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#how-often-each-verdict-comes) says how often each verdict comes with 25 to 300 queries. It was measured on Wayfair's WANDS, by criteria that were written down before the data was downloaded: of the candidates that lose more than 5%, 2.0% of the draws of 25 queries passed and 1.0% of those of 100 ([D096](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#over-many-releases) recommends a second call against the season's first run where a slow slide matters. With the new verdict it keeps back 39% to 61% of the loss that would ship without it at 100 queries ([D097](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
 ## gate-v0.4.0 - 2026-12-23
 

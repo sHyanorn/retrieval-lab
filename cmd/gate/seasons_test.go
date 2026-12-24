@@ -258,11 +258,10 @@ func TestSeasonRates(t *testing.T) {
 }
 
 // TestStatedSeasonRates holds the tables of D093, of D094 and of docs/GATE.md
-// on many releases, with the sentence on the second comparison, to
-// results/gate-seasons. By D093's rule
-// the page would recommend a second comparison, with the season's first run, if
-// at 100 queries that kept back a quarter of a loss of 0.03 to 0.07 that ships
-// without it.
+// on many releases to results/gate-seasons, and those of D097 and the page on the
+// slow slide to results/gate-verdicts. The page recommends the second comparison,
+// with the season's first run, by D093's rule: at 100 queries it has to keep back
+// a quarter of a loss of 0.03 to 0.07 that ships without it.
 func TestStatedSeasonRates(t *testing.T) {
 	// sum adds up the counts of some lines, and each times its line's change.
 	type sum struct{ n, weighted [7]float64 }
@@ -270,7 +269,7 @@ func TestStatedSeasonRates(t *testing.T) {
 	// change is the column before the number of queries where it has one, and
 	// adds up the lines of the same number of queries, band and direction.
 	sums := func(name string, first int) map[string]sum {
-		b, err := os.ReadFile(filepath.Join(seasonResults, name))
+		b, err := os.ReadFile(filepath.Join("..", "..", "results", filepath.FromSlash(name)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -302,9 +301,15 @@ func TestStatedSeasonRates(t *testing.T) {
 		}
 		return out
 	}
-	still, sizes, slow := sums("seasons.tsv", 2), sums("losses.tsv", 5), sums("slides.tsv", 6)
-	even, bounds := sums("even.tsv", 6), sums("bounds.tsv", 5)
-	percent := func(n, of float64) string { return fmt.Sprintf("%.0f%%", 100*n/of) }
+	still, sizes, slow := sums("gate-seasons/seasons.tsv", 2), sums("gate-seasons/losses.tsv", 5), sums("gate-seasons/slides.tsv", 6)
+	even, bounds := sums("gate-seasons/even.tsv", 6), sums("gate-seasons/bounds.tsv", 5)
+	slowPass, evenPass := sums("gate-verdicts/slides.tsv", 6), sums("gate-verdicts/even.tsv", 6)
+	percent := func(n, of float64) string {
+		if p := 100 * n / of; p < 9.95 {
+			return fmt.Sprintf("%.1f%%", p)
+		}
+		return fmt.Sprintf("%.0f%%", 100*n/of)
+	}
 	// thousands writes a count as the tables of D093 do.
 	thousands := func(n float64) string {
 		if n < 1000 {
@@ -329,15 +334,21 @@ func TestStatedSeasonRates(t *testing.T) {
 		}
 		states(log, fmt.Sprintf("%s %s, %s, %s |", row, thousands(c[4]), thousands(c[5]), thousands(c[6])))
 
+		// The slides of D093 and D094, where a release ships when it does not
+		// fail, then the same of D097, where it ships when it passes.
 		row = "| " + n + " |"
-		for _, cut := range []map[string]sum{slow, even} {
+		for i, cut := range []map[string]sum{slow, even, slowPass, evenPass} {
 			loss, null := cut[n+" 2 loss"], cut[n+" 2 none"]
 			all, last, both := slideReleases*loss.weighted[0], loss.weighted[1], loss.weighted[3]
-			row += fmt.Sprintf(" %s | %s |", percent(last, all), percent(both, all))
 			ships := func(w float64) string {
 				return fmt.Sprintf("%.4f (%.1f%%)", w/slideReleases/loss.n[0], 100*w/all)
 			}
-			states(log, fmt.Sprintf("| %s | %s, %s | %s, %s | %s, %s |", n, ships(last), ships(both), thousands(loss.n[2]), thousands(loss.n[4]), thousands(null.n[2]), thousands(null.n[4])))
+			if i < 2 {
+				states(log, fmt.Sprintf("| %s | %s, %s | %s, %s | %s, %s |", n, ships(last), ships(both), thousands(loss.n[2]), thousands(loss.n[4]), thousands(null.n[2]), thousands(null.n[4])))
+				continue
+			}
+			row += fmt.Sprintf(" %s | %s |", percent(last, all), percent(both, all))
+			states(log, fmt.Sprintf("| %s | %s, %s | %s, %s |", n, ships(last), ships(both), percent(null.n[1], slideReleases*null.n[0]), percent(null.n[3], slideReleases*null.n[0])))
 		}
 		states(page, row)
 	}
@@ -358,10 +369,20 @@ func TestStatedSeasonRates(t *testing.T) {
 		}
 		states(log, row)
 	}
-	loss, null := slow["100 2 loss"], slow["100 2 none"]
-	states(page, fmt.Sprintf("some release failed in %s of these seasons, against %s without it, and in %s against %s of the seasons that change nothing",
-		percent(loss.n[4], loss.n[0]), percent(loss.n[2], loss.n[0]), percent(null.n[4], null.n[0]), percent(null.n[2], null.n[0])))
-	if kept := 1 - loss.weighted[3]/loss.weighted[1]; kept >= 0.25 {
-		t.Errorf("the second comparison keeps back %.3f of the loss, which D093 recommends from 0.25 on", kept)
+	// kept is the part of what ships at 100 queries that the second comparison
+	// keeps back, and passes the releases that change nothing that pass.
+	kept := func(cut map[string]sum) float64 {
+		c := cut["100 2 loss"].weighted
+		if kept := 1 - c[3]/c[1]; kept >= 0.25 {
+			return kept
+		}
+		t.Errorf("the second comparison keeps back less than the quarter from which D093 recommends it")
+		return 0
 	}
+	passes := func(cut map[string]sum, n string, both int) string {
+		c := cut[n+" 2 none"].n
+		return percent(c[1+2*both], slideReleases*c[0])
+	}
+	states(page, fmt.Sprintf("At 100 queries this keeps back %s of the loss that ships without it when each query changes once, and %s when every query changes each time. It costs releases that change nothing: at 100 queries %s of them pass in place of %s with the first spread, and %s in place of %s with the second. With 300 queries, %s and %s pass both.",
+		percent(kept(slowPass), 1), percent(kept(evenPass), 1), passes(slowPass, "100", 1), passes(slowPass, "100", 0), passes(evenPass, "100", 1), passes(evenPass, "100", 0), passes(slowPass, "300", 1), passes(evenPass, "300", 1)))
 }

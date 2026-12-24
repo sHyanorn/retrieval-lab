@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -82,7 +83,7 @@ func TestVerdictRates(t *testing.T) {
 							case rep.Verdict == fail:
 								failed++
 							case asked+doubted < extended:
-								more := rep.summary.moreQueries(rep.MaxLoss, 0)
+								more := rep.moreQueries(rep.MaxLoss, 0)
 								then := compare(draw(pairs, min(n+more, most)), nil, nil, nil, nil, defaults()).Verdict
 								if rep.MoreQueries > 0 {
 									asked++
@@ -135,12 +136,12 @@ func readWANDS(t *testing.T) *groupData {
 var verdictBands = []struct {
 	name  string
 	below float64
-}{{"a loss of more than 10%", -0.10}, {"a loss of 5% to 10%", -0.05}, {"a loss of less than 5%", 0}, {"a gain of up to 5%", 0.05}, {"a gain of more than 5%", 10}}
+}{{"a loss of more than 10%", -0.10}, {"a loss of 5% to 10%", -0.05}, {"a loss of less than 5%", 0}, {"a gain of up to 5%", 0.05}, {"a gain of more than 5%", math.Inf(1)}}
 
 // TestStatedVerdictRates holds the tables of docs/GATE.md on how often each
 // verdict comes, and the sentences on them there, in README.md, CHANGELOG.md and
-// D096, to results/gate-verdicts, and the counts on WANDS to the criterion that
-// D096 registers.
+// docs/DECISIONS.md, to results/gate-verdicts, and WANDS' counts to the criterion
+// that D096 registers.
 func TestStatedVerdictRates(t *testing.T) {
 	const page, log = "docs/GATE.md", "docs/DECISIONS.md"
 	states := func(path, text string) {
@@ -149,78 +150,94 @@ func TestStatedVerdictRates(t *testing.T) {
 			t.Errorf("%s does not say %q", path, text)
 		}
 	}
-	share := func(n, of int) string {
-		if p := 100 * float64(n) / float64(of); p < 9.95 {
+	percent := func(n, of float64) string {
+		if p := 100 * n / of; p < 9.95 {
 			return fmt.Sprintf("%.1f%%", p)
 		}
-		return fmt.Sprintf("%.0f%%", 100*float64(n)/float64(of))
+		return fmt.Sprintf("%.0f%%", 100*n/of)
+	}
+	// The columns of a file that are counts, summed over some of its lines.
+	const draws, passed, failed, asked, settled, doubted, passedDoubted = 0, 1, 2, 3, 4, 5, 6
+	type counts struct {
+		n     [7]float64
+		pairs int
 	}
 	numbers := []string{"25", "50", "100", "300"}
-	// A cell sums the lines of a band and a number of queries: the draws, those
-	// that pass and fail, those asked, settled, doubted and passed_doubted.
-	type cell struct{ pairs, draws, passed, failed, asked, settled, doubted, passedDoubted int }
-	for _, set := range []string{"wands"} {
+	read := func(set string) (cells map[string]*counts, most map[string]float64) {
 		b, err := os.ReadFile(filepath.Join(verdictResults, set+".tsv"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		cells, all := map[string]cell{}, map[string]cell{}
-		worst := map[string]string{} // the pair above 5% that passes most often, by number of queries
-		most := map[string]float64{}
+		cells, most = map[string]*counts{}, map[string]float64{}
 		for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
 			f := strings.Split(line, "\t")
-			var v [9]float64 // the mean, the change, the queries and draws, then the counts
-			for i := range f[3:] {
-				n, err := strconv.ParseFloat(f[3+i], 64)
-				if err != nil {
+			var v [10]float64 // the mean, the change, the queries and the counts
+			for i := range v {
+				if v[i], err = strconv.ParseFloat(f[3+i], 64); err != nil {
 					t.Fatal(err)
 				}
-				if i < 9 {
-					v[i] = n
-				}
 			}
-			passedDoubted, err := strconv.Atoi(f[12])
-			if err != nil {
-				t.Fatal(err)
-			}
-			rel, n := v[1]/v[0], f[5]
-			band := 0
-			for rel > verdictBands[band].below {
+			change, n, band := v[1]/v[0], f[5], 0
+			for change > verdictBands[band].below {
 				band++
 			}
-			for _, to := range []struct {
-				m   map[string]cell
-				key string
-			}{{cells, fmt.Sprint(n, " ", band)}, {all, n}} {
-				c := to.m[to.key]
-				to.m[to.key] = cell{c.pairs + 1, c.draws + int(v[3]), c.passed + int(v[4]), c.failed + int(v[5]), c.asked + int(v[6]), c.settled + int(v[7]), c.doubted + int(v[8]), c.passedDoubted + passedDoubted}
+			keys := []string{n, n + " " + verdictBands[band].name, "all"}
+			if change < -0.05 {
+				keys, most[n] = append(keys, n+" above the accepted loss"), max(most[n], v[3+passed]/v[3])
 			}
-			if rate := v[4] / v[3]; rel < -0.05 && rate > most[n] {
-				most[n], worst[n] = rate, f[0]+" "+f[1]+" to "+f[2]
+			for _, key := range keys {
+				c := cells[key]
+				if c == nil {
+					c = &counts{}
+					cells[key] = c
+				}
+				c.pairs++
+				for i := range c.n {
+					c.n[i] += v[3+i]
+				}
 			}
 		}
-		for i, band := range verdictBands {
-			row, pairs := "", cells[fmt.Sprint("25 ", i)].pairs
-			if pairs == 0 {
-				continue
-			}
+		return cells, most
+	}
+	tables := map[string]map[string]*counts{}
+	most := map[string]map[string]float64{}
+	for _, set := range []string{"wands", "own"} {
+		cells, highest := read(set)
+		tables[set], most[set] = cells, highest
+		for _, band := range verdictBands {
+			row := ""
 			for _, n := range numbers {
-				c := cells[fmt.Sprint(n, " ", i)]
-				row += fmt.Sprintf(" %s, %s, %s |", share(c.passed, c.draws), share(c.draws-c.passed-c.failed, c.draws), share(c.failed, c.draws))
+				c := cells[n+" "+band.name]
+				if c == nil {
+					continue
+				}
+				row += fmt.Sprintf(" %s, %s, %s |", percent(c.n[passed], c.n[draws]), percent(c.n[draws]-c.n[passed]-c.n[failed], c.n[draws]), percent(c.n[failed], c.n[draws]))
 			}
-			states(page, fmt.Sprintf("| %s (%d pairs) |%s", band.name, pairs, row))
+			if row != "" {
+				states(page, fmt.Sprintf("| %s (%d pairs) |%s\n", band.name, cells["25 "+band.name].pairs, row))
+			}
 		}
-		var sum cell
-		var verdicts, settled, doubted []string
+	}
+	for _, n := range numbers {
+		if c := tables["wands"][n+" above the accepted loss"].n; c[passed] > 0.025*c[draws] {
+			t.Errorf("WANDS, %s queries: %v of %v draws of a loss above 5%% pass, above D096's 2.5%%", n, c[passed], c[draws])
+		}
+	}
+	own, wands := tables["own"], tables["wands"]
+	states(page, fmt.Sprintf("the verdict was settled, either way, in %s of the cases once that many were judged, and on [WANDS](#how-often-each-verdict-comes) in %s", percent(own["all"].n[settled], own["all"].n[asked]), percent(wands["all"].n[settled], wands["all"].n[asked])))
+	states(page, fmt.Sprintf("it still passed in %s and %s.", percent(own["all"].n[passedDoubted], own["all"].n[doubted]), percent(wands["all"].n[passedDoubted], wands["all"].n[doubted])))
+	states(page, fmt.Sprintf("passes in %s of the draws of 25 queries, %s of 50, %s of 100 and %s of 300", percent(most["own"]["25"], 1), percent(most["own"]["50"], 1), percent(most["own"]["100"], 1), percent(most["own"]["300"], 1)))
+	states(page, fmt.Sprintf("from hybrid to dense in %s of the draws of 25 queries, and from hybrid-all to titleclass in %s of those of 50. With 100 and 300 queries the highest rates are %s and %s", percent(most["wands"]["25"], 1), percent(most["wands"]["50"], 1), percent(most["wands"]["100"], 1), percent(most["wands"]["300"], 1)))
+	lost, gained := wands["100 above the accepted loss"].n, wands["100 a gain of more than 5%"].n
+	states("README.md", fmt.Sprintf("a candidate more than 5%% worse passes in %.0f%% of tries with 100 queries, and one more than 5%% better in [%s]", 100*lost[passed]/lost[draws], percent(gained[passed], gained[draws])))
+	few := wands["25 above the accepted loss"].n
+	states("CHANGELOG.md", fmt.Sprintf("%s of the draws of 25 queries passed and %s of those of 100", percent(few[passed], few[draws]), percent(lost[passed], lost[draws])))
+	for _, set := range []string{"wands", "own"} {
+		row := ""
 		for _, n := range numbers {
-			c := all[n]
-			verdicts = append(verdicts, fmt.Sprintf("%s, %s, %s", share(c.passed, c.draws), share(c.draws-c.passed-c.failed, c.draws), share(c.failed, c.draws)))
-			settled = append(settled, share(c.settled, c.asked))
-			if c.doubted > 0 {
-				doubted = append(doubted, share(c.passedDoubted, c.doubted))
-			}
-			sum.settled, sum.asked, sum.passedDoubted, sum.doubted = sum.settled+c.settled, sum.asked+c.asked, sum.passedDoubted+c.passedDoubted, sum.doubted+c.doubted
+			c := tables[set][n].n
+			row += fmt.Sprintf(" %s, %s, %s |", percent(c[passed], c[draws]), percent(c[draws]-c[passed]-c[failed], c[draws]), percent(c[failed], c[draws]))
 		}
-		t.Logf("%s: verdicts %q; settled %s of %d, by number %q; doubted, and passed %s of %d, %q; most often %v %v", set, verdicts, share(sum.settled, sum.asked), sum.asked, settled, share(sum.passedDoubted, sum.doubted), sum.doubted, doubted, most, worst)
+		states(log, map[string]string{"wands": "WANDS, 30 pairs", "own": "The six datasets, 370 pairs"}[set]+" |"+row+"\n")
 	}
 }

@@ -1116,8 +1116,8 @@ func (s summary) accepted(fl *floor, opt options) (float64, string) {
 // a million (D095).
 func (s summary) moreQueries(accepted, lowest float64) int {
 	distance := max(s.Change+accepted, lowest-s.Change)
-	n := float64(s.Queries)
-	more := min(max(float64(2*n*math.Pow(s.half/distance, 2))-n, 1), 1e6)
+	n, ratio := float64(s.Queries), s.half/distance
+	more := min(max(float64(2*n*ratio*ratio)-n, 1), 1e6)
 	unit := math.Pow(10, max(math.Ceil(math.Log10(more))-2, 0))
 	return int(math.Ceil(more/unit) * unit)
 }

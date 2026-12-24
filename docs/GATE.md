@@ -188,7 +188,7 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 
 - **The first line** covers all queries: the mean nDCG@10 of the serving run and of the candidate, the change with its paired t 95% interval, the numbers of queries better, equal and worse, and the numbers of large drops and large gains. A line then gives the level and the interval of [the groups](#groups), and each group has a line of the first one's form.
 - **Unjudged share** is the share of each run's top 10 that the qrels do not judge.
-- **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. When it is much higher than the first line's change, the candidate may fail for ranking documents that nobody has judged. When it is lower, the serving run ranks more of them above its relevant ones, and what the candidate gains by dropping them is real only if they are bad results; the verdict follows the first line even so. In both cases judge the documents that nobody has judged in the top 10 of both runs, and gate again. Judging the candidate's alone favours it, since those of the serving run still count as not relevant. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
+- **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. When it is much higher than the first line's change, the candidate may miss a pass for ranking documents that nobody has judged. When it is lower, the serving run ranks more of them above its relevant ones, and what the candidate gains by dropping them is real only if they are bad results; the verdict follows the first line even so. In both cases judge the documents that nobody has judged in the top 10 of both runs, and gate again. Judging the candidate's alone favours it, since those of the serving run still count as not relevant. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query: `gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q5; each scored at least 0.5 on nDCG@10's scale from 0 to 1`.
 - **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
@@ -272,18 +272,18 @@ A verdict on one release can be wrong, and over a season the errors add up. Thes
 | 100 | 29% | 37% | 91% |
 | 300 | 30% | 42% | 99% |
 
-**A slow slide can ship.** Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and a release that fails is held back. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
+**A slow slide can ship.** The accepted loss is that of one release, so eight releases that each lose a little can all pass. Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and only a release that passes ships. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
 
 | Judged queries | Each query changes once | And against the first run | Every query changes each time | And against the first run |
 |---|---|---|---|---|
-| 25 | 100% | 94% | 78% | 77% |
-| 50 | 98% | 87% | 56% | 56% |
-| 100 | 92% | 74% | 32% | 32% |
-| 300 | 68% | 47% | 6% | 5% |
+| 25 | 58% | 55% | 67% | 18% |
+| 50 | 61% | 47% | 55% | 17% |
+| 100 | 69% | 42% | 32% | 13% |
+| 300 | 65% | 37% | 5.7% | 3.2% |
 
-When each query changes once, the second comparison at 100 queries tells of more slides: some release failed in 78% of these seasons, against 42% without it, and in 13% against 8% of the seasons that change nothing. Most of the loss has shipped by then. When every query changes each time, it adds next to nothing.
+**Where a slow slide matters, gate against the season's first run too,** in a call of its own, and release only what passes both. At 100 queries this keeps back 39% of the loss that ships without it when each query changes once, and 61% when every query changes each time. It costs releases that change nothing: at 100 queries 73% of them pass in place of 85% with the first spread, and 63% in place of 98% with the second. With 300 queries, 86% and 83% pass both.
 
-**Keep the run released last as the serving run, and judge more queries where a slow slide matters:** either way, 300 in place of 100 held back more than the second comparison did. To look for a slide that has shipped, keep the season's first run and gate the current one against it by itself. A further `-baseline` flag is for [rebuilds](#rebuilds-of-an-approximate-index) and would allow the loss.
+Keep the run released last as the serving run of the first call. A further `-baseline` flag is for [rebuilds](#rebuilds-of-an-approximate-index) and would allow the loss.
 
 ## The JSON report
 

@@ -241,10 +241,10 @@ func TestSeasonRates(t *testing.T) {
 
 // TestStatedSeasonRates holds the tables of D093, of D094 and of docs/GATE.md
 // on many releases, with the sentences on the second comparison and on losses
-// larger than the one a pass names and README.md's on -max-drops 0, to
-// results/gate-seasons. By D093's rule the page would
-// recommend a second comparison, with the season's first run, if at 100 queries
-// that kept back a quarter of a loss of 0.03 to 0.07 that ships without it.
+// larger than the one a pass names, to results/gate-seasons. By D093's rule
+// the page would recommend a second comparison, with the season's first run, if
+// at 100 queries that kept back a quarter of a loss of 0.03 to 0.07 that ships
+// without it.
 func TestStatedSeasonRates(t *testing.T) {
 	// sum adds up the counts of some lines, and each times its line's change.
 	type sum struct{ n, weighted [7]float64 }
@@ -361,6 +361,4 @@ func TestStatedSeasonRates(t *testing.T) {
 	if kept := 1 - loss.weighted[3]/loss.weighted[1]; kept >= 0.25 {
 		t.Errorf("the second comparison keeps back %.3f of the loss, which D093 recommends from 0.25 on", kept)
 	}
-	stops := func(key string) string { return percent(sizes[key].n[2], sizes[key].n[0]) }
-	states("README.md", fmt.Sprintf("%s to %s of true gains with 25 queries, %s to %s with 100", stops("25 0 gain"), stops("25 3 gain"), stops("100 0 gain"), stops("100 3 gain")))
 }

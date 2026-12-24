@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -35,47 +37,33 @@ func showsSummary(t *testing.T, path, want string) {
 	}
 }
 
-// README.md shows the summary of a candidate that improves 17 of 40 queries
-// and fails for the 8 whose relevant document it moves from rank 1 to rank 4
-// or out of the top 10. Of a query's top 10, the qrels judge all but the last
-// document and one that takes the place of the relevant one.
+// README.md's example makes up a candidate that raises the mean and improves
+// 25 of 40 queries, and that fails for the 8 whose right answer it loses. The
+// example's last line runs the gate, here on the files that the lines before
+// it wrote.
 func TestREADMEShowsTheSummary(t *testing.T) {
-	var qrels, serving, candidate strings.Builder
-	top := func(w *strings.Builder, qid, rank int, last string) {
-		docs := []string{"d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"}
-		if rank == 0 {
-			docs = append(docs, "new", last)
-		} else {
-			docs = append(slices.Insert(docs, rank-1, "d1"), last)
-		}
-		for i, d := range docs {
-			fmt.Fprintf(w, "q%d Q0 %s %d %d t\n", qid, d, i+1, 10-i)
-		}
+	if runtime.GOOS == "windows" {
+		t.Skip("README.md's example is for bash and zsh")
 	}
-	for q := 1; q <= 40; q++ {
-		fmt.Fprintf(&qrels, "q%d 0 d1 1\n", q)
-		for d := 2; d <= 9; d++ {
-			fmt.Fprintf(&qrels, "q%d 0 d%d 0\n", q, d)
-		}
-		before, after := 1, 1
-		switch {
-		case q <= 3:
-			after = 0
-		case q <= 8:
-			after = 4
-		case q == 9:
-			before = 3
-		case q <= 25:
-			before, after = 3, 2
-		}
-		top(&serving, q, before, "u1")
-		top(&candidate, q, after, "u2")
+	example := regexp.MustCompile("(?ms)^```bash\n(top2.*?)^gate (.*?)\n```$").FindSubmatch(document(t, "README.md"))
+	if example == nil {
+		t.Fatal("README.md has no example that writes the files and runs the gate")
 	}
-	code, _, summary := gateRun(t, files(t, map[string]string{"qrels": qrels.String(), "baseline": serving.String(), "candidate": candidate.String()}))
-	if code != 2 {
-		t.Fatalf("exit %d", code)
+	dir := t.TempDir()
+	write := exec.Command("bash", "-ec", string(example[1]))
+	write.Dir = dir
+	if out, err := write.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
 	}
-	showsSummary(t, "README.md", summary)
+	args := strings.Fields(string(example[2]))
+	for i := 1; i < len(args); i += 2 {
+		args[i] = filepath.Join(dir, args[i])
+	}
+	var stdout, summary bytes.Buffer
+	if code := gate(args, &stdout, &summary); code != 2 || stdout.Len() != 0 {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout.String(), summary.String())
+	}
+	showsSummary(t, "README.md", summary.String())
 }
 
 // docs/GATE.md shows the summary of TestOneBaselineAsBefore, which that test

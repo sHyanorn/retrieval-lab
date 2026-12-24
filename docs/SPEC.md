@@ -12,6 +12,23 @@ A hybrid retrieval system in Go: BM25, dense vectors, fusion and cross-encoder r
 
 ## 3. Components of the first stage
 
+```mermaid
+flowchart LR
+    data[("BEIR corpus<br>and queries")]
+    bm25["BM25, flat and multifield<br>Bleve index, Lucene scoring"]
+    enc["BGE-base-en-v1.5<br>on ONNX Runtime"]
+    exact["exact search"]
+    hnsw["HNSW search<br>vecindex"]
+    fuse["fusion<br>RRF, min-max"]
+    rerank["cross-encoder reranking<br>MiniLM, gte on ONNX Runtime"]
+    eval["nDCG@10, Recall@100<br>trec_eval rules"]
+    data --> bm25 --> fuse
+    data --> enc --> exact --> fuse
+    enc --> hnsw
+    bm25 & fuse --> rerank
+    bm25 & exact & hnsw & fuse & rerank --> eval
+```
+
 | Component | Built on | Accepted against |
 |---|---|---|
 | Evaluation: TREC run files, nDCG@10, Recall@100 | Go standard library | trec_eval v10.0, query by query |

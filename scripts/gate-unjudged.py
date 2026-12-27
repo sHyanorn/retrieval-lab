@@ -1,4 +1,4 @@
-"""The runs of six search systems on a BEIR dataset, for cmd/gate's TestUnjudgedRates (D100).
+"""The runs of six search systems on a BEIR dataset, for cmd/gate's TestUnjudgedRates and TestUnjudgedCase (D100).
 
 DATA is the directory of one dataset as scripts/data.sh unpacks it, and MODEL that of scripts/gate-products.py,
 whose BM25, dense search and fusion this uses. WORK gets the runs, 100 documents a query, the qrels in TREC's

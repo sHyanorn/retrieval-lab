@@ -404,7 +404,34 @@ func TestStatedUnjudgedRates(t *testing.T) {
 	for _, truth := range [][2]string{{"better", "better"}, {"exchange", "equal"}, {"worse", "worse"}} {
 		for _, queries := range []string{"50", "100", "300"} {
 			settled(log, five, truth[1]+", "+queries+" queries", truth[0], queries)
+			settled(log, []string{"wands"}, "WANDS, "+truth[1]+", "+queries+" queries", truth[0], queries)
 		}
+	}
+	for truth, most := range map[string]float64{"better": 0.025, "exchange": 0.05} {
+		for _, length := range []string{"100", "10"} {
+			if n := sum([]string{"wands"}, truth, "10", length, "100"); float64(fails(n, "D")) > most*float64(n["draws"]) {
+				t.Errorf("WANDS, runs of %s: %d of %d %s draws fail by rule D, above the criterion", length, fails(n, "D"), n["draws"], truth)
+			}
+		}
+	}
+	// docs/GATE.md has the better ones that pass and the worse ones that fail.
+	short := func(n, of int) string {
+		if p := 100 * float64(n) / float64(of); p >= 9.95 {
+			return fmt.Sprintf("%.0f%%", p)
+		}
+		return percent(n, of)
+	}
+	for _, c := range []struct {
+		name, truth, verdict string
+		sets                 []string
+	}{{"better ones that pass, five collections", "better", "pass", five}, {"better ones that pass, WANDS", "better", "pass", []string{"wands"}},
+		{"worse ones that fail, five collections", "worse", "fail", five}, {"worse ones that fail, WANDS", "worse", "fail", []string{"wands"}}} {
+		row := "| " + c.name + " |"
+		for _, queries := range []string{"50", "100", "300"} {
+			n := sum(c.sets, c.truth, "10", "100", queries)
+			row += fmt.Sprintf(" %s, %s |", short(n["D_"+c.verdict+"300"], n["D_turned"]), short(n["D_"+c.verdict], n["D_turned"]))
+		}
+		states(page, row)
 	}
 	deeper := map[string]string{}
 	for _, truth := range []string{"better", "exchange", "worse"} {
@@ -412,5 +439,97 @@ func TestStatedUnjudgedRates(t *testing.T) {
 		deeper[truth] = fmt.Sprintf("%s to %s", percent(n["failed"], n["draws"]), percent(fails(n, "D"), n["draws"]))
 	}
 	states(log, fmt.Sprintf("the better ones that fail go from %s, the equal ones from %s and the worse ones from %s", deeper["better"], deeper["exchange"], deeper["worse"]))
-	_ = page
+	better, wands := sum(five, "better", "10", "100", "100"), sum([]string{"wands"}, "better", "10", "100", "100")
+	if states(page, fmt.Sprintf("failed %s of the better candidates on five public collections, and all of them on", short(better["failed"], better["draws"]))); wands["failed"] != wands["draws"] {
+		t.Errorf("%d of %d better draws of WANDS fail by rule A, not all", wands["failed"], wands["draws"])
+	}
+	// The case that D100 starts from: a line of its table for each candidate that
+	// passes by the full qrels, each of which has a list to judge.
+	b, err := os.ReadFile(filepath.Join(verdictResults, "unjudged-case.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
+		if f := strings.Split(line, "\t"); f[3] == pass {
+			states(log, fmt.Sprintf("| %s to %s | %s [%s, %s] | %s | %s | %s | %s |", f[1], f[2], f[4], f[5], f[6], f[7], f[8], f[9], f[10]))
+			if f[7] != cannotTell || f[8] == "0" {
+				t.Errorf("%s to %s: %s, %s documents to judge", f[1], f[2], f[7], f[8])
+			}
+		}
+	}
+}
+
+// TestUnjudgedCase runs the command itself on the case that D100 starts from:
+// the serving run's top 10 judged, for each ordered pair of BM25, TF-IDF, LSA and
+// their mix on one dataset. It judges the first 300 documents of the report's list
+// from the full qrels, then all of them, runs the same command again each time and
+// writes the verdicts, beside that of the full qrels, to
+// results/gate-verdicts/unjudged-case.tsv. A query for which a system found nothing
+// has the line that says so:
+//
+//	RL_UNJUDGED_CASE=../retrieval-lab-data/unjudged/nfcorpus go test -run TestUnjudgedCase -v ./cmd/gate
+func TestUnjudgedCase(t *testing.T) {
+	dir := os.Getenv("RL_UNJUDGED_CASE")
+	if dir == "" {
+		t.Skip("set RL_UNJUDGED_CASE to a directory of runs to judge the case of D100")
+	}
+	full, err := read(filepath.Join(dir, "qrels.txt"), eval.ReadQrels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	systems := []string{"bm25", "tfidf", "lsa", "mix"}
+	runs, contents := map[string]eval.Run{}, map[string]string{}
+	for _, s := range systems {
+		b, err := os.ReadFile(filepath.Join(dir, s+".run"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if runs[s], err = eval.ReadRun(strings.NewReader(string(b))); err != nil {
+			t.Fatal(err)
+		}
+		contents[s] = string(b)
+		for _, qid := range missing(full, runs[s]) {
+			contents[s] += qid + " Q0 none 1 0 none\n"
+		}
+	}
+	f := files(t, contents)
+	out := "dataset\tbaseline\tcandidate\tfull\tchange\tlow\thigh\tfirst\tto_judge\tafter_300\tafter_all\n"
+	for _, x := range systems {
+		for _, y := range systems {
+			if x == y {
+				continue
+			}
+			judge := func(qrels string) report {
+				code, rep, summary := gateRun(t, map[string]string{"qrels": files(t, map[string]string{"q": qrels})["q"], "baseline": f[x], "candidate": f[y]})
+				lines := strings.Split(strings.TrimSpace(summary), "\n")
+				if t.Logf("%s to %s: %s", x, y, lines[len(lines)-1]); code == 1 {
+					t.FailNow()
+				}
+				return rep
+			}
+			known, all := "", ""
+			for _, qid := range slices.Sorted(maps.Keys(full)) {
+				for doc, g := range full[qid] {
+					all += fmt.Sprintf("%s 0 %s %d\n", qid, doc, g)
+				}
+				for _, h := range eval.Ranked(runs[x][qid])[:min(10, len(runs[x][qid]))] {
+					known += fmt.Sprintf("%s 0 %s %d\n", qid, h.DocID, full[qid][h.DocID])
+				}
+			}
+			truth, first := judge(all), judge(known)
+			after := map[int]string{}
+			for i, u := range first.ToJudge {
+				known += fmt.Sprintf("%s 0 %s %d\n", u.QID, u.Document, full[u.QID][u.Document])
+				if n := i + 1; n == 300 || n == len(first.ToJudge) {
+					after[n] = judge(known).Verdict
+				}
+			}
+			n := len(first.ToJudge)
+			out += fmt.Sprintf("%s\t%s\t%s\t%s\t%+.4f\t%+.4f\t%+.4f\t%s\t%d\t%s\t%s\n", filepath.Base(dir), x, y,
+				truth.Verdict, truth.Change, truth.Interval[0], truth.Interval[1], first.Verdict, n, cmp.Or(after[300], "-"), cmp.Or(after[n], "-"))
+		}
+	}
+	if err := os.WriteFile(filepath.Join(verdictResults, "unjudged-case.tsv"), []byte(out), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }

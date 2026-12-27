@@ -4,7 +4,8 @@
 // gains, on all queries or in a group of them, or when it loses a query that
 // must hold (D066, D082, D085). It passes one that does not fail only when the
 // queries show that the mean loses at most the accepted loss, and otherwise
-// says that they cannot tell (D095).
+// says that they cannot tell (D095). It says so too of a loss that documents
+// without a judgement may explain, and the report lists those to judge (D100).
 //
 // Both runs are scored with nDCG@k as trec_eval -c scores them: a query of
 // the qrels missing from a run scores 0 and is listed, and queries missing
@@ -39,6 +40,11 @@
 // of the baseline's mean, or -max-loss. Fewer than 6 queries never pass. For a
 // candidate that neither fails nor passes the summary says about how many more
 // queries would settle it (D095).
+//
+// A candidate that fails by the sign test, -max-drops or an interval is judged once
+// more with each document that the qrels do not judge at the average gain of the
+// judged ones at its place in the baseline's top k. It fails only if it fails then
+// too (D100).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
@@ -254,7 +260,8 @@ type judgedOnly struct {
 // MaxLoss is the accepted loss, that of the rebuild floor included. Verdict is
 // "pass", "fail" or "cannot tell", and MoreQueries, with "cannot tell" alone,
 // about how many more queries would settle it, or 0 where more would probably
-// not pass the candidate.
+// not pass the candidate. ToJudge has the documents that may explain a loss, for
+// which the verdict is "cannot tell" in place of "fail".
 type report struct {
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
@@ -270,6 +277,7 @@ type report struct {
 	MissingBaseline  []string     `json:"missing_from_baseline"`
 	MissingCandidate []string     `json:"missing_from_candidate"`
 	MustLost         []string     `json:"must_lost"`
+	ToJudge          []unseen     `json:"to_judge"`
 	Failures         []string     `json:"failures"`
 	Verdict          string       `json:"verdict"`
 	MoreQueries      int          `json:"more_queries"`
@@ -540,6 +548,19 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	}
 	lacks := unanswered(qrels, cand.top)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
+	if rep.Verdict == fail {
+		list := toJudge(qids, qrels, base.top, cand.top, queries.Text, opt.k)
+		supposed := supposing(qrels, base.top, list, opt.k)
+		for i, qid := range qids {
+			pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
+		}
+		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
+			rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
+			for i := range rep.Groups {
+				rep.Groups[i].Pass = true
+			}
+		}
+	}
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
@@ -549,6 +570,70 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		rep.Worst[i].Query, rep.Worst[i].Fell = queries.Text[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
 	}
 	return rep, nil
+}
+
+// unseen is a document of the top k of the baseline or the candidate that the
+// qrels do not judge, or judge below 0, with its place in each, 0 where the top
+// k does not hold it.
+type unseen struct {
+	QID       string `json:"qid"`
+	Query     string `json:"query,omitempty"`
+	Document  string `json:"document"`
+	Baseline  int    `json:"baseline"`
+	Candidate int    `json:"candidate"`
+}
+
+// toJudge returns the documents to judge by the better of their two places, so
+// that the list down to any place is a pool of both runs to that depth, and by
+// query ID where that is the same (D100).
+func toJudge(qids []string, qrels eval.Qrels, base, cand eval.Run, texts map[string]string, k int) []unseen {
+	out := []unseen{}
+	for i := range k {
+		for _, qid := range qids {
+			place := func(run eval.Run, doc string) int {
+				return 1 + slices.IndexFunc(run[qid], func(h eval.Hit) bool { return h.DocID == doc })
+			}
+			for _, run := range []eval.Run{base, cand} {
+				if i >= len(run[qid]) {
+					continue
+				}
+				doc := run[qid][i].DocID
+				u := unseen{qid, texts[qid], doc, place(base, doc), place(cand, doc)}
+				g, ok := qrels[qid][doc]
+				above := func(place int) bool { return place > 0 && place <= i }
+				again := len(out) > 0 && out[len(out)-1] == u
+				if (!ok || g < 0) && !above(u.Baseline) && !above(u.Candidate) && !again {
+					out = append(out, u)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// supposing returns the qrels with each document of list, which nobody has
+// judged, at the average gain of the judged ones at its place in the baseline's
+// top k, the better of its two places. The grades are in millionths, since nDCG
+// depends on their ratios alone (D100).
+func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels {
+	const unit = 1e6
+	out, sum, n := eval.Qrels{}, make([]float64, k), make([]float64, k)
+	for qid, judged := range qrels {
+		out[qid] = map[string]int{}
+		for doc, g := range judged {
+			out[qid][doc] = g * unit
+		}
+		for i, h := range base[qid] {
+			if g, ok := judged[h.DocID]; ok && g >= 0 {
+				sum[i], n[i] = sum[i]+float64(g), n[i]+1
+			}
+		}
+	}
+	for _, u := range list {
+		i := cmp.Or(min(u.Baseline, u.Candidate), max(u.Baseline, u.Candidate)) - 1
+		out[u.QID][u.Document] = int(math.Round(unit * sum[i] / max(n[i], 1)))
+	}
+	return out
 }
 
 // scored is what is kept of a run: the top k of each query of the qrels in
@@ -1241,7 +1326,7 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
 	fl := rebuilds.floor(opt.drop)
 	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
-		Groups: []group{}, MustLost: []string{}, Failures: []string{}}
+		Groups: []group{}, MustLost: []string{}, ToJudge: []unseen{}, Failures: []string{}}
 	rep.Worst = worse(pairs)
 	rep.Worst = rep.Worst[:min(opt.worst, len(rep.Worst))]
 	if len(mustLost) > 0 {
@@ -1400,11 +1485,20 @@ func summaryText(rep report) string {
 	return w.String()
 }
 
-// reason says why the candidate passes or why the queries cannot tell: the lower
+// reason says why the candidate passes or why the queries cannot tell: how many
+// documents to judge, of which 300 settle about half of the better candidates at
+// 100 queries (D100), or the lower
 // end of the interval beside the accepted loss, and what more queries would do,
 // or for a pass the group whose interval starts lowest, where that is below the
 // whole's and below 0.
 func reason(rep report) string {
+	if n := len(rep.ToJudge); n > 0 {
+		first := "judge them"
+		if n > 300 {
+			first = "judge the first 300"
+		}
+		return fmt.Sprintf("the loss may come from documents that nobody has judged; to_judge in the report lists %d: %s and gate again", n, first)
+	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
 	}

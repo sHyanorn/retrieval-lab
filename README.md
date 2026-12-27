@@ -34,6 +34,11 @@ gate: unjudged share of the top 10: baseline 0.0000, candidate 0.0000
 gate: on judged documents only: nDCG@10 0.7693 to 0.8000, change +0.0307 [-0.1420, +0.2033]
 gate: sign test of the 8 queries worse by at least 0.5 against the 0 better by as much: p 0.00391, at most 0.025
 gate: worst queries: q1 1.0000 to 0.0000, q2 1.0000 to 0.0000, q3 1.0000 to 0.0000, q4 1.0000 to 0.0000, q5 1.0000 to 0.0000
+gate: q1: relevant documents that fell: right from place 1 to none
+gate: q2: relevant documents that fell: right from place 1 to none
+gate: q3: relevant documents that fell: right from place 1 to none
+gate: q4: relevant documents that fell: right from place 1 to none
+gate: q5: relevant documents that fell: right from place 1 to none
 gate: fail: searches that got much worse: 8, against 0 that got much better; each lost or gained at least 0.5 on nDCG@10's scale from 0 to 1 (sign test, p 0.00391, at most 0.025)
 ```
 

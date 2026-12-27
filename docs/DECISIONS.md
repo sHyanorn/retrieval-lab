@@ -963,3 +963,10 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What the held-out set decides: nothing about the rule, which stays. If it misses a criterion there, docs/GATE.md says so with the rate
 - The list to judge holds the unjudged documents of both runs' top 10, ordered by the better of a document's two places, so that a list judged down to any place is a pool of both runs to that depth. Reported without a threshold: the verdicts of the draws that a rule turns into `cannot tell`, after the list is judged from the full qrels down to place 3, 5 and 10; and every share at 50 and 300 queries and with the top 20 judged
 - What the sets cannot show: BEIR's own judgements are sparse, and a good document that the full qrels do not list counts against a candidate here too. A list judged by a person can do better than one judged from them
+
+## D101 A red job says why, and the worst queries say which documents fell
+- Date: 2026-12-27
+- Decision, the annotation: a step of docs/GATE.md's workflow with `if: failure()` writes the last line of the summary as `::error::`, which GitHub shows on the pull request's page. The gate does not do it by itself where `GITHUB_ACTIONS` is set. The step is one line that a reader sees and can change, and it stays silent where the workflow lets status 3 through. In the gate it would be code and tests for one CI system, and its output would differ between a laptop and CI
+- Decision, the documents: each query of the report's `worst` lists the relevant documents of the serving run's top k that stand lower in the candidate's run or are not in it, with both places. The place in the candidate is that of its whole run, so that rank 11 and rank 90 tell apart. The summary has a line for each of the five queries that it names, with up to three documents
+- Decision, the text of a query is optional, from the `-queries` of D099
+- Limits: the places are those of the scores, as nDCG takes them, and a query for which only documents without a judgement moved is not worse and has no line

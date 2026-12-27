@@ -272,7 +272,7 @@ func TestFailOnTooManyLargeDrops(t *testing.T) {
 	if !strings.Contains(summary, "gate: fail: searches that got much worse: 1, more than -max-drops 0; each lost at least 0.5 on nDCG@10's scale from 0 to 1\n") {
 		t.Fatalf("summary:\n%s", summary)
 	}
-	if len(rep.Worst) != 1 || rep.Worst[0] != (regression{QID: "q1", Baseline: 1, Candidate: 0.5, Change: -0.5}) {
+	if len(rep.Worst) != 1 || !reflect.DeepEqual(rep.Worst[0], regression{QID: "q1", Baseline: 1, Candidate: 0.5, Change: -0.5, Fell: []moved{{"r1", 1, 1, 3}}}) {
 		t.Fatalf("worst %+v", rep.Worst)
 	}
 	if code, _, _ := gateRun(t, f, "-max-loss", "1", "-max-drops", "1"); code != 3 {
@@ -680,6 +680,45 @@ func TestSummaryNamesTheWorstQueries(t *testing.T) {
 // A report that cannot be written, to a file or to stdout, is an error even
 // where the candidate passes: a job that reads the report would find none,
 // or an old one.
+// The summary and the report say which relevant documents of the baseline's top
+// k stand lower in the candidate's run, or are not in it, with their places in
+// the two whole runs. In q1 a falls out of the top 10, b, c and e are gone, d rises
+// and the grade of n is 0. The summary names three, and the report all four. In
+// q2 nothing relevant falls that was below the baseline's top 10. -queries gives
+// the text of q1 alone.
+func TestRelevantDocumentsThatFell(t *testing.T) {
+	list := func(qid, docs string) string {
+		var b strings.Builder
+		for i, d := range strings.Fields(docs) {
+			fmt.Fprintf(&b, "%s Q0 %s %d %d t\n", qid, d, i+1, 100-i)
+		}
+		return b.String()
+	}
+	f := files(t, map[string]string{
+		"qrels":     "q1 0 a 2\nq1 0 b 1\nq1 0 c 1\nq1 0 d 1\nq1 0 e 1\nq1 0 n 0\nq2 0 g 1\nq2 0 h 1\n",
+		"baseline":  list("q1", "a n b c d e") + list("q2", "g u1 u2 u3 u4 u5 u6 u7 u8 u9 h"),
+		"candidate": list("q1", "d v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 a") + list("q2", "u1 g u2 u3"),
+		"queries":   `{"q1": "red \"shoes\"", "q3": "blue"}`})
+	want := [][]moved{{{"a", 2, 1, 12}, {"b", 1, 3, 0}, {"c", 1, 4, 0}, {"e", 1, 6, 0}}, {{"g", 1, 1, 2}}}
+	for text, extra := range map[string][]string{"": nil, "red \"shoes\"": {"-queries", f["queries"]}} {
+		_, rep, summary := gateRun(t, f, extra...)
+		if len(rep.Worst) != 2 || rep.Worst[0].Query != text || rep.Worst[1].Query != "" || !reflect.DeepEqual([][]moved{rep.Worst[0].Fell, rep.Worst[1].Fell}, want) {
+			t.Errorf("%v: %+v, want %v", extra, rep.Worst, want)
+		}
+		name := "q1"
+		if text != "" {
+			name += ` "red \"shoes\""`
+		}
+		lines := "gate: " + name + ": relevant documents that fell: a from place 1 to 12, b from place 3 to none, c from place 4 to none and 1 more\ngate: q2: relevant documents that fell: g from place 1 to 2\ngate: cannot tell: "
+		if !strings.Contains(summary, lines) {
+			t.Errorf("%v: want\n%sin\n%s", extra, lines, summary)
+		}
+	}
+	if _, rep, summary := gateRun(t, f, "-worst", "1"); len(rep.Worst) != 1 || strings.Contains(summary, "gate: q2: ") {
+		t.Errorf("-worst 1: %+v\n%s", rep.Worst, summary)
+	}
+}
+
 func TestReportThatCannotBeWritten(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)})
 	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}

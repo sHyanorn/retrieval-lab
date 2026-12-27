@@ -120,11 +120,11 @@ func (a answer) failed(qid string) error {
 }
 
 // readJSONRun reads a run of jsonForm, or the answer to an _msearch, whose
-// searches are those of the queries sent, in that order. A query with no
+// searches are those of the queries that sent gives, in that order. A query with no
 // documents is in the run without a hit. It calls each as ReadRunEach does, with
 // the place in the file as the rank, written 1.0: a rank that is no integer
 // leaves the order of the lines to the file.
-func readJSONRun(r io.Reader, sent []string, each func(qid, rank string, score float64)) (Run, error) {
+func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank string, score float64)) (Run, error) {
 	run := Run{}
 	add := func(qid, doc, score string) error {
 		v, err := parseScore(score)
@@ -154,6 +154,7 @@ func readJSONRun(r io.Reader, sent []string, each func(qid, rank string, score f
 			if err := json.UnmarshalDecode(dec, &answers); err != nil {
 				return err
 			}
+			sent := queries()
 			if len(sent) == 0 {
 				return fmt.Errorf("the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as %s", jsonForm["queries"])
 			}

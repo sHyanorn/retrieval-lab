@@ -691,9 +691,14 @@ func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved
 func readRun(path string, qrels eval.Qrels, sent []string) (eval.Run, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
-	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, sent, rise.line) })
+	named := false // whether -queries names the queries, as those of an _msearch
+	queries := func() []string { named = true; return sent }
+	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, queries, rise.line) })
 	if err != nil {
 		return nil, nil, err
+	}
+	if n, of := ofAnother(qrels, run); named && n >= 3 && 100*n > 85*of {
+		return nil, nil, fmt.Errorf("%s: %d of %d answers hold more documents that the qrels list for another query than for their own: either -queries has the queries in another order than they were sent, or the search mostly finds what answers other queries; write -queries in the order sent, or, if it is, give the run as JSON with its query IDs, {\"q1\": {\"d1\": 0.9}}, which is not checked for this", path, n, of)
 	}
 	lacks, others := missing(qrels, run), missing(run, qrels)
 	forms, renamed := map[string]string{}, map[string]string{}
@@ -725,6 +730,29 @@ func readRun(path string, qrels eval.Qrels, sent []string) (eval.Run, []string, 
 		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
 	return run, others, nil
+}
+
+// ofAnother returns how many queries of the qrels have more documents in the top
+// 10 of run that the qrels list for one other query than for the query itself, and
+// how many have a document there that they list for any (D104).
+func ofAnother(qrels eval.Qrels, run eval.Run) (n, of int) {
+	queries := map[string][]string{}
+	for qid, judged := range qrels {
+		for doc := range judged {
+			queries[doc] = append(queries[doc], qid)
+		}
+	}
+	for qid := range qrels {
+		held, most := map[string]int{}, 0
+		for _, h := range eval.Ranked(run[qid])[:min(10, len(run[qid]))] {
+			for _, q := range queries[h.DocID] {
+				held[q]++
+				most = max(most, held[q])
+			}
+		}
+		n, of = n+min(most-held[qid], 1), of+min(most, 1) // most is held[qid] or more
+	}
+	return n, of
 }
 
 // number is id as it is written once it was read as a number: without its

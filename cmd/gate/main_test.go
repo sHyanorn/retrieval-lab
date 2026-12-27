@@ -1180,6 +1180,76 @@ func TestAnswerToAnMsearch(t *testing.T) {
 	}
 }
 
+// The answers of an _msearch whose queries stand in another order in -queries hold
+// what the qrels list for other queries. More than 85% of the answers with a
+// document that the qrels list make that an error, if they are 3 or more: of 20,
+// 18 do and 17 do not. A tie is the query's own, and neither an answer without
+// such a document counts nor one below the first 10. A run that names its queries
+// is not checked (D104).
+func TestAnswersInAnotherOrder(t *testing.T) {
+	// answers gives query i of n the documents that of(i) names.
+	answers := func(n int, of func(i int) string) (msearch, named, queries string) {
+		var a, r, q []string
+		for i := 1; i <= n; i++ {
+			var hits, docs []string
+			for j, d := range strings.Fields(of(i)) {
+				hits = append(hits, fmt.Sprintf(`{"_id": %q, "_score": %d}`, d, 100-j))
+				docs = append(docs, fmt.Sprintf("%q: %d", d, 100-j))
+			}
+			a = append(a, `{"hits": {"hits": [`+strings.Join(hits, ", ")+`]}}`)
+			r = append(r, fmt.Sprintf(`"q%d": {%s}`, i, strings.Join(docs, ", ")))
+			q = append(q, fmt.Sprintf(`"q%d": ""`, i))
+		}
+		return `{"responses": [` + strings.Join(a, ", ") + "]}", "{" + strings.Join(r, ", ") + "}", "{" + strings.Join(q, ", ") + "}"
+	}
+	// The first k queries get the answer of the next one, and the last of these the
+	// first one's.
+	moved := func(k int, more string) func(i int) string {
+		return func(i int) string {
+			if i > k {
+				return fmt.Sprintf("r%d", i)
+			}
+			return fmt.Sprintf("r%d", i%k+1) + more
+		}
+	}
+	const nine = " x1 x2 x3 x4 x5 x6 x7 x8 x9"
+	inOrder := func(i int) string { return fmt.Sprintf("r%d", i) }
+	for name, c := range map[string]struct {
+		n      int
+		of     func(i int) string
+		counts string
+	}{
+		"18 of 20": {20, moved(18, ""), "18 of 20"},
+		"17 of 20": {20, moved(17, ""), ""},
+		"3 of 3":   {3, moved(3, ""), "3 of 3"},
+		"2 of 2":   {2, func(i int) string { return fmt.Sprintf("r%[1]d s%[1]d r%[2]d", 3-i, i) }, ""},
+		"in order": {20, inOrder, ""},
+		"a tie":    {20, func(i int) string { return fmt.Sprintf("r%d r%d", i%20+1, i) }, ""},
+		"a tie with its own of grade 0 and below": {20, func(i int) string { return fmt.Sprintf("r%d z%d", i%20+1, i) }, ""},
+		"nothing judged for 2 of 20":              {20, func(i int) string { return map[bool]string{true: "x1", false: moved(18, "")(i)}[i > 18] }, "18 of 18"},
+		"its own at rank 11":                      {20, func(i int) string { return moved(20, "")(i) + nine + fmt.Sprintf(" r%d", i) }, "20 of 20"},
+		"another's at rank 11": {20, func(i int) string {
+			return fmt.Sprintf("r%d", i) + nine + fmt.Sprintf(" r%d r%d", i%20+1, (i+1)%20+1)
+		}, ""},
+	} {
+		msearch, named, queries := answers(c.n, c.of)
+		_, serving, _ := answers(c.n, inOrder)
+		judged := relevantAlone(c.n) + strings.ReplaceAll(relevantAlone(c.n), " r", " s")
+		for i := 1; i <= c.n; i++ {
+			judged += fmt.Sprintf("q%d 0 z%d %d\n", i, i, -(i % 2))
+		}
+		f := files(t, map[string]string{"qrels": judged, "baseline": serving, "candidate": msearch, "named": named, "queries": queries})
+		code, _, summary := gateRun(t, f, "-queries", f["queries"])
+		if c.counts == "" && code == 1 || c.counts != "" && (code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": "+c.counts+" answers hold more documents that the qrels list for another query than for their own: either -queries has the queries in another order than they were sent, or ")) {
+			t.Errorf("%s: exit %d, want %q\n%s", name, code, c.counts, summary)
+		}
+		f["candidate"] = f["named"]
+		if _, _, summary := gateRun(t, f, "-queries", f["queries"]); strings.Contains(summary, " answers hold more ") {
+			t.Errorf("%s, with its query IDs: %s", name, summary)
+		}
+	}
+}
+
 // Two files that each start with a UTF-8 byte order mark, joined as cat
 // joins them, are an error on the line where the second starts, which names
 // the file: the mark would join that line's query ID, and in a run the

@@ -1129,4 +1129,16 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - It is tried once on data that had no part in it, SCIDOCS, WANDS and ESCI, with each of the six runs, in the right order and with sorted keys, by the qrels of the dataset and by the top 10 of each of the six runs. The files are `results/gate-verdicts/msearch-order-SET.tsv`, by the same test
 - What decides: if a single share in the right order is above 85%, with any of these qrels, the check is not added, only the sentence in docs/OWN-DATA.md stays, and no third line is tried. Nor is it added if it takes more than 25 lines
 - The error has to name both causes, another order than the one sent, and a search that finds mostly what answers other queries, and the way out: a JSON run that names its queries is not checked
+- Result, counted on 2026-12-27 by the code of 87ba275, and for WANDS and ESCI by that of d2b3b85, which allows for qrels that do not keep the lines of a query together. The highest share in the right order over the six runs, by the dataset's qrels and by those of a run's top 10, and the lowest with sorted keys. SCIDOCS, WANDS and ESCI had no part in the line, and the other four are there for comparison:
 
+  | Data | In order, own qrels | In order, top 10 judged | Keys sorted |
+  |---|---|---|---|
+  | SCIDOCS | 72.2% | 46.3% | 98.7% |
+  | WANDS | 26.1% | 22.1% | 99.4% |
+  | ESCI | 39.9% | 34.9% | 100.0% |
+  | SciFact | 23.2% | 31.7% | 98.8% |
+  | NFCorpus | 78.2% | 43.3% | 99.0% |
+  | ArguAna | 28.9% | 50.7% | 99.3% |
+  | FiQA | 69.6% | 59.6% | 99.2% |
+
+- The choice: no share in the right order is above 85% and every one with sorted keys is, so the gate has the check, in 25 lines. A run that names its queries is not checked. Two queries that change places are not found, and neither is a small part of them, so docs/OWN-DATA.md keeps its sentence

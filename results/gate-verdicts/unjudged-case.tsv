@@ -1,0 +1,13 @@
+dataset	baseline	candidate	full	change	low	high	first	to_judge	after_300	after_all
+nfcorpus	bm25	tfidf	fail	-0.0129	-0.0249	-0.0010	fail	0	-	-
+nfcorpus	bm25	lsa	fail	-0.0330	-0.0563	-0.0098	fail	0	-	-
+nfcorpus	bm25	mix	pass	+0.0014	-0.0149	+0.0176	cannot tell	1276	cannot tell	cannot tell
+nfcorpus	tfidf	bm25	pass	+0.0129	+0.0010	+0.0249	cannot tell	1010	cannot tell	pass
+nfcorpus	tfidf	lsa	cannot tell	-0.0201	-0.0421	+0.0019	cannot tell	1768	cannot tell	fail
+nfcorpus	tfidf	mix	pass	+0.0143	+0.0003	+0.0284	cannot tell	1113	cannot tell	pass
+nfcorpus	lsa	bm25	pass	+0.0330	+0.0098	+0.0563	cannot tell	1544	cannot tell	pass
+nfcorpus	lsa	tfidf	pass	+0.0201	-0.0019	+0.0421	cannot tell	1392	cannot tell	pass
+nfcorpus	lsa	mix	pass	+0.0344	+0.0202	+0.0487	cannot tell	969	pass	pass
+nfcorpus	mix	bm25	cannot tell	-0.0014	-0.0176	+0.0149	cannot tell	941	cannot tell	pass
+nfcorpus	mix	tfidf	fail	-0.0143	-0.0284	-0.0003	fail	0	-	-
+nfcorpus	mix	lsa	fail	-0.0344	-0.0487	-0.0202	fail	0	-	-

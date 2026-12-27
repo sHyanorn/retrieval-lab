@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -39,8 +40,20 @@ func files(t *testing.T, contents map[string]string) map[string]string {
 	return paths
 }
 
-// qrels judges one relevant document, r<i>, for each of n queries q<i>.
+// qrels judges one relevant document, r<i>, for each of n queries q<i>, and the
+// documents u1 to u12 that run ranks above it, which are not.
 func qrels(n int) string {
+	b := strings.Builder{}
+	for i := 1; i <= n; i++ {
+		for j := 1; j <= 12; j++ {
+			fmt.Fprintf(&b, "q%d 0 u%d 0\n", i, j)
+		}
+	}
+	return relevantAlone(n) + b.String()
+}
+
+// relevantAlone judges the one relevant document of each query and no other.
+func relevantAlone(n int) string {
 	var b strings.Builder
 	for i := 1; i <= n; i++ {
 		fmt.Fprintf(&b, "q%d 0 r%d 1\n", i, i)
@@ -49,7 +62,7 @@ func qrels(n int) string {
 }
 
 // run ranks each query's relevant document at the rank rank gives it, below
-// rank-1 unjudged documents; a query whose rank is 0 is left out.
+// rank-1 other documents; a query whose rank is 0 is left out.
 func run(n int, rank func(i int) int) string {
 	var b strings.Builder
 	for i := 1; i <= n; i++ {
@@ -202,7 +215,7 @@ func TestFailWhenAMustQueryLosesItsRelevantDocuments(t *testing.T) {
 	// q1's relevant document falls to rank 11, out of the top 10, below u1,
 	// which the qrels judge not relevant.
 	cand := run(4, except(1, 11))
-	f := files(t, map[string]string{"qrels": qrels(4) + "q1 0 u1 0\n", "baseline": run(4, first), "candidate": cand, "must": "q2\nq1\n"})
+	f := files(t, map[string]string{"qrels": relevantAlone(4) + "q1 0 u1 0\n", "baseline": run(4, first), "candidate": cand, "must": "q2\nq1\n"})
 	code, rep, _ := gateRun(t, f, "-must", f["must"], "-max-drops", "10", "-max-loss", "1")
 	if code != 2 || rep.Pass || len(rep.MustLost) != 1 || rep.MustLost[0] != "q1" || len(rep.Failures) != 1 {
 		t.Fatalf("exit %d, report %+v", code, rep)
@@ -860,7 +873,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 // interval, verdict and lines are D085's, and the failures' sentences D088's.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
-	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
+	f := files(t, map[string]string{"qrels": relevantAlone(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
 		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"})
 	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"], "-max-drops", "0"}
 	var stdout, stderr bytes.Buffer
@@ -1068,7 +1081,7 @@ func TestIDsWithSpaces(t *testing.T) {
 	}
 	const hint = `; if an ID holds a space, write the file as JSON, which takes any ID: {"q1": {"d1": `
 	for name, line := range map[string]string{"qrels": "red shoes 0 r1 1\n", "candidate": "q1 Q0 sku 1 1 0.9 t\n"} {
-		contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+		contents := map[string]string{"qrels": relevantAlone(2), "baseline": run(2, first), "candidate": run(2, first)}
 		for want, line := range map[bool]string{true: line, false: "q1 Q0\n"} {
 			contents[name] += line
 			f := files(t, contents)
@@ -1823,6 +1836,10 @@ func TestScoresOutOfOrderWhateverTheRanks(t *testing.T) {
 func TestOrderInTheRankColumnAlone(t *testing.T) {
 	// q1 to q4 list r<i> and z<i> with the ranks given; the first tied queries
 	// give both lines the score 1 and the others 2 and 1.
+	judged := qrels(4)
+	for i := 1; i <= 4; i++ {
+		judged += fmt.Sprintf("q%[1]d 0 z%[1]d 0\n", i)
+	}
 	written := func(tied int, rank1, rank2 string) string {
 		var b strings.Builder
 		for i := 1; i <= 4; i++ {
@@ -1837,7 +1854,7 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 	want := func(path string, n int) string {
 		return fmt.Sprintf("gate: %s: in %d of its 4 queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank\n", path, n)
 	}
-	f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "1", "2")})
+	f := files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": written(4, "1", "2")})
 	if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["candidate"], 4) {
 		t.Errorf("candidate tied: exit %d, stderr %q, want %q", code, summary, want(f["candidate"], 4))
 	}
@@ -1845,28 +1862,28 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 	if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["baseline"], 4) {
 		t.Errorf("both tied: exit %d, stderr %q, want %q", code, summary, want(f["baseline"], 4))
 	}
-	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(3, "1", "2")})
+	f = files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": written(3, "1", "2")})
 	if code, _, summary := gateRun(t, f, "-max-loss", "1"); code != 1 || summary != want(f["candidate"], 3) {
 		t.Errorf("3 of 4 tied: exit %d, stderr %q, want %q", code, summary, want(f["candidate"], 3))
 	}
-	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(2, "1", "2")})
+	f = files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": written(2, "1", "2")})
 	if code, _, summary := gateRun(t, f, "-max-loss", "1"); code != 3 {
 		t.Errorf("2 of 4 tied: exit %d\n%s", code, summary)
 	}
-	f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "0", "0")})
+	f = files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": written(4, "0", "0")})
 	if code, rep, summary := gateRun(t, f); code != 2 || rep.Candidate >= 1 {
 		t.Errorf("tied, every rank 0: exit %d, candidate %v\n%s", code, rep.Candidate, summary)
 	}
 	// Ranks written 1.0 and 2.0, as a table whose rank column became
 	// floating point gives, are ranks as 1 and 2 are; 1.5 and - are none.
 	for _, ranks := range [][2]string{{"1.0", "2.0"}, {"1", "2.0"}} {
-		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
+		f = files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
 		if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["candidate"], 4) {
 			t.Errorf("tied, ranks %v: exit %d, stderr %q, want %q", ranks, code, summary, want(f["candidate"], 4))
 		}
 	}
 	for _, ranks := range [][2]string{{"0.0", "0.0"}, {"1.0", "1"}, {"1.0", "1.5"}, {"1.0", "-"}} {
-		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
+		f = files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": written(4, ranks[0], ranks[1])})
 		if code, _, summary := gateRun(t, f); code != 2 {
 			t.Errorf("tied, ranks %v: exit %d\n%s", ranks, code, summary)
 		}
@@ -1878,7 +1895,7 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 		for i := 1; i <= 4; i++ {
 			fmt.Fprintf(&b, "q%[1]d Q0 r%[1]d %[2]s 1 t\nq%[1]d Q0 u%[1]d %[3]s 1 t\nq%[1]d Q0 v%[1]d %[4]s 1 t\n", i, ranks[0], ranks[1], ranks[2])
 		}
-		f = files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": b.String()})
+		f = files(t, map[string]string{"qrels": judged, "baseline": written(0, "1", "2"), "candidate": b.String()})
 		if code, _, summary := gateRun(t, f); (code == 1) != tied || tied && summary != want(f["candidate"], 4) {
 			t.Errorf("three lines tied, ranks %v: exit %d, stderr %q", ranks, code, summary)
 		}
@@ -1949,7 +1966,7 @@ func TestBEIRQrels(t *testing.T) {
 // ranks an unjudged document above it, as a new engine finds documents
 // nobody judged. Each of those lists seven documents, one unjudged, so the
 // candidate's mean share is 30 × 1/7 / 50 = 0.0857 and the baseline's 0;
-// the candidate still fails on the mean.
+// the candidate's loss is one that they may explain.
 func TestUnjudgedShare(t *testing.T) {
 	var qrels, base, cand strings.Builder
 	for i := range 50 {
@@ -1971,7 +1988,7 @@ func TestUnjudgedShare(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": qrels.String(), "baseline": base.String(), "candidate": cand.String()})
 	code, rep, summary := gateRun(t, f)
-	if got := fmt.Sprintf("%.4f %.4f", rep.Unjudged.Baseline, rep.Unjudged.Candidate); code != 2 || got != "0.0000 0.0857" {
+	if got := fmt.Sprintf("%.4f %.4f", rep.Unjudged.Baseline, rep.Unjudged.Candidate); code != 3 || got != "0.0000 0.0857" {
 		t.Fatalf("exit %d, unjudged %s, want 0.0000 0.0857", code, got)
 	}
 	if want := "gate: unjudged share of the top 10: baseline 0.0000, candidate 0.0857\n"; !strings.Contains(summary, want) {
@@ -2013,11 +2030,7 @@ func TestJudgedOnlyAsTrecEvalJ(t *testing.T) {
 // change of -0.5 or +0.5 on each query, where pairing q1 with q6 and so on
 // would give 0 on each.
 func TestJudgedOnlyIntervalPairsTheQueries(t *testing.T) {
-	q := qrels(6)
-	for i := 1; i <= 6; i++ {
-		q += fmt.Sprintf("q%[1]d 0 u1 0\nq%[1]d 0 u2 0\n", i)
-	}
-	f := files(t, map[string]string{"qrels": q, "baseline": run(6, func(i int) int { return 1 + 2*min(1, max(0, i-3)) }),
+	f := files(t, map[string]string{"qrels": qrels(6), "baseline": run(6, func(i int) int { return 1 + 2*min(1, max(0, i-3)) }),
 		"candidate": run(6, func(i int) int { return 3 - 2*min(1, max(0, i-3)) })})
 	code, rep, summary := gateRun(t, f, "-max-drops", "3", "-max-loss", "1")
 	if want := (judgedOnly{rep.Baseline, rep.Candidate, rep.Change, rep.Interval}); code != 0 || rep.JudgedOnly != want || rep.Interval[0] >= rep.Interval[1] {
@@ -2042,9 +2055,105 @@ func TestQrelsWithNoRelevantDocument(t *testing.T) {
 // 2.5 / 4 = 0.625. At -k 1, q1's top 1 is u1, and the mean is 3 / 4. A
 // document the qrels judge below 0 is judged, as Judged@k counts it: with
 // q1's u1 judged -1, q1's share is 0 and the mean at -k 10 is 2 / 4.
+// A candidate that would fail gets "cannot tell" when it would not with each
+// unjudged document at the average gain of the judged ones at its place in the
+// serving run (D100), and the summary's last line says how many to judge. The 12
+// queries below have a relevant document at rank 1 of the serving run and one of
+// grade 0 at rank 2. The candidate puts new documents above the relevant one.
+func TestLossFromUnjudgedDocuments(t *testing.T) {
+	const n = 12
+	list := func(docs func(i int) string) string {
+		var b strings.Builder
+		for i := 1; i <= n; i++ {
+			for j, d := range strings.Fields(docs(i)) {
+				fmt.Fprintf(&b, "q%02d Q0 %s %d %d t\n", i, d, j+1, 100-j)
+			}
+		}
+		return b.String()
+	}
+	judged := ""
+	for i := 1; i <= n; i++ {
+		judged += fmt.Sprintf("q%02[1]d 0 r 1\nq%02[1]d 0 o 0\n", i)
+	}
+	line := func(docs int, first string) string {
+		return fmt.Sprintf("gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists %d: judge %s and gate again\n", docs, first)
+	}
+	serving := func(int) string { return "r o" }
+	found := list(func(int) string { return "new r o" })
+	f := files(t, map[string]string{"qrels": judged, "baseline": list(serving), "candidate": found, "must": "q03\n", "groups": "q01\ta\nq02\ta\nq03\ta\nq04\ta\nq05\ta\nq06\ta\nq07\ta\n"})
+	code, rep, summary := gateRun(t, f, "-must", f["must"], "-groups", f["groups"])
+	if code != 3 || rep.Verdict != cannotTell || rep.Pass || len(rep.Failures) != 0 || rep.MoreQueries != 0 || !rep.Groups[0].Pass || len(rep.ToJudge) != n || !strings.HasSuffix(summary, line(n, "them")) {
+		t.Errorf("a new document at rank 1: exit %d, %+v\n%s", code, rep, summary)
+	}
+	// Judged as the list asks, the same command passes the candidate or fails it.
+	for grade, want := range map[int]int{1: 0, 0: 2} {
+		more := judged
+		for _, u := range rep.ToJudge {
+			more += fmt.Sprintf("%s 0 %s %d\n", u.QID, u.Document, 2*grade)
+		}
+		g := maps.Clone(f)
+		g["qrels"] = files(t, map[string]string{"q": more})["q"]
+		if code, rep, summary := gateRun(t, g); code != want || len(rep.ToJudge) != 0 {
+			t.Errorf("the list judged %d: exit %d, want %d\n%s", grade, code, want, summary)
+		}
+	}
+	for name, c := range map[string]struct {
+		candidate string
+		extra     []string
+		want      string
+	}{
+		// At rank 2 the judged documents have the grade 0, so a new one there
+		// makes up for nothing, though it would if it were relevant.
+		"new documents where the serving run has no relevant one": {list(func(int) string { return "o new r" }), nil, "gate: fail: the average search got worse"},
+		"a query of -must lost":                                   {list(func(i int) string { return map[bool]string{true: "new o", false: "new r o"}[i == 3] }), []string{"-must", f["must"]}, "gate: fail: searches of -must "},
+		"a query without results":                                 {strings.ReplaceAll(found, "q03 ", "other "), nil, "gate: fail: searches with good results in the baseline run and none in the candidate's"},
+		"with -max-drops":                                         {list(func(int) string { return "new o x r" }), []string{"-max-drops", "0"}, line(2*n, "them")},
+		"a group that is worse":                                   {list(func(i int) string { return map[bool]string{true: "new r o", false: "r o"}[i <= 7] }), []string{"-groups", f["groups"], "-max-loss", "30%"}, line(7, "them")},
+	} {
+		if err := os.WriteFile(f["candidate"], []byte(c.candidate), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		code, rep, summary := gateRun(t, f, c.extra...)
+		if fails := strings.HasPrefix(c.want, "gate: fail"); !strings.Contains(summary, c.want) || (code == 2) != fails || fails != (len(rep.ToJudge) == 0) {
+			t.Errorf("%s: exit %d, want %q\n%s", name, code, c.want, summary)
+		}
+	}
+	for docs, first := range map[int]string{300: "them", 301: "the first 300"} {
+		if got := "gate: cannot tell: " + reason(report{ToJudge: make([]unseen, docs)}) + "\n"; got != line(docs, first) {
+			t.Errorf("%d documents: %q, want %q", docs, got, line(docs, first))
+		}
+	}
+}
+
+// The list to judge goes by the better of a document's two places and then by
+// query, and has the documents of both runs' top k that the qrels lack or judge
+// below 0, each once, with its place in the two. It gives the average gain of the
+// judged documents at that place of the baseline to each: 3 at rank 1, from 4 and
+// 2, 1 at rank 2, from q1 alone, and 0 at rank 3, where none is judged.
+func TestListToJudge(t *testing.T) {
+	hits := func(docs string) []eval.Hit {
+		var out []eval.Hit
+		for i, d := range strings.Fields(docs) {
+			out = append(out, eval.Hit{DocID: d, Score: float64(9 - i)})
+		}
+		return out
+	}
+	qrels := eval.Qrels{"q1": {"a": 4, "b": 1, "below": -1}, "q2": {"a": 2}}
+	base, cand := eval.Run{"q1": hits("a b c"), "q2": hits("a x y")}, eval.Run{"q1": hits("below c a"), "q2": hits("z x a")}
+	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, map[string]string{"q2": "red shoes"}, 3)
+	want := []unseen{{"q1", "", "below", 0, 1}, {"q2", "red shoes", "z", 0, 1}, {"q1", "", "c", 3, 2}, {"q2", "red shoes", "x", 2, 2}, {"q2", "red shoes", "y", 3, 0}}
+	if !reflect.DeepEqual(list, want) {
+		t.Errorf("toJudge = %v, want %v", list, want)
+	}
+	supposed := eval.Qrels{"q1": {"a": 4e6, "b": 1e6, "below": 3e6, "c": 1e6}, "q2": {"a": 2e6, "z": 3e6, "x": 1e6, "y": 0}}
+	if got := supposing(qrels, base, list, 3); !reflect.DeepEqual(got, supposed) {
+		t.Errorf("supposing = %v, want %v", got, supposed)
+	}
+}
+
 func TestUnjudgedShareOfShortListsAndMissingQueries(t *testing.T) {
 	cand := run(4, func(i int) int { return [5]int{0, 2, 1, 11, 0}[i] })
-	f := files(t, map[string]string{"qrels": qrels(4), "baseline": run(4, first), "candidate": cand, "graded": qrels(4) + "q1 0 u1 -1\n"})
+	f := files(t, map[string]string{"qrels": relevantAlone(4), "baseline": run(4, first), "candidate": cand, "graded": relevantAlone(4) + "q1 0 u1 -1\n"})
 	for k, want := range map[string]float64{"10": 0.625, "1": 0.75} {
 		if code, rep, summary := gateRun(t, f, "-k", k, "-max-drops", "4", "-max-loss", "1"); code != 3 || rep.Unjudged != (unjudged{0, want}) {
 			t.Errorf("-k %s: exit %d, unjudged %+v, want candidate %v\n%s", k, code, rep.Unjudged, want, summary)

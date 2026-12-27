@@ -4,14 +4,24 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## gate-v0.6.0 - DATE
 
-Changes since gate-v0.5.0.
+Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when its loss may come from documents that the qrels do not judge. Every candidate that passed on the same files still passes.
+
+**What to do:**
+
+- **If your workflow lets status 3 through** with `|| [ $? -eq 3 ]`, change that line, or it lets such candidates through as well. This one stops at them, as before: `|| { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It needs `-out report.json`.
+- **If you get the new line,** judge the documents of `to_judge` in the report, from the top, add them to the qrels and run the same command again. The candidate then passes, fails, or needs more queries.
+- **If you threw a new search away** because the gate failed it on judgements made from the old one's results, gate it again.
+
+**Why:** most teams start with judgements of what the serving search found, and a better search finds other documents. With 100 queries and the serving run's top 10 judged, gate-v0.5.0 failed 30% of the better candidates on five public collections and all of them on Wayfair's product searches. **What it costs:** on such judgements a worse candidate gets `cannot tell` too, until the list is judged ([D100](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
 ### Changed
 
+- **A failure by the large drops or by the mean stands only if the candidate also fails with each unjudged document at the average grade of the judged ones at its place in the serving run.** Else the verdict is `cannot tell`, and the last line says how many documents to judge: `gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists 1276: judge the first 300 and gate again`. A lost `-must` query and missing results fail as before.
 - The errors for a run that lacks queries, for one whose order is in the ranks alone and for a TREC line with too many fields say what to write in JSON too.
 
 ### Added
 
+- `to_judge` in the report, the documents to judge, with their places in both runs. [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#documents-that-nobody-has-judged) says how much of the list settles how many verdicts.
 - **The summary and the report say which relevant documents were lost or fell** in the queries that got worst, and from which place to which: `gate: q2: relevant documents that fell: d7 from place 1 to 14, d9 from place 2 to none`. In the report they are in `fell` of each query of `worst`. With `-queries` both show the text of the query ([D101](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - **A red job says why on the pull request's page,** by a new step of the workflow in [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci), `Say why on the pull request`. Copy it between the steps that you have.
 - **The gate reads JSON as it is,** a run `{"q1": {"d1": 0.9}}` and qrels `{"q1": {"d1": 1}}`, where it was an error that asked for a conversion. IDs may hold spaces there. What it refuses in a TREC file it refuses in JSON: IDs written another way, a document given twice, scores that rise with the rank, qrels without a relevant document ([D099](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).

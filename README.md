@@ -66,7 +66,7 @@ The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-js
 |---|---|---|
 | 0 | pass | No rule below fails the candidate, and the queries show that the average loses at most 5% of the serving run's |
 | 2 | fail | One of the rules below fails it |
-| 3 | cannot tell | It may lose more than 5%. Judge more queries: the line says about how many |
+| 3 | cannot tell | It may lose more than 5%. Judge more queries, or the documents that nobody has judged: the line says how many |
 | 1 | | An error, whose cause is printed |
 
 **Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.
@@ -82,7 +82,7 @@ The candidate fails when one of these holds:
 Three things to watch:
 
 - **Up to five broken queries can pass.** List those that matter with `-must`, or allow none with `-max-drops 0`, which also blocks many good candidates.
-- **Documents that nobody judged** count as not relevant, so a new engine can fail for finding good ones. If the change `on judged documents only` is much higher, judge the rest of both runs' top 10 and gate again.
+- **Documents that nobody judged** count as not relevant, so a new engine can lose for finding good ones. Such a loss gets `cannot tell`, and the report [lists the documents to judge](docs/GATE.md#documents-that-nobody-has-judged).
 - **A rebuilt approximate index** moves queries by itself. Give the runs of three rebuilds, with other seeds, as further `-baseline` flags to [allow for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 
 [GATE.md](docs/GATE.md) has every rule, flag and error, and how to read the output.

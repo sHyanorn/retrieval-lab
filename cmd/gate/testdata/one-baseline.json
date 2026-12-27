@@ -136,6 +136,7 @@
   "must_lost": [
     "q2"
   ],
+  "to_judge": [],
   "failures": [
     "searches of -must with no relevant document left in the top 10: 1, q2",
     "searches that got much worse: 3, more than -max-drops 0; each lost at least 0.5 on nDCG@10's scale from 0 to 1"

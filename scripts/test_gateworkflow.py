@@ -1,5 +1,6 @@
 """The GitHub Actions workflow of docs/GATE.md, In CI, run as it is written there, with a candidate that
-passes, one that fails and one of which the queries cannot tell, and with the line that lets the last through.
+passes, one that fails and one of which the queries cannot tell, and with the line that lets the last through,
+but not a loss that nobody has judged.
 
 GitHub runs a step's script with bash -e, skips the steps after a failed one but for those with
 if: always(), runs one with if: failure() after a failed one alone, and fails the job when a step fails;
@@ -59,15 +60,17 @@ def installed(tmp_path_factory):
     return steps, tag, env
 
 
-@pytest.mark.parametrize("lost, let_through, status, verdict", [
-    (0, False, 0, "gate: pass: "),
-    (20, False, 2, "gate: fail: searches that got much worse: 20, "),
-    (1, False, 3, "gate: cannot tell: "),
-    (1, True, 0, "gate: cannot tell: "),
-    (20, True, 1, "gate: fail: searches that got much worse: 20, "),
-], ids=["passes", "fails", "cannot tell", "let through", "fails even so"])
-def test_workflow(tmp_path, installed, lost, let_through, status, verdict):
-    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3."""
+@pytest.mark.parametrize("lost, judged, let_through, status, verdict", [
+    (0, True, False, 0, "gate: pass: "),
+    (20, True, False, 2, "gate: fail: searches that got much worse: 20, "),
+    (1, True, False, 3, "gate: cannot tell: the average "),
+    (1, True, True, 0, "gate: cannot tell: the average "),
+    (20, True, True, 1, "gate: fail: searches that got much worse: 20, "),
+    (20, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists 40: "),
+    (20, False, True, 1, "gate: cannot tell: the loss may come from documents that nobody has judged; "),
+], ids=["passes", "fails", "cannot tell", "let through", "fails even so", "unjudged", "unjudged even so"])
+def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdict):
+    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others, judged or not."""
     steps, tag, env = installed
     if let_through:
         with open(os.path.join(REPO, "docs", "GATE.md"), encoding="utf-8") as f:
@@ -80,7 +83,8 @@ def test_workflow(tmp_path, installed, lost, let_through, status, verdict):
         ranked = {q: "bad worse good" if q <= lost else "good bad" for q in range(1, 21)}
         return "".join(f"q{q} Q0 {d} {i} {9 - i} t\n" for q, docs in ranked.items() for i, d in enumerate(docs.split()))
 
-    (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" for q in range(1, 21)))
+    others = "q{0} 0 bad 0\nq{0} 0 worse 0\n" if judged else ""
+    (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" + others.format(q) for q in range(1, 21)))
     (search / "groups.txt").write_text("".join(f"q{q}\tpart numbers\n" for q in range(1, 9)))
     (search / "serving.run").write_text(run(0))
     (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(lost)}END\n")

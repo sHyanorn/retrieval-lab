@@ -996,6 +996,36 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | worse, 300 queries | 100.0% | 0.0%, 3.0% | 0.0%, 11.1% | 0.3%, 86.4% |
 
 - What follows for the list: the way out leads somewhere. After all of it, no more than 0.8% of the better ones still fail and no more than 0.3% of the worse ones pass. Not all worse ones fail again: the rest are the usual `cannot tell`, which asks for more queries. The first 100 documents settle little. The first 300 settle half of the better ones at 100 queries, so the line of the verdict asks for 300 and not for the whole list
+- Result, WANDS, counted once on 2026-12-27 after the choice, by the same code, in `results/gate-verdicts/unjudged-wands.tsv`. Rule D meets both criteria: at 100 queries, with the top 10 judged, none of the better and none of the equal draws fails, with either length of the runs. By rule A every draw of WANDS fails there, of better, equal and worse candidates alike. The worse ones all turn into `cannot tell` too. The file has the columns of the other rules as well, and nothing follows from them. There E would have kept 7.7% of the worse ones a failure, for 0.05% of the better ones, since most products that the serving run finds have a grade
+- Result, the list on WANDS, as above:
+
+  | Candidates | Turned | After 100: pass, fail | After 300: pass, fail | After all: pass, fail |
+  |---|---|---|---|---|
+  | WANDS, better, 50 queries | 100.0% | 5.4%, 0.0% | 70.4%, 0.0% | 85.4%, 0.1% |
+  | WANDS, better, 100 queries | 100.0% | 0.0%, 0.0% | 31.6%, 0.0% | 95.9%, 0.0% |
+  | WANDS, better, 300 queries | 100.0% | 0.0%, 0.0% | 0.7%, 0.0% | 99.9%, 0.0% |
+  | WANDS, equal, 50 queries | 100.0% | 1.1%, 0.0% | 20.7%, 1.8% | 26.4%, 2.5% |
+  | WANDS, equal, 100 queries | 100.0% | 0.0%, 0.0% | 5.6%, 0.3% | 43.7%, 2.6% |
+  | WANDS, equal, 300 queries | 100.0% | 0.0%, 0.0% | 0.0%, 0.0% | 79.2%, 3.5% |
+  | WANDS, worse, 50 queries | 100.0% | 0.5%, 3.6% | 1.9%, 43.6% | 2.4%, 47.7% |
+  | WANDS, worse, 100 queries | 100.0% | 0.0%, 0.1% | 1.7%, 23.9% | 2.5%, 71.9% |
+  | WANDS, worse, 300 queries | 100.0% | 0.0%, 0.0% | 0.0%, 0.3% | 1.5%, 94.1% |
+
+- What follows from it for the list: 300 documents are much for 50 queries and little for 300. docs/GATE.md shows both sets by the number of queries, and says that the list may take several rounds
+- Result, the case that this entry starts from, by the command itself on all 323 queries of NFCorpus, in `results/gate-verdicts/unjudged-case.tsv`. The six candidates that pass by the full qrels, with the change there:
+
+  | Serving run to candidate | Change by the full qrels | First verdict | To judge | After 300 | After all |
+  |---|---|---|---|---|---|
+  | bm25 to mix | +0.0014 [-0.0149, +0.0176] | cannot tell | 1276 | cannot tell | cannot tell |
+  | tfidf to bm25 | +0.0129 [+0.0010, +0.0249] | cannot tell | 1010 | cannot tell | pass |
+  | tfidf to mix | +0.0143 [+0.0003, +0.0284] | cannot tell | 1113 | cannot tell | pass |
+  | lsa to bm25 | +0.0330 [+0.0098, +0.0563] | cannot tell | 1544 | cannot tell | pass |
+  | lsa to tfidf | +0.0201 [-0.0019, +0.0421] | cannot tell | 1392 | cannot tell | pass |
+  | lsa to mix | +0.0344 [+0.0202, +0.0487] | cannot tell | 969 | pass | pass |
+
+- What follows from the case: all six name the missing judgements, and five pass once the list is judged. The sixth is no better by the full qrels than its interval says, and ends as the usual `cannot tell`: a pool of two runs has fewer relevant documents in its ideal ranking than the full qrels, so its scores differ from theirs
+- In the gate: a document that both runs hold at different places takes the gain of the better one, which the draws above, with the serving run's top 10 judged, did not need. The report's `to_judge` holds the list and is empty with every other verdict, and `failures` is empty with this one. The other ways to list it, a file of its own or a column of the summary, need a flag or do not fit a thousand lines
+- What it does not do: a `cannot tell` that comes from few queries still asks for more queries, though missing judgements may hold that candidate back as well. This entry measured failures alone
 
 ## D101 A red job says why, and the worst queries say which documents fell
 - Date: 2026-12-27

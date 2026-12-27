@@ -62,7 +62,7 @@ The candidate fails when any of these holds, with the default flags:
 3. **The mean falls.** The paired t 95% interval of the change in the mean lies wholly below 0. With `-max-loss`, it lies wholly below minus that loss.
 4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run, unless the qrels judge a document of that ID; the line of any other document counts as an answer.
 
-**A loss that nobody has judged is no failure.** Where rule 2 or 3 would fail the candidate for ranking documents that the qrels do not list, and the serving run's own are judged, the verdict is `cannot tell`, and the report lists [the documents to judge](#documents-that-nobody-has-judged).
+A failure by rule 2 or 3 becomes `cannot tell` where it may come from [documents that nobody has judged](#documents-that-nobody-has-judged). Rules 1 and 4 fail the candidate in any case.
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
@@ -106,36 +106,11 @@ A candidate that no rule fails passes when the queries show that the average los
 
 ## Documents that nobody has judged
 
-Most teams start with judgements of what the serving search found. A new search finds other documents, and one that the qrels do not list counts as not relevant. With 100 queries and the serving run's top 10 judged, gate-v0.5.0 therefore failed 30% of the better candidates on five public collections, and all of them on [WANDS](#how-often-each-verdict-comes). Now the last line names them:
+**When the gate says so.** Where the qrels judge at least 80% of the serving run's top 10, a candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average.
 
-`gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 137 of the 741 relevant ones in the baseline's; to_judge in the report lists 1276: judge the first 300 and gate again`
+**What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, with the grade 0 for one that is not relevant, and run the same command again.
 
-**When most of the known relevant documents are lacking, look at the search first.** It may be broken: judging hundreds of random documents tells you no more. On NFCorpus six better or equal searches lacked 13% to 39% of them, and one that answers half of the queries with random documents more than half ([D100](DECISIONS.md)).
-
-**The rule.** The gate supposes that each unjudged document is as good as the judged ones at its place in the serving run are on average. When rules 2 and 3 fail the candidate even so, it fails. When they do not, it gets `cannot tell`. A lost `-must` query and missing results fail it in any case.
-
-**It applies when the qrels judge at least 80% of the serving run's top 10,** the bad results too, with the grade 0. The summary's second line shows the unjudged share. Qrels that list relevant documents alone, as those made from purchases or clicks, say nothing of the others, and a loss fails the candidate there as before. To use the rule, judge the serving run's top 10 first.
-
-**What to do.** Judge the documents of `to_judge`, from the top, and add a line to the qrels for each, with the grade 0 for one that is not relevant. Then run the same command again. This writes a line for each of the first 300, whose grade you put in place of `GRADE`:
-
-```bash
-jq -r '.to_judge[:300][] | "\(.qid) 0 \(.document) GRADE"' report.json > more.txt
-```
-
-The list goes by place, the first results of both runs first, so you can stop anywhere and gate again. With `-queries` each entry has the text of its query. Judge the serving run's documents in it as well as the candidate's: judging the candidate's alone favours it.
-
-**How much of the list it takes** depends on the number of queries. These are shares of the candidates that got this verdict with the serving run's top 10 judged, after the first 300 documents and after all of them. The [five collections](DECISIONS.md) are those that the rule was chosen on, by criteria written down first, and WANDS had no part in it (D100):
-
-| Candidates | 50 queries | 100 queries | 300 queries |
-|---|---|---|---|
-| better ones that pass, five collections | 34%, 35% | 49%, 64% | 56%, 91% |
-| better ones that pass, WANDS | 70%, 85% | 32%, 96% | 0.7%, 100% |
-| worse ones that fail, five collections | 54%, 62% | 33%, 73% | 11%, 86% |
-| worse ones that fail, WANDS | 44%, 48% | 24%, 72% | 0.3%, 94% |
-
-Most of the others still cannot be told apart, which more judged queries settle.
-
-**What it costs.** While only the serving run's top 10 is judged, a worse candidate gets `cannot tell` too, a broken one as well, and the gate fails one only for a lost `-must` query or missing results. On WANDS with all its judgements, 44% of the worse candidates that gate-v0.5.0 failed with 100 queries still fail: they lose less than 10%, and most find more products that nobody has judged than the serving search does. Status 3 keeps the job red. If your workflow [lets status 3 through](#in-ci), use the line given there, which stops at these.
+**A broken search** can get this verdict too, and the last line shows it by the known relevant documents in the serving run's top 10 that the candidate lacks: nearly all of them where every query gets random results, and about half where half of the queries do ([D100 and D102](DECISIONS.md)).
 
 ## How often each verdict comes
 

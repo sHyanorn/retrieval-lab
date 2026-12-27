@@ -1011,7 +1011,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | WANDS, worse, 100 queries | 100.0% | 0.0%, 0.1% | 1.7%, 23.9% | 2.5%, 71.9% |
   | WANDS, worse, 300 queries | 100.0% | 0.0%, 0.0% | 0.0%, 0.3% | 1.5%, 94.1% |
 
-- What follows from it for the list: 300 documents are much for 50 queries and little for 300. docs/GATE.md shows both sets by the number of queries, and says that the list may take several rounds
+- What follows from it for the list: 300 documents are much for 50 queries and little for 300, so the list may take several rounds. The line asks for the next 300 each time
 - Result, the case that this entry starts from, by the command itself on all 323 queries of NFCorpus, in `results/gate-verdicts/unjudged-case.tsv`. The six candidates that pass by the full qrels, with the change there:
 
   | Serving run to candidate | Change by the full qrels | First verdict | To judge | After 300 | After all | Relevant documents of the serving run's top 10 that the candidate's lacks |
@@ -1082,3 +1082,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - If one of the four is missed, the exception is not taken, D2 stays as it is, and the limit is not moved
 - The count is `cmd/gate`'s `TestUnjudgedRule`, with 200 draws a cell as in D100, once, into `results/gate-verdicts/unjudged-rule-SET.tsv`
 - Data held out: ESCI, whose 22,458 queries and six systems D098 describes. It takes the place of WANDS, whose numbers with judgements taken away have been read. D095 and D098 read ESCI with all its judgements. Nobody has looked at it with judgements taken away, at its unjudged shares or at what a candidate lacks there. It is measured once, after the choice above, for the rule chosen, with the serving run's top 10 judged and with the qrels as they are: criteria 1, 2 and 4 with both. After that no rule of this version changes. What is missed there stands in docs/GATE.md with its rate
+- Result, counted once on 2026-12-27 at 5336ba8. The draws of 100 queries that fail with the exception, in the one of the five datasets where it does worst. For worse candidates it is the share of those that fail by rule A:
+
+  | Qrels, length of the runs | Better | Equal | Worse that still fail | Random documents |
+  |---|---|---|---|---|
+  | the serving run's top 10, 100 | 0.1% | 10.0% | 0.0% | 100.0% |
+  | the serving run's top 10, 10 | 0.0% | 10.8% | 0.0% | 100.0% |
+  | as they are, 100 | 0.2% | 3.1% | 100.0% | 100.0% |
+  | as they are, 10 | 0.1% | 3.2% | 100.0% | 100.0% |
+
+- Result, the choice: criterion 2 is missed on FiQA with the serving run's top 10 judged, 10.0% and 10.8% where 5% was the most. The other three are met. So the exception is not taken and the gate keeps D2, by which every draw of random documents gets `cannot tell` there. Two searches of FiQA that differ in kind can have less than a quarter of their few known relevant documents in common, though neither is broken

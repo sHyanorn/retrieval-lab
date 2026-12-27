@@ -417,11 +417,11 @@ func TestUnjudgedRates(t *testing.T) {
 	cells.write(t, "unjudged-"+filepath.Base(dir)+".tsv", header)
 }
 
-// TestStatedUnjudgedRates holds the tables of docs/DECISIONS.md and docs/GATE.md
-// on unjudged documents to results/gate-verdicts, the choice of the rule to
+// TestStatedUnjudgedRates holds the tables of docs/DECISIONS.md on unjudged
+// documents to results/gate-verdicts, the choice of the rule to
 // D100's criteria, and the case it starts from to the way out it promises.
 func TestStatedUnjudgedRates(t *testing.T) {
-	const log, page = "docs/DECISIONS.md", "docs/GATE.md"
+	const log = "docs/DECISIONS.md"
 	states := func(path, text string) {
 		t.Helper()
 		if !strings.Contains(string(document(t, path)), text) {
@@ -434,7 +434,7 @@ func TestStatedUnjudgedRates(t *testing.T) {
 	sum := func(sets []string, truth, judged, length, queries string) map[string]int {
 		total := map[string]int{}
 		for _, set := range sets {
-			if judged == "given" || truth == "broken" {
+			if !strings.HasPrefix(set, "rule-") && (judged == "given" || truth == "broken") {
 				set = "given-" + set
 			}
 			b, err := os.ReadFile(filepath.Join(verdictResults, "unjudged-"+set+".tsv"))
@@ -507,7 +507,32 @@ func TestStatedUnjudgedRates(t *testing.T) {
 			percent(n["failed"], n["draws"]), percent(fails(n, "D"), n["draws"]), percent(fails(n, "D2"), n["draws"]),
 			percent(w["failed"], w["draws"]), percent(fails(w, "D"), w["draws"]), percent(fails(w, "D2"), w["draws"])))
 	}
-	states(page, fmt.Sprintf("On WANDS with all its judgements, %.0f%% of the worse candidates that gate-v0.5.0 failed with 100 queries still fail", keeps([]string{"wands"}, "D2", "100")))
+	// D102: the draws that fail with the exception, in the dataset with the most of
+	// better and equal ones and the fewest of the others. It misses criterion 2.
+	for _, judged := range []string{"10", "given"} {
+		for _, length := range []string{"100", "10"} {
+			row, meets := "", true
+			for _, truth := range []string{"better", "exchange", "worse", "broken"} {
+				var worst float64
+				for i, set := range five {
+					n := sum([]string{"rule-" + set}, truth, judged, length, "100")
+					share := 100 * float64(fails(n, "rule")) / float64(n["draws"])
+					if truth == "worse" {
+						share = 100 * float64(fails(n, "rule")) / float64(n["failed"])
+					}
+					if i == 0 || (truth == "better" || truth == "exchange") == (share > worst) {
+						worst = share
+					}
+				}
+				row += fmt.Sprintf(" %.1f%% |", worst)
+				meets = meets && !(truth == "better" && worst > 2.5 || truth == "exchange" && worst > 5 || truth == "worse" && judged == "given" && worst < 90 || truth == "broken" && worst < 99)
+			}
+			if meets != (judged == "given") {
+				t.Errorf("%s, runs of %s: meets the criteria %v", judged, length, meets)
+			}
+			states(log, fmt.Sprintf("| %s, %s |%s\n", map[string]string{"10": "the serving run's top 10", "given": "as they are"}[judged], length, row))
+		}
+	}
 	// What the list settles, of the draws that rule D turns.
 	settled := func(path string, sets []string, name, truth, queries string) {
 		n := sum(sets, truth, "10", "100", queries)
@@ -528,33 +553,8 @@ func TestStatedUnjudgedRates(t *testing.T) {
 			}
 		}
 	}
-	// docs/GATE.md has the better ones that pass and the worse ones that fail.
-	short := func(n, of int) string {
-		if p := 100 * float64(n) / float64(of); p >= 9.95 {
-			return fmt.Sprintf("%.0f%%", p)
-		}
-		return percent(n, of)
-	}
-	for _, c := range []struct {
-		name, truth, verdict string
-		sets                 []string
-	}{{"better ones that pass, five collections", "better", "pass", five}, {"better ones that pass, WANDS", "better", "pass", []string{"wands"}},
-		{"worse ones that fail, five collections", "worse", "fail", five}, {"worse ones that fail, WANDS", "worse", "fail", []string{"wands"}}} {
-		row := "| " + c.name + " |"
-		for _, queries := range []string{"50", "100", "300"} {
-			n := sum(c.sets, c.truth, "10", "100", queries)
-			row += fmt.Sprintf(" %s, %s |", short(n["D_"+c.verdict+"300"], n["D_turned"]), short(n["D_"+c.verdict], n["D_turned"]))
-		}
-		states(page, row)
-	}
-	deeper := map[string]string{}
-	for _, truth := range []string{"better", "exchange", "worse"} {
-		n := sum(five, truth, "20", "100", "100")
-		deeper[truth] = fmt.Sprintf("%s to %s", percent(n["failed"], n["draws"]), percent(fails(n, "D"), n["draws"]))
-	}
-	states(log, fmt.Sprintf("the better ones that fail go from %s, the equal ones from %s and the worse ones from %s", deeper["better"], deeper["exchange"], deeper["worse"]))
 	better, wands := sum(five, "better", "10", "100", "100"), sum([]string{"wands"}, "better", "10", "100", "100")
-	if states(page, fmt.Sprintf("failed %s of the better candidates on five public collections, and all of them on", short(better["failed"], better["draws"]))); wands["failed"] != wands["draws"] {
+	if states("CHANGELOG.md", fmt.Sprintf("gate-v0.5.0 failed %.0f%% of the better candidates on five public collections and all of them on", 100*float64(better["failed"])/float64(better["draws"]))); wands["failed"] != wands["draws"] {
 		t.Errorf("%d of %d better draws of WANDS fail by rule A, not all", wands["failed"], wands["draws"])
 	}
 	// The case that D100 starts from: a line of its table for each candidate that

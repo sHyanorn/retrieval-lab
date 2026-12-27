@@ -11,19 +11,21 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
 
-// judgedTo are the places to which TestUnjudgedRates judges the list of the
-// unjudged documents, the first being not at all.
-var judgedTo = []int{0, 3, 5, 10}
+// judgedFirst is how many documents of the list to judge TestUnjudgedRates
+// judges before it asks for the verdict again, the last being all.
+var judgedFirst = []int{100, 300, math.MaxInt}
 
 // taken is a query of a serving run and a candidate with the judgements of the
-// serving run's first documents alone, and with those of the list to judge down
-// to one of the places of judgedTo.
+// serving run's first documents, and with those of the listed documents that
+// stand in the list down to one place, whose number is listed.
 type taken struct {
+	listed              int
 	all, only, relevant [2]float64   // nDCG@10 in the two runs: as the gate has it, on judged documents only, and with the candidate's unjudged documents relevant
 	gains               [2][]float64 // the gain at each place of the two runs' top 10, or -1 for an unjudged document
 	grades              []float64    // the judged grades above 0
@@ -62,8 +64,8 @@ func (q taken) supposed(gain func(r, i int) float64) [2]float64 {
 	return [2]float64{ndcg10(runs[0], pool), ndcg10(runs[1], pool)}
 }
 
-// take returns the query by the places of judgedTo, or nil when the serving run
-// found nothing. depth is how many of the serving run's documents are judged by
+// take returns the query by the place down to which the list is judged, from 0 to
+// 10, or nil when the serving run found nothing. depth is how many of the serving run's documents are judged by
 // full, and lowest the lowest grade above 0 of the dataset.
 func take(full map[string]int, base, cand []eval.Hit, depth int, lowest float64) []taken {
 	if len(base) == 0 {
@@ -73,14 +75,15 @@ func take(full map[string]int, base, cand []eval.Hit, depth int, lowest float64)
 	for _, h := range base[:min(depth, len(base))] {
 		judged[h.DocID] = full[h.DocID]
 	}
+	first := len(judged)
 	var out []taken
-	for _, to := range judgedTo {
+	for to := range 11 {
 		for _, run := range [][]eval.Hit{base, cand} {
 			for _, h := range run[:min(to, len(run))] {
 				judged[h.DocID] = full[h.DocID]
 			}
 		}
-		var q taken
+		q := taken{listed: len(judged) - first}
 		for _, g := range judged {
 			if g > 0 {
 				q.grades = append(q.grades, float64(g))
@@ -99,6 +102,45 @@ func take(full map[string]int, base, cand []eval.Hit, depth int, lowest float64)
 		}
 		q.relevant = q.supposed(func(r, _ int) float64 { return float64(r) * lowest })
 		out = append(out, q)
+	}
+	return out
+}
+
+// drawn is a draw's query, by its place among the dataset's and by whether the
+// two runs change places.
+type drawn struct {
+	query   int
+	swapped bool
+	to      []taken
+}
+
+// judgeList returns the queries of a draw with the first n documents of the list
+// judged. The list goes by place and then by query, and holds a query that was
+// drawn twice once.
+func judgeList(draw []drawn, n int) []taken {
+	at := map[[2]int]int{}
+	key := func(d drawn) [2]int {
+		if d.swapped {
+			return [2]int{d.query, 1}
+		}
+		return [2]int{d.query, 0}
+	}
+	once := slices.Clone(draw)
+	slices.SortFunc(once, func(a, b drawn) int { x, y := key(a), key(b); return slices.Compare(x[:], y[:]) })
+	once = slices.CompactFunc(once, func(a, b drawn) bool { return key(a) == key(b) })
+	left := n
+list:
+	for place := 1; place <= 10; place++ {
+		for _, d := range once {
+			if left -= d.to[place].listed - d.to[place-1].listed; left < 0 {
+				break list
+			}
+			at[key(d)] = place
+		}
+	}
+	out := make([]taken, len(draw))
+	for i, d := range draw {
+		out[i] = d.to[at[key(d)]]
 	}
 	return out
 }
@@ -152,8 +194,8 @@ var unjudgedRules = []func(draw []taken) bool{
 // serving run that are judged, the length of the runs and the queries of a draw.
 // Then come the draws, those that pass and those that fail by rule A, and for
 // each other rule the draws that it turns from a failure into "cannot tell", and
-// how many of these pass and fail by the same rule once the list to judge is
-// judged down to place 3, 5 and 10:
+// how many of these pass and fail by the same rule once the first 100 and 300
+// documents of the list and all of them are judged:
 //
 //	RL_UNJUDGED_RATES=../retrieval-lab-data/unjudged/nfcorpus go test -run TestUnjudgedRates -v ./cmd/gate
 func TestUnjudgedRates(t *testing.T) {
@@ -196,17 +238,23 @@ func TestUnjudgedRates(t *testing.T) {
 	for _, depth := range []int{10, 20} {
 		for _, length := range []int{100, 10} {
 			pairOf := map[[2]string][][]taken{}
+			var wg sync.WaitGroup
 			for _, x := range systems {
 				for _, y := range systems {
 					if x == y {
 						continue
 					}
-					for i, qid := range qids {
-						b, c := runs[x][i], runs[y][i]
-						pairOf[[2]string{x, y}] = append(pairOf[[2]string{x, y}], take(full[qid], b[:min(length, len(b))], c[:min(length, len(c))], depth, lowest))
-					}
+					queries := make([][]taken, len(qids))
+					pairOf[[2]string{x, y}] = queries
+					wg.Go(func() {
+						for i, qid := range qids {
+							b, c := runs[x][i], runs[y][i]
+							queries[i] = take(full[qid], b[:min(length, len(b))], c[:min(length, len(c))], depth, lowest)
+						}
+					})
 				}
 			}
+			wg.Wait()
 			for _, x := range systems {
 				for _, y := range systems {
 					if x == y {
@@ -223,21 +271,20 @@ func TestUnjudgedRates(t *testing.T) {
 							cells.run(key, func(r *rand.Rand) []int {
 								counts := make([]int, 2+7*len(unjudgedRules))
 								for range draws {
-									at := make([][]taken, len(judgedTo))
-									for len(at[0]) < n {
+									var draw []drawn
+									for len(draw) < n {
 										from, i := one, r.IntN(len(qids))
-										if r.IntN(2) == 1 {
+										swap := r.IntN(2) == 1 && side == "exchange"
+										if swap {
 											from = other
 										}
-										if one[i] == nil || other[i] == nil {
-											continue
-										}
-										for p := range at {
-											at[p] = append(at[p], from[i][p])
+										if one[i] != nil && other[i] != nil {
+											draw = append(draw, drawn{i, swap, from[i]})
 										}
 									}
 									all := func(q taken) [2]float64 { return q.all }
-									v, _ := verdictOf(at[0], all)
+									start := judgeList(draw, 0)
+									v, _ := verdictOf(start, all)
 									if v == pass {
 										counts[0]++
 									}
@@ -246,17 +293,18 @@ func TestUnjudgedRates(t *testing.T) {
 									}
 									counts[1]++
 									for j, turns := range unjudgedRules {
-										if !turns(at[0]) {
+										if !turns(start) {
 											continue
 										}
 										c := counts[2+7*j:]
 										c[0]++
-										for p := 1; p < len(at); p++ {
-											v, _ := verdictOf(at[p], all)
+										for p, first := range judgedFirst {
+											judged := judgeList(draw, first)
+											v, _ := verdictOf(judged, all)
 											if v == pass {
-												c[2*p-1]++
-											} else if v == fail && !turns(at[p]) {
-												c[2*p]++
+												c[2*p+1]++
+											} else if v == fail && !turns(judged) {
+												c[2*p+2]++
 											}
 										}
 									}
@@ -276,7 +324,7 @@ func TestUnjudgedRates(t *testing.T) {
 	}
 	header := "dataset\tbaseline\tcandidate\ttruth\tmean\tchange\tjudged\tlength\tqueries\tdraws\tpassed\tfailed"
 	for _, rule := range "BCDE" {
-		header += fmt.Sprintf("\t%[1]c_turned\t%[1]c_pass3\t%[1]c_fail3\t%[1]c_pass5\t%[1]c_fail5\t%[1]c_pass10\t%[1]c_fail10", rule)
+		header += fmt.Sprintf("\t%[1]c_turned\t%[1]c_pass100\t%[1]c_fail100\t%[1]c_pass300\t%[1]c_fail300\t%[1]c_pass\t%[1]c_fail", rule)
 	}
 	cells.write(t, "unjudged-"+filepath.Base(dir)+".tsv", header)
 }

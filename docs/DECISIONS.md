@@ -963,6 +963,11 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What the held-out set decides: nothing about the rule, which stays. If it misses a criterion there, docs/GATE.md says so with the rate
 - The list to judge holds the unjudged documents of both runs' top 10, ordered by the better of a document's two places, so that a list judged down to any place is a pool of both runs to that depth. Reported without a threshold: the verdicts of the draws that a rule turns into `cannot tell`, after the list is judged from the full qrels down to place 3, 5 and 10; and every share at 50 and 300 queries and with the top 20 judged
 - What the sets cannot show: BEIR's own judgements are sparse, and a good document that the full qrels do not list counts against a candidate here too. A list judged by a person can do better than one judged from them
+- Amended 2026-12-27, before any count was read. The draws on NFCorpus had been counted and committed unread in 255563e, and are counted again with the columns below. The criteria, the rules, the data and the draws stay
+- Amended, the choice: if no rule from B to E meets both criteria, none is taken, and the project's owner is asked. This replaces the last sentence of the choice above
+- Amended, reported for every rule: how many draws of worse candidates it turns from a failure into `cannot tell`; and after the whole list is judged, how many of the worse ones fail again and how many of the better ones still fail. The second shows whether the way out that the line names leads anywhere. Both are reported for the chosen rule on WANDS too
+- Amended, the length of the list: it can hold a thousand documents, which nobody judges in one go. So the verdicts are counted after its first 100 and its first 300 documents, in place of the places 3 and 5, and after all of it. The last line of the summary says what this shows
+- Amended, limits: better, equal and worse mean by the full judgements of a dataset, which are themselves incomplete. D096 read WANDS with all its judgements: the nDCG@10 of the six systems and the verdicts of the gate on draws. Nobody has looked at it with judgements taken away, nor at its share of unjudged documents, and the choice here does not use it
 
 ## D101 A red job says why, and the worst queries say which documents fell
 - Date: 2026-12-27

@@ -696,8 +696,8 @@ func TestSummaryNamesTheWorstQueries(t *testing.T) {
 // or an old one.
 // The summary and the report say which relevant documents of the baseline's top
 // k stand lower in the candidate's run, or are not in it, with their places in
-// the two whole runs. In q1 a falls out of the top 10, b, c and e are gone, d rises
-// and the grade of n is 0. The summary names three, and the report all four. In
+// the two whole runs. In q1 a falls out of the top 10, b, c and e are gone, d rises,
+// s stays at rank 7 and the grade of n is 0. The summary names three, and the report all four. In
 // q2 nothing relevant falls that was below the baseline's top 10. -queries gives
 // the text of q1 alone.
 func TestRelevantDocumentsThatFell(t *testing.T) {
@@ -709,9 +709,9 @@ func TestRelevantDocumentsThatFell(t *testing.T) {
 		return b.String()
 	}
 	f := files(t, map[string]string{
-		"qrels":     "q1 0 a 2\nq1 0 b 1\nq1 0 c 1\nq1 0 d 1\nq1 0 e 1\nq1 0 n 0\nq2 0 g 1\nq2 0 h 1\n",
-		"baseline":  list("q1", "a n b c d e") + list("q2", "g u1 u2 u3 u4 u5 u6 u7 u8 u9 h"),
-		"candidate": list("q1", "d v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 a") + list("q2", "u1 g u2 u3"),
+		"qrels":     "q1 0 a 2\nq1 0 b 1\nq1 0 c 1\nq1 0 d 1\nq1 0 e 1\nq1 0 s 1\nq1 0 n 0\nq2 0 g 1\nq2 0 h 1\n",
+		"baseline":  list("q1", "a n b c d e s") + list("q2", "g u1 u2 u3 u4 u5 u6 u7 u8 u9 h"),
+		"candidate": list("q1", "d v1 v2 v3 v4 v5 s v7 v8 v9 v10 a") + list("q2", "u1 g u2 u3"),
 		"queries":   `{"q1": "red \"shoes\"", "q3": "blue"}`})
 	want := [][]moved{{{"a", 2, 1, 12}, {"b", 1, 3, 0}, {"c", 1, 4, 0}, {"e", 1, 6, 0}}, {{"g", 1, 1, 2}}}
 	for text, extra := range map[string][]string{"": nil, "red \"shoes\"": {"-queries", f["queries"]}} {
@@ -1146,10 +1146,17 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		return whole[:i] + new + whole[i+len(old):]
 	}
 	const part = "query q5 has only a part of its results, as it timed out or a shard failed: send it again\n"
+	const cluster = "query q5 has only a part of its results, as a cluster was skipped or failed: send it again\n"
 	for _, c := range []struct{ name, text, queries, want string }{
 		{"a failed search", failed, "queries", "query q1 failed: Failed to parse query [coffee (hot]\n"},
 		{"timed out", second(`"timed_out":false`, `"timed_out":true`), "queries", part},
 		{"a shard failed", second(`"failed":0`, `"failed":1`), "queries", part},
+		{"a document twice", second(`"_id":"4983"`, `"_id":"d3"`), "queries", "document d3 listed twice for query q5\n"},
+		{"a cluster skipped", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":1,"running":0,"partial":0,"failed":0},"status":200`), "queries", cluster},
+		{"a cluster in part", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":1,"failed":0},"status":200`), "queries", cluster},
+		{"a cluster failed", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":0,"failed":1},"status":200`), "queries", cluster},
+		{"refused as a whole", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"}],"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"},"status":400}`, "queries",
+			"the run file is the answer to an _msearch that failed: key [size] is not supported in the metadata section\n"},
 		{"no hits", second(`"hits":{`, `"hit":{`), "queries", ""},
 		{"no scores", second(`"_score":`, `"_scor":`), "queries", ""},
 		{"no -queries", whole, "", "the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as {\"q1\": \"text of the query\"}\n"},
@@ -1743,7 +1750,7 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 4), "candidate": distances(4, 4)})
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write a score that falls with the rank, such as the negated distance\n", f["baseline"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 3)})
@@ -1795,7 +1802,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 		}
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0.1, 0.2, 0.3), "candidate": run(4, first), "scores": written(0.9, 0.8, 0.7)})
 		code, _, summary := gateRun(t, f)
-		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write a score that falls with the rank, such as the negated distance\n", f["baseline"]); code != 1 || summary != want {
+		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
 			t.Errorf("%s, distances: exit %d, stderr %q, want %q", name, code, summary, want)
 		}
 		f["baseline"] = f["scores"]
@@ -2086,8 +2093,9 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 	if code != 3 || rep.Verdict != cannotTell || rep.Pass || len(rep.Failures) != 0 || rep.MoreQueries != 0 || !rep.Groups[0].Pass || len(rep.ToJudge) != n || !strings.HasSuffix(summary, line(0, n, "them")) {
 		t.Errorf("a new document at rank 1: exit %d, %+v\n%s", code, rep, summary)
 	}
-	// Judged as the list asks, the same command passes the candidate or fails it.
-	for grade, want := range map[int]int{1: 0, 0: 2} {
+	// Judged as the list asks, the same command passes the candidate or fails it. A
+	// grade below 0 is a judgement too.
+	for grade, want := range map[int]int{1: 0, 0: 2, -1: 2} {
 		more := judged
 		for _, u := range rep.ToJudge {
 			more += fmt.Sprintf("%s 0 %s %d\n", u.QID, u.Document, 2*grade)
@@ -2110,6 +2118,7 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 		"a query without results":                                 {strings.ReplaceAll(found, "q03 ", "other "), nil, "gate: fail: searches with good results in the baseline run and none in the candidate's"},
 		"with -max-drops":                                         {list(func(int) string { return "new o x r" }), []string{"-max-drops", "0"}, line(0, 2*n, "them")},
 		"a broken search, with documents nobody has seen":         {list(func(int) string { return "x1 x2 x3 x4" }) + "q01 Q0 o 5 1 t\n", nil, line(12, 4*n, "them")},
+		"relevant documents below the top 10":                     {list(func(int) string { return "new o x3 x4 x5 x6 x7 x8 x9 x10 r" }), nil, line(12, 9*n, "them")},
 		"a group that is worse":                                   {list(func(i int) string { return map[bool]string{true: "new r o", false: "r o"}[i <= 7] }), []string{"-groups", f["groups"], "-max-loss", "30%"}, line(0, 7, "them")},
 	} {
 		if err := os.WriteFile(f["candidate"], []byte(c.candidate), 0o644); err != nil {
@@ -2172,11 +2181,85 @@ func TestQrelsOfRelevantDocumentsAlone(t *testing.T) {
 	}
 }
 
-// The list to judge goes by the better of a document's two places and then by
-// query, and has the documents of both runs' top k that the qrels lack or judge
-// below 0, each once, with its place in the two. It gives the average gain of the
-// judged documents at that place of the baseline to each: 3 at rank 1, from 4 and
-// 2, 1 at rank 2, from q1 alone, and 0 at rank 3, where none is judged.
+// The second comparison, with the unjudged documents at the average gain of their
+// places, has the rules of the first: the groups, the rebuild floor and the
+// queries without results, which keep their scores. Every document but new, new2
+// and late is judged, r and s relevant.
+func TestSecondComparisonHasEveryRule(t *testing.T) {
+	list := func(n int, docs func(i int) string) string {
+		var b strings.Builder
+		for i := 1; i <= n; i++ {
+			for j, d := range strings.Fields(docs(i)) {
+				fmt.Fprintf(&b, "q%02d Q0 %s %d %d t\n", i, d, j+1, 100-j)
+			}
+		}
+		return b.String()
+	}
+	judged := func(n int) string {
+		q := ""
+		for i := 1; i <= n; i++ {
+			q += fmt.Sprintf("q%02[1]d 0 r 1\nq%02[1]d 0 o 0\n", i)
+			for j := 2; j <= 9; j++ {
+				q += fmt.Sprintf("q%02d 0 o%d 0\n", i, j)
+			}
+		}
+		return q
+	}
+	const ten = "o2 o3 o4 o5 o6 o7 o8 o9"
+	group := ""
+	for i := 1; i <= 7; i++ {
+		group += fmt.Sprintf("q%02d\ta\n", i)
+	}
+	twenty := judged(20)
+	for i := 1; i < 20; i++ {
+		twenty += fmt.Sprintf("q%02d 0 s 1\n", i)
+	}
+	for name, c := range map[string]struct {
+		files map[string]string
+		extra []string
+		code  int
+		want  string
+	}{
+		// The 7 queries of the group lose r and no unjudged document is there, while
+		// the other 33 gain as much as large gains.
+		"a group": {map[string]string{"qrels": judged(40), "groups": group,
+			"baseline":  list(40, func(i int) string { return map[bool]string{true: "r o o2", false: "o o2 r"}[i <= 7] }),
+			"candidate": list(40, func(i int) string { return map[bool]string{true: "o o2", false: "r new"}[i <= 7] })},
+			[]string{"-groups", "groups"}, 2, "gate: fail: group a: "},
+		// The rebuild has r at rank 2 in every query, a loss of 0.369. The candidate
+		// has it there in 10, a loss that the queries prove, and at rank 3 in 2, below
+		// new documents, two large drops.
+		"the rebuild floor": {map[string]string{"qrels": judged(12), "rebuild": list(12, func(int) string { return "o r" }),
+			"baseline":  list(12, func(int) string { return "r o" }),
+			"candidate": list(12, func(i int) string { return map[bool]string{true: "new new2 r", false: "o r"}[i <= 2] })},
+			[]string{"-baseline", "rebuild", "-max-drops", "0"}, 3, "to_judge in the report lists 4: "},
+		// q20 scores 0.5 in the serving run and has no result in the candidate's. With
+		// late, at rank 10, as good as the s of the others, it would score 0.4840.
+		"a query without results": {map[string]string{"qrels": twenty,
+			"baseline": list(20, func(i int) string {
+				return map[bool]string{true: "o o2 r o3 o4 o5 o6 o7 o8 late", false: "r " + ten + " s"}[i == 20]
+			}),
+			"candidate": list(19, func(int) string { return "r " + ten + " s" })},
+			nil, 2, "gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q20; "},
+	} {
+		f := files(t, c.files)
+		for i, a := range c.extra {
+			if p, ok := f[a]; ok {
+				c.extra[i] = p
+			}
+		}
+		if code, _, summary := gateRun(t, f, c.extra...); code != c.code || !strings.Contains(summary, c.want) {
+			t.Errorf("%s: exit %d, want %d and %q\n%s", name, code, c.code, c.want, summary)
+		}
+	}
+}
+
+// The list to judge goes by the better of a document's two places, then by query
+// and then has the baseline's before the candidate's. It has the documents of both
+// runs' top k that the qrels do not list, each once, with its place in the two.
+// Each gets the average gain of the judged documents at that place of the
+// baseline: 3 at rank 1, from 4 and 2, 0.5 at rank 2, from 1 and a grade of -2,
+// and 0 at ranks 3 and 4, where none is judged.
 func TestListToJudge(t *testing.T) {
 	hits := func(docs string) []eval.Hit {
 		var out []eval.Hit
@@ -2185,15 +2268,16 @@ func TestListToJudge(t *testing.T) {
 		}
 		return out
 	}
-	qrels := eval.Qrels{"q1": {"a": 4, "b": 1, "below": -1}, "q2": {"a": 2}}
-	base, cand := eval.Run{"q1": hits("a b c"), "q2": hits("a x y")}, eval.Run{"q1": hits("below c a"), "q2": hits("z x a")}
-	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, map[string]string{"q2": "red shoes"}, 3)
-	want := []unseen{{"q1", "", "below", 0, 1}, {"q2", "red shoes", "z", 0, 1}, {"q1", "", "c", 3, 2}, {"q2", "red shoes", "x", 2, 2}, {"q2", "red shoes", "y", 3, 0}}
+	qrels := eval.Qrels{"q1": {"a": 4, "b": 1}, "q2": {"a": 2, "low": -2}}
+	base, cand := eval.Run{"q1": hits("a b c d"), "q2": hits("a low y u")}, eval.Run{"q1": hits("z c a e"), "q2": hits("z x low v")}
+	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, map[string]string{"q2": "red shoes"}, 4)
+	want := []unseen{{"q1", "", "z", 0, 1}, {"q2", "red shoes", "z", 0, 1}, {"q1", "", "c", 3, 2}, {"q2", "red shoes", "x", 0, 2}, {"q2", "red shoes", "y", 3, 0},
+		{"q1", "", "d", 4, 0}, {"q1", "", "e", 0, 4}, {"q2", "red shoes", "u", 4, 0}, {"q2", "red shoes", "v", 0, 4}}
 	if !reflect.DeepEqual(list, want) {
 		t.Errorf("toJudge = %v, want %v", list, want)
 	}
-	supposed := eval.Qrels{"q1": {"a": 4e6, "b": 1e6, "below": 3e6, "c": 1e6}, "q2": {"a": 2e6, "z": 3e6, "x": 1e6, "y": 0}}
-	if got := supposing(qrels, base, list, 3); !reflect.DeepEqual(got, supposed) {
+	supposed := eval.Qrels{"q1": {"a": 4e6, "b": 1e6, "z": 3e6, "c": 5e5, "d": 0, "e": 0}, "q2": {"a": 2e6, "low": -2e6, "z": 3e6, "x": 5e5, "y": 0, "u": 0, "v": 0}}
+	if got := supposing(qrels, base, list, 4); !reflect.DeepEqual(got, supposed) {
 		t.Errorf("supposing = %v, want %v", got, supposed)
 	}
 }

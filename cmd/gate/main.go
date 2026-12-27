@@ -559,6 +559,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		list := toJudge(qids, qrels, base.top, cand.top, queries.Text, opt.k)
 		supposed := supposing(qrels, base.top, list, opt.k)
 		for i, qid := range qids {
+			// A query without results keeps its scores: no judgement gives it any.
+			if _, found := slices.BinarySearch(lacks, qid); found {
+				continue
+			}
 			pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
 		}
 		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); len(list) > 0 && other.Verdict != fail {
@@ -590,7 +594,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 }
 
 // unseen is a document of the top k of the baseline or the candidate that the
-// qrels do not judge, or judge below 0, with its place in each, 0 where the top
+// qrels do not list, whatever the grade, with its place in each, 0 where the top
 // k does not hold it.
 type unseen struct {
 	QID       string `json:"qid"`
@@ -616,10 +620,10 @@ func toJudge(qids []string, qrels eval.Qrels, base, cand eval.Run, texts map[str
 				}
 				doc := run[qid][i].DocID
 				u := unseen{qid, texts[qid], doc, place(base, doc), place(cand, doc)}
-				g, ok := qrels[qid][doc]
+				_, listed := qrels[qid][doc]
 				above := func(place int) bool { return place > 0 && place <= i }
 				again := len(out) > 0 && out[len(out)-1] == u
-				if (!ok || g < 0) && !above(u.Baseline) && !above(u.Candidate) && !again {
+				if !listed && !above(u.Baseline) && !above(u.Candidate) && !again {
 					out = append(out, u)
 				}
 			}
@@ -641,8 +645,8 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 			out[qid][doc] = g * unit
 		}
 		for i, h := range base[qid] {
-			if g, ok := judged[h.DocID]; ok && g >= 0 {
-				sum[i], n[i] = sum[i]+float64(g), n[i]+1
+			if g, ok := judged[h.DocID]; ok {
+				sum[i], n[i] = sum[i]+float64(max(g, 0)), n[i]+1
 			}
 		}
 	}
@@ -715,7 +719,7 @@ func readRun(path string, qrels eval.Qrels, sent []string) (eval.Run, []string, 
 	}
 	n := rise.count()
 	if 2*n > len(run) {
-		return nil, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
+		return nil, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest", path, n, len(run))
 	}
 	if n := rise.tied(); 2*n > len(run) {
 		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))

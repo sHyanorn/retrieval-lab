@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -64,19 +65,36 @@ func readObject(r io.Reader, kind string, each func(dec *jsontext.Decoder, name 
 	return nil
 }
 
-// answer is one search's part of the answer of Elasticsearch or OpenSearch to
-// an _msearch.
+// failure is the error of Elasticsearch or OpenSearch for a search or for a
+// whole _msearch.
+type failure struct {
+	Reason    string `json:"reason"`
+	RootCause []struct {
+		Reason string `json:"reason"`
+	} `json:"root_cause"`
+}
+
+// reason is the engine's first root cause, or what it says beside it.
+func (f failure) reason() string {
+	if len(f.RootCause) > 0 {
+		return f.RootCause[0].Reason
+	}
+	return f.Reason
+}
+
+// answer is one search's part of the answer to an _msearch. Clusters is there
+// for a search over several clusters, which leaves out one that is not reached.
 type answer struct {
-	Error *struct {
-		Reason    string `json:"reason"`
-		RootCause []struct {
-			Reason string `json:"reason"`
-		} `json:"root_cause"`
-	} `json:"error"`
-	TimedOut bool `json:"timed_out"`
+	Error    *failure `json:"error"`
+	TimedOut bool     `json:"timed_out"`
 	Shards   struct {
 		Failed int `json:"failed"`
 	} `json:"_shards"`
+	Clusters struct {
+		Skipped int `json:"skipped"`
+		Partial int `json:"partial"`
+		Failed  int `json:"failed"`
+	} `json:"_clusters"`
 	Hits *struct {
 		Hits []struct {
 			ID    string         `json:"_id"`
@@ -90,13 +108,11 @@ type answer struct {
 func (a answer) failed(qid string) error {
 	switch {
 	case a.Error != nil:
-		reason := a.Error.Reason
-		if len(a.Error.RootCause) > 0 {
-			reason = a.Error.RootCause[0].Reason
-		}
-		return fmt.Errorf("query %s failed: %s", qid, reason)
+		return fmt.Errorf("query %s failed: %s", qid, a.Error.reason())
 	case a.TimedOut || a.Shards.Failed > 0:
 		return fmt.Errorf("query %s has only a part of its results, as it timed out or a shard failed: send it again", qid)
+	case a.Clusters.Skipped+a.Clusters.Partial+a.Clusters.Failed > 0:
+		return fmt.Errorf("query %s has only a part of its results, as a cluster was skipped or failed: send it again", qid)
 	case a.Hits == nil:
 		return fmt.Errorf("the answer for query %s has no hits", qid)
 	}
@@ -123,6 +139,16 @@ func readJSONRun(r io.Reader, sent []string, each func(qid, rank string, score f
 		switch kind := dec.PeekKind(); {
 		case qid == "took" && kind == '0':
 			return dec.SkipValue()
+		case qid == "error" && kind == '{': // an _msearch refused as a whole, or a query of this ID
+			value, err := dec.ReadValue()
+			if err != nil {
+				return err
+			}
+			var f failure
+			if json.Unmarshal(value, &f) == nil && f.reason() != "" {
+				return fmt.Errorf("the run file is the answer to an _msearch that failed: %s", f.reason())
+			}
+			dec = jsontext.NewDecoder(bytes.NewReader(value))
 		case qid == "responses" && kind == '[':
 			var answers []answer
 			if err := json.UnmarshalDecode(dec, &answers); err != nil {

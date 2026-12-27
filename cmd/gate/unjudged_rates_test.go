@@ -1,0 +1,282 @@
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"math"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/sHyanorn/retrieval-lab/internal/eval"
+)
+
+// judgedTo are the places to which TestUnjudgedRates judges the list of the
+// unjudged documents, the first being not at all.
+var judgedTo = []int{0, 3, 5, 10}
+
+// taken is a query of a serving run and a candidate with the judgements of the
+// serving run's first documents alone, and with those of the list to judge down
+// to one of the places of judgedTo.
+type taken struct {
+	all, only, relevant [2]float64   // nDCG@10 in the two runs: as the gate has it, on judged documents only, and with the candidate's unjudged documents relevant
+	gains               [2][]float64 // the gain at each place of the two runs' top 10, or -1 for an unjudged document
+	grades              []float64    // the judged grades above 0
+}
+
+// ndcg10 is nDCG@10 of the gains at each place, with an ideal ranking of all the
+// gains in pool.
+func ndcg10(gains, pool []float64) float64 {
+	pool = slices.Clone(pool)
+	slices.SortFunc(pool, func(a, b float64) int { return cmp.Compare(b, a) })
+	sum := func(g []float64) (dcg float64) {
+		for i, v := range g[:min(10, len(g))] {
+			dcg += v / math.Log2(float64(i+2))
+		}
+		return dcg
+	}
+	if ideal := sum(pool); ideal > 0 {
+		return sum(gains) / ideal
+	}
+	return 0
+}
+
+// supposed is the two runs' nDCG@10 with the unjudged documents of run r at
+// place i at the gain that gain gives.
+func (q taken) supposed(gain func(r, i int) float64) [2]float64 {
+	pool, runs := slices.Clone(q.grades), [2][]float64{}
+	for r, gains := range q.gains {
+		runs[r] = slices.Clone(gains)
+		for i, g := range gains {
+			if g < 0 {
+				runs[r][i] = gain(r, i)
+				pool = append(pool, runs[r][i])
+			}
+		}
+	}
+	return [2]float64{ndcg10(runs[0], pool), ndcg10(runs[1], pool)}
+}
+
+// take returns the query by the places of judgedTo, or nil when the serving run
+// found nothing. depth is how many of the serving run's documents are judged by
+// full, and lowest the lowest grade above 0 of the dataset.
+func take(full map[string]int, base, cand []eval.Hit, depth int, lowest float64) []taken {
+	if len(base) == 0 {
+		return nil
+	}
+	judged := map[string]int{}
+	for _, h := range base[:min(depth, len(base))] {
+		judged[h.DocID] = full[h.DocID]
+	}
+	var out []taken
+	for _, to := range judgedTo {
+		for _, run := range [][]eval.Hit{base, cand} {
+			for _, h := range run[:min(to, len(run))] {
+				judged[h.DocID] = full[h.DocID]
+			}
+		}
+		var q taken
+		for _, g := range judged {
+			if g > 0 {
+				q.grades = append(q.grades, float64(g))
+			}
+		}
+		for r, run := range [][]eval.Hit{base, cand} {
+			q.all[r] = eval.NDCG(judged, run, 10)
+			q.only[r] = eval.NDCG(judged, slices.DeleteFunc(slices.Clone(run), func(h eval.Hit) bool { _, ok := judged[h.DocID]; return !ok }), 10)
+			for _, h := range run[:min(10, len(run))] {
+				g := -1.0
+				if v, ok := judged[h.DocID]; ok {
+					g = float64(max(v, 0))
+				}
+				q.gains[r] = append(q.gains[r], g)
+			}
+		}
+		q.relevant = q.supposed(func(r, _ int) float64 { return float64(r) * lowest })
+		out = append(out, q)
+	}
+	return out
+}
+
+// verdictOf is the gate's verdict on the two runs' scores of a draw.
+func verdictOf(draw []taken, score func(q taken) [2]float64) (string, float64) {
+	pairs := make([]pair, len(draw))
+	for i, q := range draw {
+		s := score(q)
+		pairs[i] = pair{drawIDs[i], s[0], s[1]}
+	}
+	rep := compare(pairs, nil, nil, nil, nil, defaults())
+	return rep.Verdict, rep.Change
+}
+
+// unjudgedRules are the rules B to E of D100: whether a draw that fails is one
+// that the queries cannot tell of, for its unjudged documents.
+var unjudgedRules = []func(draw []taken) bool{
+	func(draw []taken) bool {
+		_, change := verdictOf(draw, func(q taken) [2]float64 { return q.only })
+		return printed(change) >= 0
+	},
+	func(draw []taken) bool {
+		v, _ := verdictOf(draw, func(q taken) [2]float64 { return q.only })
+		return v != fail
+	},
+	func(draw []taken) bool {
+		var sum, n [10]float64
+		for _, q := range draw {
+			for i, g := range q.gains[0] {
+				if g >= 0 {
+					sum[i], n[i] = sum[i]+g, n[i]+1
+				}
+			}
+		}
+		v, _ := verdictOf(draw, func(q taken) [2]float64 {
+			return q.supposed(func(_, i int) float64 { return sum[i] / max(n[i], 1) })
+		})
+		return v != fail
+	},
+	func(draw []taken) bool {
+		v, _ := verdictOf(draw, func(q taken) [2]float64 { return q.relevant })
+		return v != fail
+	},
+}
+
+// TestUnjudgedRates measures what D100 registers on the runs that
+// scripts/gate-unjudged.py and scripts/gate-products.py write, one directory for
+// each dataset, and writes results/gate-verdicts/unjudged-SET.tsv. A line has an
+// ordered pair of two systems, or an exchange of the two, the documents of the
+// serving run that are judged, the length of the runs and the queries of a draw.
+// Then come the draws, those that pass and those that fail by rule A, and for
+// each other rule the draws that it turns from a failure into "cannot tell", and
+// how many of these pass and fail by the same rule once the list to judge is
+// judged down to place 3, 5 and 10:
+//
+//	RL_UNJUDGED_RATES=../retrieval-lab-data/unjudged/nfcorpus go test -run TestUnjudgedRates -v ./cmd/gate
+func TestUnjudgedRates(t *testing.T) {
+	dir := os.Getenv("RL_UNJUDGED_RATES")
+	if dir == "" {
+		t.Skip("set RL_UNJUDGED_RATES to a directory of runs to measure the rates of D100")
+	}
+	const draws = 200
+	full, err := read(filepath.Join(dir, "qrels.txt"), eval.ReadQrels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lowest := math.Inf(1)
+	for _, judged := range full {
+		for _, g := range judged {
+			if g > 0 {
+				lowest = min(lowest, float64(g))
+			}
+		}
+	}
+	qids := slices.Sorted(maps.Keys(full))
+	paths, err := filepath.Glob(filepath.Join(dir, "*.run"))
+	if err != nil || len(paths) != 6 {
+		t.Fatalf("%d runs in %s, %v", len(paths), dir, err)
+	}
+	var systems []string
+	runs := map[string][][]eval.Hit{}
+	for _, path := range paths {
+		run, err := read(path, eval.ReadRun)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := strings.TrimSuffix(filepath.Base(path), ".run")
+		systems = append(systems, s)
+		for _, qid := range qids {
+			runs[s] = append(runs[s], eval.Ranked(run[qid]))
+		}
+	}
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, depth := range []int{10, 20} {
+		for _, length := range []int{100, 10} {
+			pairOf := map[[2]string][][]taken{}
+			for _, x := range systems {
+				for _, y := range systems {
+					if x == y {
+						continue
+					}
+					for i, qid := range qids {
+						b, c := runs[x][i], runs[y][i]
+						pairOf[[2]string{x, y}] = append(pairOf[[2]string{x, y}], take(full[qid], b[:min(length, len(b))], c[:min(length, len(c))], depth, lowest))
+					}
+				}
+			}
+			for _, x := range systems {
+				for _, y := range systems {
+					if x == y {
+						continue
+					}
+					pairs := make([]pair, len(qids))
+					for i, qid := range qids {
+						pairs[i] = pair{qid, eval.NDCG(full[qid], runs[x][i], 10), eval.NDCG(full[qid], runs[y][i], 10)}
+					}
+					sum := summarize(pairs, defaults().drop, level)
+					measure := func(side string, one, other [][]taken) {
+						for _, n := range []int{50, 100, 300} {
+							key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%d\t%d\t%d\t%d", filepath.Base(dir), x, y, side, sum.Baseline, sum.Change, depth, length, n, draws)
+							cells.run(key, func(r *rand.Rand) []int {
+								counts := make([]int, 2+7*len(unjudgedRules))
+								for range draws {
+									at := make([][]taken, len(judgedTo))
+									for len(at[0]) < n {
+										from, i := one, r.IntN(len(qids))
+										if r.IntN(2) == 1 {
+											from = other
+										}
+										if one[i] == nil || other[i] == nil {
+											continue
+										}
+										for p := range at {
+											at[p] = append(at[p], from[i][p])
+										}
+									}
+									all := func(q taken) [2]float64 { return q.all }
+									v, _ := verdictOf(at[0], all)
+									if v == pass {
+										counts[0]++
+									}
+									if v != fail {
+										continue
+									}
+									counts[1]++
+									for j, turns := range unjudgedRules {
+										if !turns(at[0]) {
+											continue
+										}
+										c := counts[2+7*j:]
+										c[0]++
+										for p := 1; p < len(at); p++ {
+											v, _ := verdictOf(at[p], all)
+											if v == pass {
+												c[2*p-1]++
+											} else if v == fail && !turns(at[p]) {
+												c[2*p]++
+											}
+										}
+									}
+								}
+								return counts
+							})
+						}
+					}
+					one, other := pairOf[[2]string{x, y}], pairOf[[2]string{y, x}]
+					measure(sideOf(sum), one, one)
+					if x < y {
+						measure("exchange", one, other)
+					}
+				}
+			}
+		}
+	}
+	header := "dataset\tbaseline\tcandidate\ttruth\tmean\tchange\tjudged\tlength\tqueries\tdraws\tpassed\tfailed"
+	for _, rule := range "BCDE" {
+		header += fmt.Sprintf("\t%[1]c_turned\t%[1]c_pass3\t%[1]c_fail3\t%[1]c_pass5\t%[1]c_fail5\t%[1]c_pass10\t%[1]c_fail10", rule)
+	}
+	cells.write(t, "unjudged-"+filepath.Base(dir)+".tsv", header)
+}

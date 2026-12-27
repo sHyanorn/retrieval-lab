@@ -82,7 +82,7 @@ The candidate fails when one of these holds:
 Three things to watch:
 
 - **Up to five broken queries can pass.** List those that matter with `-must`, or allow none with `-max-drops 0`, which also blocks many good candidates.
-- **Documents that nobody judged** count as not relevant, so a new engine can lose for finding good ones. Such a loss gets `cannot tell`, and the report [lists the documents to judge](docs/GATE.md#documents-that-nobody-has-judged).
+- **Documents that nobody judged** count as not relevant, so a new engine can lose for finding good ones. Where the serving search's own results are judged, the good and the bad, such a loss gets `cannot tell`, and the report [lists the documents to judge](docs/GATE.md#documents-that-nobody-has-judged).
 - **A rebuilt approximate index** moves queries by itself. Give the runs of three rebuilds, with other seeds, as further `-baseline` flags to [allow for it](docs/GATE.md#rebuilds-of-an-approximate-index).
 
 [GATE.md](docs/GATE.md) has every rule, flag and error, and how to read the output.

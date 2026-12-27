@@ -4,7 +4,7 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## gate-v0.6.0 - DATE
 
-Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when its loss may come from documents that the qrels do not judge. Every candidate that passed on the same files still passes.
+Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when the qrels judge at least 80% of the serving run's top 10 and its loss may come from documents that they do not judge. With qrels that list relevant documents alone, as those made from purchases or clicks, nothing changes. Every candidate that passed on the same files still passes.
 
 **What to do:**
 
@@ -12,11 +12,11 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 - **If you get the new line,** judge the documents of `to_judge` in the report, from the top, add them to the qrels and run the same command again. The candidate then passes, fails, or needs more queries.
 - **If you threw a new search away** because the gate failed it on judgements made from the old one's results, gate it again.
 
-**Why:** most teams start with judgements of what the serving search found, and a better search finds other documents. With 100 queries and the serving run's top 10 judged, gate-v0.5.0 failed 30% of the better candidates on five public collections and all of them on Wayfair's product searches. **What it costs:** on such judgements a worse candidate gets `cannot tell` too, until the list is judged ([D100](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+**Why:** most teams start with judgements of what the serving search found, and a better search finds other documents. With 100 queries and the serving run's top 10 judged, gate-v0.5.0 failed 30% of the better candidates on five public collections and all of them on Wayfair's product searches. **What it costs:** on such judgements a worse candidate gets `cannot tell` too, even a broken one, until the list is judged. The line says how many of the known relevant documents it lost, which are nearly all where the search is broken ([D100](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
 ### Changed
 
-- **A failure by the large drops or by the mean stands only if the candidate also fails with each unjudged document at the average grade of the judged ones at its place in the serving run.** Else the verdict is `cannot tell`, and the last line says how many documents to judge: `gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists 1276: judge the first 300 and gate again`. A lost `-must` query and missing results fail as before.
+- **A failure by the large drops or by the mean stands only if the candidate also fails with each unjudged document at the average grade of the judged ones at its place in the serving run.** Else the verdict is `cannot tell`, and the last line says how many documents to judge: `gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 137 of the 741 relevant ones in the baseline's; to_judge in the report lists 1276: judge the first 300 and gate again`. The rule holds back where more than 0.2 of the serving run's top 10 is unjudged. A lost `-must` query and missing results fail as before.
 - The errors for a run that lacks queries, for one whose order is in the ranks alone and for a TREC line with too many fields say what to write in JSON too.
 
 ### Added

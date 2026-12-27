@@ -62,7 +62,7 @@ The candidate fails when any of these holds, with the default flags:
 3. **The mean falls.** The paired t 95% interval of the change in the mean lies wholly below 0. With `-max-loss`, it lies wholly below minus that loss.
 4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run, unless the qrels judge a document of that ID; the line of any other document counts as an answer.
 
-**A loss that nobody has judged is no failure.** Where rule 2 or 3 would fail the candidate for ranking documents that the qrels do not list, the verdict is `cannot tell`, and the report lists [the documents to judge](#documents-that-nobody-has-judged).
+**A loss that nobody has judged is no failure.** Where rule 2 or 3 would fail the candidate for ranking documents that the qrels do not list, and the serving run's own are judged, the verdict is `cannot tell`, and the report lists [the documents to judge](#documents-that-nobody-has-judged).
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
@@ -108,9 +108,13 @@ A candidate that no rule fails passes when the queries show that the average los
 
 Most teams start with judgements of what the serving search found. A new search finds other documents, and one that the qrels do not list counts as not relevant. With 100 queries and the serving run's top 10 judged, gate-v0.5.0 therefore failed 30% of the better candidates on five public collections, and all of them on [WANDS](#how-often-each-verdict-comes). Now the last line names them:
 
-`gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists 1276: judge the first 300 and gate again`
+`gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 137 of the 741 relevant ones in the baseline's; to_judge in the report lists 1276: judge the first 300 and gate again`
+
+**When most of the known relevant documents are lacking, look at the search first.** It may be broken: judging hundreds of random documents tells you no more. On NFCorpus six better or equal searches lacked 13% to 39% of them, and one that answers half of the queries with random documents more than half ([D100](DECISIONS.md)).
 
 **The rule.** The gate supposes that each unjudged document is as good as the judged ones at its place in the serving run are on average. When rules 2 and 3 fail the candidate even so, it fails. When they do not, it gets `cannot tell`. A lost `-must` query and missing results fail it in any case.
+
+**It applies when the qrels judge at least 80% of the serving run's top 10,** the bad results too, with the grade 0. The summary's second line shows the unjudged share. Qrels that list relevant documents alone, as those made from purchases or clicks, say nothing of the others, and a loss fails the candidate there as before. To use the rule, judge the serving run's top 10 first.
 
 **What to do.** Judge the documents of `to_judge`, from the top, and add a line to the qrels for each, with the grade 0 for one that is not relevant. Then run the same command again. This writes a line for each of the first 300, whose grade you put in place of `GRADE`:
 
@@ -131,11 +135,11 @@ The list goes by place, the first results of both runs first, so you can stop an
 
 Most of the others still cannot be told apart, which more judged queries settle.
 
-**What it costs.** While only the serving run's top 10 is judged, a worse candidate gets `cannot tell` too, and the gate fails one only for a lost `-must` query or missing results. Status 3 keeps the job red. If your workflow [lets status 3 through](#in-ci), use the line given there, which stops at these.
+**What it costs.** While only the serving run's top 10 is judged, a worse candidate gets `cannot tell` too, a broken one as well, and the gate fails one only for a lost `-must` query or missing results. On WANDS with all its judgements, 44% of the worse candidates that gate-v0.5.0 failed with 100 queries still fail: they lose less than 10%, and most find more products that nobody has judged than the serving search does. Status 3 keeps the job red. If your workflow [lets status 3 through](#in-ci), use the line given there, which stops at these.
 
 ## How often each verdict comes
 
-Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags, and every document that the qrels do not list counts as not relevant.
+Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags, and every document that the qrels do not list counts as not relevant. The rule on [unjudged documents](#documents-that-nobody-has-judged) is not in these tables: it makes some of their failures `cannot tell`, and no other verdict changes.
 
 - **WANDS** is Wayfair's: 480 queries, 42,994 products and 233,448 judgements, under the [MIT licence](https://github.com/wayfair/WANDS). The rule and what it had to reach were [written down](DECISIONS.md) before the data was downloaded (D096).
 - **ESCI** is Amazon's: the 22,458 US queries of the test set of its [Shopping Queries Dataset](https://github.com/amazon-science/esci-data), with 360,873 products, under the Apache licence 2.0. It was looked at when the rule was made (D095), so it does not test the rule as WANDS does.

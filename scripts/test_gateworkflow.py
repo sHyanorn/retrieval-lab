@@ -66,7 +66,7 @@ def installed(tmp_path_factory):
     (1, True, False, 3, "gate: cannot tell: the average "),
     (1, True, True, 0, "gate: cannot tell: the average "),
     (20, True, True, 1, "gate: fail: searches that got much worse: 20, "),
-    (20, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists 60: "),
+    (20, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 0 of the 20 relevant ones in the baseline's; to_judge in the report lists 60: "),
     (20, False, True, 1, "gate: cannot tell: the loss may come from documents that nobody has judged; "),
 ], ids=["passes", "fails", "cannot tell", "let through", "fails even so", "unjudged", "unjudged even so"])
 def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdict):

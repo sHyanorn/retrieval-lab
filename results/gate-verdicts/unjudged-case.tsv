@@ -1,13 +1,21 @@
-dataset	baseline	candidate	full	change	low	high	first	to_judge	after_300	after_all
-nfcorpus	bm25	tfidf	fail	-0.0129	-0.0249	-0.0010	fail	0	-	-
-nfcorpus	bm25	lsa	fail	-0.0330	-0.0563	-0.0098	fail	0	-	-
-nfcorpus	bm25	mix	pass	+0.0014	-0.0149	+0.0176	cannot tell	1276	cannot tell	cannot tell
-nfcorpus	tfidf	bm25	pass	+0.0129	+0.0010	+0.0249	cannot tell	1010	cannot tell	pass
-nfcorpus	tfidf	lsa	cannot tell	-0.0201	-0.0421	+0.0019	cannot tell	1768	cannot tell	fail
-nfcorpus	tfidf	mix	pass	+0.0143	+0.0003	+0.0284	cannot tell	1113	cannot tell	pass
-nfcorpus	lsa	bm25	pass	+0.0330	+0.0098	+0.0563	cannot tell	1544	cannot tell	pass
-nfcorpus	lsa	tfidf	pass	+0.0201	-0.0019	+0.0421	cannot tell	1392	cannot tell	pass
-nfcorpus	lsa	mix	pass	+0.0344	+0.0202	+0.0487	cannot tell	969	pass	pass
-nfcorpus	mix	bm25	cannot tell	-0.0014	-0.0176	+0.0149	cannot tell	941	cannot tell	pass
-nfcorpus	mix	tfidf	fail	-0.0143	-0.0284	-0.0003	fail	0	-	-
-nfcorpus	mix	lsa	fail	-0.0344	-0.0487	-0.0202	fail	0	-	-
+dataset	baseline	candidate	full	change	low	high	first	to_judge	after_300	after_all	lacks	relevant
+nfcorpus	bm25	tfidf	fail	-0.0129	-0.0249	-0.0010	fail	0	-	-	-	-
+nfcorpus	bm25	lsa	fail	-0.0330	-0.0563	-0.0098	fail	0	-	-	-	-
+nfcorpus	bm25	mix	pass	+0.0014	-0.0149	+0.0176	cannot tell	1276	cannot tell	cannot tell	137	741
+nfcorpus	bm25	half random	fail	-0.1668	-0.1978	-0.1358	cannot tell	1528	cannot tell	fail	401	741
+nfcorpus	bm25	random	fail	-0.3117	-0.3460	-0.2774	cannot tell	3073	cannot tell	fail	739	741
+nfcorpus	tfidf	bm25	pass	+0.0129	+0.0010	+0.0249	cannot tell	1010	cannot tell	pass	125	701
+nfcorpus	tfidf	lsa	cannot tell	-0.0201	-0.0421	+0.0019	cannot tell	1768	cannot tell	fail	250	701
+nfcorpus	tfidf	mix	pass	+0.0143	+0.0003	+0.0284	cannot tell	1113	cannot tell	pass	91	701
+nfcorpus	tfidf	half random	fail	-0.1526	-0.1826	-0.1225	cannot tell	1480	cannot tell	fail	364	701
+nfcorpus	tfidf	random	fail	-0.2934	-0.3277	-0.2591	cannot tell	2974	cannot tell	fail	700	701
+nfcorpus	lsa	bm25	pass	+0.0330	+0.0098	+0.0563	cannot tell	1544	cannot tell	pass	281	727
+nfcorpus	lsa	tfidf	pass	+0.0201	-0.0019	+0.0421	cannot tell	1392	cannot tell	pass	276	727
+nfcorpus	lsa	mix	pass	+0.0344	+0.0202	+0.0487	cannot tell	969	pass	pass	134	727
+nfcorpus	lsa	half random	fail	-0.1421	-0.1713	-0.1129	cannot tell	1476	cannot tell	fail	377	727
+nfcorpus	lsa	random	fail	-0.2777	-0.3117	-0.2436	cannot tell	2972	cannot tell	fail	726	727
+nfcorpus	mix	bm25	cannot tell	-0.0014	-0.0176	+0.0149	cannot tell	941	cannot tell	pass	185	789
+nfcorpus	mix	tfidf	fail	-0.0143	-0.0284	-0.0003	fail	0	-	-	-	-
+nfcorpus	mix	lsa	fail	-0.0344	-0.0487	-0.0202	fail	0	-	-	-	-
+nfcorpus	mix	half random	fail	-0.1585	-0.1897	-0.1274	cannot tell	1528	cannot tell	fail	408	789
+nfcorpus	mix	random	fail	-0.3095	-0.3448	-0.2741	cannot tell	3070	cannot tell	fail	787	789

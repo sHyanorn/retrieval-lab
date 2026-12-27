@@ -1014,14 +1014,14 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What follows from it for the list: 300 documents are much for 50 queries and little for 300. docs/GATE.md shows both sets by the number of queries, and says that the list may take several rounds
 - Result, the case that this entry starts from, by the command itself on all 323 queries of NFCorpus, in `results/gate-verdicts/unjudged-case.tsv`. The six candidates that pass by the full qrels, with the change there:
 
-  | Serving run to candidate | Change by the full qrels | First verdict | To judge | After 300 | After all |
-  |---|---|---|---|---|---|
-  | bm25 to mix | +0.0014 [-0.0149, +0.0176] | cannot tell | 1276 | cannot tell | cannot tell |
-  | tfidf to bm25 | +0.0129 [+0.0010, +0.0249] | cannot tell | 1010 | cannot tell | pass |
-  | tfidf to mix | +0.0143 [+0.0003, +0.0284] | cannot tell | 1113 | cannot tell | pass |
-  | lsa to bm25 | +0.0330 [+0.0098, +0.0563] | cannot tell | 1544 | cannot tell | pass |
-  | lsa to tfidf | +0.0201 [-0.0019, +0.0421] | cannot tell | 1392 | cannot tell | pass |
-  | lsa to mix | +0.0344 [+0.0202, +0.0487] | cannot tell | 969 | pass | pass |
+  | Serving run to candidate | Change by the full qrels | First verdict | To judge | After 300 | After all | Relevant documents of the serving run's top 10 that the candidate's lacks |
+  |---|---|---|---|---|---|---|
+  | bm25 to mix | +0.0014 [-0.0149, +0.0176] | cannot tell | 1276 | cannot tell | cannot tell | 137 of 741 |
+  | tfidf to bm25 | +0.0129 [+0.0010, +0.0249] | cannot tell | 1010 | cannot tell | pass | 125 of 701 |
+  | tfidf to mix | +0.0143 [+0.0003, +0.0284] | cannot tell | 1113 | cannot tell | pass | 91 of 701 |
+  | lsa to bm25 | +0.0330 [+0.0098, +0.0563] | cannot tell | 1544 | cannot tell | pass | 281 of 727 |
+  | lsa to tfidf | +0.0201 [-0.0019, +0.0421] | cannot tell | 1392 | cannot tell | pass | 276 of 727 |
+  | lsa to mix | +0.0344 [+0.0202, +0.0487] | cannot tell | 969 | pass | pass | 134 of 727 |
 
 - What follows from the case: all six name the missing judgements, and five pass once the list is judged. The sixth is no better by the full qrels than its interval says, and ends as the usual `cannot tell`: a pool of two runs has fewer relevant documents in its ideal ranking than the full qrels, so its scores differ from theirs
 - In the gate: a document that both runs hold at different places takes the gain of the better one, which the draws above, with the serving run's top 10 judged, did not need. The report's `to_judge` holds the list and is empty with every other verdict, and `failures` is empty with this one. The other ways to list it, a file of its own or a column of the summary, need a flag or do not fit a thousand lines
@@ -1033,6 +1033,38 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Amended, WANDS: D was measured on it before this amendment, and the columns of the other rules were read. It is no unseen data for D2, whose number does not come from it. The chosen rule is counted there with the qrels as they are, and the result says that it is a second look
 - Amended, reported without a threshold and without a part in the choice: rule D3, which is D with the average at a place taken over all documents that the serving run has there, an unjudged one counting 0. It needs no share. Where the top 10 is judged it is D, and where only relevant documents are listed it supposes as much of an unlisted document as the serving run is known to reach
 - Amended, reported without a threshold, broken candidates: the serving run with random documents in place of the results of every query, and of half of the queries, the documents drawn from those that any of the six runs holds. Counted with the serving run's top 10 judged and with the qrels as they are. Where the verdict is `cannot tell`, the last line has to say how many of the relevant documents in the serving run's top 10 the candidate's lacks, so that a broken search shows
+- Result of the amendment, counted once on 2026-12-27 by the code of de66ef4, in `results/gate-verdicts/unjudged-given-*.tsv`. Of the worse draws of 100 queries that fail by rule A, with the qrels as they are, those that still fail, in the one of the five datasets that keeps the fewest and on WANDS:
+
+  | Rule | Runs of 100 | Runs of 10 | WANDS, 100 | WANDS, 10 |
+  |---|---|---|---|---|
+  | D | 0.0% | 0.3% | 43.5% | 46.0% |
+  | D2 | 100.0% | 100.0% | 43.5% | 46.2% |
+  | D3 | 80.6% | 80.8% | 46.7% | 49.5% |
+
+- The choice: D fails criterion 3, D2 meets all three and is taken. D3 would fail it on SciFact. The gate had rule D on this branch from da54a81 to the commit of this result, in no release
+- Result, WANDS, a second look: D2 misses there what criterion 3 asks of the five datasets. The qrels of WANDS hold products of grade 0, and 10% to 15% of the serving run's top 10 is unjudged, so the rule applies. Its 11 worse candidates lose 2.9% to 9.8%, and 9 of them hold more unjudged products than the serving run. By these judgements nobody can say what those are worth, and rule A counts them as nothing. So with nearly complete judgements too, a small loss can wait for some more of them
+- Result, broken candidates, the draws of 100 queries that fail by A, D and D2, both ways to break a search together, with runs of 100 documents:
+
+  | Qrels | Five datasets | WANDS |
+  |---|---|---|
+  | the serving run's top 10 | 99.6%, 0.0%, 0.0% | 100.0%, 0.0%, 0.0% |
+  | as they are | 99.5%, 0.8%, 99.5% | 100.0%, 0.0%, 9.5% |
+
+- What follows for a broken search: where the serving run's top 10 is judged, no rule here tells one from a new search that finds other documents. The last line therefore gives the relevant documents that it lost. On NFCorpus, by the command itself, the six candidates above lack 13% to 39% of them, one with random documents for half of the queries more than half, and one with random documents alone nearly all. Once the list is judged, each of the broken ones fails:
+
+  | Serving run to candidate | Change by the full qrels | First verdict | To judge | After 300 | After all | Lacks |
+  |---|---|---|---|---|---|---|
+  | bm25 to half random | -0.1668 [-0.1978, -0.1358] | cannot tell | 1528 | cannot tell | fail | 401 of 741 |
+  | bm25 to random | -0.3117 [-0.3460, -0.2774] | cannot tell | 3073 | cannot tell | fail | 739 of 741 |
+  | tfidf to half random | -0.1526 [-0.1826, -0.1225] | cannot tell | 1480 | cannot tell | fail | 364 of 701 |
+  | tfidf to random | -0.2934 [-0.3277, -0.2591] | cannot tell | 2974 | cannot tell | fail | 700 of 701 |
+  | lsa to half random | -0.1421 [-0.1713, -0.1129] | cannot tell | 1476 | cannot tell | fail | 377 of 727 |
+  | lsa to random | -0.2777 [-0.3117, -0.2436] | cannot tell | 2972 | cannot tell | fail | 726 of 727 |
+  | mix to half random | -0.1585 [-0.1897, -0.1274] | cannot tell | 1528 | cannot tell | fail | 408 of 789 |
+  | mix to random | -0.3095 [-0.3448, -0.2741] | cannot tell | 3070 | cannot tell | fail | 787 of 789 |
+
+- Limit of D2: qrels that list relevant documents alone, for a serving run with 8 or more of them in its first 10, look like judged ones, and there it fails nothing that D would not
+- Corrected 2026-12-27: with the top 20 judged and runs of 10 documents, the first count cut the serving run at 10 documents before it took the top 20, and so judged 10. Those lines of `unjudged-*.tsv` are counted again, and no other line changed. No criterion and no number above comes from them
 
 ## D101 A red job says why, and the worst queries say which documents fell
 - Date: 2026-12-27

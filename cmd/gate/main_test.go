@@ -2075,14 +2075,14 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 	for i := 1; i <= n; i++ {
 		judged += fmt.Sprintf("q%02[1]d 0 r 1\nq%02[1]d 0 o 0\n", i)
 	}
-	line := func(docs int, first string) string {
-		return fmt.Sprintf("gate: cannot tell: the loss may come from documents that nobody has judged; to_judge in the report lists %d: judge %s and gate again\n", docs, first)
+	line := func(lost, docs int, first string) string {
+		return fmt.Sprintf("gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks %d of the 12 relevant ones in the baseline's; to_judge in the report lists %d: judge %s and gate again\n", lost, docs, first)
 	}
 	serving := func(int) string { return "r o" }
 	found := list(func(int) string { return "new r o" })
 	f := files(t, map[string]string{"qrels": judged, "baseline": list(serving), "candidate": found, "must": "q03\n", "groups": "q01\ta\nq02\ta\nq03\ta\nq04\ta\nq05\ta\nq06\ta\nq07\ta\n"})
 	code, rep, summary := gateRun(t, f, "-must", f["must"], "-groups", f["groups"])
-	if code != 3 || rep.Verdict != cannotTell || rep.Pass || len(rep.Failures) != 0 || rep.MoreQueries != 0 || !rep.Groups[0].Pass || len(rep.ToJudge) != n || !strings.HasSuffix(summary, line(n, "them")) {
+	if code != 3 || rep.Verdict != cannotTell || rep.Pass || len(rep.Failures) != 0 || rep.MoreQueries != 0 || !rep.Groups[0].Pass || len(rep.ToJudge) != n || !strings.HasSuffix(summary, line(0, n, "them")) {
 		t.Errorf("a new document at rank 1: exit %d, %+v\n%s", code, rep, summary)
 	}
 	// Judged as the list asks, the same command passes the candidate or fails it.
@@ -2107,8 +2107,9 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 		"new documents where the serving run has no relevant one": {list(func(int) string { return "o new r" }), nil, "gate: fail: the average search got worse"},
 		"a query of -must lost":                                   {list(func(i int) string { return map[bool]string{true: "new o", false: "new r o"}[i == 3] }), []string{"-must", f["must"]}, "gate: fail: searches of -must "},
 		"a query without results":                                 {strings.ReplaceAll(found, "q03 ", "other "), nil, "gate: fail: searches with good results in the baseline run and none in the candidate's"},
-		"with -max-drops":                                         {list(func(int) string { return "new o x r" }), []string{"-max-drops", "0"}, line(2*n, "them")},
-		"a group that is worse":                                   {list(func(i int) string { return map[bool]string{true: "new r o", false: "r o"}[i <= 7] }), []string{"-groups", f["groups"], "-max-loss", "30%"}, line(7, "them")},
+		"with -max-drops":                                         {list(func(int) string { return "new o x r" }), []string{"-max-drops", "0"}, line(0, 2*n, "them")},
+		"a broken search, with documents nobody has seen":         {list(func(int) string { return "x1 x2 x3 x4" }) + "q01 Q0 o 5 1 t\n", nil, line(12, 4*n, "them")},
+		"a group that is worse":                                   {list(func(i int) string { return map[bool]string{true: "new r o", false: "r o"}[i <= 7] }), []string{"-groups", f["groups"], "-max-loss", "30%"}, line(0, 7, "them")},
 	} {
 		if err := os.WriteFile(f["candidate"], []byte(c.candidate), 0o644); err != nil {
 			t.Fatal(err)
@@ -2119,8 +2120,53 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 		}
 	}
 	for docs, first := range map[int]string{300: "them", 301: "the first 300"} {
-		if got := "gate: cannot tell: " + reason(report{ToJudge: make([]unseen, docs)}) + "\n"; got != line(docs, first) {
-			t.Errorf("%d documents: %q, want %q", docs, got, line(docs, first))
+		if got := "gate: cannot tell: " + reason(report{K: 10, known: 12, lost: 5, ToJudge: make([]unseen, docs)}) + "\n"; got != line(5, docs, first) {
+			t.Errorf("%d documents: %q, want %q", docs, got, line(5, docs, first))
+		}
+	}
+}
+
+// Qrels that list relevant documents alone, as those made from purchases do, say
+// nothing of the others. The candidate that loses the relevant document of 12 of
+// 20 queries fails, though every other document in both runs is unjudged and the
+// judged ones have the full grade at rank 1. So it does where a fifth of the
+// serving run's top 10 and one document more are unjudged, and not where it is a
+// fifth: of the 200 results, u9 and u10 of each query, and u8 of q1 (D100).
+func TestQrelsOfRelevantDocumentsAlone(t *testing.T) {
+	ten := func(lost int) string {
+		var b strings.Builder
+		for i := 1; i <= 20; i++ {
+			docs := []string{fmt.Sprintf("r%d", i)}
+			if i <= lost {
+				docs[0] = "new"
+			}
+			for j := 2; j <= 10; j++ {
+				docs = append(docs, fmt.Sprintf("u%d", j))
+			}
+			for j, d := range docs {
+				fmt.Fprintf(&b, "q%d Q0 %s %d %d t\n", i, d, j+1, 100-j)
+			}
+		}
+		return b.String()
+	}
+	judged := func(u8 int) string {
+		q := relevantAlone(20)
+		for i := 1; i <= 20; i++ {
+			for j := 2; j <= 8; j++ {
+				if j < 8 || i > u8 {
+					q += fmt.Sprintf("q%d 0 u%d 0\n", i, j)
+				}
+			}
+		}
+		return q
+	}
+	for name, c := range map[string]struct {
+		qrels string
+		code  int
+	}{"relevant alone": {relevantAlone(20), 2}, "a fifth unjudged": {judged(0), 3}, "one more unjudged": {judged(1), 2}} {
+		f := files(t, map[string]string{"qrels": c.qrels, "baseline": ten(0), "candidate": ten(12)})
+		if code, rep, summary := gateRun(t, f); code != c.code || (len(rep.ToJudge) > 0) != (code == 3) {
+			t.Errorf("%s: exit %d, want %d\n%s", name, code, c.code, summary)
 		}
 	}
 }

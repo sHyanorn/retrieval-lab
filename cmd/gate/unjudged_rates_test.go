@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -417,6 +418,9 @@ func TestStatedUnjudgedRates(t *testing.T) {
 	sum := func(sets []string, truth, judged, length, queries string) map[string]int {
 		total := map[string]int{}
 		for _, set := range sets {
+			if judged == "given" || truth == "broken" {
+				set = "given-" + set
+			}
 			b, err := os.ReadFile(filepath.Join(verdictResults, "unjudged-"+set+".tsv"))
 			if err != nil {
 				t.Fatal(err)
@@ -464,6 +468,30 @@ func TestStatedUnjudgedRates(t *testing.T) {
 		}
 		states(log, "| "+rule+" |"+row+"\n")
 	}
+	// Criterion 3, on the qrels as they are: of the worse draws that fail by rule
+	// A, those that still fail, in the dataset with the fewest.
+	keeps := func(sets []string, rule, length string) float64 {
+		least := 1.0
+		for _, set := range sets {
+			n := sum([]string{set}, "worse", "given", length, "100")
+			least = min(least, float64(fails(n, rule))/float64(n["failed"]))
+		}
+		return 100 * least
+	}
+	for _, rule := range []string{"D", "D2", "D3"} {
+		long, cut := keeps(five, rule, "100"), keeps(five, rule, "10")
+		if (min(long, cut) >= 90) != (rule == "D2") {
+			t.Errorf("rule %s keeps %.1f%% and %.1f%%", rule, long, cut)
+		}
+		states(log, fmt.Sprintf("| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% |\n", rule, long, cut, keeps([]string{"wands"}, rule, "100"), keeps([]string{"wands"}, rule, "10")))
+	}
+	for _, judged := range []string{"10", "given"} {
+		n, w := sum(five, "broken", judged, "100", "100"), sum([]string{"wands"}, "broken", judged, "100", "100")
+		states(log, fmt.Sprintf("| %s | %s, %s, %s | %s, %s, %s |\n", map[string]string{"10": "the serving run's top 10", "given": "as they are"}[judged],
+			percent(n["failed"], n["draws"]), percent(fails(n, "D"), n["draws"]), percent(fails(n, "D2"), n["draws"]),
+			percent(w["failed"], w["draws"]), percent(fails(w, "D"), w["draws"]), percent(fails(w, "D2"), w["draws"])))
+	}
+	states(page, fmt.Sprintf("On WANDS with all its judgements, %.0f%% of the worse candidates that gate-v0.5.0 failed with 100 queries still fail", keeps([]string{"wands"}, "D2", "100")))
 	// What the list settles, of the draws that rule D turns.
 	settled := func(path string, sets []string, name, truth, queries string) {
 		n := sum(sets, truth, "10", "100", queries)
@@ -514,14 +542,15 @@ func TestStatedUnjudgedRates(t *testing.T) {
 		t.Errorf("%d of %d better draws of WANDS fail by rule A, not all", wands["failed"], wands["draws"])
 	}
 	// The case that D100 starts from: a line of its table for each candidate that
-	// passes by the full qrels, each of which has a list to judge.
+	// passes by the full qrels and each broken one, all of which have a list to
+	// judge.
 	b, err := os.ReadFile(filepath.Join(verdictResults, "unjudged-case.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
-		if f := strings.Split(line, "\t"); f[3] == pass {
-			states(log, fmt.Sprintf("| %s to %s | %s [%s, %s] | %s | %s | %s | %s |", f[1], f[2], f[4], f[5], f[6], f[7], f[8], f[9], f[10]))
+		if f := strings.Split(line, "\t"); f[3] == pass || strings.HasSuffix(f[2], "random") {
+			states(log, fmt.Sprintf("| %s to %s | %s [%s, %s] | %s | %s | %s | %s | %s of %s |", f[1], f[2], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12]))
 			if f[7] != cannotTell || f[8] == "0" {
 				t.Errorf("%s to %s: %s, %s documents to judge", f[1], f[2], f[7], f[8])
 			}
@@ -638,7 +667,10 @@ func TestUnjudgedGiven(t *testing.T) {
 // from the full qrels, then all of them, runs the same command again each time and
 // writes the verdicts, beside that of the full qrels, to
 // results/gate-verdicts/unjudged-case.tsv. A query for which a system found nothing
-// has the line that says so:
+// has the line that says so. For each serving run a candidate with random
+// documents for every query, and one with them for every other query, stand beside
+// these. The last columns are the relevant documents in the serving run's top 10
+// that the first verdict's line says the candidate lacks, and all of them:
 //
 //	RL_UNJUDGED_CASE=../retrieval-lab-data/unjudged/nfcorpus go test -run TestUnjudgedCase -v ./cmd/gate
 func TestUnjudgedCase(t *testing.T) {
@@ -665,18 +697,46 @@ func TestUnjudgedCase(t *testing.T) {
 			contents[s] += qid + " Q0 none 1 0 none\n"
 		}
 	}
+	held := map[string]bool{}
+	for _, run := range runs {
+		for _, hits := range run {
+			for _, h := range hits {
+				held[h.DocID] = true
+			}
+		}
+	}
+	docs, r := slices.Sorted(maps.Keys(held)), rand.New(rand.NewPCG(100, 2))
+	for _, s := range systems {
+		for i, qid := range slices.Sorted(maps.Keys(full)) {
+			for place, d := range r.Perm(len(docs))[:10] {
+				line := fmt.Sprintf("%s Q0 %s %d %d random\n", qid, docs[d], place+1, 10-place)
+				if contents[s+" random"] += line; i%2 == 0 {
+					contents[s+" half random"] += line
+				}
+			}
+			if i%2 == 1 {
+				for place, h := range eval.Ranked(runs[s][qid])[:min(10, len(runs[s][qid]))] {
+					contents[s+" half random"] += fmt.Sprintf("%s Q0 %s %d %d t\n", qid, h.DocID, place+1, 10-place)
+				}
+			}
+		}
+	}
 	f := files(t, contents)
-	out := "dataset\tbaseline\tcandidate\tfull\tchange\tlow\thigh\tfirst\tto_judge\tafter_300\tafter_all\n"
+	out := "dataset\tbaseline\tcandidate\tfull\tchange\tlow\thigh\tfirst\tto_judge\tafter_300\tafter_all\tlacks\trelevant\n"
 	for _, x := range systems {
-		for _, y := range systems {
+		for _, y := range append(slices.Clone(systems), x+" half random", x+" random") {
 			if x == y {
 				continue
 			}
+			lacks := "-\t-"
 			judge := func(qrels string) report {
 				code, rep, summary := gateRun(t, map[string]string{"qrels": files(t, map[string]string{"q": qrels})["q"], "baseline": f[x], "candidate": f[y]})
 				lines := strings.Split(strings.TrimSpace(summary), "\n")
 				if t.Logf("%s to %s: %s", x, y, lines[len(lines)-1]); code == 1 {
 					t.FailNow()
+				}
+				if m := regexp.MustCompile(` lacks (\d+) of the (\d+) relevant ones `).FindStringSubmatch(summary); m != nil && lacks == "-\t-" {
+					lacks = m[1] + "\t" + m[2]
 				}
 				return rep
 			}
@@ -698,8 +758,8 @@ func TestUnjudgedCase(t *testing.T) {
 				}
 			}
 			n := len(first.ToJudge)
-			out += fmt.Sprintf("%s\t%s\t%s\t%s\t%+.4f\t%+.4f\t%+.4f\t%s\t%d\t%s\t%s\n", filepath.Base(dir), x, y,
-				truth.Verdict, truth.Change, truth.Interval[0], truth.Interval[1], first.Verdict, n, cmp.Or(after[300], "-"), cmp.Or(after[n], "-"))
+			out += fmt.Sprintf("%s\t%s\t%s\t%s\t%+.4f\t%+.4f\t%+.4f\t%s\t%d\t%s\t%s\t%s\n", filepath.Base(dir), x, strings.TrimPrefix(y, x+" "),
+				truth.Verdict, truth.Change, truth.Interval[0], truth.Interval[1], first.Verdict, n, cmp.Or(after[300], "-"), cmp.Or(after[n], "-"), lacks)
 		}
 	}
 	if err := os.WriteFile(filepath.Join(verdictResults, "unjudged-case.tsv"), []byte(out), 0o644); err != nil {

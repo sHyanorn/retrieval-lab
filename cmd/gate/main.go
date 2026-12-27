@@ -43,8 +43,8 @@
 //
 // A candidate that fails by the sign test, -max-drops or an interval is judged once
 // more with each document that the qrels do not judge at the average gain of the
-// judged ones at its place in the baseline's top k. It fails only if it fails then
-// too (D100).
+// judged ones at its place in the baseline's top k, where the qrels judge at least
+// four fifths of that top k. It fails only if it fails then too (D100).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
@@ -159,6 +159,12 @@ const version = "gate-v0.6.0"
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
 const level = 0.025
+
+// mostUnjudged is the unjudged share of the baseline's top k up to which its
+// judged documents say what an unjudged one is worth. Qrels that list relevant
+// documents alone have a higher share in most searches, and would make every
+// document that they do not list a relevant one (D100).
+const mostUnjudged = 0.2
 
 func defaults() options {
 	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, maxLoss: loss{text: "5%", value: 0.05, share: true}}
@@ -283,6 +289,7 @@ type report struct {
 	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
+	known, lost      int          // with ToJudge, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
 
@@ -548,7 +555,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	}
 	lacks := unanswered(qrels, cand.top)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
-	if rep.Verdict == fail {
+	if rep.Verdict == fail && printed(base.unjudged) <= printed(mostUnjudged) {
 		list := toJudge(qids, qrels, base.top, cand.top, queries.Text, opt.k)
 		supposed := supposing(qrels, base.top, list, opt.k)
 		for i, qid := range qids {
@@ -556,6 +563,16 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
 			rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
+			for qid, hits := range base.top {
+				for _, h := range hits {
+					if qrels[qid][h.DocID] > 0 {
+						rep.known++
+						if !slices.ContainsFunc(cand.top[qid], func(c eval.Hit) bool { return c.DocID == h.DocID }) {
+							rep.lost++
+						}
+					}
+				}
+			}
 			for i := range rep.Groups {
 				rep.Groups[i].Pass = true
 			}
@@ -1487,7 +1504,8 @@ func summaryText(rep report) string {
 
 // reason says why the candidate passes or why the queries cannot tell: how many
 // documents to judge, of which 300 settle about half of the better candidates at
-// 100 queries (D100), or the lower
+// 100 queries (D100), beside the relevant ones that the candidate lost, which are
+// nearly all where the search is broken, or the lower
 // end of the interval beside the accepted loss, and what more queries would do,
 // or for a pass the group whose interval starts lowest, where that is below the
 // whole's and below 0.
@@ -1497,7 +1515,7 @@ func reason(rep report) string {
 		if n > 300 {
 			first = "judge the first 300"
 		}
-		return fmt.Sprintf("the loss may come from documents that nobody has judged; to_judge in the report lists %d: %s and gate again", n, first)
+		return fmt.Sprintf("the loss may come from documents that nobody has judged; the candidate's top %d lacks %d of the %d relevant ones in the baseline's; to_judge in the report lists %d: %s and gate again", rep.K, rep.lost, rep.known, n, first)
 	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)

@@ -561,7 +561,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		for i, qid := range qids {
 			pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
 		}
-		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
+		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); len(list) > 0 && other.Verdict != fail {
 			rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
 			for qid, hits := range base.top {
 				for _, h := range hits {

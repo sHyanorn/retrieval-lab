@@ -78,13 +78,103 @@ func except(q, r int) func(int) int {
 	}
 }
 
+// asJSON writes the TREC run or qrels file text as JSON, the documents of a
+// query in the order of their ranks, with a name twice where text lists a
+// document twice. It returns "" for a file with a line that is neither's and for
+// a run with a rank that is no integer or that two documents of a query share,
+// which JSON has no place for.
+func asJSON(text string) string {
+	quote := func(s string) string {
+		b, err := json.Marshal(s)
+		if err != nil {
+			panic(err) // a string always has a JSON form
+		}
+		return string(b)
+	}
+	type entry struct {
+		rank int
+		text string
+	}
+	var qids []string
+	docs := map[string][]entry{}
+	for line := range strings.Lines(text) {
+		if strings.Contains(line, "\x00") { // UTF-16
+			return ""
+		}
+		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
+		if len(f) != 4 && len(f) != 6 {
+			return ""
+		}
+		qid, value, rank := f[0], f[3], len(docs[f[0]])
+		if len(f) == 6 {
+			var err error
+			if rank, err = strconv.Atoi(f[3]); err != nil || slices.ContainsFunc(docs[qid], func(e entry) bool { return e.rank == rank }) {
+				return ""
+			}
+			value = f[4]
+		}
+		if !json.Valid([]byte(value)) {
+			value = quote(value)
+		}
+		if docs[qid] == nil {
+			qids = append(qids, qid)
+		}
+		docs[qid] = append(docs[qid], entry{rank, quote(f[2]) + ": " + value})
+	}
+	var queries []string
+	for _, qid := range qids {
+		slices.SortFunc(docs[qid], func(a, b entry) int { return a.rank - b.rank })
+		var of []string
+		for _, e := range docs[qid] {
+			of = append(of, e.text)
+		}
+		queries = append(queries, quote(qid)+": {"+strings.Join(of, ", ")+"}")
+	}
+	return "{" + strings.Join(queries, ",\n") + "}\n"
+}
+
+// inJSON runs the command as gateRun does, on the qrels and runs among args
+// written as JSON, and holds it to what it gave on the TREC files: the exit
+// status, the report and the summary or error. Only the error of a line, which
+// JSON does not have, may be another.
+func inJSON(t *testing.T, args []string, code int, report, summary string) {
+	t.Helper()
+	args = slices.Clone(args)
+	var paths []string
+	for i, a := range args {
+		if i > 0 && slices.Contains([]string{"-qrels", "-baseline", "-candidate"}, args[i-1]) {
+			b, err := os.ReadFile(a)
+			text := asJSON(string(b))
+			if err != nil || text == "" {
+				return
+			}
+			args[i] = a + ".json"
+			if err := os.WriteFile(args[i], []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			paths = append(paths, args[i], a)
+		}
+	}
+	var stdout, stderr bytes.Buffer
+	got := gate(args, &stdout, &stderr)
+	same := strings.NewReplacer(paths...)
+	if got != code || same.Replace(stdout.String()) != report || same.Replace(stderr.String()) != summary && !regexp.MustCompile(`: (run|qrels) line \d+: `).MatchString(summary) {
+		t.Errorf("in JSON: exit %d\n%s%swant exit %d\n%s%s", got, stderr.String(), stdout.String(), code, summary, report)
+	}
+}
+
 // gateRun runs the command on the files with the extra flags and returns its
-// exit status, its report and its summary.
+// exit status, its report and its summary. The same files in JSON have to give
+// the same.
 func gateRun(t *testing.T, f map[string]string, extra ...string) (int, report, string) {
 	t.Helper()
 	args := append([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, extra...)
 	var stdout, stderr bytes.Buffer
 	code := gate(args, &stdout, &stderr)
+	inJSON(t, args, code, stdout.String(), stderr.String())
 	var rep report
 	if code != 1 {
 		if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
@@ -765,11 +855,16 @@ func TestByteOrderMark(t *testing.T) {
 	}
 	want := gateOut()
 	for name, c := range contents {
-		if err := os.WriteFile(f[name], []byte("\ufeff"+c), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if got := gateOut(); got != want {
-			t.Errorf("%s with a byte order mark: got\n%s\nwant\n%s", name, got, want)
+		for _, marked := range []string{c, asJSON(c)} { // -groups and -must have no JSON form
+			if marked == "" {
+				continue
+			}
+			if err := os.WriteFile(f[name], []byte("\ufeff"+marked), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if got := gateOut(); got != want {
+				t.Errorf("%s with a byte order mark: got\n%s\nwant\n%s", name, got, want)
+			}
 		}
 		if err := os.WriteFile(f[name], []byte(c), 0o644); err != nil {
 			t.Fatal(err)
@@ -816,20 +911,22 @@ func TestGzipFiles(t *testing.T) {
 func TestGzipFileCutShort(t *testing.T) {
 	contents := map[string]string{"qrels": qrels(40), "baseline": run(40, first), "candidate": run(40, func(i int) int { return 1 + i%5 })}
 	for _, name := range []string{"qrels", "baseline", "candidate"} {
-		var b bytes.Buffer
-		w := gzip.NewWriter(&b)
-		if _, err := w.Write([]byte(contents[name])); err != nil {
-			t.Fatal(err)
-		}
-		if err := w.Close(); err != nil {
-			t.Fatal(err)
-		}
-		f := files(t, contents)
-		if err := os.WriteFile(f[name], b.Bytes()[:b.Len()/2], 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if code, _, summary := gateRun(t, f); code != 1 || summary != "gate: "+f[name]+": unexpected EOF\n" {
-			t.Errorf("%s cut short: exit %d, stderr %q", name, code, summary)
+		for _, c := range []string{contents[name], asJSON(contents[name])} {
+			var b bytes.Buffer
+			w := gzip.NewWriter(&b)
+			if _, err := w.Write([]byte(c)); err != nil {
+				t.Fatal(err)
+			}
+			if err := w.Close(); err != nil {
+				t.Fatal(err)
+			}
+			f := files(t, contents)
+			if err := os.WriteFile(f[name], b.Bytes()[:b.Len()/2], 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if code, _, summary := gateRun(t, f); code != 1 || summary != "gate: "+f[name]+": unexpected EOF\n" {
+				t.Errorf("%s cut short: exit %d, stderr %q", name, code, summary)
+			}
 		}
 	}
 }
@@ -842,18 +939,20 @@ func TestUTF16Files(t *testing.T) {
 	contents := map[string]string{"qrels": qrels(2) + "q2 0 Ω 0\n", "baseline": run(2, first) + "q2 Q0 Ω 2 1 t\n", "candidate": run(2, first) + "q2 Q0 Ω 2 1 t\n"}
 	for _, order := range []binary.AppendByteOrder{binary.LittleEndian, binary.BigEndian} {
 		for _, mark := range []string{"\ufeff", ""} {
-			for name, c := range contents {
-				var b []byte
-				for _, u := range utf16.Encode([]rune(mark + c)) {
-					b = order.AppendUint16(b, u)
-				}
-				f := files(t, contents)
-				if err := os.WriteFile(f[name], b, 0o644); err != nil {
-					t.Fatal(err)
-				}
-				code, _, summary := gateRun(t, f)
-				if want := "gate: " + f[name] + " is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell\n"; code != 1 || summary != want {
-					t.Errorf("%s in %v, mark %q: exit %d, stderr %q, want %q", name, order, mark, code, summary, want)
+			for name, trec := range contents {
+				for _, c := range []string{trec, asJSON(trec)} {
+					var b []byte
+					for _, u := range utf16.Encode([]rune(mark + c)) {
+						b = order.AppendUint16(b, u)
+					}
+					f := files(t, contents)
+					if err := os.WriteFile(f[name], b, 0o644); err != nil {
+						t.Fatal(err)
+					}
+					code, _, summary := gateRun(t, f)
+					if want := "gate: " + f[name] + " is in UTF-16; save it as UTF-8, as with Out-File -Encoding utf8 in Windows PowerShell\n"; code != 1 || summary != want {
+						t.Errorf("%s in %v, mark %q: exit %d, stderr %q, want %q", c, order, mark, code, summary, want)
+					}
 				}
 			}
 		}
@@ -878,27 +977,24 @@ func TestOtherCompressions(t *testing.T) {
 	}
 }
 
-// A run or qrels file in JSON or CSV is an error that names the file and the
-// form and points to a conversion, also where the JSON is one line longer
-// than a line the gate reads, as json.dump writes a run.
+// A run or qrels file in CSV, or in JSON of another form than the gate reads,
+// is an error that names the file and says what to write. gateRun reads each
+// other test's files in JSON too.
 func TestJSONAndCSVFiles(t *testing.T) {
-	var long strings.Builder
-	for i := range 10000 {
-		fmt.Fprintf(&long, `, "u%d": 0.5`, i)
-	}
-	for _, c := range []struct{ name, form, text string }{
-		{"qrels", "JSON", `{"q1": {"r1": 1}, "q2": {"r2": 1}}`},
-		{"qrels", "CSV", "query_id,doc_id,relevance\nq1,r1,1\n"},
-		{"baseline", "JSON", `{"q1": {"r1": 0.9` + long.String() + "}}"},
-		{"candidate", "JSON", "{\n  \"q1\": {\n    \"r1\": 0.9\n  }\n}\n"},
-		{"candidate", "CSV", "q1,r1,1,0.9\nq2,r2,1,0.9\n"},
+	const convert = " is CSV; write it as a TREC "
+	for _, c := range []struct{ name, text, want string }{
+		{"qrels", "query_id,doc_id,relevance\nq1,r1,1\n", convert},
+		{"candidate", "q1,r1,1,0.9\nq2,r2,1,0.9\n", convert},
+		{"qrels", `[{"query_id": "q1"}]`, ` is JSON of another form; write it as {"q1": {"d1": 1}}, `},
+		{"baseline", `{"query_id":"q1","score":0.9}`, ` is JSON of another form, with q1 at "/query_id"; write it as {"q1": {"d1": 0.9}}, `},
+		{"candidate", `{"q1": {"r1": 0.9}} {"q2": {"r2": 0.9}}`, " holds a second JSON value after the first\n"},
 	} {
 		contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
 		contents[c.name] = c.text
 		f := files(t, contents)
 		code, _, summary := gateRun(t, f)
-		if !strings.HasPrefix(summary, "gate: "+f[c.name]+": ") || !strings.Contains(summary, " is "+c.form+"; ") || !strings.Contains(summary, "docs/OWN-DATA.md#convert-a-json-or-csv-file") || code != 1 {
-			t.Errorf("%s in %s: exit %d, stderr %q", c.name, c.form, code, summary)
+		if !strings.HasPrefix(summary, "gate: "+f[c.name]+": ") || !strings.Contains(summary, c.want) || strings.Contains(summary, "docs/OWN-DATA.md#convert-a-json-or-csv-file") != (c.want == convert) || code != 1 {
+			t.Errorf("%s, %s: exit %d, stderr %q", c.name, c.text, code, summary)
 		}
 	}
 	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "OWN-DATA.md"))
@@ -907,6 +1003,120 @@ func TestJSONAndCSVFiles(t *testing.T) {
 	}
 	if !strings.Contains(string(doc), "\n## Convert a JSON or CSV file") {
 		t.Error("docs/OWN-DATA.md has no section the error points to")
+	}
+}
+
+// An ID may hold spaces in JSON, in the runs, the qrels, -groups and -must, and
+// {} says that a query was run and found nothing. In a TREC file such an ID
+// makes a field too many, and the error says what to do; a line short of a field
+// has no such hint.
+func TestIDsWithSpaces(t *testing.T) {
+	var judged, found []string
+	for i := 1; i <= 7; i++ {
+		judged = append(judged, fmt.Sprintf(`"red shoes %d": {"sku %d": 1}`, i, i))
+		found = append(found, fmt.Sprintf(`"red shoes %d": {"sku %d": 0.9, "sku 0": 0.5}`, i, i))
+	}
+	object := func(members ...string) string { return "{" + strings.Join(members, ", ") + "}" }
+	f := files(t, map[string]string{"qrels": object(judged...), "baseline": object(found...), "candidate": object(append(found[:6:6], `"red shoes 7": {}`)...),
+		"groups": "red shoes 7\tred ones\n", "must": "red shoes 7\n"})
+	code, rep, summary := gateRun(t, f, "-groups", f["groups"], "-must", f["must"])
+	if code != 2 || !slices.Equal(rep.MustLost, []string{"red shoes 7"}) || !slices.Equal(rep.MissingCandidate, []string{"red shoes 7"}) || rep.Equal != 6 || rep.Groups[0].Worse != 1 {
+		t.Errorf("exit %d, %+v\n%s", code, rep, summary)
+	}
+	f["baseline"], f["candidate"] = f["candidate"], f["baseline"]
+	if code, rep, summary := gateRun(t, f); code != 3 || rep.Better != 1 {
+		t.Errorf("found nothing in the serving run: exit %d\n%s", code, summary)
+	}
+	const hint = `; if an ID holds a space, write the file as JSON, which takes any ID: {"q1": {"d1": `
+	for name, line := range map[string]string{"qrels": "red shoes 0 r1 1\n", "candidate": "q1 Q0 sku 1 1 0.9 t\n"} {
+		contents := map[string]string{"qrels": qrels(2), "baseline": run(2, first), "candidate": run(2, first)}
+		for want, line := range map[bool]string{true: line, false: "q1 Q0\n"} {
+			contents[name] += line
+			f := files(t, contents)
+			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " line 3: want ") || strings.Contains(summary, hint) != want {
+				t.Errorf("%s, %q: exit %d, stderr %q", name, line, code, summary)
+			}
+			contents[name] = strings.TrimSuffix(contents[name], line)
+		}
+	}
+}
+
+// A run may be the answer of Elasticsearch or OpenSearch to an _msearch, with
+// the queries of -queries in the order they were sent. testdata holds the
+// answers of Elasticsearch 9.2.0 to three searches: in msearch.json the second
+// finds nothing, and in msearch-failed.json it does not parse and the third
+// names an index that is not there. The engine calls a search a success that
+// found only what some of the shards hold, and with such a serving run a worse
+// candidate passes, so that is an error too.
+func TestAnswerToAnMsearch(t *testing.T) {
+	read := func(name string) string {
+		b, err := os.ReadFile(filepath.Join("testdata", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	whole, failed := read("msearch.json"), read("msearch-failed.json")
+	var hits struct {
+		Responses []struct {
+			Hits struct {
+				Hits []struct {
+					ID    string  `json:"_id"`
+					Score float64 `json:"_score"`
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(whole), &hits); err != nil {
+		t.Fatal(err)
+	}
+	// The same run in TREC's form, whose queries stand in the order sent.
+	trec, sent := "", []string{"q9", "q1", "q5"}
+	for i, r := range hits.Responses {
+		for j, h := range r.Hits.Hits {
+			trec += fmt.Sprintf("%s Q0 %s %d %v t\n", sent[i], h.ID, j+1, h.Score)
+		}
+	}
+	trec += "q1 Q0 none 1 0 none\n"
+	top := hits.Responses[0].Hits.Hits[0].ID
+	f := files(t, map[string]string{"qrels": "q9 0 " + top + " 1\nq1 0 x 1\nq5 0 x 1\n", "baseline": trec, "candidate": whole,
+		"queries": `{"q9": "espresso", "q1": "submarine", "q5": "water coffee"}`, "two": `{"q9": "espresso", "q1": "submarine"}`, "twice": `{"q9": "", "q1": "", "q9": ""}`, "list": `{"q9": ["espresso"]}`})
+	code, rep, summary := gateRun(t, f, "-queries", f["queries"])
+	if code != 3 || rep.Baseline != 1.0/3 || rep.Candidate != 1.0/3 || rep.Unjudged.Baseline != rep.Unjudged.Candidate || !slices.Equal(rep.MissingCandidate, []string{"q1"}) || len(strings.Split(trec, "\n")) != 5 {
+		t.Errorf("exit %d, %+v\n%s", code, rep, summary)
+	}
+	second := func(old, new string) string { // in the last answer
+		i := strings.LastIndex(whole, old)
+		if i < 0 {
+			t.Fatalf("msearch.json has no %s", old)
+		}
+		return whole[:i] + new + whole[i+len(old):]
+	}
+	const part = "query q5 has only a part of its results, as it timed out or a shard failed: send it again\n"
+	for _, c := range []struct{ name, text, queries, want string }{
+		{"a failed search", failed, "queries", "query q1 failed: Failed to parse query [coffee (hot]\n"},
+		{"timed out", second(`"timed_out":false`, `"timed_out":true`), "queries", part},
+		{"a shard failed", second(`"failed":0`, `"failed":1`), "queries", part},
+		{"no hits", second(`"hits":{`, `"hit":{`), "queries", ""},
+		{"no scores", second(`"_score":`, `"_scor":`), "queries", ""},
+		{"no -queries", whole, "", "the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as {\"q1\": \"text of the query\"}\n"},
+		{"two of the queries", whole, "two", "the run file answers 3 searches, and -queries has 2 queries; it takes the queries that were sent, in their order\n"},
+	} {
+		if err := os.WriteFile(f["candidate"], []byte(c.text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var extra []string
+		if c.queries != "" {
+			extra = []string{"-queries", f[c.queries]}
+		}
+		if code, _, summary := gateRun(t, f, extra...); code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": ") || !strings.HasSuffix(summary, c.want) {
+			t.Errorf("%s: exit %d, stderr %q, want %q", c.name, code, summary, c.want)
+		}
+	}
+	for name, want := range map[string]string{"twice": `duplicate object member name "q9"`, "list": `query q9 has no text; write the file as {"q1": "text of the query"}`} {
+		if code, _, summary := gateRun(t, f, "-queries", f[name]); code != 1 || !strings.HasPrefix(summary, "gate: "+f[name]+": ") || !strings.Contains(summary, want) {
+			t.Errorf("-queries %s: exit %d, stderr %q, want %q", name, code, summary, want)
+		}
 	}
 }
 
@@ -1106,11 +1316,11 @@ func TestRebuildMissingAQuery(t *testing.T) {
 	f := files(t, map[string]string{"qrels": qrels(7), "baseline": run(7, first), "candidate": run(7, first),
 		"b2": run(7, except(3, 0)), "b3": run(7, func(i int) int { return min(i/7, 1) })})
 	code, _, summary := gateRun(t, f, "-baseline", f["b2"])
-	if want := fmt.Sprintf("gate: %s lacks 1 queries of the qrels that %s holds: q3; if the rebuild was never run on them, %s\"q3 Q0 none 1 0 none\", which scores it 0\n", f["b2"], f["baseline"], neverRun); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 1 queries of the qrels that %s holds: q3; if the rebuild was never run on them, %s\"q3 Q0 none 1 0 none\", or \"q3\": {} in JSON, which scores it 0\n", f["b2"], f["baseline"], neverRun); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	code, _, summary = gateRun(t, f, "-baseline", f["b3"])
-	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q1, q2, q3, q4, q5 and 1 more; if the rebuild was never run on them, %s\"q1 Q0 none 1 0 none\", which scores it 0\n", f["b3"], f["baseline"], neverRun); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q1, q2, q3, q4, q5 and 1 more; if the rebuild was never run on them, %s\"q1 Q0 none 1 0 none\", or \"q1\": {} in JSON, which scores it 0\n", f["b3"], f["baseline"], neverRun); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 
@@ -1172,7 +1382,7 @@ func TestBaselineLackingQueriesOfTheCandidate(t *testing.T) {
 	}
 	f["baseline"] = f["cut"]
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; if production was never run on them, %s\"q15 Q0 none 1 0 none\", which scores it 0\n", f["cut"], f["candidate"], neverRun); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s lacks 6 queries of the qrels that %s holds: q15, q16, q17, q18, q19 and 1 more; if production was never run on them, %s\"q15 Q0 none 1 0 none\", or \"q15\": {} in JSON, which scores it 0\n", f["cut"], f["candidate"], neverRun); code != 1 || summary != want {
 		t.Fatalf("baseline cut short: exit %d, stderr %q, want %q", code, summary, want)
 	}
 }
@@ -1245,7 +1455,7 @@ func TestQueryIDsWrittenAsNumbers(t *testing.T) {
 		good, bad := renamed(run(100, first), c.qrels), renamed(run(100, first), c.runs)
 		for _, runs := range [][2]string{{bad, bad}, {bad, good}, {good, bad}} {
 			f := files(t, map[string]string{"qrels": renamed(qrels(100), c.qrels), "baseline": runs[0], "candidate": runs[1]})
-			wayOut := fmt.Sprintf("; if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\" into the run\n", strings.Trim(c.want[strings.Index(c.want, "have ")+5:], ": "))
+			wayOut := fmt.Sprintf("; if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\", or \"%[1]s\": {} in JSON, into the run\n", strings.Trim(c.want[strings.Index(c.want, "have ")+5:], ": "))
 			if code, _, summary := gateRun(t, f); code != 1 || !strings.Contains(summary, " writes the IDs of "+c.want) || !strings.HasSuffix(summary, wayOut) {
 				t.Errorf("%s: exit %d, stderr %q, want %q and %q", name, code, summary, c.want, wayOut)
 			}
@@ -1586,7 +1796,7 @@ func TestOrderInTheRankColumnAlone(t *testing.T) {
 		return b.String()
 	}
 	want := func(path string, n int) string {
-		return fmt.Sprintf("gate: %s: in %d of its 4 queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank\n", path, n)
+		return fmt.Sprintf("gate: %s: in %d of its 4 queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank\n", path, n)
 	}
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0, "1", "2"), "candidate": written(4, "1", "2")})
 	if code, _, summary := gateRun(t, f); code != 1 || summary != want(f["candidate"], 4) {

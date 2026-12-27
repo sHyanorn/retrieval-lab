@@ -1,5 +1,5 @@
-// Package eval reads TREC qrels, reads and writes TREC run files and
-// computes nDCG@k and Recall@k exactly as trec_eval does with -c.
+// Package eval reads qrels and run files, TREC's or JSON, writes TREC run files
+// and computes nDCG@k and Recall@k exactly as trec_eval does with -c.
 package eval
 
 import (
@@ -47,8 +47,8 @@ func joinedBOM(kind string, n int) error {
 
 // otherForm returns the error of a file of kind, a run or qrels, that is JSON
 // or CSV by head, its first bytes, or nil if they are neither's. It is asked
-// only of a file whose first line does not parse, since an ID may start with
-// a brace or hold commas.
+// only of a file that is no JSON object and whose first line does not parse,
+// since an ID may start with a bracket or hold commas.
 func otherForm(kind string, head []byte) error {
 	const space = " \t\r\n"
 	head = bytes.Trim(head, space)
@@ -64,8 +64,11 @@ func otherForm(kind string, head []byte) error {
 			}
 		}
 	}
-	if form == "" {
+	switch form {
+	case "":
 		return nil
+	case "JSON":
+		return fmt.Errorf("the %s file is JSON of another form; write it as %s", kind, jsonForm[kind])
 	}
 	columns := "query ID, Q0, document ID, rank, score and tag"
 	if kind == "qrels" {
@@ -74,19 +77,45 @@ func otherForm(kind string, head []byte) error {
 	return fmt.Errorf("the %s file is %s; write it as a TREC %s file, a line of %s for each document, as https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file shows", kind, form, kind, columns)
 }
 
+// wrongFields is the error of line n of a TREC file of kind that has got fields
+// in place of want.
+func wrongFields(kind string, n, want, got int) error {
+	spaces := ""
+	if got > want {
+		spaces = fmt.Sprintf("; if an ID holds a space, write the file as JSON, which takes any ID: %s", jsonForm[kind])
+	}
+	return fmt.Errorf("%s line %d: want %d fields, got %d%s", kind, n, want, got, spaces)
+}
+
+// parseScore reads a score. trec_eval compares a NaN as neither above nor below
+// any score, so its order is not well defined.
+func parseScore(text string) (float64, error) {
+	score, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		return 0, fmt.Errorf("the score %q cannot be read as a number; write a point before the decimals and nothing between the digits, as in 1234.5", text)
+	}
+	if math.IsNaN(score) || math.IsInf(score, 0) {
+		return 0, fmt.Errorf("score %s is not finite", text)
+	}
+	return score, nil
+}
+
 // ReadRun parses a TREC run file: "qid Q0 docid rank score tag" per line.
 // The rank column is ignored, as trec_eval ignores it. A document listed
 // twice for the same query is an error, as it is in trec_eval; so is a
 // score that is not finite. The error is that of the first such line, or, for
-// a file in JSON or CSV, one that names the form.
+// a file in CSV or in JSON of another form, one that names the form. A file
+// that holds a JSON object, {"q1": {"d1": 0.9}}, reads as the run it gives.
 func ReadRun(r io.Reader) (Run, error) {
-	return ReadRunEach(r, func(string, string, float64) {})
+	return ReadRunEach(r, nil, func(string, string, float64) {})
 }
 
 // ReadRunEach is ReadRun that also calls each with the query ID, the rank
 // column and the score of every line it reads, in file order, so that the
-// ranks can be checked in the same pass, as from a pipe.
-func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (_ Run, err error) {
+// ranks can be checked in the same pass, as from a pipe. It also reads the answer
+// of Elasticsearch or OpenSearch to an _msearch, given the IDs of the queries
+// sent, in their order.
+func ReadRunEach(r io.Reader, sent []string, each func(qid, rank string, score float64)) (_ Run, err error) {
 	// lines holds the line of each hit of run, to name the line of a document
 	// listed twice, which is found once the lines are read: a set of every
 	// query's documents would take more memory than the run.
@@ -96,6 +125,9 @@ func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (_ Run
 	br := bufio.NewReader(SkipBOM(r))
 	head, _ := br.Peek(512) //nolint:errcheck // a short file gives what it holds, and the scan meets its error
 	head = bytes.Clone(head)
+	if jsonObject.Match(head) {
+		return readJSONRun(br, sent, each)
+	}
 	defer func() {
 		if err != nil && len(run) == 0 {
 			err = cmp.Or(otherForm("run", head), err)
@@ -108,19 +140,14 @@ func ReadRunEach(r io.Reader, each func(qid, rank string, score float64)) (_ Run
 			continue
 		}
 		if len(f) != 6 {
-			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: want 6 fields, got %d", n, len(f)))
+			return nil, cmp.Or(listedTwice(run, lines), wrongFields("run", n, 6, len(f)))
 		}
 		if strings.HasPrefix(f[0], bom) {
 			return nil, cmp.Or(listedTwice(run, lines), joinedBOM("run", n))
 		}
-		score, err := strconv.ParseFloat(f[4], 64)
+		score, err := parseScore(f[4])
 		if err != nil {
-			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: the score %q cannot be read as a number; write a point before the decimals and nothing between the digits, as in 1234.5", n, f[4]))
-		}
-		// trec_eval compares a NaN as neither above nor below any score, so its
-		// order is not well defined.
-		if math.IsNaN(score) || math.IsInf(score, 0) {
-			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: score %s is not finite", n, f[4]))
+			return nil, cmp.Or(listedTwice(run, lines), fmt.Errorf("run line %d: %w", n, err))
 		}
 		// Copies of the IDs, so that the run does not hold the whole line.
 		if f[0] != qid {
@@ -166,13 +193,18 @@ const beirHeader = "query-id\tcorpus-id\tscore"
 // as trec_eval reads it. The iteration column is ignored. A file whose first
 // line is BEIR's header, "query-id", "corpus-id" and "score" separated by
 // tabs, holds BEIR's qrels, "qid docid grade" per line after it, read as
-// TREC qrels with iteration 0. A document judged twice for the same query is
-// an error, and so is a file in JSON or CSV, which the error names.
+// TREC qrels with iteration 0. A file that holds a JSON object, {"q1": {"d1":
+// 1}}, reads as the qrels it gives. A document judged twice for the same query is
+// an error, and so is a file in CSV or in JSON of another form, which the error
+// names.
 func ReadQrels(r io.Reader) (_ Qrels, err error) {
 	q := Qrels{}
 	br := bufio.NewReader(SkipBOM(r))
 	head, _ := br.Peek(512) //nolint:errcheck // a short file gives what it holds, and the scan meets its error
 	head = bytes.Clone(head)
+	if jsonObject.Match(head) {
+		return readJSONQrels(br)
+	}
 	defer func() {
 		if err != nil && len(q) == 0 {
 			err = cmp.Or(otherForm("qrels", head), err)
@@ -190,7 +222,7 @@ func ReadQrels(r io.Reader) (_ Qrels, err error) {
 			continue
 		}
 		if len(f) != want {
-			return nil, fmt.Errorf("qrels line %d: want %d fields, got %d", n, want, len(f))
+			return nil, wrongFields("qrels", n, want, len(f))
 		}
 		if strings.HasPrefix(f[0], bom) {
 			return nil, joinedBOM("qrels", n)

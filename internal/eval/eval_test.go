@@ -214,6 +214,9 @@ func TestReadRunRejectsNonFiniteScores(t *testing.T) {
 		if _, err := ReadRun(strings.NewReader("q1 Q0 d1 1 " + s + " r\n")); err == nil {
 			t.Errorf("want an error for score %s", s)
 		}
+		if _, err := ReadRun(strings.NewReader(`{"q1": {"d1": "` + s + `"}}`)); err == nil {
+			t.Errorf("want an error for score %s in JSON", s)
+		}
 	}
 }
 
@@ -291,6 +294,9 @@ func TestReadQrelsRejectsAGradeThatIsNoInteger(t *testing.T) {
 		if _, err := ReadQrels(strings.NewReader("q1 0 d1 1\nq1 0 d2 " + grade + "\n")); err == nil || !strings.HasPrefix(err.Error(), "qrels line 2: ") {
 			t.Errorf("grade %s: got %v, want an error on qrels line 2", grade, err)
 		}
+		if _, err := ReadQrels(strings.NewReader(`{"q1": {"d1": 1, "d2": ` + grade + `}}`)); err == nil || !strings.HasPrefix(err.Error(), "query q1, document d2: the grade ") {
+			t.Errorf("grade %s in JSON: got %v, want an error on q1 and d2", grade, err)
+		}
 	}
 }
 
@@ -358,7 +364,7 @@ func TestReadQrelsReadsBEIRFormat(t *testing.T) {
 		t.Fatalf("got %v, %v", q, err)
 	}
 	for in, want := range map[string]string{
-		"query-id\tcorpus-id\tscore\nq1\td1\t1\nq1\t0\td2\t1\n": "qrels line 3: want 3 fields, got 4",
+		"query-id\tcorpus-id\tscore\nq1\td1\t1\nq1\t0\td2\t1\n": "qrels line 3: want 3 fields, got 4; if an ID holds a space, write the file as JSON, which takes any ID: {\"q1\": {\"d1\": 1}}, with a grade for each document of a query",
 		"query-id\tcorpus-id\tscore\nq1\td1\t1\nq1\td1\t2\n":    "qrels line 3: document d1 judged twice for query q1",
 		"q1\td1\t1\nquery-id\tcorpus-id\tscore\n":               "qrels line 1: want 4 fields, got 3",
 	} {
@@ -368,34 +374,36 @@ func TestReadQrelsReadsBEIRFormat(t *testing.T) {
 	}
 }
 
-// A file whose first line does not parse is named JSON or CSV by how it
-// starts, whatever the fields of the line count to, and a file of neither
-// form keeps the error of its line. IDs that hold a brace or commas read.
+// A file that starts as a JSON object is read as one, and any other whose first
+// line does not parse is named JSON or CSV by how it starts, whatever the fields
+// of the line count to. A file of neither form keeps the error of its line. IDs
+// that hold a brace or commas read.
 func TestFormOfAFileThatIsNoTrecFile(t *testing.T) {
-	for _, c := range []struct{ text, form string }{
-		{`{"q1": {"d1": 1.5}, "q2": {"d2": 1.5}}`, "JSON"},
-		{`{"qid": "q1", "docid": "d1", "score": 1.5}` + "\n", "JSON"},
-		{"\ufeff\n{\n\"q1\": {\"d1\": 1.5}}", "JSON"},
-		{`[{"qid": "q1"}]`, "JSON"},
-		{"[\n  [\"q1\", \"d1\", 1.5]\n]", "JSON"},
-		{"query_id,doc_id,score\n", "CSV"},
-		{"q1, Q0, d1, 1, 1.5, t\n", "CSV"},
-		{`"query id","doc id","score"` + "\n", "CSV"},
-		{"[1] Q0 d1 1 1.5\n", ""},
-		{"a,b,c Q0 d1 1 1.5\n", ""},
-		{"q1 Q0 d1 1 1.5 t\nq2,Q0,d1,1,1.5,t\n", ""},
-		{"q1,d1\n", ""},
+	const another, csv = " is JSON of another form", " is CSV; "
+	for _, c := range []struct{ text, want string }{
+		{`{"qid": "q1", "docid": "d1", "score": 1.5}` + "\n", another},
+		{`[{"qid": "q1"}]`, another},
+		{"[\n  [\"q1\", \"d1\", 1.5]\n]", another},
+		{`{"q1`, another},
+		{`{"q1": {"d1": 1}, "q1": {"d2": 1}}`, `duplicate object member name "q1"`},
+		{`{"q1": {"d1": 1, "d2": 1, "d1": 2}}`, `duplicate object member name "d1" within "/q1"`},
+		{`{"q1": {"d1": NaN}}`, "invalid character 'N'"},
+		{`{"q1": {"d1": null}}`, `query q1, document d1: the `},
+		{`{"q1": {"d1": 1}`, "unexpected EOF"},
+		{`{"q1": {"d1": 1}}` + "\n" + `{"q2": {"d1": 1}}`, " holds a second JSON value after the first"},
+		{"query_id,doc_id,score\n", csv},
+		{"q1, Q0, d1, 1, 1.5, t\n", csv},
+		{`"query id","doc id","score"` + "\n", csv},
+		{"[1] Q0 d1 1 1.5\n", " line 1: "},
+		{"a,b,c Q0 d1 1 1.5\n", " line 1: "},
+		{"q1 Q0 d1 1 1.5 t\nq2,Q0,d1,1,1.5,t\n", " line "},
+		{"q1,d1\n", " line 1: "},
 	} {
 		_, runErr := ReadRun(strings.NewReader(c.text))
 		_, qrelsErr := ReadQrels(strings.NewReader(c.text))
 		for kind, err := range map[string]error{"run": runErr, "qrels": qrelsErr} {
-			switch {
-			case err == nil:
-				t.Errorf("%s %q: no error", kind, c.text)
-			case c.form == "" && !strings.HasPrefix(err.Error(), kind+" line "):
-				t.Errorf("%s %q: %v, want its line's error", kind, c.text, err)
-			case c.form != "" && !strings.Contains(err.Error(), " is "+c.form+"; "):
-				t.Errorf("%s %q: %v, want one that names %s", kind, c.text, err, c.form)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%s %q: %v, want %q", kind, c.text, err, c.want)
 			}
 		}
 	}
@@ -413,6 +421,19 @@ func TestFormOfAFileThatIsNoTrecFile(t *testing.T) {
 	}
 	if q, err := ReadQrels(strings.NewReader("{q} 0 a,b,c 1\n")); err != nil || q["{q}"]["a,b,c"] != 1 {
 		t.Errorf("ReadQrels = %v, %v", q, err)
+	}
+}
+
+// A run and qrels in JSON, past a byte order mark and over lines: a query
+// without a document is one that a run holds and that qrels do not judge.
+func TestReadersReadJSON(t *testing.T) {
+	run, err := ReadRun(strings.NewReader("\ufeff\n{\n\"q 1\": {\"d 1\": 1.5, \"d2\": -2e1}, \"q2\": {}}\n"))
+	if want := (Run{"q 1": {{"d 1", 1.5}, {"d2", -20}}, "q2": {}}); err != nil || !reflect.DeepEqual(run, want) {
+		t.Errorf("ReadRun = %v, %v, want %v", run, err, want)
+	}
+	q, err := ReadQrels(strings.NewReader("\ufeff\n{\n\"q 1\": {\"d 1\": 2, \"d2\": 0}, \"q2\": {}}\n"))
+	if want := (Qrels{"q 1": {"d 1": 2, "d2": 0}}); err != nil || !reflect.DeepEqual(q, want) {
+		t.Errorf("ReadQrels = %v, %v, want %v", q, err, want)
 	}
 }
 

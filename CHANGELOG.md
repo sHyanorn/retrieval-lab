@@ -2,6 +2,19 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.6.0 - DATE
+
+Changes since gate-v0.5.0.
+
+### Changed
+
+- The errors for a run that lacks queries, for one whose order is in the ranks alone and for a TREC line with too many fields say what to write in JSON too.
+
+### Added
+
+- **The gate reads JSON as it is,** a run `{"q1": {"d1": 0.9}}` and qrels `{"q1": {"d1": 1}}`, where it was an error that asked for a conversion. IDs may hold spaces there. What it refuses in a TREC file it refuses in JSON: IDs written another way, a document given twice, scores that rise with the rank, qrels without a relevant document ([D099](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- **It reads the answer of Elasticsearch or OpenSearch to an `_msearch`,** with the queries in the order they were sent in `-queries`, `{"q1": "text of the query"}`. It stops at a search that failed, timed out or lost a shard. The script of [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) that did this is gone; its TREC files read as before.
+
 ## gate-v0.5.0 - 2026-12-31
 
 Changes since gate-v0.4.0. **A CI job that was green can now be red with the new exit status 3, `cannot tell`.** Every candidate that failed on the same files still fails, with exit status 2.

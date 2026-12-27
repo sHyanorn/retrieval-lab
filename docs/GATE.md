@@ -7,7 +7,7 @@
 With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.5.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
 ```
 
 Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
@@ -25,7 +25,9 @@ This page describes the version above. [CHANGELOG.md](../CHANGELOG.md) lists wha
 
 ## Files
 
-- The runs are TREC run files from any engine, and the qrels a TREC qrels file. BEIR's `qrels/test.tsv`, three columns under a header, reads as TREC qrels with iteration 0.
+- The runs and the qrels are TREC files, or JSON: `{"q1": {"d1": 0.9}}` with a score for each document of a run, and `{"q1": {"d1": 1}}` with a grade for each of the qrels. The gate tells them apart by what they hold. An ID with a space needs JSON. BEIR's `qrels/test.tsv`, three columns under a header, reads as TREC qrels with iteration 0.
+- A run may be the answer of Elasticsearch or OpenSearch to an `_msearch`, saved whole, with [`-queries`](OWN-DATA.md#convert-a-json-or-csv-file).
+- `-queries` takes the text of the queries, `{"q1": "text of the query"}`.
 - `-groups` takes lines of query ID, tab and group name. Spaces around the name do not count. A query may be in several groups.
 - `-must` takes one query ID per line. Each needs a relevant document in the qrels.
 - Each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it.
@@ -41,6 +43,7 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 | `-candidate` |  | the candidate's run; required |
 | `-groups` |  | groups of queries, each [judged by itself](#groups) too |
 | `-must` |  | queries whose top k must keep a relevant document |
+| `-queries` |  | the text of the queries. A run that answers an `_msearch` needs it, in the order the searches were sent |
 | `-out` |  | file for the [JSON report](#the-json-report), which goes to stdout without it |
 | `-k` | `10` | the depth of nDCG |
 | `-drop` | `0.5` | the change in a query's nDCG@k that counts as large, above 0 and at most 1 |
@@ -178,20 +181,22 @@ It is an error when:
 
 | Error | What to do |
 |---|---|
-| the serving run lacks a query with a relevant document that the candidate's run holds, as when the query is new to the qrels or the run was cut short | run production on the query and add the results to the serving run. Only for a query that production was run on and found nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document. It scores the query 0 in production, so on a query that production was never run on it hides what the candidate loses |
+| the serving run lacks a query with a relevant document that the candidate's run holds, as when the query is new to the qrels or the run was cut short | run production on the query and add the results to the serving run. Only for a query that production was run on and found nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document, or `"q7": {}` in JSON. It scores the query 0 in production, so on a query that production was never run on it hides what the candidate loses |
 | the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
-| a run or qrels file is JSON or CSV | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
+| a run or qrels file is CSV, or JSON of another form | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
+| a search of an `_msearch` failed, timed out or lost a shard | send it again |
+| a line of a TREC file has too many fields, as when an ID holds a space | write the file as JSON |
 | a file is in UTF-16, as Windows PowerShell 5.1's `>` writes one | save it as UTF-8 |
 | a file is compressed with bzip2, xz or zstd | decompress it, or compress it with gzip |
 | a line after a file's first starts with a UTF-8 byte order mark, as where two files that each start with one are joined | remove the mark from the line the error names |
 | the file of `-groups` or `-must` holds no entry, so it would judge nothing | write its lines, or leave the flag out |
 | the qrels judge no document relevant | give relevant documents a grade above 0 |
-| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas. Where 7 and 007 are both IDs of yours, run query 007 too, or write the line `007 Q0 none 1 0 none` if it was run and found nothing, and for a document judge the one that the run holds too, with a qrels line such as `q1 0 7 0` |
+| a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas. Where 7 and 007 are both IDs of yours, run query 007 too, or write the line `007 Q0 none 1 0 none`, `"007": {}` in JSON, if it was run and found nothing, and for a document judge the one that the run holds too, with a qrels line such as `q1 0 7 0` |
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
 | a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score |
-| every line of most of a run's queries has the same score and the order is in the rank column alone | write a score that falls with the rank, such as the negated rank |
+| every line of most of a run's queries has the same score and the order is in the rank column, or a JSON file's own order, alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
 | `-min-change` is given | write what the error says: `-max-loss 0.02` for `-min-change -0.02`, or `-max-loss 5%` if you do not know how large 0.02 is beside your scores, nothing for 0, and `-max-loss 0` where a gain was asked for |
@@ -271,7 +276,7 @@ jobs:
         with:
           go-version: '1.27.3'
           cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.5.0
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
       - run: search/run-queries.sh > candidate.run
       - name: Gate
         run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt

@@ -968,6 +968,34 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Amended, reported for every rule: how many draws of worse candidates it turns from a failure into `cannot tell`; and after the whole list is judged, how many of the worse ones fail again and how many of the better ones still fail. The second shows whether the way out that the line names leads anywhere. Both are reported for the chosen rule on WANDS too
 - Amended, the length of the list: it can hold a thousand documents, which nobody judges in one go. So the verdicts are counted after its first 100 and its first 300 documents, in place of the places 3 and 5, and after all of it. The last line of the summary says what this shows
 - Amended, limits: better, equal and worse mean by the full judgements of a dataset, which are themselves incomplete. D096 read WANDS with all its judgements: the nDCG@10 of the six systems and the verdicts of the gate on draws. Nobody has looked at it with judgements taken away, nor at its share of unjudged documents, and the choice here does not use it
+- Result, counted once on 2026-12-27 at a04332c, in `results/gate-verdicts/unjudged-*.tsv`. The draws of 100 queries that fail, with the serving run's top 10 judged. For better and equal candidates it is the dataset with the most, for worse ones all five together, each with runs of 100 and of 10 documents a query:
+
+  | Rule | Better, 100 | Better, 10 | Equal, 100 | Equal, 10 | Worse, 100 | Worse, 10 |
+  |---|---|---|---|---|---|---|
+  | A | 90.0% | 89.0% | 99.0% | 99.0% | 93.4% | 93.1% |
+  | B | 32.8% | 89.0% | 80.2% | 99.0% | 88.9% | 93.1% |
+  | C | 5.2% | 72.7% | 26.1% | 96.0% | 53.1% | 85.5% |
+  | D | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+  | E | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+
+- The choice: D and E meet both criteria, A, B and C neither. Neither D nor E still fails a worse candidate there, so D is taken, the first of the two in the table
+- What it costs: with the serving run's top 10 judged and nothing else, no failure by the large drops or by the mean is left, whether the candidate is better or worse. Such judgements hold no sign that tells the two apart, which is also why A fails equal candidates as it fails worse ones. The exit status stays red, 3 in place of 2. Where more is judged D and E part: with the top 20 judged and 100 documents a query, by rule D, the better ones that fail go from 6.9% to 0.0%, the equal ones from 41.9% to 0.0% and the worse ones from 81.0% to 1.0%
+- Why judged documents only, B and C, do not do: a relevant document of the serving run that the candidate pushes out of a run of 10 documents is lost there, and the good ones that took its place are left out
+- Result, the list: the draws that rule D turns, as a share of those that failed, and of these the ones that pass and that fail once the first 100, the first 300 and all documents of the list are judged. The top 10 judged, runs of 100 documents:
+
+  | Candidates | Turned | After 100: pass, fail | After 300: pass, fail | After all: pass, fail |
+  |---|---|---|---|---|
+  | better, 50 queries | 100.0% | 11.3%, 0.1% | 33.9%, 0.7% | 35.4%, 0.7% |
+  | better, 100 queries | 100.0% | 12.4%, 0.1% | 48.9%, 0.6% | 64.2%, 0.6% |
+  | better, 300 queries | 100.0% | 15.0%, 0.0% | 56.4%, 0.3% | 91.0%, 0.8% |
+  | equal, 50 queries | 100.0% | 0.2%, 0.5% | 2.2%, 3.8% | 2.5%, 5.0% |
+  | equal, 100 queries | 100.0% | 0.1%, 0.0% | 1.9%, 0.9% | 5.7%, 4.1% |
+  | equal, 300 queries | 100.0% | 0.2%, 0.0% | 1.4%, 0.0% | 18.3%, 3.4% |
+  | worse, 50 queries | 100.0% | 0.0%, 9.1% | 0.1%, 53.7% | 0.1%, 62.5% |
+  | worse, 100 queries | 100.0% | 0.0%, 4.6% | 0.0%, 32.7% | 0.1%, 73.2% |
+  | worse, 300 queries | 100.0% | 0.0%, 3.0% | 0.0%, 11.1% | 0.3%, 86.4% |
+
+- What follows for the list: the way out leads somewhere. After all of it, no more than 0.8% of the better ones still fail and no more than 0.3% of the worse ones pass. Not all worse ones fail again: the rest are the usual `cannot tell`, which asks for more queries. The first 100 documents settle little. The first 300 settle half of the better ones at 100 queries, so the line of the verdict asks for 300 and not for the whole list
 
 ## D101 A red job says why, and the worst queries say which documents fell
 - Date: 2026-12-27

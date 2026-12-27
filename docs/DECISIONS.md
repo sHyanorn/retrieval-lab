@@ -936,3 +936,30 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: JSON is what ranx, Python and the engines write, and a team met an error and a script before its first verdict. The standard library's `encoding/json/jsontext` reads a file as a stream and reports a name given twice, so the gate has no new dependency
 - Tests: `gateRun`, through which the tests of cmd/gate run the command, writes the same files as JSON, runs it again and holds the exit status, the report and the summary or error to those of the TREC files. It leaves out runs whose ranks are equal or no whole numbers, for which JSON has no place
 - Alternatives: `-queries` in lines of ID, tab and text as well, a second form for one file; CSV, whose columns have other names in every tool, so the script that names them stays
+
+## D100 What the gate says when the loss may come from documents that nobody has judged, registered
+- Date: 2026-12-27
+- Decision: the gate's rule for such a candidate is chosen by a measurement. This entry says what is measured and what decides, and was committed before anything was counted. Known before it: a reader judged only the serving run's top 10 on NFCorpus, and six candidates that are better by the full judgements all failed, while 13 of 13 passed on SciFact
+- What is judged by which rule: only a failure by the large drops or by the mean, of the whole or of a group, can become `cannot tell`. A lost query of `-must` and missing results fail as before, since more judgements do not change what the serving run had
+- The rules. Each but the first turns such a failure into `cannot tell`, with the documents to judge, when its condition holds:
+
+  | Rule | Condition |
+  |---|---|
+  | A | none, the rule of gate-v0.5.0 |
+  | B | on judged documents only, the mean does not fall, at the four decimals that the gate prints |
+  | C | on judged documents only, the same rules do not fail the candidate |
+  | D | with each unjudged document counted at the average gain of the judged ones at its place in the serving run's top 10, the same rules do not fail the candidate |
+  | E | with each unjudged document of the candidate's top 10 taken as relevant, at the lowest grade above 0, the same rules do not fail the candidate |
+
+- D and E in detail: the ideal ranking of a query holds the judged grades and the assumed ones of both runs' top 10. In E the serving run's unjudged documents stay not relevant
+- Data to choose on: the five datasets of D093 with 300 queries or more, SciFact, NFCorpus, ArguAna, SCIDOCS and FiQA. Six systems on each: BM25, TF-IDF, LSA with 200 dimensions, all-MiniLM-L6-v2 over 64 tokens (dense), reciprocal rank fusion of BM25, TF-IDF and LSA (mix), and of BM25 and dense (hybrid). BM25, dense and the fusion are those of `scripts/gate-products.py`
+- Data held out: WANDS with the six systems of D096. No rule has been tried on it with judgements taken away. It is measured once, after the choice, for the chosen rule
+- The judgements of a team that starts: for each ordered pair of two systems, those of the full qrels for the serving run's top 10, with grade 0 for a document that the qrels do not list. The same with its top 20. Every other judgement is taken away. The runs hold 100 documents a query, and once more only 10, as a script that saves the first page gives
+- The truth, by the full qrels over all queries of a dataset: a candidate is better when the 95% interval of the change in nDCG@10 lies above 0, and worse when it lies below. An equal candidate is D085's: for each query, the two runs of a pair change places with probability 1/2
+- Draws: 200 of 50, 100 and 300 queries with replacement, for each ordered pair and each equal one, judged by the gate's own `compare` with the default flags. The list of missing results is not handed over, since its rule is the same in all five
+- Criterion 1: at 100 queries, in each dataset, with the top 10 judged and with both lengths of the runs, at most 2.5% of the draws of better candidates fail
+- Criterion 2: there, at most 5% of the draws of equal candidates fail
+- The choice: of the rules that meet both, the one that still fails the most draws of worse candidates, over all five datasets and both lengths. Where rules are within one percentage point of the most, the first of them in the table, which is the simplest. If none meets both, the one whose highest share in criterion 1 is the lowest
+- What the held-out set decides: nothing about the rule, which stays. If it misses a criterion there, docs/GATE.md says so with the rate
+- The list to judge holds the unjudged documents of both runs' top 10, ordered by the better of a document's two places, so that a list judged down to any place is a pool of both runs to that depth. Reported without a threshold: the verdicts of the draws that a rule turns into `cannot tell`, after the list is judged from the full qrels down to place 3, 5 and 10; and every share at 50 and 300 queries and with the top 20 judged
+- What the sets cannot show: BEIR's own judgements are sparse, and a good document that the full qrels do not list counts against a candidate here too. A list judged by a person can do better than one judged from them

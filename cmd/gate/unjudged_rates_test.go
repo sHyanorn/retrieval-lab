@@ -424,7 +424,7 @@ func TestStatedUnjudgedRates(t *testing.T) {
 	const log = "docs/DECISIONS.md"
 	states := func(path, text string) {
 		t.Helper()
-		if !strings.Contains(string(document(t, path)), text) {
+		if !strings.Contains(strings.ReplaceAll(string(document(t, path)), "\r\n", "\n"), text) {
 			t.Errorf("%s does not say %q", path, text)
 		}
 	}

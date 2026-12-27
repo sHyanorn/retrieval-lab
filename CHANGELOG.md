@@ -32,7 +32,7 @@ Changes since gate-v0.4.0. **A CI job that was green can now be red with the new
 
 ### Fixed
 
-- **The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) stops at a search of an `_msearch` that timed out or lost a shard,** and names its query. Elasticsearch and OpenSearch send what the other shards found and report no error. A serving run made from that scores too low, and a worse candidate passes. If you kept the answers of earlier runs, convert them again with the new script.
+- **The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) stops at a search of an `_msearch` that timed out or lost a shard or a cluster,** and names its query. Elasticsearch and OpenSearch send what the others found and report no error. A serving run made from that scores too low, and a worse candidate passes. If you kept the answers of earlier runs, convert them again with the new script.
 
 ## gate-v0.4.0 - 2026-12-23
 

@@ -12,7 +12,7 @@ The gate prints its verdict, pass, fail or cannot tell, with the reason, and wri
 
 ## Convert a JSON or CSV file
 
-The gate and `bin/eval` read TREC files, and an error names a run or qrels file that is JSON or CSV. This Python turns a JSON run and JSON qrels, `{"q1": {"d1": 0.9}}` with a score or a grade for each document, into TREC files. The run may also be the answer of Elasticsearch or OpenSearch to an `_msearch`, saved whole. The script stops at a search that timed out or lost a shard, since the engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error. The answer holds no query IDs, so `queries.json` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
+The gate and `bin/eval` read TREC files, and an error names a run or qrels file that is JSON or CSV. This Python turns a JSON run and JSON qrels, `{"q1": {"d1": 0.9}}` with a score or a grade for each document, into TREC files. The run may also be the answer of Elasticsearch or OpenSearch to an `_msearch`, saved whole. The script stops at a search that timed out or lost a shard or a cluster, since the engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error. The answer holds no query IDs, so `queries.json` gives them in the order the searches were sent, `{"q1": "text of the query"}`. Save it without sorting its keys: in another order each query gets the answer to another one, and nothing says so:
 
 ```python
 import json
@@ -26,8 +26,9 @@ if "responses" in run:
     for q, a in answers.items():
         if "error" in a:
             raise SystemExit(f"query {q} failed: {(a['error'].get('root_cause') or [a['error']])[0]['reason']}")
-        if a.get("timed_out") or a.get("_shards", {}).get("failed"):
-            raise SystemExit(f"query {q} has only a part of its results, as it timed out or a shard failed: send it again")
+        clusters = a.get("_clusters", {})
+        if a.get("timed_out") or a.get("_shards", {}).get("failed") or any(clusters.get(k) for k in ("skipped", "partial", "failed")):
+            raise SystemExit(f"query {q} has only a part of its results, as it timed out or a shard or cluster failed: send it again")
     run = {q: {h["_id"]: h["_score"] for h in a["hits"]["hits"]} for q, a in answers.items()}
 with open("run.txt", "w", encoding="utf-8") as out:
     for q, docs in run.items():

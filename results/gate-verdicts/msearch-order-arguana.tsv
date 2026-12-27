@@ -1,85 +1,43 @@
-dataset	run	qrels	length	queries	in_order	moved	sorted
-arguana	bm25	given	10	1406	286	1405	1369
-arguana	bm25	given	100	1406	52	1405	1379
-arguana	dense	given	10	1406	377	1405	1298
-arguana	dense	given	100	1406	88	1405	1373
-arguana	hybrid	given	10	1406	254	1405	1368
-arguana	hybrid	given	100	1406	31	1405	1377
-arguana	lsa	given	10	1406	278	1405	1350
-arguana	lsa	given	100	1406	24	1405	1368
-arguana	mix	given	10	1406	231	1405	1379
-arguana	mix	given	100	1406	20	1405	1372
-arguana	tfidf	given	10	1406	255	1405	1385
-arguana	tfidf	given	100	1406	29	1405	1374
-arguana	bm25	bm25	10	1406	0	1405	1405
-arguana	bm25	bm25	100	1406	0	1405	1401
-arguana	dense	bm25	10	1406	636	1405	1402
-arguana	dense	bm25	100	1406	585	1405	1398
-arguana	hybrid	bm25	10	1406	186	1405	1405
-arguana	hybrid	bm25	100	1406	0	1405	1400
-arguana	lsa	bm25	10	1406	293	1405	1405
-arguana	lsa	bm25	100	1406	180	1405	1396
-arguana	mix	bm25	10	1406	41	1405	1405
-arguana	mix	bm25	100	1406	0	1405	1399
-arguana	tfidf	bm25	10	1406	120	1405	1405
-arguana	tfidf	bm25	100	1406	52	1405	1400
-arguana	bm25	dense	10	1406	641	1405	1401
-arguana	bm25	dense	100	1406	500	1405	1400
-arguana	dense	dense	10	1406	0	1405	1405
-arguana	dense	dense	100	1406	0	1405	1399
-arguana	hybrid	dense	10	1406	251	1405	1404
-arguana	hybrid	dense	100	1406	0	1405	1400
-arguana	lsa	dense	10	1406	713	1405	1403
-arguana	lsa	dense	100	1406	536	1405	1396
-arguana	mix	dense	10	1406	685	1405	1401
-arguana	mix	dense	100	1406	482	1405	1397
-arguana	tfidf	dense	10	1406	675	1405	1401
-arguana	tfidf	dense	100	1406	518	1405	1399
-arguana	bm25	hybrid	10	1406	163	1405	1403
-arguana	bm25	hybrid	100	1406	8	1405	1400
-arguana	dense	hybrid	10	1406	189	1405	1404
-arguana	dense	hybrid	100	1406	3	1405	1398
-arguana	hybrid	hybrid	10	1406	0	1405	1405
-arguana	hybrid	hybrid	100	1406	0	1405	1398
-arguana	lsa	hybrid	10	1406	378	1405	1403
-arguana	lsa	hybrid	100	1406	198	1405	1394
-arguana	mix	hybrid	10	1406	211	1405	1403
-arguana	mix	hybrid	100	1406	40	1405	1398
-arguana	tfidf	hybrid	10	1406	297	1405	1402
-arguana	tfidf	hybrid	100	1406	123	1405	1401
-arguana	bm25	lsa	10	1406	182	1405	1404
-arguana	bm25	lsa	100	1406	85	1405	1403
-arguana	dense	lsa	10	1406	627	1405	1404
-arguana	dense	lsa	100	1406	502	1405	1402
-arguana	hybrid	lsa	10	1406	319	1405	1405
-arguana	hybrid	lsa	100	1406	125	1405	1400
-arguana	lsa	lsa	10	1406	0	1405	1405
-arguana	lsa	lsa	100	1406	0	1405	1393
-arguana	mix	lsa	10	1406	67	1405	1404
-arguana	mix	lsa	100	1406	0	1405	1398
-arguana	tfidf	lsa	10	1406	217	1405	1405
-arguana	tfidf	lsa	100	1406	62	1405	1398
-arguana	bm25	mix	10	1406	19	1405	1405
-arguana	bm25	mix	100	1406	0	1405	1402
-arguana	dense	mix	10	1406	589	1405	1404
-arguana	dense	mix	100	1406	485	1405	1400
-arguana	hybrid	mix	10	1406	172	1405	1405
-arguana	hybrid	mix	100	1406	6	1405	1398
-arguana	lsa	mix	10	1406	92	1405	1405
-arguana	lsa	mix	100	1406	2	1405	1392
-arguana	mix	mix	10	1406	0	1405	1405
-arguana	mix	mix	100	1406	0	1405	1397
-arguana	tfidf	mix	10	1406	36	1405	1404
-arguana	tfidf	mix	100	1406	0	1405	1397
-arguana	bm25	tfidf	10	1406	87	1405	1405
-arguana	bm25	tfidf	100	1406	54	1405	1400
-arguana	dense	tfidf	10	1406	621	1405	1403
-arguana	dense	tfidf	100	1406	572	1405	1400
-arguana	hybrid	tfidf	10	1406	285	1405	1403
-arguana	hybrid	tfidf	100	1406	96	1405	1399
-arguana	lsa	tfidf	10	1406	253	1405	1405
-arguana	lsa	tfidf	100	1406	171	1405	1397
-arguana	mix	tfidf	10	1406	41	1405	1405
-arguana	mix	tfidf	100	1406	0	1405	1397
-arguana	tfidf	tfidf	10	1406	0	1405	1405
-arguana	tfidf	tfidf	100	1406	0	1405	1396
+dataset	run	qrels	queries	in_order	of	moved	sorted	of_sorted
+arguana	bm25	given	1406	286	1374	1405	1369	1374
+arguana	dense	given	1406	377	1305	1405	1298	1305
+arguana	hybrid	given	1406	254	1375	1405	1368	1375
+arguana	lsa	given	1406	278	1359	1405	1350	1359
+arguana	mix	given	1406	231	1385	1405	1379	1385
+arguana	tfidf	given	1406	255	1390	1405	1385	1390
+arguana	bm25	bm25	1406	0	1406	1405	1405	1406
+arguana	dense	bm25	1406	636	1406	1405	1402	1406
+arguana	hybrid	bm25	1406	186	1406	1405	1405	1406
+arguana	lsa	bm25	1406	293	1406	1405	1405	1406
+arguana	mix	bm25	1406	41	1406	1405	1405	1406
+arguana	tfidf	bm25	1406	120	1406	1405	1405	1406
+arguana	bm25	dense	1406	641	1406	1405	1401	1406
+arguana	dense	dense	1406	0	1406	1405	1405	1406
+arguana	hybrid	dense	1406	251	1406	1405	1404	1406
+arguana	lsa	dense	1406	713	1406	1405	1403	1406
+arguana	mix	dense	1406	685	1406	1405	1401	1406
+arguana	tfidf	dense	1406	675	1406	1405	1401	1406
+arguana	bm25	hybrid	1406	163	1406	1405	1403	1406
+arguana	dense	hybrid	1406	189	1406	1405	1404	1406
+arguana	hybrid	hybrid	1406	0	1406	1405	1405	1406
+arguana	lsa	hybrid	1406	378	1406	1405	1403	1406
+arguana	mix	hybrid	1406	211	1406	1405	1403	1406
+arguana	tfidf	hybrid	1406	297	1406	1405	1402	1406
+arguana	bm25	lsa	1406	182	1406	1405	1404	1406
+arguana	dense	lsa	1406	627	1406	1405	1404	1406
+arguana	hybrid	lsa	1406	319	1406	1405	1405	1406
+arguana	lsa	lsa	1406	0	1406	1405	1405	1406
+arguana	mix	lsa	1406	67	1406	1405	1404	1406
+arguana	tfidf	lsa	1406	217	1406	1405	1405	1406
+arguana	bm25	mix	1406	19	1406	1405	1405	1406
+arguana	dense	mix	1406	589	1406	1405	1404	1406
+arguana	hybrid	mix	1406	172	1406	1405	1405	1406
+arguana	lsa	mix	1406	92	1406	1405	1405	1406
+arguana	mix	mix	1406	0	1406	1405	1405	1406
+arguana	tfidf	mix	1406	36	1406	1405	1404	1406
+arguana	bm25	tfidf	1406	87	1406	1405	1405	1406
+arguana	dense	tfidf	1406	621	1405	1405	1403	1405
+arguana	hybrid	tfidf	1406	285	1406	1405	1403	1406
+arguana	lsa	tfidf	1406	253	1406	1405	1405	1406
+arguana	mix	tfidf	1406	41	1406	1405	1405	1406
+arguana	tfidf	tfidf	1406	0	1406	1405	1405	1406

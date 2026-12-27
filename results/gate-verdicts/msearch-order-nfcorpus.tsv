@@ -1,85 +1,43 @@
-dataset	run	qrels	length	queries	in_order	moved	sorted
-nfcorpus	bm25	given	10	323	216	323	307
-nfcorpus	bm25	given	100	323	240	323	308
-nfcorpus	dense	given	10	323	243	323	322
-nfcorpus	dense	given	100	323	300	323	322
-nfcorpus	hybrid	given	10	323	238	323	322
-nfcorpus	hybrid	given	100	323	293	323	322
-nfcorpus	lsa	given	10	323	233	323	296
-nfcorpus	lsa	given	100	323	271	323	298
-nfcorpus	mix	given	10	323	226	323	305
-nfcorpus	mix	given	100	323	277	323	308
-nfcorpus	tfidf	given	10	323	209	323	297
-nfcorpus	tfidf	given	100	323	234	323	297
-nfcorpus	bm25	bm25	10	323	0	323	308
-nfcorpus	bm25	bm25	100	323	0	323	308
-nfcorpus	dense	bm25	10	323	122	323	322
-nfcorpus	dense	bm25	100	323	167	323	323
-nfcorpus	hybrid	bm25	10	323	50	323	323
-nfcorpus	hybrid	bm25	100	323	52	323	323
-nfcorpus	lsa	bm25	10	323	81	323	297
-nfcorpus	lsa	bm25	100	323	131	323	297
-nfcorpus	mix	bm25	10	323	38	323	308
-nfcorpus	mix	bm25	100	323	44	323	308
-nfcorpus	tfidf	bm25	10	323	21	323	298
-nfcorpus	tfidf	bm25	100	323	42	323	298
-nfcorpus	bm25	dense	10	323	90	323	304
-nfcorpus	bm25	dense	100	323	103	323	305
-nfcorpus	dense	dense	10	323	0	323	323
-nfcorpus	dense	dense	100	323	0	323	323
-nfcorpus	hybrid	dense	10	323	17	323	323
-nfcorpus	hybrid	dense	100	323	0	323	323
-nfcorpus	lsa	dense	10	323	123	323	298
-nfcorpus	lsa	dense	100	323	156	323	297
-nfcorpus	mix	dense	10	323	106	323	306
-nfcorpus	mix	dense	100	323	150	323	307
-nfcorpus	tfidf	dense	10	323	82	323	295
-nfcorpus	tfidf	dense	100	323	98	323	296
-nfcorpus	bm25	hybrid	10	323	15	323	308
-nfcorpus	bm25	hybrid	100	323	1	323	308
-nfcorpus	dense	hybrid	10	323	16	323	323
-nfcorpus	dense	hybrid	100	323	6	323	323
-nfcorpus	hybrid	hybrid	10	323	0	323	323
-nfcorpus	hybrid	hybrid	100	323	0	323	323
-nfcorpus	lsa	hybrid	10	323	79	323	298
-nfcorpus	lsa	hybrid	100	323	113	323	297
-nfcorpus	mix	hybrid	10	323	39	323	308
-nfcorpus	mix	hybrid	100	323	50	323	308
-nfcorpus	tfidf	hybrid	10	323	34	323	298
-nfcorpus	tfidf	hybrid	100	323	29	323	298
-nfcorpus	bm25	lsa	10	323	64	323	305
-nfcorpus	bm25	lsa	100	323	44	323	306
-nfcorpus	dense	lsa	10	323	154	323	322
-nfcorpus	dense	lsa	100	323	173	323	322
-nfcorpus	hybrid	lsa	10	323	96	323	323
-nfcorpus	hybrid	lsa	100	323	92	323	323
-nfcorpus	lsa	lsa	10	323	0	323	298
-nfcorpus	lsa	lsa	100	323	0	323	298
-nfcorpus	mix	lsa	10	323	18	323	306
-nfcorpus	mix	lsa	100	323	8	323	306
-nfcorpus	tfidf	lsa	10	323	34	323	297
-nfcorpus	tfidf	lsa	100	323	18	323	298
-nfcorpus	bm25	mix	10	323	14	323	308
-nfcorpus	bm25	mix	100	323	0	323	308
-nfcorpus	dense	mix	10	323	127	323	322
-nfcorpus	dense	mix	100	323	164	323	323
-nfcorpus	hybrid	mix	10	323	55	323	323
-nfcorpus	hybrid	mix	100	323	48	323	323
-nfcorpus	lsa	mix	10	323	30	323	298
-nfcorpus	lsa	mix	100	323	7	323	298
-nfcorpus	mix	mix	10	323	0	323	308
-nfcorpus	mix	mix	100	323	0	323	308
-nfcorpus	tfidf	mix	10	323	13	323	298
-nfcorpus	tfidf	mix	100	323	1	323	298
-nfcorpus	bm25	tfidf	10	323	28	323	308
-nfcorpus	bm25	tfidf	100	323	15	323	308
-nfcorpus	dense	tfidf	10	323	116	323	321
-nfcorpus	dense	tfidf	100	323	167	323	323
-nfcorpus	hybrid	tfidf	10	323	57	323	323
-nfcorpus	hybrid	tfidf	100	323	63	323	323
-nfcorpus	lsa	tfidf	10	323	58	323	298
-nfcorpus	lsa	tfidf	100	323	99	323	297
-nfcorpus	mix	tfidf	10	323	33	323	308
-nfcorpus	mix	tfidf	100	323	55	323	308
-nfcorpus	tfidf	tfidf	10	323	0	323	298
-nfcorpus	tfidf	tfidf	100	323	0	323	298
+dataset	run	qrels	queries	in_order	of	moved	sorted	of_sorted
+nfcorpus	bm25	given	323	216	308	323	307	308
+nfcorpus	dense	given	323	243	323	323	322	323
+nfcorpus	hybrid	given	323	238	323	323	322	323
+nfcorpus	lsa	given	323	233	298	323	296	298
+nfcorpus	mix	given	323	226	308	323	305	308
+nfcorpus	tfidf	given	323	209	298	323	297	298
+nfcorpus	bm25	bm25	323	0	308	323	295	295
+nfcorpus	dense	bm25	323	107	308	323	307	308
+nfcorpus	hybrid	bm25	323	35	308	323	308	308
+nfcorpus	lsa	bm25	323	81	298	323	284	285
+nfcorpus	mix	bm25	323	38	308	323	295	295
+nfcorpus	tfidf	bm25	323	21	298	323	285	285
+nfcorpus	bm25	dense	323	90	305	323	304	305
+nfcorpus	dense	dense	323	0	323	323	323	323
+nfcorpus	hybrid	dense	323	17	323	323	323	323
+nfcorpus	lsa	dense	323	123	298	323	298	298
+nfcorpus	mix	dense	323	106	307	323	306	307
+nfcorpus	tfidf	dense	323	82	296	323	295	296
+nfcorpus	bm25	hybrid	323	15	308	323	308	308
+nfcorpus	dense	hybrid	323	16	323	323	323	323
+nfcorpus	hybrid	hybrid	323	0	323	323	323	323
+nfcorpus	lsa	hybrid	323	79	298	323	298	298
+nfcorpus	mix	hybrid	323	39	308	323	308	308
+nfcorpus	tfidf	hybrid	323	34	298	323	298	298
+nfcorpus	bm25	lsa	323	56	298	323	283	284
+nfcorpus	dense	lsa	323	129	298	323	297	298
+nfcorpus	hybrid	lsa	323	71	298	323	298	298
+nfcorpus	lsa	lsa	323	0	298	323	276	276
+nfcorpus	mix	lsa	323	10	298	323	284	284
+nfcorpus	tfidf	lsa	323	34	298	323	275	276
+nfcorpus	bm25	mix	323	14	308	323	295	295
+nfcorpus	dense	mix	323	112	308	323	307	308
+nfcorpus	hybrid	mix	323	40	308	323	308	308
+nfcorpus	lsa	mix	323	30	298	323	285	285
+nfcorpus	mix	mix	323	0	308	323	295	295
+nfcorpus	tfidf	mix	323	13	298	323	285	285
+nfcorpus	bm25	tfidf	323	18	298	323	286	286
+nfcorpus	dense	tfidf	323	91	297	323	297	298
+nfcorpus	hybrid	tfidf	323	32	298	323	298	298
+nfcorpus	lsa	tfidf	323	58	298	323	276	276
+nfcorpus	mix	tfidf	323	23	298	323	286	286
+nfcorpus	tfidf	tfidf	323	0	298	323	276	276

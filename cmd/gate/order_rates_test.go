@@ -42,9 +42,10 @@ func ofAnother(qrels eval.Qrels, run eval.Run) (n, of int) {
 
 // TestAnswersOfOtherQueries measures what D104 registers: the two numbers of
 // ofAnother for the answers of an _msearch in the order of the queries, and for a
-// queries.json whose keys were sorted after the searches were sent. The order sent is that of the qrels file. The qrels are those
-// of the dataset, "given", or the top 10 of one of the six runs with the grade 0
-// where the dataset's do not list the document. It writes
+// queries.json whose keys were sorted after the searches were sent. The order sent
+// is that in which the qrels file first names the queries. The qrels are those of
+// the dataset, "given", or the top 10 of one of the six runs with the grade 0 where
+// the dataset's do not list the document. It writes
 // results/gate-verdicts/msearch-order-SET.tsv:
 //
 //	RL_MSEARCH_ORDER=../retrieval-lab-data/unjudged/nfcorpus go test -run TestAnswersOfOtherQueries -v ./cmd/gate
@@ -60,13 +61,11 @@ func TestAnswersOfOtherQueries(t *testing.T) {
 	}
 	defer f.Close() //nolint:errcheck // read-only
 	var sent []string
+	seen := map[string]bool{}
 	for sc := bufio.NewScanner(f); sc.Scan(); {
-		if qid, _, _ := strings.Cut(sc.Text(), " "); !slices.Contains(sent[max(0, len(sent)-1):], qid) {
-			sent = append(sent, qid)
+		if qid, _, _ := strings.Cut(sc.Text(), " "); !seen[qid] {
+			seen[qid], sent = true, append(sent, qid)
 		}
-	}
-	if len(sent) != len(c.qids) {
-		t.Fatalf("%d runs of lines for %d queries", len(sent), len(c.qids))
 	}
 	index := map[string]int{}
 	for i, qid := range c.qids { // sorted

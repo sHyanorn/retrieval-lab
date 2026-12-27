@@ -1,85 +1,43 @@
-dataset	run	qrels	length	queries	in_order	moved	sorted
-scifact	bm25	given	10	300	26	299	269
-scifact	bm25	given	100	300	68	299	292
-scifact	dense	given	10	300	40	299	253
-scifact	dense	given	100	300	96	299	294
-scifact	hybrid	given	10	300	30	299	276
-scifact	hybrid	given	100	300	71	299	294
-scifact	lsa	given	10	300	57	299	243
-scifact	lsa	given	100	300	106	299	295
-scifact	mix	given	10	300	31	299	267
-scifact	mix	given	100	300	76	299	293
-scifact	tfidf	given	10	300	22	299	257
-scifact	tfidf	given	100	300	75	299	295
-scifact	bm25	bm25	10	300	0	299	299
-scifact	bm25	bm25	100	300	0	299	299
-scifact	dense	bm25	10	300	73	299	299
-scifact	dense	bm25	100	300	114	299	299
-scifact	hybrid	bm25	10	300	22	299	299
-scifact	hybrid	bm25	100	300	0	299	299
-scifact	lsa	bm25	10	300	51	299	299
-scifact	lsa	bm25	100	300	54	299	299
-scifact	mix	bm25	10	300	9	299	299
-scifact	mix	bm25	100	300	0	299	299
-scifact	tfidf	bm25	10	300	18	299	299
-scifact	tfidf	bm25	100	300	16	299	299
-scifact	bm25	dense	10	300	59	299	298
-scifact	bm25	dense	100	300	89	299	297
-scifact	dense	dense	10	300	0	299	299
-scifact	dense	dense	100	300	0	299	299
-scifact	hybrid	dense	10	300	24	299	298
-scifact	hybrid	dense	100	300	0	299	299
-scifact	lsa	dense	10	300	95	299	297
-scifact	lsa	dense	100	300	122	299	298
-scifact	mix	dense	10	300	61	299	297
-scifact	mix	dense	100	300	92	299	298
-scifact	tfidf	dense	10	300	64	299	298
-scifact	tfidf	dense	100	300	88	299	300
-scifact	bm25	hybrid	10	300	10	299	299
-scifact	bm25	hybrid	100	300	2	299	299
-scifact	dense	hybrid	10	300	25	299	299
-scifact	dense	hybrid	100	300	4	299	299
-scifact	hybrid	hybrid	10	300	0	299	299
-scifact	hybrid	hybrid	100	300	0	299	299
-scifact	lsa	hybrid	10	300	61	299	299
-scifact	lsa	hybrid	100	300	46	299	297
-scifact	mix	hybrid	10	300	19	299	299
-scifact	mix	hybrid	100	300	7	299	299
-scifact	tfidf	hybrid	10	300	25	299	299
-scifact	tfidf	hybrid	100	300	19	299	299
-scifact	bm25	lsa	10	300	42	299	299
-scifact	bm25	lsa	100	300	27	299	299
-scifact	dense	lsa	10	300	90	299	299
-scifact	dense	lsa	100	300	113	299	299
-scifact	hybrid	lsa	10	300	53	299	298
-scifact	hybrid	lsa	100	300	44	299	298
-scifact	lsa	lsa	10	300	0	299	299
-scifact	lsa	lsa	100	300	0	299	299
-scifact	mix	lsa	10	300	6	299	299
-scifact	mix	lsa	100	300	0	299	299
-scifact	tfidf	lsa	10	300	38	299	299
-scifact	tfidf	lsa	100	300	19	299	299
-scifact	bm25	mix	10	300	9	299	299
-scifact	bm25	mix	100	300	0	299	299
-scifact	dense	mix	10	300	78	299	299
-scifact	dense	mix	100	300	94	299	298
-scifact	hybrid	mix	10	300	26	299	299
-scifact	hybrid	mix	100	300	0	299	299
-scifact	lsa	mix	10	300	17	299	299
-scifact	lsa	mix	100	300	0	299	299
-scifact	mix	mix	10	300	0	299	299
-scifact	mix	mix	100	300	0	299	299
-scifact	tfidf	mix	10	300	10	299	299
-scifact	tfidf	mix	100	300	0	299	299
-scifact	bm25	tfidf	10	300	9	299	299
-scifact	bm25	tfidf	100	300	3	299	299
-scifact	dense	tfidf	10	300	63	299	299
-scifact	dense	tfidf	100	300	100	299	298
-scifact	hybrid	tfidf	10	300	19	299	299
-scifact	hybrid	tfidf	100	300	8	299	299
-scifact	lsa	tfidf	10	300	48	299	299
-scifact	lsa	tfidf	100	300	55	299	299
-scifact	mix	tfidf	10	300	6	299	299
-scifact	mix	tfidf	100	300	0	299	299
-scifact	tfidf	tfidf	10	300	0	299	299
-scifact	tfidf	tfidf	100	300	0	299	299
+dataset	run	qrels	queries	in_order	of	moved	sorted	of_sorted
+scifact	bm25	given	300	26	269	299	269	269
+scifact	dense	given	300	40	254	299	253	254
+scifact	hybrid	given	300	30	277	299	276	277
+scifact	lsa	given	300	57	246	299	243	246
+scifact	mix	given	300	31	268	299	267	268
+scifact	tfidf	given	300	22	257	299	257	257
+scifact	bm25	bm25	300	0	300	299	299	300
+scifact	dense	bm25	300	73	300	299	299	300
+scifact	hybrid	bm25	300	22	300	299	299	300
+scifact	lsa	bm25	300	51	300	299	299	300
+scifact	mix	bm25	300	9	300	299	299	300
+scifact	tfidf	bm25	300	18	300	299	299	300
+scifact	bm25	dense	300	59	300	299	298	300
+scifact	dense	dense	300	0	300	299	299	300
+scifact	hybrid	dense	300	24	300	299	298	300
+scifact	lsa	dense	300	95	300	299	297	300
+scifact	mix	dense	300	61	299	299	297	299
+scifact	tfidf	dense	300	64	300	299	298	300
+scifact	bm25	hybrid	300	10	300	299	299	300
+scifact	dense	hybrid	300	25	300	299	299	300
+scifact	hybrid	hybrid	300	0	300	299	299	300
+scifact	lsa	hybrid	300	61	300	299	299	300
+scifact	mix	hybrid	300	19	300	299	299	300
+scifact	tfidf	hybrid	300	25	300	299	299	300
+scifact	bm25	lsa	300	42	300	299	299	300
+scifact	dense	lsa	300	90	300	299	299	300
+scifact	hybrid	lsa	300	53	300	299	298	300
+scifact	lsa	lsa	300	0	300	299	299	300
+scifact	mix	lsa	300	6	300	299	299	300
+scifact	tfidf	lsa	300	38	299	299	299	299
+scifact	bm25	mix	300	9	300	299	299	300
+scifact	dense	mix	300	78	300	299	299	300
+scifact	hybrid	mix	300	26	300	299	299	300
+scifact	lsa	mix	300	17	300	299	299	300
+scifact	mix	mix	300	0	300	299	299	300
+scifact	tfidf	mix	300	10	300	299	299	300
+scifact	bm25	tfidf	300	9	300	299	299	300
+scifact	dense	tfidf	300	63	300	299	299	300
+scifact	hybrid	tfidf	300	19	300	299	299	300
+scifact	lsa	tfidf	300	48	300	299	299	300
+scifact	mix	tfidf	300	6	300	299	299	300
+scifact	tfidf	tfidf	300	0	300	299	299	300

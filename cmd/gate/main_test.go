@@ -168,7 +168,8 @@ func inJSON(t *testing.T, args []string, code int, report, summary string) {
 			if err := os.WriteFile(args[i], []byte(text), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			paths = append(paths, args[i], a)
+			// The report has the backslashes of a Windows path twice.
+			paths = append(paths, args[i], a, strings.ReplaceAll(args[i], `\`, `\\`), strings.ReplaceAll(a, `\`, `\\`))
 		}
 	}
 	var stdout, stderr bytes.Buffer

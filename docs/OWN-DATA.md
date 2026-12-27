@@ -20,7 +20,7 @@ The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a s
 gate -qrels qrels.json -baseline serving.json -candidate candidate.json -queries queries.json -out report.json
 ```
 
-**Write `queries.json` and the searches from one list, and do not sort its keys,** as `sort_keys=True` does in Python. Each answer would go to another query, and the answers do not show it.
+**Write `queries.json` and the searches from one list, and do not sort its keys,** as `sort_keys=True` does in Python. Each answer would go to another query. The gate stops when that is so for most of them, and does not see it when two change places.
 
 The gate stops at a search that failed, timed out or lost a shard or a cluster, and names its query. The engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass.
 

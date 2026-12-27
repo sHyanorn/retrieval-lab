@@ -3,42 +3,14 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
-
-// ofAnother returns how many queries of the qrels have more documents in the top
-// 10 of run that the qrels list for one other query than for the query itself, and
-// how many have a document there that they list for any.
-func ofAnother(qrels eval.Qrels, run eval.Run) (n, of int) {
-	queries := map[string][]string{}
-	for qid, judged := range qrels {
-		for doc := range judged {
-			queries[doc] = append(queries[doc], qid)
-		}
-	}
-	for qid := range qrels {
-		held := map[string]int{}
-		for _, h := range eval.Ranked(run[qid])[:min(10, len(run[qid]))] {
-			for _, q := range queries[h.DocID] {
-				held[q]++
-			}
-		}
-		if len(held) > 0 {
-			of++
-			if slices.Max(slices.Collect(maps.Values(held))) > held[qid] {
-				n++
-			}
-		}
-	}
-	return n, of
-}
 
 // TestAnswersOfOtherQueries measures what D104 registers: the two numbers of
 // ofAnother for the answers of an _msearch in the order of the queries, and for a
@@ -101,5 +73,39 @@ func TestAnswersOfOtherQueries(t *testing.T) {
 	}
 	if err := os.WriteFile(filepath.Join(verdictResults, "msearch-order-"+c.name+".tsv"), []byte(out), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestStatedOrder holds D104's table to the files, and the line of the check to
+// it: no run in the right order reaches it, and each with sorted keys does.
+func TestStatedOrder(t *testing.T) {
+	doc := strings.ReplaceAll(string(document(t, "docs/DECISIONS.md")), "\r\n", "\n")
+	for set, name := range map[string]string{"scidocs": "SCIDOCS", "wands": "WANDS", "esci": "ESCI", "scifact": "SciFact", "nfcorpus": "NFCorpus", "arguana": "ArguAna", "fiqa": "FiQA"} {
+		b, err := os.ReadFile(filepath.Join(verdictResults, "msearch-order-"+set+".tsv"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		given, pooled, sorted := 0.0, 0.0, 100.0
+		for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
+			f := strings.Split(line, "\t")
+			var v [6]float64 // the queries, those that count and of how many, those moved, and the two with sorted keys
+			for i := range v {
+				if v[i], err = strconv.ParseFloat(f[3+i], 64); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if share := 100 * v[1] / v[2]; f[2] == "given" {
+				given = max(given, share)
+			} else {
+				pooled = max(pooled, share)
+			}
+			sorted = min(sorted, 100*v[4]/v[5])
+		}
+		if max(given, pooled) > 85 || sorted <= 85 {
+			t.Errorf("%s: up to %.1f%% and %.1f%% in the right order, from %.1f%% with sorted keys", name, given, pooled, sorted)
+		}
+		if row := fmt.Sprintf("| %s | %.1f%% | %.1f%% | %.1f%% |\n", name, given, pooled, sorted); !strings.Contains(doc, row) {
+			t.Errorf("docs/DECISIONS.md does not say %q", row)
+		}
 	}
 }

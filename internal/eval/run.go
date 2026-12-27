@@ -107,15 +107,15 @@ func parseScore(text string) (float64, error) {
 // a file in CSV or in JSON of another form, one that names the form. A file
 // that holds a JSON object, {"q1": {"d1": 0.9}}, reads as the run it gives.
 func ReadRun(r io.Reader) (Run, error) {
-	return ReadRunEach(r, nil, func(string, string, float64) {})
+	return ReadRunEach(r, func() []string { return nil }, func(string, string, float64) {})
 }
 
 // ReadRunEach is ReadRun that also calls each with the query ID, the rank
 // column and the score of every line it reads, in file order, so that the
 // ranks can be checked in the same pass, as from a pipe. It also reads the answer
-// of Elasticsearch or OpenSearch to an _msearch, given the IDs of the queries
-// sent, in their order.
-func ReadRunEach(r io.Reader, sent []string, each func(qid, rank string, score float64)) (_ Run, err error) {
+// of Elasticsearch or OpenSearch to an _msearch, for which it asks sent for the
+// IDs of the queries, in the order that they were sent.
+func ReadRunEach(r io.Reader, sent func() []string, each func(qid, rank string, score float64)) (_ Run, err error) {
 	// lines holds the line of each hit of run, to name the line of a document
 	// listed twice, which is found once the lines are read: a set of every
 	// query's documents would take more memory than the run.

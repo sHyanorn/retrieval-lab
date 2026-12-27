@@ -1104,3 +1104,22 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | as they are, 10 | 0.5%, 0.5% | 3.2%, 3.2% | 34.8%, 34.8% | 100.0%, 100.0% |
 
 - What ESCI does not show: the qrels as they are leave more than half of each system's top 10 unjudged, though they hold grades of 0. So D2 holds back there as with qrels that list relevant documents alone, and every failure stays
+
+## D103 What a second reader found before gate-v0.6.0
+- Date: 2026-12-27
+- Known: a second reader wrote the rule of D100 anew in Python and compared it with the gate on 140,000 cases. 16 differed, all for the second point below
+- Decision, clusters: an _msearch over several clusters that did not reach one of them answers with `timed_out` false and no failed shard. `_clusters` then counts it as skipped, partial or failed, and any of these above 0 is an error, as a failed shard is. A serving run made from such an answer lets a worse candidate pass
+- Decision, missing results: a query for which the candidate found nothing keeps its scores in D100's second comparison. With the supposed ones a query that scored 0.5 in the serving run could score 0.4975, and the candidate that lacks it no longer failed, against docs/GATE.md
+- Decision, grades below 0: a document that the qrels list is judged, whatever its grade. The gate had put those with a grade below 0 at the top of `to_judge` and took them for unjudged in D100's rule, though its unjudged share counts them as judged (D076). They have the gain 0
+- Decision, the error for scores that rise with the rank names both causes. For distances it says to negate them. For a score that is better when higher, as a JSON file written from the lowest to the highest has, it says to list the documents from the highest score down. Who negates such scores reverses the run, and a worse candidate could pass
+- Decision, an _msearch that the engine refused as a whole, `{"error": ..., "status": 400}`, is an error with the engine's reason. A query whose ID is `error` still reads
+- Corrected, D100's limit of D2 and CHANGELOG.md: whether the rule applies depends on the share of the serving run's results that the qrels list, and on nothing else. With `-k 1`, or where the search returns one result, a file that lists relevant documents alone can reach four fifths with one relevant document a query
+
+## D104 An _msearch whose queries are in another order, registered
+- Date: 2026-12-27
+- Question: `-queries` gives the queries of an _msearch in the order that they were sent. A file whose keys were sorted when it was saved gives each answer to another query, and nothing in the answer tells. The second reader let 300 candidates that should fail be judged so, on 100 queries, and 2 passed
+- Decision, docs/OWN-DATA.md says that both files have to come from one list and that the keys must not be sorted
+- The check that is tried: an answer counts as another query's when the qrels list more of its documents for one other query than for its own. When more than half of the answers count, the run is an error
+- Measured by `cmd/gate`'s `TestAnswersOfOtherQueries` on the five datasets of D100, WANDS and ESCI, for each of the six runs, cut at 10 and at 100 documents: the share of answers that count when the order is right, and when the keys were sorted. The qrels are those of the dataset, and the top 10 of each of the six runs
+- What decides: the check is added if no share in the right order is above a half and every share with sorted keys is, and if it takes no more than 25 lines. Else only the sentence in docs/OWN-DATA.md is
+

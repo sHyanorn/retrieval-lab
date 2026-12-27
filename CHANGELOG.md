@@ -4,7 +4,7 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## gate-v0.6.0 - DATE
 
-Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when the qrels judge at least 80% of the serving run's top 10 and its loss may come from documents that they do not judge. With qrels that list relevant documents alone, as those made from purchases or clicks, nothing changes as long as fewer than 8 of the serving run's first 10 are in them. Every candidate that passed on the same files still passes.
+Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when the qrels judge at least 80% of the serving run's top 10 and its loss may come from documents that they do not judge. Where they judge less of it, nothing changes, and so it is with most qrels that list relevant documents alone, such as purchases or clicks. The second line of the summary shows the unjudged share. Every candidate that passed on the same files still passes.
 
 **What to do:**
 
@@ -18,6 +18,7 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 
 - **A failure by the large drops or by the mean stands only if the candidate also fails with each unjudged document at the average grade of the judged ones at its place in the serving run.** Else the verdict is `cannot tell`, and the last line says how many documents to judge: `gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 137 of the 741 relevant ones in the baseline's; to_judge in the report lists 1276: judge the first 300 and gate again`. The rule holds back where more than 0.2 of the serving run's top 10 is unjudged. A lost `-must` query and missing results fail as before.
 - The errors for a run that lacks queries, for one whose order is in the ranks alone and for a TREC line with too many fields say what to write in JSON too.
+- The error for scores that rise with the rank says what to do where a higher score is better: list the documents from the highest score to the lowest. Only a distance is to be negated.
 
 ### Added
 
@@ -25,7 +26,7 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 - **The summary and the report say which relevant documents were lost or fell** in the queries that got worst, and from which place to which: `gate: q2: relevant documents that fell: d7 from place 1 to 14, d9 from place 2 to none`. In the report they are in `fell` of each query of `worst`. With `-queries` both show the text of the query ([D101](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - **A red job says why on the pull request's page,** by a new step of the workflow in [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci), `Say why on the pull request`. Copy it between the steps that you have.
 - **The gate reads JSON as it is,** a run `{"q1": {"d1": 0.9}}` and qrels `{"q1": {"d1": 1}}`, where it was an error that asked for a conversion. IDs may hold spaces there. What it refuses in a TREC file it refuses in JSON: IDs written another way, a document given twice, scores that rise with the rank, qrels without a relevant document ([D099](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
-- **It reads the answer of Elasticsearch or OpenSearch to an `_msearch`,** with the queries in the order they were sent in `-queries`, `{"q1": "text of the query"}`. It stops at a search that failed, timed out or lost a shard. The script of [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) that did this is gone; its TREC files read as before.
+- **It reads the answer of Elasticsearch or OpenSearch to an `_msearch`,** with the queries in the order they were sent in `-queries`, `{"q1": "text of the query"}`. It stops at a search that failed, timed out or lost a shard or a cluster. The script of [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) that did this is gone; its TREC files read as before. It did not see a lost cluster, so make a serving run again that it made from a search over several clusters.
 
 ## gate-v0.5.0 - 2026-12-31
 

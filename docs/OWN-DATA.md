@@ -20,7 +20,9 @@ The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a s
 gate -qrels qrels.json -baseline serving.json -candidate candidate.json -queries queries.json -out report.json
 ```
 
-The gate stops at a search that failed, timed out or lost a shard, and names its query. The engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass.
+**Write `queries.json` and the searches from one list, and do not sort its keys,** as `sort_keys=True` does in Python. Each answer would go to another query, and the answers do not show it.
+
+The gate stops at a search that failed, timed out or lost a shard or a cluster, and names its query. The engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass.
 
 This Python turns a CSV run and CSV qrels into TREC files, with the names of their columns in place of `query_id`, `doc_id`, `rank`, `score` and `relevance`:
 
@@ -40,7 +42,7 @@ else:
     print("run.txt is written; there is no qrels.csv, so qrels.txt is not")
 ```
 
-The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, write the negated distance.
+The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, and for nothing else, write the negated distance.
 
 ## Run the pipeline on your own corpus
 

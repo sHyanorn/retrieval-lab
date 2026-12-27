@@ -431,6 +431,11 @@ func TestReadersReadJSON(t *testing.T) {
 	if want := (Run{"q 1": {{"d 1", 1.5}, {"d2", -20}}, "q2": {}}); err != nil || !reflect.DeepEqual(run, want) {
 		t.Errorf("ReadRun = %v, %v, want %v", run, err, want)
 	}
+	// A query may have the ID under which an engine puts its error.
+	run, err = ReadRun(strings.NewReader(`{"q1": {"d1": 1}, "error": {"d1": 2, "reason": 1}}`))
+	if want := (Run{"q1": {{"d1", 1}}, "error": {{"d1", 2}, {"reason", 1}}}); err != nil || !reflect.DeepEqual(run, want) {
+		t.Errorf("ReadRun = %v, %v, want %v", run, err, want)
+	}
 	q, err := ReadQrels(strings.NewReader("\ufeff\n{\n\"q 1\": {\"d 1\": 2, \"d2\": 0}, \"q2\": {}}\n"))
 	if want := (Qrels{"q 1": {"d 1": 2, "d2": 0}}); err != nil || !reflect.DeepEqual(q, want) {
 		t.Errorf("ReadQrels = %v, %v, want %v", q, err, want)

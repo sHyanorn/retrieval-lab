@@ -108,7 +108,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **When the gate says so.** Where the qrels judge at least 80% of the serving run's top 10, a candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average.
 
-**What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, with the grade 0 for one that is not relevant, and run the same command again.
+**What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, with the grade 0 for one that is not relevant, and run the same command again. A document that you leave out stays unjudged, so with the relevant ones alone a bad candidate stays at `cannot tell`.
 
 **A broken search** can get this verdict too, and the last line shows it by the known relevant documents in the serving run's top 10 that the candidate lacks: nearly all of them where every query gets random results, and about half where half of the queries do ([D100 and D102](DECISIONS.md)).
 
@@ -194,7 +194,7 @@ It is an error when:
 | the serving run lacks a query with a relevant document that the candidate's run holds, as when the query is new to the qrels or the run was cut short | run production on the query and add the results to the serving run. Only for a query that production was run on and found nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document, or `"q7": {}` in JSON. It scores the query 0 in production, so on a query that production was never run on it hides what the candidate loses |
 | the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
 | a run or qrels file is CSV, or JSON of another form | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
-| a search of an `_msearch` failed, timed out or lost a shard | send it again |
+| a search of an `_msearch` failed, timed out or lost a shard or a cluster | send it again |
 | a line of a TREC file has too many fields, as when an ID holds a space | write the file as JSON |
 | a file is in UTF-16, as Windows PowerShell 5.1's `>` writes one | save it as UTF-8 |
 | a file is compressed with bzip2, xz or zstd | decompress it, or compress it with gzip |
@@ -205,7 +205,7 @@ It is an error when:
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
-| a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score |
+| a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score; where a higher score is better, list the documents from the highest score to the lowest |
 | every line of most of a run's queries has the same score and the order is in the rank column, or a JSON file's own order, alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |

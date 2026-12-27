@@ -55,6 +55,9 @@ func ndcg10(gains, pool []float64) float64 {
 // supposed is the two runs' nDCG@10 with each unjudged document at the gain that
 // gain gives for the better of its places.
 func (q taken) supposed(gain func(place int) float64) [2]float64 {
+	if len(q.gains[1]) == 0 { // without results the query keeps its scores (D103)
+		return q.all
+	}
 	pool := slices.Clone(q.grades)
 	for _, place := range q.better {
 		pool = append(pool, gain(place))

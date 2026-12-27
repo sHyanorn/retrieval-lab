@@ -195,11 +195,24 @@ type group struct {
 	Pass           bool   `json:"pass"`
 }
 
+// regression is a query that is worse in the candidate, with its text if
+// -queries gives it and the relevant documents that it lost or that fell.
 type regression struct {
 	QID       string  `json:"qid"`
+	Query     string  `json:"query,omitempty"`
 	Baseline  float64 `json:"baseline"`
 	Candidate float64 `json:"candidate"`
 	Change    float64 `json:"change"`
+	Fell      []moved `json:"fell"`
+}
+
+// moved is a relevant document of the baseline's top k and its place in the
+// two runs, 0 where the candidate's does not hold it.
+type moved struct {
+	Document string `json:"document"`
+	Grade    int    `json:"grade"`
+	From     int    `json:"from"`
+	To       int    `json:"to"`
 }
 
 // floor is the most queries worse by at least -drop from one baseline run
@@ -413,20 +426,18 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 	}
 	unknown := map[string][]string{}
-	// cut keeps of the run read from path what the rules need, the top k of
-	// each query of the qrels in trec_eval's order, so that a large run is
-	// not held while the next is read. It returns them, their nDCG@k in the
-	// order of qids, the same on judged documents only and their unjudged
-	// share, and notes in unknown the run's queries that the qrels lack. A run
-	// whose top k holds a document the qrels judge for no query is an error.
+	// cut keeps of the run read from path what the rules and the report need, so
+	// that a large run is not held while the next is read, and notes in unknown
+	// the run's queries that the qrels lack. A run whose top k holds a document
+	// the qrels judge for no query is an error.
 	noneIsDoc := slices.ContainsFunc(qids, func(qid string) bool { _, ok := qrels[qid]["none"]; return ok })
-	cut := func(path string) (eval.Run, []float64, []float64, float64, error) {
+	cut := func(path string) (scored, error) {
 		run, others, err := readRun(path, qrels, queries.IDs)
 		if err != nil {
-			return nil, nil, nil, 0, err
+			return scored{}, err
 		}
 		unknown[path] = others
-		top, s, sj, judged, unj := eval.Run{}, make([]float64, len(qids)), make([]float64, len(qids)), false, 0.0
+		s, judged := scored{top: eval.Run{}, places: map[string]map[string]int{}, all: make([]float64, len(qids)), only: make([]float64, len(qids))}, false
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -434,51 +445,56 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			}
 			if len(hits) == 0 {
 				if held {
-					top[qid] = nil
+					s.top[qid] = nil
 				}
-				unj++
+				s.unjudged++
 				continue
 			}
 			ranked := eval.Ranked(hits)
-			top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
-			s[i] = eval.NDCG(qrels[qid], top[qid], opt.k)
-			sj[i] = eval.NDCG(qrels[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
+			s.top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
+			s.places[qid] = map[string]int{}
+			for j, h := range ranked {
+				if qrels[qid][h.DocID] > 0 {
+					s.places[qid][h.DocID] = j + 1
+				}
+			}
+			s.all[i] = eval.NDCG(qrels[qid], s.top[qid], opt.k)
+			s.only[i] = eval.NDCG(qrels[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
 				g, ok := qrels[qid][h.DocID]
 				return !ok || g < 0
 			}), opt.k)
-			u := unjudgedShare(qrels[qid], top[qid])
-			unj += u
+			u := unjudgedShare(qrels[qid], s.top[qid])
+			s.unjudged += u
 			judged = judged || u < 1
 		}
+		s.unjudged /= float64(len(qids))
 		if !judged {
-			return nil, nil, nil, 0, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
+			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
-		return top, s, sj, unj / float64(len(qids)), nil
+		return s, nil
 	}
-	var base eval.Run
+	var base scored
 	var baseScores [][]float64
-	var baseJudged []float64
-	var baseUnjudged float64
 	for i, path := range basePaths {
-		run, s, sj, u, err := cut(path)
+		run, err := cut(path)
 		if err != nil {
 			return report{}, err
 		}
 		if i == 0 {
-			base, baseJudged, baseUnjudged = run, sj, u
+			base = run
 		}
-		if lacks := lacking(qrels, run, base); len(lacks) > 0 {
+		if lacks := lacking(qrels, run.top, base.top); len(lacks) > 0 {
 			return report{}, lacksQueries(path, basePaths[0], "the rebuild", lacks)
 		}
-		baseScores = append(baseScores, s)
+		baseScores = append(baseScores, run.all)
 	}
-	cand, candScores, candJudged, candUnjudged, err := cut(candPath)
+	cand, err := cut(candPath)
 	if err != nil {
 		return report{}, err
 	}
 	// A query the first baseline lacks would score 0 there, as in a run cut
 	// short, and hide what the candidate loses on the others (D074).
-	if lacks := lacking(qrels, base, cand); len(lacks) > 0 {
+	if lacks := lacking(qrels, base.top, cand.top); len(lacks) > 0 {
 		return report{}, lacksQueries(basePaths[0], candPath, "production", lacks)
 	}
 	// Queries that neither run holds score 0 in both. Where the runs hold
@@ -488,8 +504,8 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	for _, qid := range qids {
 		if relevant(qrels[qid]) {
 			judged++
-			_, inBase := base[qid]
-			_, inCand := cand[qid]
+			_, inBase := base.top[qid]
+			_, inCand := cand.top[qid]
 			if !inBase && !inCand {
 				neither = append(neither, qid)
 			}
@@ -511,25 +527,51 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		if err != nil {
 			return report{}, err
 		}
-		mustLost = lost(qrels, base, cand, must, opt.k)
+		mustLost = lost(qrels, base.top, cand.top, must, opt.k)
 	}
 	var pairs, judgedPairs []pair
 	for i, qid := range qids {
-		pairs = append(pairs, pair{qid, baseScores[0][i], candScores[i]})
-		judgedPairs = append(judgedPairs, pair{qid, baseJudged[i], candJudged[i]})
+		pairs = append(pairs, pair{qid, base.all[i], cand.all[i]})
+		judgedPairs = append(judgedPairs, pair{qid, base.only[i], cand.only[i]})
 	}
 	var rebuilds *baselines
 	if len(basePaths) > 1 {
 		rebuilds = &baselines{basePaths, baseScores}
 	}
-	lacks := unanswered(qrels, cand)
+	lacks := unanswered(qrels, cand.top)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
-	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base), lacks
+	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
-	rep.Unjudged = unjudged{baseUnjudged, candUnjudged}
+	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
+	for i, r := range rep.Worst {
+		rep.Worst[i].Query, rep.Worst[i].Fell = queries.Text[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
+	}
 	return rep, nil
+}
+
+// scored is what is kept of a run: the top k of each query of the qrels in
+// trec_eval's order, the places of its relevant documents in the whole run, its
+// nDCG@k in the order of the query IDs, the same on judged documents only, and
+// its unjudged share.
+type scored struct {
+	top       eval.Run
+	places    map[string]map[string]int
+	all, only []float64
+	unjudged  float64
+}
+
+// fell returns the relevant documents of base, a query's top k in the baseline,
+// that stand lower in the candidate, whose places has those that it holds.
+func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved {
+	out := []moved{}
+	for i, h := range base {
+		if to, held := places[h.DocID]; judged[h.DocID] > 0 && (!held || to > i+1) {
+			out = append(out, moved{h.DocID, judged[h.DocID], i + 1, to})
+		}
+	}
+	return out
 }
 
 // readRun reads the TREC run at path and returns it with the IDs of its
@@ -1176,7 +1218,7 @@ func worse(pairs []pair) []regression {
 	out := []regression{}
 	for _, p := range pairs {
 		if printed(p.Candidate) < printed(p.Baseline) {
-			out = append(out, regression{p.QID, p.Baseline, p.Candidate, p.Candidate - p.Baseline})
+			out = append(out, regression{QID: p.QID, Baseline: p.Baseline, Candidate: p.Candidate, Change: p.Candidate - p.Baseline})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b regression) int { return cmp.Compare(a.Change, b.Change) })
@@ -1283,8 +1325,8 @@ func write(path string, stdout io.Writer, rep report) error {
 // summaryText is the short summary of the report, a line for all queries,
 // one for the unjudged shares, one for judged documents only, one for the
 // sign test where it is the rule, one for each group, the missing queries,
-// those the qrels lack, the first five of the report's worst queries, and the
-// verdict with its reason.
+// those the qrels lack, the first five of the report's worst queries and the
+// relevant documents that fell in each, and the verdict with its reason.
 func summaryText(rep report) string {
 	var w strings.Builder
 	line := func(name string, s summary) {
@@ -1333,6 +1375,21 @@ func summaryText(rep report) string {
 	}
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))
+	}
+	for _, r := range rep.Worst[:min(5, len(rep.Worst))] {
+		text := r.QID
+		if r.Query != "" {
+			text += fmt.Sprintf(" %q", r.Query)
+		}
+		var docs []string
+		for _, d := range r.Fell {
+			to := "none"
+			if d.To > 0 {
+				to = strconv.Itoa(d.To)
+			}
+			docs = append(docs, fmt.Sprintf("%s from place %d to %s", d.Document, d.From, to))
+		}
+		fmt.Fprintf(&w, "gate: %s: relevant documents that fell: %s\n", text, listed(docs, 3))
 	}
 	for _, f := range rep.Failures {
 		fmt.Fprintln(&w, "gate: fail:", f)

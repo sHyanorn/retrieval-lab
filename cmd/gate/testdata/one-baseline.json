@@ -76,25 +76,57 @@
       "qid": "q2",
       "baseline": 1,
       "candidate": 0,
-      "change": -1
+      "change": -1,
+      "fell": [
+        {
+          "document": "r2",
+          "grade": 1,
+          "from": 1,
+          "to": 11
+        }
+      ]
     },
     {
       "qid": "q5",
       "baseline": 1,
       "candidate": 0,
-      "change": -1
+      "change": -1,
+      "fell": [
+        {
+          "document": "r5",
+          "grade": 1,
+          "from": 1,
+          "to": 0
+        }
+      ]
     },
     {
       "qid": "q1",
       "baseline": 1,
       "candidate": 0.5,
-      "change": -0.5
+      "change": -0.5,
+      "fell": [
+        {
+          "document": "r1",
+          "grade": 1,
+          "from": 1,
+          "to": 3
+        }
+      ]
     },
     {
       "qid": "q4",
       "baseline": 1,
       "candidate": 0.6309297535714575,
-      "change": -0.36907024642854247
+      "change": -0.36907024642854247,
+      "fell": [
+        {
+          "document": "r4",
+          "grade": 1,
+          "from": 1,
+          "to": 2
+        }
+      ]
     }
   ],
   "missing_from_baseline": [],

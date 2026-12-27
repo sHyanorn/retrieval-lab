@@ -8,5 +8,9 @@ gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, 
 gate: group tail would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
 gate: 1 queries missing from the candidate run, scored 0
 gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
+gate: q2: relevant documents that fell: r2 from place 1 to 11
+gate: q5: relevant documents that fell: r5 from place 1 to none
+gate: q1: relevant documents that fell: r1 from place 1 to 3
+gate: q4: relevant documents that fell: r4 from place 1 to 2
 gate: fail: searches of -must with no relevant document left in the top 10: 1, q2
 gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost at least 0.5 on nDCG@10's scale from 0 to 1

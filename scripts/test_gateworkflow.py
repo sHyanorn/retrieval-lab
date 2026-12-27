@@ -2,8 +2,8 @@
 passes, one that fails and one of which the queries cannot tell, and with the line that lets the last through.
 
 GitHub runs a step's script with bash -e, skips the steps after a failed one but for those with
-if: always(), and fails the job when a step fails; run_job does the same and refuses a key it does not
-know. A bare clone of this checkout with the version's tag on HEAD stands in for GitHub, so go install
+if: always(), runs one with if: failure() after a failed one alone, and fails the job when a step fails;
+run_job does the same and refuses a key it does not know. A bare clone of this checkout with the version's tag on HEAD stands in for GitHub, so go install
 builds this commit's gate under the version that the document names.
 """
 
@@ -24,17 +24,18 @@ def workflow():
 
 
 def run_job(steps, cwd, env):
-    """Run the steps in cwd, and return the exit status of each that ran, by its name or script."""
+    """Run the steps in cwd, and return the exit status and the output of each that ran, by its name or script."""
     done, failed = {}, False
     for s in steps:
-        assert set(s) <= {"uses", "with", "name", "if", "run"} and s.get("if", "always()") == "always()", s
+        when = s.get("if", "success()")
+        assert set(s) <= {"uses", "with", "name", "if", "run"} and when in ("success()", "failure()", "always()"), s
         if "uses" in s:  # the checkout is cwd, and Go is installed
             assert re.fullmatch(r"actions/(checkout|setup-go)@v\d+", s["uses"]), s
-        elif not failed or "if" in s:
+        elif when == "always()" or failed == (when == "failure()"):
             (cwd / "step.sh").write_text(s["run"], encoding="utf-8")
-            code = subprocess.run(["bash", "-e", "step.sh"], cwd=cwd, env=env, check=False).returncode
-            done[s.get("name", s["run"])] = code
-            failed = failed or code != 0
+            step = subprocess.run(["bash", "-e", "step.sh"], cwd=cwd, env=env, check=False, stdout=subprocess.PIPE, text=True)
+            done[s.get("name", s["run"])] = step.returncode, step.stdout
+            failed = failed or step.returncode != 0
     return done
 
 
@@ -85,8 +86,11 @@ def test_workflow(tmp_path, installed, lost, let_through, status, verdict):
     (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(lost)}END\n")
     (search / "run-queries.sh").chmod(0o755)
     done = run_job(steps, search.parent, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
-    assert done.pop("Gate") == status and set(done.values()) == {0} and "Show the gate's summary" in done
+    assert done.pop("Gate")[0] == status and {code for code, _ in done.values()} == {0} and "Show the gate's summary" in done
     text = summary.read_text(encoding="utf-8")
+    # A red job has the summary's last line as its annotation, and a green one none.
+    said = done.get("Say why on the pull request", (0, ""))[1]
+    assert said == ("" if status == 0 else "::error::" + text.splitlines()[-1].removeprefix("    ") + "\n")
     assert "    " + verdict in text and "    gate: group part numbers: 8 queries, " in text
     # go install writes the tag's commit into the binary, which -version prints.
     version = subprocess.run(["gate", "-version"], env=env, check=True, capture_output=True, text=True).stdout

@@ -219,6 +219,10 @@ gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, 
 gate: group tail would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
 gate: 1 queries missing from the candidate run, scored 0
 gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
+gate: q2: relevant documents that fell: r2 from place 1 to 11
+gate: q5: relevant documents that fell: r5 from place 1 to none
+gate: q1: relevant documents that fell: r1 from place 1 to 3
+gate: q4: relevant documents that fell: r4 from place 1 to 2
 gate: fail: searches of -must with no relevant document left in the top 10: 1, q2
 gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost at least 0.5 on nDCG@10's scale from 0 to 1
 ```
@@ -228,7 +232,7 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. When it is much higher than the first line's change, the candidate may miss a pass for ranking documents that nobody has judged. When it is lower, the serving run ranks more of them above its relevant ones, and what the candidate gains by dropping them is real only if they are bad results; the verdict follows the first line even so. In both cases judge the documents that nobody has judged in the top 10 of both runs, and gate again. Judging the candidate's alone favours it, since those of the serving run still count as not relevant. The shares of the two runs can be alike even so, as when a part of the documents is indexed again under new IDs.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query: `gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q5; each scored at least 0.5 on nDCG@10's scale from 0 to 1`.
 - **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
-- **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it.
+- **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it. A line for each then says which relevant documents of the serving run's top 10 it lost or let fall, and from which place to which: `none` when the candidate's run does not hold the document. It names three, and the report all. With `-queries` it shows the text of the query too.
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or one line `gate: pass:` or `gate: cannot tell:`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries. The line of the other two gives the lower end of the interval beside the accepted loss and says where that comes from:
 
 ```text
@@ -280,12 +284,15 @@ jobs:
       - run: search/run-queries.sh > candidate.run
       - name: Gate
         run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
+      - name: Say why on the pull request
+        if: failure()
+        run: echo "::error::$(tail -n 1 summary.txt)"
       - name: Show the gate's summary
         if: always()
         run: sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
 ```
 
-The job fails when the gate exits with 1, 2 or 3, and the summary is in the log and on the run's page, which the check on the pull request links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3. The last line of the summary then stands on the pull request's page as an error, and the whole summary is in the log and on the run's page, which the check links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
 **When the queries cannot tell,** the job is red too, and the last line says about how many more to judge. Until you have them, somebody can look at the queries that the summary names and decide. To let such a release through without a look, as gate-v0.4.0 did, end the gate's line with `2> summary.txt || [ $? -eq 3 ]`.
 
@@ -342,6 +349,6 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `unjudged` | 1 − Judged@k as ir-measures computes it, for the first baseline run, `baseline`, and the candidate run, `candidate`: over the queries of the qrels, the mean share of the documents a run lists in a query's top k that the qrels do not list, a query the run lacks counting as wholly unjudged; tied scores are ranked as trec_eval ranks them, by document ID descending, where ir-measures ranks them ascending |
 | `judged_only` | the mean nDCG@k of the first baseline run, `baseline`, and of the candidate run, `candidate`, their `change` and its paired t 95% `interval`, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `judged_only` score them; no fail rule reads them |
 | `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `sign_test_p` over its queries, with the 1 − 0.05/G `interval` for G groups; with more than one `-baseline`, the `rebuild_floor` of its queries; `fails_if_all_zero`, false when the group would pass even if every query in it scored 0; and `pass`, false when it fails the candidate |
-| `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, `baseline`, `candidate` and `change` |
+| `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, its `query`, the text that `-queries` gives, `baseline`, `candidate` and `change`, and `fell`: each relevant `document` of the baseline's top k that stands lower in the candidate, its `grade`, and its place in the two runs, `from` and `to`, 0 when the candidate's run does not hold it |
 | `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, or answers with the document "none" alone, which score 0 |
 | `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |

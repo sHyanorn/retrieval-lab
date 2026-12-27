@@ -1142,3 +1142,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | FiQA | 69.6% | 59.6% | 99.2% |
 
 - The choice: no share in the right order is above 85% and every one with sorted keys is, so the gate has the check, in 25 lines. A run that names its queries is not checked. Two queries that change places are not found, and neither is a small part of them, so docs/OWN-DATA.md keeps its sentence
+- Limit, a small corpus of which much is judged, measured by the second reader, whose program is not in this repository: 30 to 1,000 documents drawn at random from those that NFCorpus's qrels list, searched anew, in the right order and with its own qrels. The check stopped 32 of 108 such runs, with shares up to 97%. Each of these documents belongs to some query, so a real small corpus should be stopped less often. The same on FiQA stopped none, and so did 648 runs with the top 10 of one search judged. The way out is the one that the error names, a JSON run that names its queries
+- Limit, time, by the same reader: where 20 documents are judged for each of 5,000 queries, the check takes 20 seconds in place of 0.3. That stays
+- Decision, the reason that an engine gives is put on one line. Elasticsearch's text for an _msearch without its last line end holds one itself, and the annotation on a pull request's page showed only what came after it
+

@@ -1157,6 +1157,10 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		{"a cluster failed", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":0,"failed":1},"status":200`), "queries", cluster},
 		{"refused as a whole", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"}],"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"},"status":400}`, "queries",
 			"the run file is the answer to an _msearch that failed: key [size] is not supported in the metadata section\n"},
+		// The last line of an error is what a pull request's page shows.
+		{"refused with a line end in the reason", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"}],"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"},"status":400}`, "queries",
+			"the run file is the answer to an _msearch that failed: The msearch request must be terminated by a newline [ ]\n"},
+		{"a search failed with line ends in the reason", strings.ReplaceAll(failed, "Failed to parse query [coffee (hot]", `Failed to parse\r\nquery\n[coffee (hot]`), "queries", "query q1 failed: Failed to parse query [coffee (hot]\n"},
 		{"no hits", second(`"hits":{`, `"hit":{`), "queries", ""},
 		{"no scores", second(`"_score":`, `"_scor":`), "queries", ""},
 		{"no -queries", whole, "", "the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as {\"q1\": \"text of the query\"}\n"},

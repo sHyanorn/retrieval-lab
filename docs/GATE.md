@@ -195,7 +195,7 @@ It is an error when:
 | the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
 | a run or qrels file is CSV, or JSON of another form | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
 | a search of an `_msearch` failed, timed out or lost a shard or a cluster | send it again |
-| more than 85% of the answers of an `_msearch`, and at least 3, hold more documents that the qrels list for another query than for their own, in their first 10 | write the queries of `-queries` in the order that they were sent; if they are, the search mostly finds what answers other queries, and a JSON run that names its queries is not checked for this |
+| more than 85% of the answers of an `_msearch`, and at least 3, hold more documents that the qrels list for another query than for their own, in their first 10 | write the queries of `-queries` in the order that they were sent; if they are, the search mostly finds what answers other queries, or the corpus is very small and most of it is judged; a JSON run that names its queries is not checked for this |
 | a line of a TREC file has too many fields, as when an ID holds a space | write the file as JSON |
 | a file is in UTF-16, as Windows PowerShell 5.1's `>` writes one | save it as UTF-8 |
 | a file is compressed with bzip2, xz or zstd | decompress it, or compress it with gzip |

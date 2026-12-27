@@ -1,0 +1,218 @@
+package eval
+
+import (
+	"cmp"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// jsonForm is the JSON that the reader of each kind of file takes.
+var jsonForm = map[string]string{
+	"run":     `{"q1": {"d1": 0.9}}, with a score for each document of a query`,
+	"qrels":   `{"q1": {"d1": 1}}, with a grade for each document of a query`,
+	"queries": `{"q1": "text of the query"}`,
+}
+
+// jsonObject matches the start of a JSON object, up to the colon after its
+// first name. A query ID of a TREC file may start with a brace too.
+var jsonObject = regexp.MustCompile(`^\s*\{\s*("(\\.|[^"\\])*"\s*:|\})`)
+
+// members calls each with every name of the JSON object that dec reads next, in
+// file order, and each reads the value. A name given twice is an error, as dec
+// reports it. kind is the file's.
+func members(dec *jsontext.Decoder, kind string, each func(name string) error) error {
+	t, err := dec.ReadToken()
+	if err != nil {
+		return err
+	}
+	if t.Kind() != '{' {
+		return fmt.Errorf("the %s file is JSON of another form, with %s at %q; write it as %s", kind, t, dec.StackPointer(), jsonForm[kind])
+	}
+	for dec.PeekKind() != '}' {
+		if t, err = dec.ReadToken(); err != nil {
+			return err
+		}
+		if err := each(t.String()); err != nil {
+			return err
+		}
+	}
+	_, err = dec.ReadToken()
+	return err
+}
+
+// readObject is members for the one JSON value that r holds, whose names are
+// query IDs.
+func readObject(r io.Reader, kind string, each func(dec *jsontext.Decoder, name string) error) error {
+	dec := jsontext.NewDecoder(r)
+	if err := members(dec, kind, func(name string) error {
+		if strings.HasPrefix(name, bom) {
+			return fmt.Errorf("the %s file has a query ID that starts with a UTF-8 byte order mark, %q, as where the IDs are from a file that starts with one", kind, name)
+		}
+		return each(dec, name)
+	}); err != nil {
+		return err
+	}
+	if _, err := dec.ReadToken(); !errors.Is(err, io.EOF) {
+		return cmp.Or(err, fmt.Errorf("the %s file holds a second JSON value after the first", kind))
+	}
+	return nil
+}
+
+// answer is one search's part of the answer of Elasticsearch or OpenSearch to
+// an _msearch.
+type answer struct {
+	Error *struct {
+		Reason    string `json:"reason"`
+		RootCause []struct {
+			Reason string `json:"reason"`
+		} `json:"root_cause"`
+	} `json:"error"`
+	TimedOut bool `json:"timed_out"`
+	Shards   struct {
+		Failed int `json:"failed"`
+	} `json:"_shards"`
+	Hits *struct {
+		Hits []struct {
+			ID    string         `json:"_id"`
+			Score jsontext.Value `json:"_score"`
+		} `json:"hits"`
+	} `json:"hits"`
+}
+
+// failed returns the error of a search that failed, or that found only a part
+// of its results, which the engine sends without an error.
+func (a answer) failed(qid string) error {
+	switch {
+	case a.Error != nil:
+		reason := a.Error.Reason
+		if len(a.Error.RootCause) > 0 {
+			reason = a.Error.RootCause[0].Reason
+		}
+		return fmt.Errorf("query %s failed: %s", qid, reason)
+	case a.TimedOut || a.Shards.Failed > 0:
+		return fmt.Errorf("query %s has only a part of its results, as it timed out or a shard failed: send it again", qid)
+	case a.Hits == nil:
+		return fmt.Errorf("the answer for query %s has no hits", qid)
+	}
+	return nil
+}
+
+// readJSONRun reads a run of jsonForm, or the answer to an _msearch, whose
+// searches are those of the queries sent, in that order. A query with no
+// documents is in the run without a hit. It calls each as ReadRunEach does, with
+// the place in the file as the rank, written 1.0: a rank that is no integer
+// leaves the order of the lines to the file.
+func readJSONRun(r io.Reader, sent []string, each func(qid, rank string, score float64)) (Run, error) {
+	run := Run{}
+	add := func(qid, doc, score string) error {
+		v, err := parseScore(score)
+		if err != nil {
+			return fmt.Errorf("query %s, document %s: %w", qid, doc, err)
+		}
+		run[qid] = append(run[qid], Hit{DocID: doc, Score: v})
+		each(qid, fmt.Sprintf("%d.0", len(run[qid])), v)
+		return nil
+	}
+	err := readObject(r, "run", func(dec *jsontext.Decoder, qid string) error {
+		switch kind := dec.PeekKind(); {
+		case qid == "took" && kind == '0':
+			return dec.SkipValue()
+		case qid == "responses" && kind == '[':
+			var answers []answer
+			if err := json.UnmarshalDecode(dec, &answers); err != nil {
+				return err
+			}
+			if len(sent) == 0 {
+				return fmt.Errorf("the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as %s", jsonForm["queries"])
+			}
+			if len(answers) != len(sent) {
+				return fmt.Errorf("the run file answers %d searches, and -queries has %d queries; it takes the queries that were sent, in their order", len(answers), len(sent))
+			}
+			for i, a := range answers {
+				if err := a.failed(sent[i]); err != nil {
+					return err
+				}
+				run[sent[i]] = []Hit{}
+				listed := map[string]bool{}
+				for _, h := range a.Hits.Hits {
+					if listed[h.ID] {
+						return fmt.Errorf("document %s listed twice for query %s", h.ID, sent[i])
+					}
+					listed[h.ID] = true
+					if err := add(sent[i], h.ID, string(h.Score)); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		run[qid] = []Hit{}
+		return members(dec, "run", func(doc string) error {
+			t, err := dec.ReadToken()
+			if err != nil {
+				return err
+			}
+			return add(qid, doc, t.String())
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return run, nil
+}
+
+// readJSONQrels reads qrels of jsonForm. A query with no documents is left out,
+// as it has no line in a TREC file.
+func readJSONQrels(r io.Reader) (Qrels, error) {
+	q := Qrels{}
+	err := readObject(r, "qrels", func(dec *jsontext.Decoder, qid string) error {
+		return members(dec, "qrels", func(doc string) error {
+			t, err := dec.ReadToken()
+			if err != nil {
+				return err
+			}
+			grade, err := strconv.Atoi(t.String())
+			if err != nil {
+				return fmt.Errorf("query %s, document %s: the grade %q cannot be read as a whole number", qid, doc, t)
+			}
+			if q[qid] == nil {
+				q[qid] = map[string]int{}
+			}
+			q[qid][doc] = grade
+			return nil
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return q, nil
+}
+
+// Queries holds the text of queries by ID, and the IDs in the file's order.
+type Queries struct {
+	IDs  []string
+	Text map[string]string
+}
+
+// ReadQueries reads the queries of a JSON object, the text of each by its ID.
+func ReadQueries(r io.Reader) (Queries, error) {
+	q := Queries{Text: map[string]string{}}
+	err := readObject(SkipBOM(r), "queries", func(dec *jsontext.Decoder, qid string) error {
+		t, err := dec.ReadToken()
+		if err != nil {
+			return err
+		}
+		if t.Kind() != '"' {
+			return fmt.Errorf("query %s has no text; write the file as %s", qid, jsonForm["queries"])
+		}
+		q.IDs, q.Text[qid] = append(q.IDs, qid), t.String()
+		return nil
+	})
+	return q, err
+}

@@ -68,9 +68,11 @@
 // whose score rises with the rank in most of its queries, as a distance does,
 // or whose lines all have the same score in most of its queries while their
 // ranks differ, since nDCG orders a run by score. BEIR's qrels, a header line
-// and three columns, read as TREC qrels with iteration 0. A file compressed
+// and three columns, read as TREC qrels with iteration 0. A run may be JSON,
+// {"q1": {"d1": 0.9}}, or the answer to an _msearch, whose queries -queries
+// gives in their order, and qrels may be {"q1": {"d1": 1}} (D099). A file compressed
 // with gzip reads as the file it holds, and one compressed with bzip2, xz or
-// zstd, a file in UTF-16, a run or qrels file in JSON or CSV and two files
+// zstd, a file in UTF-16, a run or qrels file in CSV and two files
 // joined that each start with a UTF-8 byte order mark are errors.
 //
 // Exit status: 0 when the candidate passes, 1 on an error such as a wrong or
@@ -146,7 +148,7 @@ func (l loss) of(base float64) float64 {
 
 // version is that of CHANGELOG.md's newest section with one, whose tag the
 // release makes.
-const version = "gate-v0.5.0"
+const version = "gate-v0.6.0"
 
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
@@ -284,12 +286,13 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		fs.PrintDefaults()
 	}
 	opt := defaults()
-	qrelsPath := fs.String("qrels", "", "TREC qrels file")
+	qrelsPath := fs.String("qrels", "", "qrels, a TREC file or JSON, {\"q1\": {\"d1\": 1}}")
 	var basePaths paths
-	fs.Var(&basePaths, "baseline", "TREC run file of the baseline, the run serving now; given again, a run of a rebuild of its index, for the rebuild floor")
-	candPath := fs.String("candidate", "", "TREC run file of the candidate")
+	fs.Var(&basePaths, "baseline", "run of the baseline, the search serving now, a TREC file or JSON, {\"q1\": {\"d1\": 0.9}}; given again, a run of a rebuild of its index, for the rebuild floor")
+	candPath := fs.String("candidate", "", "run of the candidate, as -baseline")
 	groupsPath := fs.String("groups", "", "file of query ID, tab, group name per line; each group is judged as the whole is")
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
+	queriesPath := fs.String("queries", "", "JSON file of the queries' texts by ID, {\"q1\": \"text\"}; a run that is the answer to an _msearch needs it, in the order the searches were sent")
 	out := fs.String("out", "", "file for the JSON report (default stdout)")
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
 	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list in the report; the summary lists the first five of them")
@@ -333,7 +336,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
-	rep, err := check(*qrelsPath, basePaths, *candPath, *groupsPath, *mustPath, opt)
+	rep, err := check(*qrelsPath, basePaths, *candPath, *groupsPath, *mustPath, *queriesPath, opt)
 	if err == nil {
 		err = write(*out, stdout, rep)
 	}
@@ -379,7 +382,7 @@ func commit(module string) string {
 
 // check reads the inputs, scores the runs and compares the candidate with
 // the first baseline.
-func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath string, opt options) (report, error) {
+func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath, queriesPath string, opt options) (report, error) {
 	switch {
 	case qrelsPath == "" || len(basePaths) == 0 || candPath == "":
 		return report{}, errors.New("-qrels, -baseline and -candidate are required")
@@ -403,6 +406,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	if !slices.ContainsFunc(qids, func(qid string) bool { return relevant(qrels[qid]) }) {
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
+	var queries eval.Queries
+	if queriesPath != "" {
+		if queries, err = read(queriesPath, eval.ReadQueries); err != nil {
+			return report{}, err
+		}
+	}
 	unknown := map[string][]string{}
 	// cut keeps of the run read from path what the rules need, the top k of
 	// each query of the qrels in trec_eval's order, so that a large run is
@@ -412,18 +421,21 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 	// whose top k holds a document the qrels judge for no query is an error.
 	noneIsDoc := slices.ContainsFunc(qids, func(qid string) bool { _, ok := qrels[qid]["none"]; return ok })
 	cut := func(path string) (eval.Run, []float64, []float64, float64, error) {
-		run, others, err := readRun(path, qrels)
+		run, others, err := readRun(path, qrels, queries.IDs)
 		if err != nil {
 			return nil, nil, nil, 0, err
 		}
 		unknown[path] = others
 		top, s, sj, judged, unj := eval.Run{}, make([]float64, len(qids)), make([]float64, len(qids)), false, 0.0
 		for i, qid := range qids {
-			hits := run[qid]
+			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
-				hits, top[qid] = nil, nil
+				hits = nil
 			}
 			if len(hits) == 0 {
+				if held {
+					top[qid] = nil
+				}
 				unj++
 				continue
 			}
@@ -528,10 +540,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath 
 // its queries while their ranks differ: nDCG orders a run by score, so it
 // would score a run of distances in reverse, and one ordered by its rank
 // column alone by document ID.
-func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
+func readRun(path string, qrels eval.Qrels, sent []string) (eval.Run, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
-	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, rise.line) })
+	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, sent, rise.line) })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -546,8 +558,8 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 		}
 	}
 	if err := cmp.Or(
-		anotherForm(path, "queries", "if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\" into the run", renamed),
-		anotherForm(path, "judged documents", "if both are documents of yours, judge %[2]s too, with a qrels line of grade 0 where it is not relevant", renamedDocuments(qrels, run))); err != nil {
+		anotherForm(path, "queries", "if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\", or \"%[1]s\": {} in JSON, into the run", renamed),
+		anotherForm(path, "judged documents", "if both are documents of yours, judge %[2]s too, with the grade 0 in the qrels where it is not relevant", renamedDocuments(qrels, run))); err != nil {
 		return nil, nil, err
 	}
 	if len(lacks) == len(qrels) {
@@ -562,7 +574,7 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, []string, error) {
 		return nil, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write a score that falls with the rank, such as the negated distance", path, n, len(run))
 	}
 	if n := rise.tied(); 2*n > len(run) {
-		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
+		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
 	return run, others, nil
 }
@@ -921,7 +933,7 @@ func lacking(qrels eval.Qrels, run, held eval.Run) []string {
 // run on come first: the line of no result would score them 0 there and favour
 // the candidate (D090).
 func lacksQueries(path, held, system string, lacks []string) error {
-	return fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; if %s was never run on them, as when they are new to the qrels or its run was cut short, run it on them and add the results; only for a query that it was run on and found nothing for, write the line \"%s Q0 none 1 0 none\", which scores it 0",
+	return fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; if %s was never run on them, as when they are new to the qrels or its run was cut short, run it on them and add the results; only for a query that it was run on and found nothing for, write the line \"%[6]s Q0 none 1 0 none\", or \"%[6]s\": {} in JSON, which scores it 0",
 		path, len(lacks), held, listed(lacks, 5), system, lacks[0])
 }
 

@@ -15,7 +15,7 @@ The repository also holds [a study of hybrid search and HNSW](#study-hybrid-sear
 Go 1.27.3 or later installs it into `$(go env GOPATH)/bin`. Without Go, take a [binary](docs/GATE.md#install).
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.5.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
 ```
 
 This makes up 40 queries, their right answers, and what the serving search and its candidate found, in bash or zsh:
@@ -48,14 +48,14 @@ gate: pass: the average search changed by +0.1307, the 95% interval reaches down
 
 ## Gate your own search
 
-Replace the three files with your own. They are text in the TREC format:
+Replace the three files with your own. They are text in the TREC format, or JSON such as `{"q1": {"doc7": 12.3}}`:
 
 | File | A line | Its columns |
 |---|---|---|
 | `qrels.txt`, the judged answers | `q1 0 doc7 1` | query, 0, document, grade |
 | `serving.run`, `candidate.run`, the results | `q1 Q0 doc7 1 12.3 x` | query, Q0, document, rank, score (higher is better), any name |
 
-[OWN-DATA.md](docs/OWN-DATA.md#convert-a-json-or-csv-file) converts JSON, CSV and the answers of Elasticsearch. For CI, copy the [workflow](docs/GATE.md#in-ci). The gate's exit status is its verdict:
+The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-json-or-csv-file), and a short script there converts CSV. For CI, copy the [workflow](docs/GATE.md#in-ci). The gate's exit status is its verdict:
 
 | Exit status | Verdict | What it means |
 |---|---|---|

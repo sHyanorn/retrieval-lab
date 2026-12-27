@@ -2,7 +2,7 @@
 
 ## Gate a change on your own queries
 
-The gate needs no corpus, only the judged queries and a run of each system on them. The qrels are a TREC qrels file, a line of query ID, 0, document ID and grade for each judged document, and each run a TREC run file from any engine, a line of query ID, Q0, document ID, rank, score and tag for each document retrieved. With `gate` [installed](GATE.md#install):
+The gate needs no corpus, only the judged queries and a run of each system on them, as TREC files or [as JSON](#convert-a-json-or-csv-file). TREC qrels hold a line of query ID, 0, document ID and grade for each judged document, and a TREC run, which many engines and tools write, a line of query ID, Q0, document ID, rank, score and tag for each document retrieved. With `gate` [installed](GATE.md#install):
 
 ```bash
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
@@ -12,38 +12,17 @@ The gate prints its verdict, pass, fail or cannot tell, with the reason, and wri
 
 ## Convert a JSON or CSV file
 
-The gate and `bin/eval` read TREC files, and an error names a run or qrels file that is JSON or CSV. This Python turns a JSON run and JSON qrels, `{"q1": {"d1": 0.9}}` with a score or a grade for each document, into TREC files. The run may also be the answer of Elasticsearch or OpenSearch to an `_msearch`, saved whole. The script stops at a search that timed out or lost a shard, since the engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error. The answer holds no query IDs, so `queries.json` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
+The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing.
 
-```python
-import json
-import os
+**The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole. It names no queries, so `-queries` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
 
-with open("run.json", encoding="utf-8-sig") as f:
-    run = json.load(f)
-if "responses" in run:
-    with open("queries.json", encoding="utf-8-sig") as f:
-        answers = dict(zip(json.load(f), run["responses"], strict=True))
-    for q, a in answers.items():
-        if "error" in a:
-            raise SystemExit(f"query {q} failed: {(a['error'].get('root_cause') or [a['error']])[0]['reason']}")
-        if a.get("timed_out") or a.get("_shards", {}).get("failed"):
-            raise SystemExit(f"query {q} has only a part of its results, as it timed out or a shard failed: send it again")
-    run = {q: {h["_id"]: h["_score"] for h in a["hits"]["hits"]} for q, a in answers.items()}
-with open("run.txt", "w", encoding="utf-8") as out:
-    for q, docs in run.items():
-        for d, score in (docs or {"none": 0}).items():  # no result
-            print(q, "Q0", d, 0, score, "run", file=out)
-
-if os.path.exists("qrels.json"):
-    with open("qrels.json", encoding="utf-8-sig") as f, open("qrels.txt", "w", encoding="utf-8") as out:
-        for q, docs in json.load(f).items():
-            for d, grade in docs.items():
-                print(q, 0, d, grade, file=out)
-else:
-    print("run.txt is written; there is no qrels.json, so qrels.txt is not")
+```bash
+gate -qrels qrels.json -baseline serving.json -candidate candidate.json -queries queries.json -out report.json
 ```
 
-And this a CSV run and CSV qrels, with the names of their columns in place of `query_id`, `doc_id`, `rank`, `score` and `relevance`:
+The gate stops at a search that failed, timed out or lost a shard, and names its query. The engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass.
+
+This Python turns a CSV run and CSV qrels into TREC files, with the names of their columns in place of `query_id`, `doc_id`, `rank`, `score` and `relevance`:
 
 ```python
 import csv

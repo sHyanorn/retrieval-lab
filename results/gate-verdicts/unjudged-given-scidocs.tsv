@@ -1,0 +1,325 @@
+dataset	baseline	candidate	truth	mean	change	judged	length	queries	draws	passed	failed	D_turned	D2_turned	D3_turned
+scidocs	bm25	dense	better	0.1565	+0.0572	given	100	50	200	154	0	0	0	0
+scidocs	bm25	dense	better	0.1565	+0.0572	given	100	100	200	200	0	0	0	0
+scidocs	bm25	dense	better	0.1565	+0.0572	given	100	300	200	200	0	0	0	0
+scidocs	bm25	dense	better	0.1565	+0.0572	given	10	50	200	161	0	0	0	0
+scidocs	bm25	dense	better	0.1565	+0.0572	given	10	100	200	197	0	0	0	0
+scidocs	bm25	dense	better	0.1565	+0.0572	given	10	300	200	200	0	0	0	0
+scidocs	bm25	hybrid	better	0.1565	+0.0426	given	100	50	200	187	0	0	0	0
+scidocs	bm25	hybrid	better	0.1565	+0.0426	given	100	100	200	198	0	0	0	0
+scidocs	bm25	hybrid	better	0.1565	+0.0426	given	100	300	200	200	0	0	0	0
+scidocs	bm25	hybrid	better	0.1565	+0.0426	given	10	50	200	180	0	0	0	0
+scidocs	bm25	hybrid	better	0.1565	+0.0426	given	10	100	200	200	0	0	0	0
+scidocs	bm25	hybrid	better	0.1565	+0.0426	given	10	300	200	200	0	0	0	0
+scidocs	bm25	lsa	worse	0.1565	-0.0787	given	100	50	200	0	178	175	0	4
+scidocs	bm25	lsa	worse	0.1565	-0.0787	given	100	100	200	0	199	198	0	0
+scidocs	bm25	lsa	worse	0.1565	-0.0787	given	100	300	200	0	200	181	0	0
+scidocs	bm25	lsa	worse	0.1565	-0.0787	given	10	50	200	0	175	174	0	3
+scidocs	bm25	lsa	worse	0.1565	-0.0787	given	10	100	200	0	197	193	0	0
+scidocs	bm25	lsa	worse	0.1565	-0.0787	given	10	300	200	0	200	174	0	0
+scidocs	bm25	mix	worse	0.1565	-0.0162	given	100	50	200	1	22	21	0	2
+scidocs	bm25	mix	worse	0.1565	-0.0162	given	100	100	200	0	50	50	0	4
+scidocs	bm25	mix	worse	0.1565	-0.0162	given	100	300	200	0	115	112	0	0
+scidocs	bm25	mix	worse	0.1565	-0.0162	given	10	50	200	2	20	19	0	3
+scidocs	bm25	mix	worse	0.1565	-0.0162	given	10	100	200	0	51	51	0	3
+scidocs	bm25	mix	worse	0.1565	-0.0162	given	10	300	200	0	123	121	0	1
+scidocs	bm25	tfidf	undecided	0.1565	-0.0053	given	100	50	200	4	12	12	0	6
+scidocs	bm25	tfidf	undecided	0.1565	-0.0053	given	100	100	200	5	11	11	0	5
+scidocs	bm25	tfidf	undecided	0.1565	-0.0053	given	100	300	200	4	20	20	0	11
+scidocs	bm25	tfidf	undecided	0.1565	-0.0053	given	10	50	200	5	11	11	0	6
+scidocs	bm25	tfidf	undecided	0.1565	-0.0053	given	10	100	200	6	17	17	0	8
+scidocs	bm25	tfidf	undecided	0.1565	-0.0053	given	10	300	200	12	23	23	0	12
+scidocs	bm25	random	broken	0.1565	-0.1559	10	100	50	200	0	200	200	200	200
+scidocs	bm25	random	broken	0.1565	-0.1559	10	100	100	200	0	200	200	200	200
+scidocs	bm25	random	broken	0.1565	-0.1559	10	100	300	200	0	200	200	200	200
+scidocs	bm25	random	broken	0.1565	-0.1559	10	10	50	200	0	200	200	200	200
+scidocs	bm25	random	broken	0.1565	-0.1559	10	10	100	200	0	200	200	200	200
+scidocs	bm25	random	broken	0.1565	-0.1559	10	10	300	200	0	200	200	200	200
+scidocs	bm25	random	broken	0.1565	-0.1559	given	100	50	200	0	200	200	0	0
+scidocs	bm25	random	broken	0.1565	-0.1559	given	100	100	200	0	200	200	0	0
+scidocs	bm25	random	broken	0.1565	-0.1559	given	100	300	200	0	200	199	0	0
+scidocs	bm25	random	broken	0.1565	-0.1559	given	10	50	200	0	200	200	0	0
+scidocs	bm25	random	broken	0.1565	-0.1559	given	10	100	200	0	200	200	0	0
+scidocs	bm25	random	broken	0.1565	-0.1559	given	10	300	200	0	200	196	0	0
+scidocs	bm25	half random	broken	0.1565	-0.0801	10	100	50	200	0	200	200	200	200
+scidocs	bm25	half random	broken	0.1565	-0.0801	10	100	100	200	0	200	200	200	200
+scidocs	bm25	half random	broken	0.1565	-0.0801	10	100	300	200	0	200	200	200	200
+scidocs	bm25	half random	broken	0.1565	-0.0801	10	10	50	200	0	200	200	200	200
+scidocs	bm25	half random	broken	0.1565	-0.0801	10	10	100	200	0	200	200	200	200
+scidocs	bm25	half random	broken	0.1565	-0.0801	10	10	300	200	0	200	200	200	200
+scidocs	bm25	half random	broken	0.1565	-0.0801	given	100	50	200	0	200	200	0	0
+scidocs	bm25	half random	broken	0.1565	-0.0801	given	100	100	200	0	200	197	0	0
+scidocs	bm25	half random	broken	0.1565	-0.0801	given	100	300	200	0	200	187	0	0
+scidocs	bm25	half random	broken	0.1565	-0.0801	given	10	50	200	0	198	197	0	0
+scidocs	bm25	half random	broken	0.1565	-0.0801	given	10	100	200	0	200	198	0	0
+scidocs	bm25	half random	broken	0.1565	-0.0801	given	10	300	200	0	200	195	0	0
+scidocs	dense	bm25	worse	0.2137	-0.0572	given	100	50	200	0	134	134	0	10
+scidocs	dense	bm25	worse	0.2137	-0.0572	given	100	100	200	0	189	189	0	3
+scidocs	dense	bm25	worse	0.2137	-0.0572	given	100	300	200	0	200	198	0	0
+scidocs	dense	bm25	worse	0.2137	-0.0572	given	10	50	200	0	141	141	0	8
+scidocs	dense	bm25	worse	0.2137	-0.0572	given	10	100	200	0	193	192	0	3
+scidocs	dense	bm25	worse	0.2137	-0.0572	given	10	300	200	0	200	194	0	0
+scidocs	dense	hybrid	worse	0.2137	-0.0146	given	100	50	200	5	24	23	0	0
+scidocs	dense	hybrid	worse	0.2137	-0.0146	given	100	100	200	3	45	43	0	0
+scidocs	dense	hybrid	worse	0.2137	-0.0146	given	100	300	200	0	102	99	0	0
+scidocs	dense	hybrid	worse	0.2137	-0.0146	given	10	50	200	3	24	22	0	0
+scidocs	dense	hybrid	worse	0.2137	-0.0146	given	10	100	200	2	41	41	0	0
+scidocs	dense	hybrid	worse	0.2137	-0.0146	given	10	300	200	0	114	109	0	0
+scidocs	dense	lsa	worse	0.2137	-0.1358	given	100	50	200	0	199	199	0	0
+scidocs	dense	lsa	worse	0.2137	-0.1358	given	100	100	200	0	200	198	0	0
+scidocs	dense	lsa	worse	0.2137	-0.1358	given	100	300	200	0	200	173	0	0
+scidocs	dense	lsa	worse	0.2137	-0.1358	given	10	50	200	0	200	199	0	0
+scidocs	dense	lsa	worse	0.2137	-0.1358	given	10	100	200	0	200	199	0	0
+scidocs	dense	lsa	worse	0.2137	-0.1358	given	10	300	200	0	200	182	0	0
+scidocs	dense	mix	worse	0.2137	-0.0734	given	100	50	200	0	168	168	0	8
+scidocs	dense	mix	worse	0.2137	-0.0734	given	100	100	200	0	198	196	0	1
+scidocs	dense	mix	worse	0.2137	-0.0734	given	100	300	200	0	200	187	0	0
+scidocs	dense	mix	worse	0.2137	-0.0734	given	10	50	200	0	165	165	0	8
+scidocs	dense	mix	worse	0.2137	-0.0734	given	10	100	200	0	199	198	0	0
+scidocs	dense	mix	worse	0.2137	-0.0734	given	10	300	200	0	200	191	0	0
+scidocs	dense	tfidf	worse	0.2137	-0.0625	given	100	50	200	0	146	146	0	5
+scidocs	dense	tfidf	worse	0.2137	-0.0625	given	100	100	200	0	193	193	0	1
+scidocs	dense	tfidf	worse	0.2137	-0.0625	given	100	300	200	0	200	200	0	0
+scidocs	dense	tfidf	worse	0.2137	-0.0625	given	10	50	200	0	154	153	0	9
+scidocs	dense	tfidf	worse	0.2137	-0.0625	given	10	100	200	0	195	194	0	2
+scidocs	dense	tfidf	worse	0.2137	-0.0625	given	10	300	200	0	200	199	0	0
+scidocs	dense	random	broken	0.2137	-0.2135	10	100	50	200	0	200	200	200	200
+scidocs	dense	random	broken	0.2137	-0.2135	10	100	100	200	0	200	200	200	200
+scidocs	dense	random	broken	0.2137	-0.2135	10	100	300	200	0	200	200	200	200
+scidocs	dense	random	broken	0.2137	-0.2135	10	10	50	200	0	200	200	200	200
+scidocs	dense	random	broken	0.2137	-0.2135	10	10	100	200	0	200	200	200	200
+scidocs	dense	random	broken	0.2137	-0.2135	10	10	300	200	0	200	200	200	200
+scidocs	dense	random	broken	0.2137	-0.2135	given	100	50	200	0	200	200	0	0
+scidocs	dense	random	broken	0.2137	-0.2135	given	100	100	200	0	200	195	0	0
+scidocs	dense	random	broken	0.2137	-0.2135	given	100	300	200	0	200	160	0	0
+scidocs	dense	random	broken	0.2137	-0.2135	given	10	50	200	0	200	200	0	0
+scidocs	dense	random	broken	0.2137	-0.2135	given	10	100	200	0	200	195	0	0
+scidocs	dense	random	broken	0.2137	-0.2135	given	10	300	200	0	200	165	0	0
+scidocs	dense	half random	broken	0.2137	-0.1082	10	100	50	200	0	200	200	200	200
+scidocs	dense	half random	broken	0.2137	-0.1082	10	100	100	200	0	200	200	200	200
+scidocs	dense	half random	broken	0.2137	-0.1082	10	100	300	200	0	200	200	200	200
+scidocs	dense	half random	broken	0.2137	-0.1082	10	10	50	200	0	200	200	200	200
+scidocs	dense	half random	broken	0.2137	-0.1082	10	10	100	200	0	200	200	200	200
+scidocs	dense	half random	broken	0.2137	-0.1082	10	10	300	200	0	200	200	200	200
+scidocs	dense	half random	broken	0.2137	-0.1082	given	100	50	200	0	199	186	0	0
+scidocs	dense	half random	broken	0.2137	-0.1082	given	100	100	200	0	200	161	0	0
+scidocs	dense	half random	broken	0.2137	-0.1082	given	100	300	200	0	200	137	0	0
+scidocs	dense	half random	broken	0.2137	-0.1082	given	10	50	200	0	199	185	0	0
+scidocs	dense	half random	broken	0.2137	-0.1082	given	10	100	200	0	200	178	0	0
+scidocs	dense	half random	broken	0.2137	-0.1082	given	10	300	200	0	200	148	0	0
+scidocs	hybrid	bm25	worse	0.1990	-0.0426	given	100	50	200	0	168	168	0	32
+scidocs	hybrid	bm25	worse	0.1990	-0.0426	given	100	100	200	0	193	192	0	9
+scidocs	hybrid	bm25	worse	0.1990	-0.0426	given	100	300	200	0	200	192	0	0
+scidocs	hybrid	bm25	worse	0.1990	-0.0426	given	10	50	200	0	162	162	0	45
+scidocs	hybrid	bm25	worse	0.1990	-0.0426	given	10	100	200	0	194	194	0	13
+scidocs	hybrid	bm25	worse	0.1990	-0.0426	given	10	300	200	0	200	193	0	0
+scidocs	hybrid	dense	better	0.1990	+0.0146	given	100	50	200	66	1	1	0	1
+scidocs	hybrid	dense	better	0.1990	+0.0146	given	100	100	200	104	1	1	0	1
+scidocs	hybrid	dense	better	0.1990	+0.0146	given	100	300	200	189	0	0	0	0
+scidocs	hybrid	dense	better	0.1990	+0.0146	given	10	50	200	57	1	1	0	0
+scidocs	hybrid	dense	better	0.1990	+0.0146	given	10	100	200	109	0	0	0	0
+scidocs	hybrid	dense	better	0.1990	+0.0146	given	10	300	200	187	0	0	0	0
+scidocs	hybrid	lsa	worse	0.1990	-0.1212	given	100	50	200	0	199	199	0	0
+scidocs	hybrid	lsa	worse	0.1990	-0.1212	given	100	100	200	0	200	198	0	0
+scidocs	hybrid	lsa	worse	0.1990	-0.1212	given	100	300	200	0	200	168	0	0
+scidocs	hybrid	lsa	worse	0.1990	-0.1212	given	10	50	200	0	200	199	0	0
+scidocs	hybrid	lsa	worse	0.1990	-0.1212	given	10	100	200	0	200	200	0	0
+scidocs	hybrid	lsa	worse	0.1990	-0.1212	given	10	300	200	0	200	164	0	0
+scidocs	hybrid	mix	worse	0.1990	-0.0588	given	100	50	200	0	179	178	0	9
+scidocs	hybrid	mix	worse	0.1990	-0.0588	given	100	100	200	0	198	197	0	1
+scidocs	hybrid	mix	worse	0.1990	-0.0588	given	100	300	200	0	200	185	0	0
+scidocs	hybrid	mix	worse	0.1990	-0.0588	given	10	50	200	0	184	184	0	8
+scidocs	hybrid	mix	worse	0.1990	-0.0588	given	10	100	200	0	200	198	0	1
+scidocs	hybrid	mix	worse	0.1990	-0.0588	given	10	300	200	0	200	193	0	0
+scidocs	hybrid	tfidf	worse	0.1990	-0.0479	given	100	50	200	0	139	139	0	11
+scidocs	hybrid	tfidf	worse	0.1990	-0.0479	given	100	100	200	0	194	194	0	5
+scidocs	hybrid	tfidf	worse	0.1990	-0.0479	given	100	300	200	0	200	200	0	0
+scidocs	hybrid	tfidf	worse	0.1990	-0.0479	given	10	50	200	0	142	141	0	15
+scidocs	hybrid	tfidf	worse	0.1990	-0.0479	given	10	100	200	0	183	182	0	4
+scidocs	hybrid	tfidf	worse	0.1990	-0.0479	given	10	300	200	0	200	200	0	0
+scidocs	hybrid	random	broken	0.1990	-0.1984	10	100	50	200	0	200	200	200	200
+scidocs	hybrid	random	broken	0.1990	-0.1984	10	100	100	200	0	200	200	200	200
+scidocs	hybrid	random	broken	0.1990	-0.1984	10	100	300	200	0	200	200	200	200
+scidocs	hybrid	random	broken	0.1990	-0.1984	10	10	50	200	0	200	200	200	200
+scidocs	hybrid	random	broken	0.1990	-0.1984	10	10	100	200	0	200	200	200	200
+scidocs	hybrid	random	broken	0.1990	-0.1984	10	10	300	200	0	200	200	200	200
+scidocs	hybrid	random	broken	0.1990	-0.1984	given	100	50	200	0	200	200	0	0
+scidocs	hybrid	random	broken	0.1990	-0.1984	given	100	100	200	0	200	200	0	0
+scidocs	hybrid	random	broken	0.1990	-0.1984	given	100	300	200	0	200	197	0	0
+scidocs	hybrid	random	broken	0.1990	-0.1984	given	10	50	200	0	200	200	0	0
+scidocs	hybrid	random	broken	0.1990	-0.1984	given	10	100	200	0	200	200	0	0
+scidocs	hybrid	random	broken	0.1990	-0.1984	given	10	300	200	0	200	193	0	0
+scidocs	hybrid	half random	broken	0.1990	-0.0995	10	100	50	200	0	200	200	200	200
+scidocs	hybrid	half random	broken	0.1990	-0.0995	10	100	100	200	0	200	200	200	200
+scidocs	hybrid	half random	broken	0.1990	-0.0995	10	100	300	200	0	200	200	200	200
+scidocs	hybrid	half random	broken	0.1990	-0.0995	10	10	50	200	0	200	200	200	200
+scidocs	hybrid	half random	broken	0.1990	-0.0995	10	10	100	200	0	200	200	200	200
+scidocs	hybrid	half random	broken	0.1990	-0.0995	10	10	300	200	0	200	200	200	200
+scidocs	hybrid	half random	broken	0.1990	-0.0995	given	100	50	200	0	200	199	0	0
+scidocs	hybrid	half random	broken	0.1990	-0.0995	given	100	100	200	0	200	199	0	0
+scidocs	hybrid	half random	broken	0.1990	-0.0995	given	100	300	200	0	200	190	0	0
+scidocs	hybrid	half random	broken	0.1990	-0.0995	given	10	50	200	0	200	200	0	0
+scidocs	hybrid	half random	broken	0.1990	-0.0995	given	10	100	200	0	200	198	0	0
+scidocs	hybrid	half random	broken	0.1990	-0.0995	given	10	300	200	0	200	186	0	0
+scidocs	lsa	bm25	better	0.0778	+0.0787	given	100	50	200	172	0	0	0	0
+scidocs	lsa	bm25	better	0.0778	+0.0787	given	100	100	200	200	0	0	0	0
+scidocs	lsa	bm25	better	0.0778	+0.0787	given	100	300	200	200	0	0	0	0
+scidocs	lsa	bm25	better	0.0778	+0.0787	given	10	50	200	181	0	0	0	0
+scidocs	lsa	bm25	better	0.0778	+0.0787	given	10	100	200	199	0	0	0	0
+scidocs	lsa	bm25	better	0.0778	+0.0787	given	10	300	200	200	0	0	0	0
+scidocs	lsa	dense	better	0.0778	+0.1358	given	100	50	200	200	0	0	0	0
+scidocs	lsa	dense	better	0.0778	+0.1358	given	100	100	200	200	0	0	0	0
+scidocs	lsa	dense	better	0.0778	+0.1358	given	100	300	200	200	0	0	0	0
+scidocs	lsa	dense	better	0.0778	+0.1358	given	10	50	200	200	0	0	0	0
+scidocs	lsa	dense	better	0.0778	+0.1358	given	10	100	200	200	0	0	0	0
+scidocs	lsa	dense	better	0.0778	+0.1358	given	10	300	200	200	0	0	0	0
+scidocs	lsa	hybrid	better	0.0778	+0.1212	given	100	50	200	200	0	0	0	0
+scidocs	lsa	hybrid	better	0.0778	+0.1212	given	100	100	200	200	0	0	0	0
+scidocs	lsa	hybrid	better	0.0778	+0.1212	given	100	300	200	200	0	0	0	0
+scidocs	lsa	hybrid	better	0.0778	+0.1212	given	10	50	200	200	0	0	0	0
+scidocs	lsa	hybrid	better	0.0778	+0.1212	given	10	100	200	200	0	0	0	0
+scidocs	lsa	hybrid	better	0.0778	+0.1212	given	10	300	200	200	0	0	0	0
+scidocs	lsa	mix	better	0.0778	+0.0625	given	100	50	200	184	0	0	0	0
+scidocs	lsa	mix	better	0.0778	+0.0625	given	100	100	200	200	0	0	0	0
+scidocs	lsa	mix	better	0.0778	+0.0625	given	100	300	200	200	0	0	0	0
+scidocs	lsa	mix	better	0.0778	+0.0625	given	10	50	200	189	0	0	0	0
+scidocs	lsa	mix	better	0.0778	+0.0625	given	10	100	200	200	0	0	0	0
+scidocs	lsa	mix	better	0.0778	+0.0625	given	10	300	200	200	0	0	0	0
+scidocs	lsa	tfidf	better	0.0778	+0.0734	given	100	50	200	166	0	0	0	0
+scidocs	lsa	tfidf	better	0.0778	+0.0734	given	100	100	200	198	0	0	0	0
+scidocs	lsa	tfidf	better	0.0778	+0.0734	given	100	300	200	200	0	0	0	0
+scidocs	lsa	tfidf	better	0.0778	+0.0734	given	10	50	200	181	0	0	0	0
+scidocs	lsa	tfidf	better	0.0778	+0.0734	given	10	100	200	199	0	0	0	0
+scidocs	lsa	tfidf	better	0.0778	+0.0734	given	10	300	200	200	0	0	0	0
+scidocs	lsa	random	broken	0.0778	-0.0776	10	100	50	200	0	200	200	200	200
+scidocs	lsa	random	broken	0.0778	-0.0776	10	100	100	200	0	200	200	200	200
+scidocs	lsa	random	broken	0.0778	-0.0776	10	100	300	200	0	200	200	200	200
+scidocs	lsa	random	broken	0.0778	-0.0776	10	10	50	200	0	200	200	200	200
+scidocs	lsa	random	broken	0.0778	-0.0776	10	10	100	200	0	200	200	200	200
+scidocs	lsa	random	broken	0.0778	-0.0776	10	10	300	200	0	200	200	200	200
+scidocs	lsa	random	broken	0.0778	-0.0776	given	100	50	200	0	200	200	0	0
+scidocs	lsa	random	broken	0.0778	-0.0776	given	100	100	200	0	200	199	0	0
+scidocs	lsa	random	broken	0.0778	-0.0776	given	100	300	200	0	200	193	0	0
+scidocs	lsa	random	broken	0.0778	-0.0776	given	10	50	200	0	200	200	0	0
+scidocs	lsa	random	broken	0.0778	-0.0776	given	10	100	200	0	200	200	0	0
+scidocs	lsa	random	broken	0.0778	-0.0776	given	10	300	200	0	200	195	0	0
+scidocs	lsa	half random	broken	0.0778	-0.0391	10	100	50	200	0	184	184	184	184
+scidocs	lsa	half random	broken	0.0778	-0.0391	10	100	100	200	0	200	200	200	200
+scidocs	lsa	half random	broken	0.0778	-0.0391	10	100	300	200	0	200	200	200	200
+scidocs	lsa	half random	broken	0.0778	-0.0391	10	10	50	200	0	179	179	179	179
+scidocs	lsa	half random	broken	0.0778	-0.0391	10	10	100	200	0	200	200	200	200
+scidocs	lsa	half random	broken	0.0778	-0.0391	10	10	300	200	0	200	200	200	200
+scidocs	lsa	half random	broken	0.0778	-0.0391	given	100	50	200	1	175	171	0	0
+scidocs	lsa	half random	broken	0.0778	-0.0391	given	100	100	200	0	200	174	0	0
+scidocs	lsa	half random	broken	0.0778	-0.0391	given	100	300	200	0	200	122	0	0
+scidocs	lsa	half random	broken	0.0778	-0.0391	given	10	50	200	0	173	165	0	0
+scidocs	lsa	half random	broken	0.0778	-0.0391	given	10	100	200	0	200	173	0	0
+scidocs	lsa	half random	broken	0.0778	-0.0391	given	10	300	200	0	200	124	0	0
+scidocs	mix	bm25	better	0.1403	+0.0162	given	100	50	200	44	0	0	0	0
+scidocs	mix	bm25	better	0.1403	+0.0162	given	100	100	200	97	0	0	0	0
+scidocs	mix	bm25	better	0.1403	+0.0162	given	100	300	200	181	0	0	0	0
+scidocs	mix	bm25	better	0.1403	+0.0162	given	10	50	200	46	0	0	0	0
+scidocs	mix	bm25	better	0.1403	+0.0162	given	10	100	200	87	0	0	0	0
+scidocs	mix	bm25	better	0.1403	+0.0162	given	10	300	200	189	0	0	0	0
+scidocs	mix	dense	better	0.1403	+0.0734	given	100	50	200	184	0	0	0	0
+scidocs	mix	dense	better	0.1403	+0.0734	given	100	100	200	199	0	0	0	0
+scidocs	mix	dense	better	0.1403	+0.0734	given	100	300	200	200	0	0	0	0
+scidocs	mix	dense	better	0.1403	+0.0734	given	10	50	200	186	0	0	0	0
+scidocs	mix	dense	better	0.1403	+0.0734	given	10	100	200	200	0	0	0	0
+scidocs	mix	dense	better	0.1403	+0.0734	given	10	300	200	200	0	0	0	0
+scidocs	mix	hybrid	better	0.1403	+0.0588	given	100	50	200	179	0	0	0	0
+scidocs	mix	hybrid	better	0.1403	+0.0588	given	100	100	200	200	0	0	0	0
+scidocs	mix	hybrid	better	0.1403	+0.0588	given	100	300	200	200	0	0	0	0
+scidocs	mix	hybrid	better	0.1403	+0.0588	given	10	50	200	194	0	0	0	0
+scidocs	mix	hybrid	better	0.1403	+0.0588	given	10	100	200	200	0	0	0	0
+scidocs	mix	hybrid	better	0.1403	+0.0588	given	10	300	200	200	0	0	0	0
+scidocs	mix	lsa	worse	0.1403	-0.0625	given	100	50	200	0	177	176	0	8
+scidocs	mix	lsa	worse	0.1403	-0.0625	given	100	100	200	0	199	198	0	1
+scidocs	mix	lsa	worse	0.1403	-0.0625	given	100	300	200	0	200	194	0	0
+scidocs	mix	lsa	worse	0.1403	-0.0625	given	10	50	200	0	183	180	0	8
+scidocs	mix	lsa	worse	0.1403	-0.0625	given	10	100	200	0	200	199	0	0
+scidocs	mix	lsa	worse	0.1403	-0.0625	given	10	300	200	0	200	192	0	0
+scidocs	mix	tfidf	better	0.1403	+0.0109	given	100	50	200	36	0	0	0	0
+scidocs	mix	tfidf	better	0.1403	+0.0109	given	100	100	200	58	0	0	0	0
+scidocs	mix	tfidf	better	0.1403	+0.0109	given	100	300	200	123	0	0	0	0
+scidocs	mix	tfidf	better	0.1403	+0.0109	given	10	50	200	29	0	0	0	0
+scidocs	mix	tfidf	better	0.1403	+0.0109	given	10	100	200	59	0	0	0	0
+scidocs	mix	tfidf	better	0.1403	+0.0109	given	10	300	200	137	0	0	0	0
+scidocs	mix	random	broken	0.1403	-0.1403	10	100	50	200	0	200	200	200	200
+scidocs	mix	random	broken	0.1403	-0.1403	10	100	100	200	0	200	200	200	200
+scidocs	mix	random	broken	0.1403	-0.1403	10	100	300	200	0	200	200	200	200
+scidocs	mix	random	broken	0.1403	-0.1403	10	10	50	200	0	200	200	200	200
+scidocs	mix	random	broken	0.1403	-0.1403	10	10	100	200	0	200	200	200	200
+scidocs	mix	random	broken	0.1403	-0.1403	10	10	300	200	0	200	200	200	200
+scidocs	mix	random	broken	0.1403	-0.1403	given	100	50	200	0	200	200	0	0
+scidocs	mix	random	broken	0.1403	-0.1403	given	100	100	200	0	200	200	0	0
+scidocs	mix	random	broken	0.1403	-0.1403	given	100	300	200	0	200	195	0	0
+scidocs	mix	random	broken	0.1403	-0.1403	given	10	50	200	0	200	200	0	0
+scidocs	mix	random	broken	0.1403	-0.1403	given	10	100	200	0	200	199	0	0
+scidocs	mix	random	broken	0.1403	-0.1403	given	10	300	200	0	200	193	0	0
+scidocs	mix	half random	broken	0.1403	-0.0694	10	100	50	200	0	199	199	199	199
+scidocs	mix	half random	broken	0.1403	-0.0694	10	100	100	200	0	200	200	200	200
+scidocs	mix	half random	broken	0.1403	-0.0694	10	100	300	200	0	200	200	200	200
+scidocs	mix	half random	broken	0.1403	-0.0694	10	10	50	200	0	200	200	200	200
+scidocs	mix	half random	broken	0.1403	-0.0694	10	10	100	200	0	200	200	200	200
+scidocs	mix	half random	broken	0.1403	-0.0694	10	10	300	200	0	200	200	200	200
+scidocs	mix	half random	broken	0.1403	-0.0694	given	100	50	200	0	198	197	0	0
+scidocs	mix	half random	broken	0.1403	-0.0694	given	100	100	200	0	200	183	0	0
+scidocs	mix	half random	broken	0.1403	-0.0694	given	100	300	200	0	200	161	0	0
+scidocs	mix	half random	broken	0.1403	-0.0694	given	10	50	200	0	199	195	0	0
+scidocs	mix	half random	broken	0.1403	-0.0694	given	10	100	200	0	200	185	0	0
+scidocs	mix	half random	broken	0.1403	-0.0694	given	10	300	200	0	200	142	0	0
+scidocs	tfidf	bm25	undecided	0.1512	+0.0053	given	100	50	200	25	2	2	0	0
+scidocs	tfidf	bm25	undecided	0.1512	+0.0053	given	100	100	200	27	1	1	0	0
+scidocs	tfidf	bm25	undecided	0.1512	+0.0053	given	100	300	200	79	1	1	0	0
+scidocs	tfidf	bm25	undecided	0.1512	+0.0053	given	10	50	200	27	1	1	0	0
+scidocs	tfidf	bm25	undecided	0.1512	+0.0053	given	10	100	200	41	2	2	0	0
+scidocs	tfidf	bm25	undecided	0.1512	+0.0053	given	10	300	200	88	0	0	0	0
+scidocs	tfidf	dense	better	0.1512	+0.0625	given	100	50	200	157	0	0	0	0
+scidocs	tfidf	dense	better	0.1512	+0.0625	given	100	100	200	199	0	0	0	0
+scidocs	tfidf	dense	better	0.1512	+0.0625	given	100	300	200	200	0	0	0	0
+scidocs	tfidf	dense	better	0.1512	+0.0625	given	10	50	200	174	0	0	0	0
+scidocs	tfidf	dense	better	0.1512	+0.0625	given	10	100	200	199	0	0	0	0
+scidocs	tfidf	dense	better	0.1512	+0.0625	given	10	300	200	200	0	0	0	0
+scidocs	tfidf	hybrid	better	0.1512	+0.0479	given	100	50	200	163	0	0	0	0
+scidocs	tfidf	hybrid	better	0.1512	+0.0479	given	100	100	200	200	0	0	0	0
+scidocs	tfidf	hybrid	better	0.1512	+0.0479	given	100	300	200	200	0	0	0	0
+scidocs	tfidf	hybrid	better	0.1512	+0.0479	given	10	50	200	162	0	0	0	0
+scidocs	tfidf	hybrid	better	0.1512	+0.0479	given	10	100	200	196	0	0	0	0
+scidocs	tfidf	hybrid	better	0.1512	+0.0479	given	10	300	200	200	0	0	0	0
+scidocs	tfidf	lsa	worse	0.1512	-0.0734	given	100	50	200	0	157	154	0	2
+scidocs	tfidf	lsa	worse	0.1512	-0.0734	given	100	100	200	0	198	197	0	0
+scidocs	tfidf	lsa	worse	0.1512	-0.0734	given	100	300	200	0	200	177	0	0
+scidocs	tfidf	lsa	worse	0.1512	-0.0734	given	10	50	200	0	162	160	0	1
+scidocs	tfidf	lsa	worse	0.1512	-0.0734	given	10	100	200	0	198	196	0	0
+scidocs	tfidf	lsa	worse	0.1512	-0.0734	given	10	300	200	0	200	164	0	0
+scidocs	tfidf	mix	worse	0.1512	-0.0109	given	100	50	200	4	8	8	0	0
+scidocs	tfidf	mix	worse	0.1512	-0.0109	given	100	100	200	3	23	23	0	1
+scidocs	tfidf	mix	worse	0.1512	-0.0109	given	100	300	200	0	49	46	0	0
+scidocs	tfidf	mix	worse	0.1512	-0.0109	given	10	50	200	3	11	11	0	1
+scidocs	tfidf	mix	worse	0.1512	-0.0109	given	10	100	200	4	27	26	0	1
+scidocs	tfidf	mix	worse	0.1512	-0.0109	given	10	300	200	4	54	50	0	0
+scidocs	tfidf	random	broken	0.1512	-0.1510	10	100	50	200	0	200	200	200	200
+scidocs	tfidf	random	broken	0.1512	-0.1510	10	100	100	200	0	200	200	200	200
+scidocs	tfidf	random	broken	0.1512	-0.1510	10	100	300	200	0	200	200	200	200
+scidocs	tfidf	random	broken	0.1512	-0.1510	10	10	50	200	0	200	200	200	200
+scidocs	tfidf	random	broken	0.1512	-0.1510	10	10	100	200	0	200	200	200	200
+scidocs	tfidf	random	broken	0.1512	-0.1510	10	10	300	200	0	200	200	200	200
+scidocs	tfidf	random	broken	0.1512	-0.1510	given	100	50	200	0	200	200	0	0
+scidocs	tfidf	random	broken	0.1512	-0.1510	given	100	100	200	0	200	199	0	0
+scidocs	tfidf	random	broken	0.1512	-0.1510	given	100	300	200	0	200	164	0	0
+scidocs	tfidf	random	broken	0.1512	-0.1510	given	10	50	200	0	200	200	0	0
+scidocs	tfidf	random	broken	0.1512	-0.1510	given	10	100	200	0	200	198	0	0
+scidocs	tfidf	random	broken	0.1512	-0.1510	given	10	300	200	0	200	167	0	0
+scidocs	tfidf	half random	broken	0.1512	-0.0740	10	100	50	200	0	199	199	199	199
+scidocs	tfidf	half random	broken	0.1512	-0.0740	10	100	100	200	0	200	200	200	200
+scidocs	tfidf	half random	broken	0.1512	-0.0740	10	100	300	200	0	200	200	200	200
+scidocs	tfidf	half random	broken	0.1512	-0.0740	10	10	50	200	0	200	200	200	200
+scidocs	tfidf	half random	broken	0.1512	-0.0740	10	10	100	200	0	200	200	200	200
+scidocs	tfidf	half random	broken	0.1512	-0.0740	10	10	300	200	0	200	200	200	200
+scidocs	tfidf	half random	broken	0.1512	-0.0740	given	100	50	200	0	198	197	0	0
+scidocs	tfidf	half random	broken	0.1512	-0.0740	given	100	100	200	0	200	198	0	0
+scidocs	tfidf	half random	broken	0.1512	-0.0740	given	100	300	200	0	200	187	0	0
+scidocs	tfidf	half random	broken	0.1512	-0.0740	given	10	50	200	0	200	200	0	0
+scidocs	tfidf	half random	broken	0.1512	-0.0740	given	10	100	200	0	200	196	0	0
+scidocs	tfidf	half random	broken	0.1512	-0.0740	given	10	300	200	0	200	197	0	0

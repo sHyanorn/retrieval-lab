@@ -1,0 +1,325 @@
+dataset	baseline	candidate	truth	mean	change	judged	length	queries	draws	passed	failed	D_turned	D2_turned	D3_turned
+nfcorpus	bm25	dense	undecided	0.3180	-0.0013	given	100	50	200	16	8	8	0	8
+nfcorpus	bm25	dense	undecided	0.3180	-0.0013	given	100	100	200	26	4	4	0	4
+nfcorpus	bm25	dense	undecided	0.3180	-0.0013	given	100	300	200	47	14	14	0	14
+nfcorpus	bm25	dense	undecided	0.3180	-0.0013	given	10	50	200	14	4	4	0	4
+nfcorpus	bm25	dense	undecided	0.3180	-0.0013	given	10	100	200	16	8	8	0	8
+nfcorpus	bm25	dense	undecided	0.3180	-0.0013	given	10	300	200	46	12	12	0	12
+nfcorpus	bm25	hybrid	better	0.3180	+0.0277	given	100	50	200	152	0	0	0	0
+nfcorpus	bm25	hybrid	better	0.3180	+0.0277	given	100	100	200	194	0	0	0	0
+nfcorpus	bm25	hybrid	better	0.3180	+0.0277	given	100	300	200	200	0	0	0	0
+nfcorpus	bm25	hybrid	better	0.3180	+0.0277	given	10	50	200	141	0	0	0	0
+nfcorpus	bm25	hybrid	better	0.3180	+0.0277	given	10	100	200	190	0	0	0	0
+nfcorpus	bm25	hybrid	better	0.3180	+0.0277	given	10	300	200	200	0	0	0	0
+nfcorpus	bm25	lsa	worse	0.3180	-0.0330	given	100	50	200	5	33	33	0	31
+nfcorpus	bm25	lsa	worse	0.3180	-0.0330	given	100	100	200	1	66	66	0	60
+nfcorpus	bm25	lsa	worse	0.3180	-0.0330	given	100	300	200	0	159	159	0	156
+nfcorpus	bm25	lsa	worse	0.3180	-0.0330	given	10	50	200	2	40	40	0	38
+nfcorpus	bm25	lsa	worse	0.3180	-0.0330	given	10	100	200	3	63	63	0	62
+nfcorpus	bm25	lsa	worse	0.3180	-0.0330	given	10	300	200	0	158	158	0	152
+nfcorpus	bm25	mix	undecided	0.3180	+0.0014	given	100	50	200	38	1	1	0	1
+nfcorpus	bm25	mix	undecided	0.3180	+0.0014	given	100	100	200	38	2	2	0	2
+nfcorpus	bm25	mix	undecided	0.3180	+0.0014	given	100	300	200	94	4	4	0	4
+nfcorpus	bm25	mix	undecided	0.3180	+0.0014	given	10	50	200	34	5	5	0	5
+nfcorpus	bm25	mix	undecided	0.3180	+0.0014	given	10	100	200	43	3	3	0	3
+nfcorpus	bm25	mix	undecided	0.3180	+0.0014	given	10	300	200	102	5	5	0	5
+nfcorpus	bm25	tfidf	worse	0.3180	-0.0129	given	100	50	200	7	24	13	0	0
+nfcorpus	bm25	tfidf	worse	0.3180	-0.0129	given	100	100	200	12	37	2	0	0
+nfcorpus	bm25	tfidf	worse	0.3180	-0.0129	given	100	300	200	14	111	0	0	0
+nfcorpus	bm25	tfidf	worse	0.3180	-0.0129	given	10	50	200	8	24	11	0	1
+nfcorpus	bm25	tfidf	worse	0.3180	-0.0129	given	10	100	200	11	39	2	0	0
+nfcorpus	bm25	tfidf	worse	0.3180	-0.0129	given	10	300	200	9	117	0	0	0
+nfcorpus	bm25	random	broken	0.3180	-0.3045	10	100	50	200	0	200	200	200	200
+nfcorpus	bm25	random	broken	0.3180	-0.3045	10	100	100	200	0	200	200	200	200
+nfcorpus	bm25	random	broken	0.3180	-0.3045	10	100	300	200	0	200	200	200	200
+nfcorpus	bm25	random	broken	0.3180	-0.3045	10	10	50	200	0	200	200	200	200
+nfcorpus	bm25	random	broken	0.3180	-0.3045	10	10	100	200	0	200	200	200	200
+nfcorpus	bm25	random	broken	0.3180	-0.3045	10	10	300	200	0	200	200	200	200
+nfcorpus	bm25	random	broken	0.3180	-0.3045	given	100	50	200	0	200	200	0	27
+nfcorpus	bm25	random	broken	0.3180	-0.3045	given	100	100	200	0	200	200	0	1
+nfcorpus	bm25	random	broken	0.3180	-0.3045	given	100	300	200	0	200	200	0	0
+nfcorpus	bm25	random	broken	0.3180	-0.3045	given	10	50	200	0	200	200	0	18
+nfcorpus	bm25	random	broken	0.3180	-0.3045	given	10	100	200	0	200	200	0	0
+nfcorpus	bm25	random	broken	0.3180	-0.3045	given	10	300	200	0	200	200	0	0
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	10	100	50	200	0	200	200	200	200
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	10	100	100	200	0	200	200	200	200
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	10	100	300	200	0	200	200	200	200
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	10	10	50	200	0	200	200	200	200
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	10	10	100	200	0	200	200	200	200
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	10	10	300	200	0	200	200	200	200
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	given	100	50	200	0	200	200	0	74
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	given	100	100	200	0	200	200	0	14
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	given	100	300	200	0	200	200	0	0
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	given	10	50	200	0	200	200	0	71
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	given	10	100	200	0	200	200	0	24
+nfcorpus	bm25	half random	broken	0.3180	-0.1757	given	10	300	200	0	200	200	0	0
+nfcorpus	dense	bm25	undecided	0.3168	+0.0013	given	100	50	200	11	6	1	0	0
+nfcorpus	dense	bm25	undecided	0.3168	+0.0013	given	100	100	200	22	4	0	0	0
+nfcorpus	dense	bm25	undecided	0.3168	+0.0013	given	100	300	200	54	2	0	0	0
+nfcorpus	dense	bm25	undecided	0.3168	+0.0013	given	10	50	200	20	5	2	0	0
+nfcorpus	dense	bm25	undecided	0.3168	+0.0013	given	10	100	200	26	4	0	0	0
+nfcorpus	dense	bm25	undecided	0.3168	+0.0013	given	10	300	200	47	6	0	0	0
+nfcorpus	dense	hybrid	better	0.3168	+0.0290	given	100	50	200	134	0	0	0	0
+nfcorpus	dense	hybrid	better	0.3168	+0.0290	given	100	100	200	193	0	0	0	0
+nfcorpus	dense	hybrid	better	0.3168	+0.0290	given	100	300	200	200	0	0	0	0
+nfcorpus	dense	hybrid	better	0.3168	+0.0290	given	10	50	200	131	0	0	0	0
+nfcorpus	dense	hybrid	better	0.3168	+0.0290	given	10	100	200	187	0	0	0	0
+nfcorpus	dense	hybrid	better	0.3168	+0.0290	given	10	300	200	200	0	0	0	0
+nfcorpus	dense	lsa	worse	0.3168	-0.0318	given	100	50	200	4	25	9	0	1
+nfcorpus	dense	lsa	worse	0.3168	-0.0318	given	100	100	200	1	42	0	0	0
+nfcorpus	dense	lsa	worse	0.3168	-0.0318	given	100	300	200	0	125	0	0	0
+nfcorpus	dense	lsa	worse	0.3168	-0.0318	given	10	50	200	3	36	13	0	0
+nfcorpus	dense	lsa	worse	0.3168	-0.0318	given	10	100	200	1	52	0	0	0
+nfcorpus	dense	lsa	worse	0.3168	-0.0318	given	10	300	200	0	127	0	0	0
+nfcorpus	dense	mix	undecided	0.3168	+0.0026	given	100	50	200	15	4	1	0	0
+nfcorpus	dense	mix	undecided	0.3168	+0.0026	given	100	100	200	16	3	0	0	0
+nfcorpus	dense	mix	undecided	0.3168	+0.0026	given	100	300	200	57	2	0	0	0
+nfcorpus	dense	mix	undecided	0.3168	+0.0026	given	10	50	200	15	4	2	0	0
+nfcorpus	dense	mix	undecided	0.3168	+0.0026	given	10	100	200	26	9	2	0	0
+nfcorpus	dense	mix	undecided	0.3168	+0.0026	given	10	300	200	65	1	0	0	0
+nfcorpus	dense	tfidf	undecided	0.3168	-0.0117	given	100	50	200	5	11	0	0	0
+nfcorpus	dense	tfidf	undecided	0.3168	-0.0117	given	100	100	200	10	26	0	0	0
+nfcorpus	dense	tfidf	undecided	0.3168	-0.0117	given	100	300	200	10	51	0	0	0
+nfcorpus	dense	tfidf	undecided	0.3168	-0.0117	given	10	50	200	4	17	0	0	0
+nfcorpus	dense	tfidf	undecided	0.3168	-0.0117	given	10	100	200	5	23	0	0	0
+nfcorpus	dense	tfidf	undecided	0.3168	-0.0117	given	10	300	200	12	29	0	0	0
+nfcorpus	dense	random	broken	0.3168	-0.3074	10	100	50	200	0	200	200	200	200
+nfcorpus	dense	random	broken	0.3168	-0.3074	10	100	100	200	0	200	200	200	200
+nfcorpus	dense	random	broken	0.3168	-0.3074	10	100	300	200	0	200	200	200	200
+nfcorpus	dense	random	broken	0.3168	-0.3074	10	10	50	200	0	200	200	200	200
+nfcorpus	dense	random	broken	0.3168	-0.3074	10	10	100	200	0	200	200	200	200
+nfcorpus	dense	random	broken	0.3168	-0.3074	10	10	300	200	0	200	200	200	200
+nfcorpus	dense	random	broken	0.3168	-0.3074	given	100	50	200	0	200	200	0	0
+nfcorpus	dense	random	broken	0.3168	-0.3074	given	100	100	200	0	200	200	0	0
+nfcorpus	dense	random	broken	0.3168	-0.3074	given	100	300	200	0	200	200	0	0
+nfcorpus	dense	random	broken	0.3168	-0.3074	given	10	50	200	0	200	200	0	0
+nfcorpus	dense	random	broken	0.3168	-0.3074	given	10	100	200	0	200	200	0	0
+nfcorpus	dense	random	broken	0.3168	-0.3074	given	10	300	200	0	200	200	0	0
+nfcorpus	dense	half random	broken	0.3168	-0.1509	10	100	50	200	0	200	200	200	200
+nfcorpus	dense	half random	broken	0.3168	-0.1509	10	100	100	200	0	200	200	200	200
+nfcorpus	dense	half random	broken	0.3168	-0.1509	10	100	300	200	0	200	200	200	200
+nfcorpus	dense	half random	broken	0.3168	-0.1509	10	10	50	200	0	200	200	200	200
+nfcorpus	dense	half random	broken	0.3168	-0.1509	10	10	100	200	0	200	200	200	200
+nfcorpus	dense	half random	broken	0.3168	-0.1509	10	10	300	200	0	200	200	200	200
+nfcorpus	dense	half random	broken	0.3168	-0.1509	given	100	50	200	0	200	200	0	0
+nfcorpus	dense	half random	broken	0.3168	-0.1509	given	100	100	200	0	200	200	0	0
+nfcorpus	dense	half random	broken	0.3168	-0.1509	given	100	300	200	0	200	200	0	0
+nfcorpus	dense	half random	broken	0.3168	-0.1509	given	10	50	200	0	200	200	0	0
+nfcorpus	dense	half random	broken	0.3168	-0.1509	given	10	100	200	0	200	200	0	0
+nfcorpus	dense	half random	broken	0.3168	-0.1509	given	10	300	200	0	200	200	0	0
+nfcorpus	hybrid	bm25	worse	0.3458	-0.0277	given	100	50	200	3	57	0	0	0
+nfcorpus	hybrid	bm25	worse	0.3458	-0.0277	given	100	100	200	0	117	0	0	0
+nfcorpus	hybrid	bm25	worse	0.3458	-0.0277	given	100	300	200	0	196	0	0	0
+nfcorpus	hybrid	bm25	worse	0.3458	-0.0277	given	10	50	200	2	55	0	0	0
+nfcorpus	hybrid	bm25	worse	0.3458	-0.0277	given	10	100	200	1	113	0	0	0
+nfcorpus	hybrid	bm25	worse	0.3458	-0.0277	given	10	300	200	0	197	0	0	0
+nfcorpus	hybrid	dense	worse	0.3458	-0.0290	given	100	50	200	3	61	61	0	13
+nfcorpus	hybrid	dense	worse	0.3458	-0.0290	given	100	100	200	2	115	113	0	13
+nfcorpus	hybrid	dense	worse	0.3458	-0.0290	given	100	300	200	0	195	195	0	4
+nfcorpus	hybrid	dense	worse	0.3458	-0.0290	given	10	50	200	0	56	55	0	16
+nfcorpus	hybrid	dense	worse	0.3458	-0.0290	given	10	100	200	1	119	118	0	11
+nfcorpus	hybrid	dense	worse	0.3458	-0.0290	given	10	300	200	1	197	196	0	4
+nfcorpus	hybrid	lsa	worse	0.3458	-0.0608	given	100	50	200	0	121	35	0	1
+nfcorpus	hybrid	lsa	worse	0.3458	-0.0608	given	100	100	200	0	178	3	0	0
+nfcorpus	hybrid	lsa	worse	0.3458	-0.0608	given	100	300	200	0	200	0	0	0
+nfcorpus	hybrid	lsa	worse	0.3458	-0.0608	given	10	50	200	0	119	40	0	1
+nfcorpus	hybrid	lsa	worse	0.3458	-0.0608	given	10	100	200	0	182	2	0	0
+nfcorpus	hybrid	lsa	worse	0.3458	-0.0608	given	10	300	200	0	200	0	0	0
+nfcorpus	hybrid	mix	worse	0.3458	-0.0263	given	100	50	200	3	38	19	0	2
+nfcorpus	hybrid	mix	worse	0.3458	-0.0263	given	100	100	200	2	81	0	0	0
+nfcorpus	hybrid	mix	worse	0.3458	-0.0263	given	100	300	200	0	179	0	0	0
+nfcorpus	hybrid	mix	worse	0.3458	-0.0263	given	10	50	200	9	41	17	0	1
+nfcorpus	hybrid	mix	worse	0.3458	-0.0263	given	10	100	200	1	90	4	0	0
+nfcorpus	hybrid	mix	worse	0.3458	-0.0263	given	10	300	200	0	182	0	0	0
+nfcorpus	hybrid	tfidf	worse	0.3458	-0.0407	given	100	50	200	2	109	0	0	0
+nfcorpus	hybrid	tfidf	worse	0.3458	-0.0407	given	100	100	200	0	170	0	0	0
+nfcorpus	hybrid	tfidf	worse	0.3458	-0.0407	given	100	300	200	0	200	0	0	0
+nfcorpus	hybrid	tfidf	worse	0.3458	-0.0407	given	10	50	200	0	116	0	0	0
+nfcorpus	hybrid	tfidf	worse	0.3458	-0.0407	given	10	100	200	0	171	0	0	0
+nfcorpus	hybrid	tfidf	worse	0.3458	-0.0407	given	10	300	200	0	200	0	0	0
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	10	100	50	200	0	200	200	200	200
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	10	100	100	200	0	200	200	200	200
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	10	100	300	200	0	200	200	200	200
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	10	10	50	200	0	200	200	200	200
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	10	10	100	200	0	200	200	200	200
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	10	10	300	200	0	200	200	200	200
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	given	100	50	200	0	200	200	0	0
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	given	100	100	200	0	200	200	0	0
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	given	100	300	200	0	200	200	0	0
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	given	10	50	200	0	200	200	0	0
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	given	10	100	200	0	200	200	0	0
+nfcorpus	hybrid	random	broken	0.3458	-0.3357	given	10	300	200	0	200	200	0	0
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	10	100	50	200	0	200	200	200	200
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	10	100	100	200	0	200	200	200	200
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	10	100	300	200	0	200	200	200	200
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	10	10	50	200	0	200	200	200	200
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	10	10	100	200	0	200	200	200	200
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	10	10	300	200	0	200	200	200	200
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	given	100	50	200	0	200	200	0	0
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	given	100	100	200	0	200	200	0	0
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	given	100	300	200	0	200	200	0	0
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	given	10	50	200	0	200	200	0	0
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	given	10	100	200	0	200	200	0	0
+nfcorpus	hybrid	half random	broken	0.3458	-0.1852	given	10	300	200	0	200	200	0	0
+nfcorpus	lsa	bm25	better	0.2850	+0.0330	given	100	50	200	73	0	0	0	0
+nfcorpus	lsa	bm25	better	0.2850	+0.0330	given	100	100	200	119	0	0	0	0
+nfcorpus	lsa	bm25	better	0.2850	+0.0330	given	100	300	200	198	0	0	0	0
+nfcorpus	lsa	bm25	better	0.2850	+0.0330	given	10	50	200	72	1	0	0	0
+nfcorpus	lsa	bm25	better	0.2850	+0.0330	given	10	100	200	113	0	0	0	0
+nfcorpus	lsa	bm25	better	0.2850	+0.0330	given	10	300	200	195	0	0	0	0
+nfcorpus	lsa	dense	better	0.2850	+0.0318	given	100	50	200	56	0	0	0	0
+nfcorpus	lsa	dense	better	0.2850	+0.0318	given	100	100	200	105	1	1	0	1
+nfcorpus	lsa	dense	better	0.2850	+0.0318	given	100	300	200	185	0	0	0	0
+nfcorpus	lsa	dense	better	0.2850	+0.0318	given	10	50	200	54	1	1	0	1
+nfcorpus	lsa	dense	better	0.2850	+0.0318	given	10	100	200	104	0	0	0	0
+nfcorpus	lsa	dense	better	0.2850	+0.0318	given	10	300	200	177	1	1	0	1
+nfcorpus	lsa	hybrid	better	0.2850	+0.0608	given	100	50	200	159	0	0	0	0
+nfcorpus	lsa	hybrid	better	0.2850	+0.0608	given	100	100	200	197	0	0	0	0
+nfcorpus	lsa	hybrid	better	0.2850	+0.0608	given	100	300	200	200	0	0	0	0
+nfcorpus	lsa	hybrid	better	0.2850	+0.0608	given	10	50	200	154	0	0	0	0
+nfcorpus	lsa	hybrid	better	0.2850	+0.0608	given	10	100	200	194	0	0	0	0
+nfcorpus	lsa	hybrid	better	0.2850	+0.0608	given	10	300	200	200	0	0	0	0
+nfcorpus	lsa	mix	better	0.2850	+0.0344	given	100	50	200	177	0	0	0	0
+nfcorpus	lsa	mix	better	0.2850	+0.0344	given	100	100	200	199	0	0	0	0
+nfcorpus	lsa	mix	better	0.2850	+0.0344	given	100	300	200	200	0	0	0	0
+nfcorpus	lsa	mix	better	0.2850	+0.0344	given	10	50	200	163	0	0	0	0
+nfcorpus	lsa	mix	better	0.2850	+0.0344	given	10	100	200	200	0	0	0	0
+nfcorpus	lsa	mix	better	0.2850	+0.0344	given	10	300	200	200	0	0	0	0
+nfcorpus	lsa	tfidf	undecided	0.2850	+0.0201	given	100	50	200	37	1	0	0	0
+nfcorpus	lsa	tfidf	undecided	0.2850	+0.0201	given	100	100	200	79	1	0	0	0
+nfcorpus	lsa	tfidf	undecided	0.2850	+0.0201	given	100	300	200	165	0	0	0	0
+nfcorpus	lsa	tfidf	undecided	0.2850	+0.0201	given	10	50	200	36	0	0	0	0
+nfcorpus	lsa	tfidf	undecided	0.2850	+0.0201	given	10	100	200	65	0	0	0	0
+nfcorpus	lsa	tfidf	undecided	0.2850	+0.0201	given	10	300	200	178	0	0	0	0
+nfcorpus	lsa	random	broken	0.2850	-0.2753	10	100	50	200	0	200	200	200	200
+nfcorpus	lsa	random	broken	0.2850	-0.2753	10	100	100	200	0	200	200	200	200
+nfcorpus	lsa	random	broken	0.2850	-0.2753	10	100	300	200	0	200	200	200	200
+nfcorpus	lsa	random	broken	0.2850	-0.2753	10	10	50	200	0	200	200	200	200
+nfcorpus	lsa	random	broken	0.2850	-0.2753	10	10	100	200	0	200	200	200	200
+nfcorpus	lsa	random	broken	0.2850	-0.2753	10	10	300	200	0	200	200	200	200
+nfcorpus	lsa	random	broken	0.2850	-0.2753	given	100	50	200	0	200	200	0	8
+nfcorpus	lsa	random	broken	0.2850	-0.2753	given	100	100	200	0	200	200	0	0
+nfcorpus	lsa	random	broken	0.2850	-0.2753	given	100	300	200	0	200	200	0	0
+nfcorpus	lsa	random	broken	0.2850	-0.2753	given	10	50	200	0	200	200	0	16
+nfcorpus	lsa	random	broken	0.2850	-0.2753	given	10	100	200	0	200	200	0	0
+nfcorpus	lsa	random	broken	0.2850	-0.2753	given	10	300	200	0	200	200	0	0
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	10	100	50	200	0	200	200	200	200
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	10	100	100	200	0	200	200	200	200
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	10	100	300	200	0	200	200	200	200
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	10	10	50	200	0	200	200	200	200
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	10	10	100	200	0	200	200	200	200
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	10	10	300	200	0	200	200	200	200
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	given	100	50	200	0	200	200	0	75
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	given	100	100	200	0	200	200	0	19
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	given	100	300	200	0	200	200	0	0
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	given	10	50	200	0	200	200	0	64
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	given	10	100	200	0	200	200	0	13
+nfcorpus	lsa	half random	broken	0.2850	-0.1394	given	10	300	200	0	200	200	0	0
+nfcorpus	mix	bm25	undecided	0.3194	-0.0014	given	100	50	200	24	4	0	0	0
+nfcorpus	mix	bm25	undecided	0.3194	-0.0014	given	100	100	200	27	5	0	0	0
+nfcorpus	mix	bm25	undecided	0.3194	-0.0014	given	100	300	200	69	14	0	0	0
+nfcorpus	mix	bm25	undecided	0.3194	-0.0014	given	10	50	200	11	6	0	0	0
+nfcorpus	mix	bm25	undecided	0.3194	-0.0014	given	10	100	200	24	5	0	0	0
+nfcorpus	mix	bm25	undecided	0.3194	-0.0014	given	10	300	200	83	12	0	0	0
+nfcorpus	mix	dense	undecided	0.3194	-0.0026	given	100	50	200	10	5	5	0	5
+nfcorpus	mix	dense	undecided	0.3194	-0.0026	given	100	100	200	21	11	11	0	11
+nfcorpus	mix	dense	undecided	0.3194	-0.0026	given	100	300	200	43	19	19	0	19
+nfcorpus	mix	dense	undecided	0.3194	-0.0026	given	10	50	200	10	2	2	0	2
+nfcorpus	mix	dense	undecided	0.3194	-0.0026	given	10	100	200	21	7	7	0	7
+nfcorpus	mix	dense	undecided	0.3194	-0.0026	given	10	300	200	42	16	16	0	16
+nfcorpus	mix	hybrid	better	0.3194	+0.0263	given	100	50	200	115	0	0	0	0
+nfcorpus	mix	hybrid	better	0.3194	+0.0263	given	100	100	200	180	0	0	0	0
+nfcorpus	mix	hybrid	better	0.3194	+0.0263	given	100	300	200	200	0	0	0	0
+nfcorpus	mix	hybrid	better	0.3194	+0.0263	given	10	50	200	101	0	0	0	0
+nfcorpus	mix	hybrid	better	0.3194	+0.0263	given	10	100	200	167	1	1	0	1
+nfcorpus	mix	hybrid	better	0.3194	+0.0263	given	10	300	200	200	0	0	0	0
+nfcorpus	mix	lsa	worse	0.3194	-0.0344	given	100	50	200	0	98	95	0	13
+nfcorpus	mix	lsa	worse	0.3194	-0.0344	given	100	100	200	0	163	113	0	4
+nfcorpus	mix	lsa	worse	0.3194	-0.0344	given	100	300	200	0	200	12	0	0
+nfcorpus	mix	lsa	worse	0.3194	-0.0344	given	10	50	200	1	93	89	0	11
+nfcorpus	mix	lsa	worse	0.3194	-0.0344	given	10	100	200	0	164	110	0	3
+nfcorpus	mix	lsa	worse	0.3194	-0.0344	given	10	300	200	0	200	7	0	0
+nfcorpus	mix	tfidf	worse	0.3194	-0.0143	given	100	50	200	4	25	0	0	0
+nfcorpus	mix	tfidf	worse	0.3194	-0.0143	given	100	100	200	11	38	0	0	0
+nfcorpus	mix	tfidf	worse	0.3194	-0.0143	given	100	300	200	9	99	0	0	0
+nfcorpus	mix	tfidf	worse	0.3194	-0.0143	given	10	50	200	11	22	0	0	0
+nfcorpus	mix	tfidf	worse	0.3194	-0.0143	given	10	100	200	6	52	0	0	0
+nfcorpus	mix	tfidf	worse	0.3194	-0.0143	given	10	300	200	9	101	0	0	0
+nfcorpus	mix	random	broken	0.3194	-0.3105	10	100	50	200	0	200	200	200	200
+nfcorpus	mix	random	broken	0.3194	-0.3105	10	100	100	200	0	200	200	200	200
+nfcorpus	mix	random	broken	0.3194	-0.3105	10	100	300	200	0	200	200	200	200
+nfcorpus	mix	random	broken	0.3194	-0.3105	10	10	50	200	0	200	200	200	200
+nfcorpus	mix	random	broken	0.3194	-0.3105	10	10	100	200	0	200	200	200	200
+nfcorpus	mix	random	broken	0.3194	-0.3105	10	10	300	200	0	200	200	200	200
+nfcorpus	mix	random	broken	0.3194	-0.3105	given	100	50	200	0	200	200	0	1
+nfcorpus	mix	random	broken	0.3194	-0.3105	given	100	100	200	0	200	200	0	0
+nfcorpus	mix	random	broken	0.3194	-0.3105	given	100	300	200	0	200	200	0	0
+nfcorpus	mix	random	broken	0.3194	-0.3105	given	10	50	200	0	200	200	0	4
+nfcorpus	mix	random	broken	0.3194	-0.3105	given	10	100	200	0	200	200	0	0
+nfcorpus	mix	random	broken	0.3194	-0.3105	given	10	300	200	0	200	200	0	0
+nfcorpus	mix	half random	broken	0.3194	-0.1527	10	100	50	200	0	200	200	200	200
+nfcorpus	mix	half random	broken	0.3194	-0.1527	10	100	100	200	0	200	200	200	200
+nfcorpus	mix	half random	broken	0.3194	-0.1527	10	100	300	200	0	200	200	200	200
+nfcorpus	mix	half random	broken	0.3194	-0.1527	10	10	50	200	0	200	200	200	200
+nfcorpus	mix	half random	broken	0.3194	-0.1527	10	10	100	200	0	200	200	200	200
+nfcorpus	mix	half random	broken	0.3194	-0.1527	10	10	300	200	0	200	200	200	200
+nfcorpus	mix	half random	broken	0.3194	-0.1527	given	100	50	200	0	200	200	0	40
+nfcorpus	mix	half random	broken	0.3194	-0.1527	given	100	100	200	0	200	200	0	2
+nfcorpus	mix	half random	broken	0.3194	-0.1527	given	100	300	200	0	200	200	0	0
+nfcorpus	mix	half random	broken	0.3194	-0.1527	given	10	50	200	0	200	200	0	24
+nfcorpus	mix	half random	broken	0.3194	-0.1527	given	10	100	200	0	200	200	0	2
+nfcorpus	mix	half random	broken	0.3194	-0.1527	given	10	300	200	0	200	200	0	0
+nfcorpus	tfidf	bm25	better	0.3051	+0.0129	given	100	50	200	94	0	0	0	0
+nfcorpus	tfidf	bm25	better	0.3051	+0.0129	given	100	100	200	142	0	0	0	0
+nfcorpus	tfidf	bm25	better	0.3051	+0.0129	given	100	300	200	199	0	0	0	0
+nfcorpus	tfidf	bm25	better	0.3051	+0.0129	given	10	50	200	89	0	0	0	0
+nfcorpus	tfidf	bm25	better	0.3051	+0.0129	given	10	100	200	152	0	0	0	0
+nfcorpus	tfidf	bm25	better	0.3051	+0.0129	given	10	300	200	200	0	0	0	0
+nfcorpus	tfidf	dense	undecided	0.3051	+0.0117	given	100	50	200	32	1	1	0	1
+nfcorpus	tfidf	dense	undecided	0.3051	+0.0117	given	100	100	200	43	1	1	0	1
+nfcorpus	tfidf	dense	undecided	0.3051	+0.0117	given	100	300	200	136	4	4	0	4
+nfcorpus	tfidf	dense	undecided	0.3051	+0.0117	given	10	50	200	27	2	2	0	2
+nfcorpus	tfidf	dense	undecided	0.3051	+0.0117	given	10	100	200	51	1	1	0	1
+nfcorpus	tfidf	dense	undecided	0.3051	+0.0117	given	10	300	200	127	5	5	0	5
+nfcorpus	tfidf	hybrid	better	0.3051	+0.0407	given	100	50	200	174	0	0	0	0
+nfcorpus	tfidf	hybrid	better	0.3051	+0.0407	given	100	100	200	198	0	0	0	0
+nfcorpus	tfidf	hybrid	better	0.3051	+0.0407	given	100	300	200	200	0	0	0	0
+nfcorpus	tfidf	hybrid	better	0.3051	+0.0407	given	10	50	200	174	0	0	0	0
+nfcorpus	tfidf	hybrid	better	0.3051	+0.0407	given	10	100	200	197	0	0	0	0
+nfcorpus	tfidf	hybrid	better	0.3051	+0.0407	given	10	300	200	200	0	0	0	0
+nfcorpus	tfidf	lsa	undecided	0.3051	-0.0201	given	100	50	200	7	13	13	0	12
+nfcorpus	tfidf	lsa	undecided	0.3051	-0.0201	given	100	100	200	0	37	37	0	37
+nfcorpus	tfidf	lsa	undecided	0.3051	-0.0201	given	100	300	200	1	101	101	0	101
+nfcorpus	tfidf	lsa	undecided	0.3051	-0.0201	given	10	50	200	6	18	18	0	18
+nfcorpus	tfidf	lsa	undecided	0.3051	-0.0201	given	10	100	200	2	34	34	0	34
+nfcorpus	tfidf	lsa	undecided	0.3051	-0.0201	given	10	300	200	1	116	116	0	116
+nfcorpus	tfidf	mix	better	0.3051	+0.0143	given	100	50	200	83	2	2	0	2
+nfcorpus	tfidf	mix	better	0.3051	+0.0143	given	100	100	200	132	2	2	0	2
+nfcorpus	tfidf	mix	better	0.3051	+0.0143	given	100	300	200	198	1	1	0	1
+nfcorpus	tfidf	mix	better	0.3051	+0.0143	given	10	50	200	89	0	0	0	0
+nfcorpus	tfidf	mix	better	0.3051	+0.0143	given	10	100	200	125	0	0	0	0
+nfcorpus	tfidf	mix	better	0.3051	+0.0143	given	10	300	200	197	1	1	0	1
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	10	100	50	200	0	200	200	200	200
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	10	100	100	200	0	200	200	200	200
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	10	100	300	200	0	200	200	200	200
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	10	10	50	200	0	200	200	200	200
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	10	10	100	200	0	200	200	200	200
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	10	10	300	200	0	200	200	200	200
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	given	100	50	200	0	200	200	0	85
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	given	100	100	200	0	200	200	0	21
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	given	100	300	200	0	200	200	0	0
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	given	10	50	200	0	200	200	0	80
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	given	10	100	200	0	200	200	0	25
+nfcorpus	tfidf	random	broken	0.3051	-0.2900	given	10	300	200	0	200	200	0	0
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	10	100	50	200	0	200	200	200	200
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	10	100	100	200	0	200	200	200	200
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	10	100	300	200	0	200	200	200	200
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	10	10	50	200	0	200	200	200	200
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	10	10	100	200	0	200	200	200	200
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	10	10	300	200	0	200	200	200	200
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	given	100	50	200	0	200	200	0	117
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	given	100	100	200	0	200	200	0	69
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	given	100	300	200	0	200	200	0	3
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	given	10	50	200	0	200	200	0	113
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	given	10	100	200	0	200	200	0	59
+nfcorpus	tfidf	half random	broken	0.3051	-0.1475	given	10	300	200	0	200	200	0	2

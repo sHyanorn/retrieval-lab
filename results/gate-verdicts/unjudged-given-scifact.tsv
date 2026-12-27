@@ -1,0 +1,325 @@
+dataset	baseline	candidate	truth	mean	change	judged	length	queries	draws	passed	failed	D_turned	D2_turned	D3_turned
+scifact	bm25	dense	worse	0.6791	-0.1005	given	100	50	200	1	98	97	0	42
+scifact	bm25	dense	worse	0.6791	-0.1005	given	100	100	200	0	157	151	0	45
+scifact	bm25	dense	worse	0.6791	-0.1005	given	100	300	200	0	199	195	0	6
+scifact	bm25	dense	worse	0.6791	-0.1005	given	10	50	200	0	88	86	0	37
+scifact	bm25	dense	worse	0.6791	-0.1005	given	10	100	200	0	159	158	0	48
+scifact	bm25	dense	worse	0.6791	-0.1005	given	10	300	200	0	199	197	0	6
+scifact	bm25	hybrid	undecided	0.6791	-0.0136	given	100	50	200	21	16	15	0	9
+scifact	bm25	hybrid	undecided	0.6791	-0.0136	given	100	100	200	25	44	35	0	13
+scifact	bm25	hybrid	undecided	0.6791	-0.0136	given	100	300	200	46	114	100	0	15
+scifact	bm25	hybrid	undecided	0.6791	-0.0136	given	10	50	200	28	21	16	0	7
+scifact	bm25	hybrid	undecided	0.6791	-0.0136	given	10	100	200	21	41	29	0	7
+scifact	bm25	hybrid	undecided	0.6791	-0.0136	given	10	300	200	40	129	112	0	10
+scifact	bm25	lsa	worse	0.6791	-0.2123	given	100	50	200	0	194	185	0	14
+scifact	bm25	lsa	worse	0.6791	-0.2123	given	100	100	200	0	200	185	0	0
+scifact	bm25	lsa	worse	0.6791	-0.2123	given	100	300	200	0	200	191	0	0
+scifact	bm25	lsa	worse	0.6791	-0.2123	given	10	50	200	0	197	182	0	18
+scifact	bm25	lsa	worse	0.6791	-0.2123	given	10	100	200	0	200	189	0	1
+scifact	bm25	lsa	worse	0.6791	-0.2123	given	10	300	200	0	200	186	0	0
+scifact	bm25	mix	worse	0.6791	-0.0526	given	100	50	200	0	59	49	0	7
+scifact	bm25	mix	worse	0.6791	-0.0526	given	100	100	200	1	142	106	0	11
+scifact	bm25	mix	worse	0.6791	-0.0526	given	100	300	200	0	199	176	0	2
+scifact	bm25	mix	worse	0.6791	-0.0526	given	10	50	200	1	71	59	0	6
+scifact	bm25	mix	worse	0.6791	-0.0526	given	10	100	200	0	136	119	0	7
+scifact	bm25	mix	worse	0.6791	-0.0526	given	10	300	200	0	199	172	0	1
+scifact	bm25	tfidf	worse	0.6791	-0.0511	given	100	50	200	4	70	66	0	25
+scifact	bm25	tfidf	worse	0.6791	-0.0511	given	100	100	200	0	121	116	0	47
+scifact	bm25	tfidf	worse	0.6791	-0.0511	given	100	300	200	0	197	193	0	25
+scifact	bm25	tfidf	worse	0.6791	-0.0511	given	10	50	200	4	79	74	0	36
+scifact	bm25	tfidf	worse	0.6791	-0.0511	given	10	100	200	1	135	124	0	45
+scifact	bm25	tfidf	worse	0.6791	-0.0511	given	10	300	200	0	191	184	0	14
+scifact	bm25	random	broken	0.6791	-0.6778	10	100	50	200	0	200	200	200	200
+scifact	bm25	random	broken	0.6791	-0.6778	10	100	100	200	0	200	200	200	200
+scifact	bm25	random	broken	0.6791	-0.6778	10	100	300	200	0	200	200	200	200
+scifact	bm25	random	broken	0.6791	-0.6778	10	10	50	200	0	200	200	200	200
+scifact	bm25	random	broken	0.6791	-0.6778	10	10	100	200	0	200	200	200	200
+scifact	bm25	random	broken	0.6791	-0.6778	10	10	300	200	0	200	200	200	200
+scifact	bm25	random	broken	0.6791	-0.6778	given	100	50	200	0	200	200	0	0
+scifact	bm25	random	broken	0.6791	-0.6778	given	100	100	200	0	200	200	0	0
+scifact	bm25	random	broken	0.6791	-0.6778	given	100	300	200	0	200	200	0	0
+scifact	bm25	random	broken	0.6791	-0.6778	given	10	50	200	0	200	200	0	0
+scifact	bm25	random	broken	0.6791	-0.6778	given	10	100	200	0	200	200	0	0
+scifact	bm25	random	broken	0.6791	-0.6778	given	10	300	200	0	200	200	0	0
+scifact	bm25	half random	broken	0.6791	-0.3446	10	100	50	200	0	200	198	198	198
+scifact	bm25	half random	broken	0.6791	-0.3446	10	100	100	200	0	200	200	200	200
+scifact	bm25	half random	broken	0.6791	-0.3446	10	100	300	200	0	200	200	200	200
+scifact	bm25	half random	broken	0.6791	-0.3446	10	10	50	200	0	200	200	200	200
+scifact	bm25	half random	broken	0.6791	-0.3446	10	10	100	200	0	200	200	200	200
+scifact	bm25	half random	broken	0.6791	-0.3446	10	10	300	200	0	200	200	200	200
+scifact	bm25	half random	broken	0.6791	-0.3446	given	100	50	200	0	200	200	0	0
+scifact	bm25	half random	broken	0.6791	-0.3446	given	100	100	200	0	200	200	0	0
+scifact	bm25	half random	broken	0.6791	-0.3446	given	100	300	200	0	200	200	0	0
+scifact	bm25	half random	broken	0.6791	-0.3446	given	10	50	200	0	200	200	0	0
+scifact	bm25	half random	broken	0.6791	-0.3446	given	10	100	200	0	200	200	0	0
+scifact	bm25	half random	broken	0.6791	-0.3446	given	10	300	200	0	200	199	0	0
+scifact	dense	bm25	better	0.5786	+0.1005	given	100	50	200	132	0	0	0	0
+scifact	dense	bm25	better	0.5786	+0.1005	given	100	100	200	190	0	0	0	0
+scifact	dense	bm25	better	0.5786	+0.1005	given	100	300	200	200	0	0	0	0
+scifact	dense	bm25	better	0.5786	+0.1005	given	10	50	200	133	0	0	0	0
+scifact	dense	bm25	better	0.5786	+0.1005	given	10	100	200	184	0	0	0	0
+scifact	dense	bm25	better	0.5786	+0.1005	given	10	300	200	200	0	0	0	0
+scifact	dense	hybrid	better	0.5786	+0.0869	given	100	50	200	191	0	0	0	0
+scifact	dense	hybrid	better	0.5786	+0.0869	given	100	100	200	200	0	0	0	0
+scifact	dense	hybrid	better	0.5786	+0.0869	given	100	300	200	200	0	0	0	0
+scifact	dense	hybrid	better	0.5786	+0.0869	given	10	50	200	187	0	0	0	0
+scifact	dense	hybrid	better	0.5786	+0.0869	given	10	100	200	200	0	0	0	0
+scifact	dense	hybrid	better	0.5786	+0.0869	given	10	300	200	200	0	0	0	0
+scifact	dense	lsa	worse	0.5786	-0.1118	given	100	50	200	0	82	82	0	45
+scifact	dense	lsa	worse	0.5786	-0.1118	given	100	100	200	0	148	147	0	56
+scifact	dense	lsa	worse	0.5786	-0.1118	given	100	300	200	0	200	200	0	20
+scifact	dense	lsa	worse	0.5786	-0.1118	given	10	50	200	0	92	92	0	61
+scifact	dense	lsa	worse	0.5786	-0.1118	given	10	100	200	0	144	144	0	68
+scifact	dense	lsa	worse	0.5786	-0.1118	given	10	300	200	0	199	199	0	21
+scifact	dense	mix	better	0.5786	+0.0479	given	100	50	200	47	0	0	0	0
+scifact	dense	mix	better	0.5786	+0.0479	given	100	100	200	97	0	0	0	0
+scifact	dense	mix	better	0.5786	+0.0479	given	100	300	200	185	0	0	0	0
+scifact	dense	mix	better	0.5786	+0.0479	given	10	50	200	53	0	0	0	0
+scifact	dense	mix	better	0.5786	+0.0479	given	10	100	200	103	0	0	0	0
+scifact	dense	mix	better	0.5786	+0.0479	given	10	300	200	182	0	0	0	0
+scifact	dense	tfidf	better	0.5786	+0.0494	given	100	50	200	56	0	0	0	0
+scifact	dense	tfidf	better	0.5786	+0.0494	given	100	100	200	91	0	0	0	0
+scifact	dense	tfidf	better	0.5786	+0.0494	given	100	300	200	186	0	0	0	0
+scifact	dense	tfidf	better	0.5786	+0.0494	given	10	50	200	49	0	0	0	0
+scifact	dense	tfidf	better	0.5786	+0.0494	given	10	100	200	107	0	0	0	0
+scifact	dense	tfidf	better	0.5786	+0.0494	given	10	300	200	188	0	0	0	0
+scifact	dense	random	broken	0.5786	-0.5786	10	100	50	200	0	200	200	200	200
+scifact	dense	random	broken	0.5786	-0.5786	10	100	100	200	0	200	200	200	200
+scifact	dense	random	broken	0.5786	-0.5786	10	100	300	200	0	200	200	200	200
+scifact	dense	random	broken	0.5786	-0.5786	10	10	50	200	0	200	200	200	200
+scifact	dense	random	broken	0.5786	-0.5786	10	10	100	200	0	200	200	200	200
+scifact	dense	random	broken	0.5786	-0.5786	10	10	300	200	0	200	200	200	200
+scifact	dense	random	broken	0.5786	-0.5786	given	100	50	200	0	200	200	0	0
+scifact	dense	random	broken	0.5786	-0.5786	given	100	100	200	0	200	200	0	0
+scifact	dense	random	broken	0.5786	-0.5786	given	100	300	200	0	200	200	0	0
+scifact	dense	random	broken	0.5786	-0.5786	given	10	50	200	0	200	200	0	0
+scifact	dense	random	broken	0.5786	-0.5786	given	10	100	200	0	200	200	0	0
+scifact	dense	random	broken	0.5786	-0.5786	given	10	300	200	0	200	200	0	0
+scifact	dense	half random	broken	0.5786	-0.2820	10	100	50	200	0	200	200	200	200
+scifact	dense	half random	broken	0.5786	-0.2820	10	100	100	200	0	200	200	200	200
+scifact	dense	half random	broken	0.5786	-0.2820	10	100	300	200	0	200	200	200	200
+scifact	dense	half random	broken	0.5786	-0.2820	10	10	50	200	0	200	200	200	200
+scifact	dense	half random	broken	0.5786	-0.2820	10	10	100	200	0	200	200	200	200
+scifact	dense	half random	broken	0.5786	-0.2820	10	10	300	200	0	200	200	200	200
+scifact	dense	half random	broken	0.5786	-0.2820	given	100	50	200	0	200	200	0	0
+scifact	dense	half random	broken	0.5786	-0.2820	given	100	100	200	0	200	200	0	0
+scifact	dense	half random	broken	0.5786	-0.2820	given	100	300	200	0	200	200	0	0
+scifact	dense	half random	broken	0.5786	-0.2820	given	10	50	200	0	200	200	0	0
+scifact	dense	half random	broken	0.5786	-0.2820	given	10	100	200	0	200	200	0	0
+scifact	dense	half random	broken	0.5786	-0.2820	given	10	300	200	0	200	200	0	0
+scifact	hybrid	bm25	undecided	0.6655	+0.0136	given	100	50	200	40	8	8	0	7
+scifact	hybrid	bm25	undecided	0.6655	+0.0136	given	100	100	200	75	2	2	0	2
+scifact	hybrid	bm25	undecided	0.6655	+0.0136	given	100	300	200	165	1	1	0	1
+scifact	hybrid	bm25	undecided	0.6655	+0.0136	given	10	50	200	37	3	3	0	3
+scifact	hybrid	bm25	undecided	0.6655	+0.0136	given	10	100	200	78	0	0	0	0
+scifact	hybrid	bm25	undecided	0.6655	+0.0136	given	10	300	200	171	3	3	0	3
+scifact	hybrid	dense	worse	0.6655	-0.0869	given	100	50	200	1	160	160	0	92
+scifact	hybrid	dense	worse	0.6655	-0.0869	given	100	100	200	0	190	189	0	76
+scifact	hybrid	dense	worse	0.6655	-0.0869	given	100	300	200	0	200	199	0	2
+scifact	hybrid	dense	worse	0.6655	-0.0869	given	10	50	200	0	158	157	0	88
+scifact	hybrid	dense	worse	0.6655	-0.0869	given	10	100	200	0	195	190	0	63
+scifact	hybrid	dense	worse	0.6655	-0.0869	given	10	300	200	0	200	198	0	2
+scifact	hybrid	lsa	worse	0.6655	-0.1987	given	100	50	200	0	182	176	0	30
+scifact	hybrid	lsa	worse	0.6655	-0.1987	given	100	100	200	0	199	199	0	3
+scifact	hybrid	lsa	worse	0.6655	-0.1987	given	100	300	200	0	200	200	0	0
+scifact	hybrid	lsa	worse	0.6655	-0.1987	given	10	50	200	0	188	186	0	28
+scifact	hybrid	lsa	worse	0.6655	-0.1987	given	10	100	200	0	200	199	0	4
+scifact	hybrid	lsa	worse	0.6655	-0.1987	given	10	300	200	0	200	200	0	0
+scifact	hybrid	mix	worse	0.6655	-0.0390	given	100	50	200	0	26	25	0	20
+scifact	hybrid	mix	worse	0.6655	-0.0390	given	100	100	200	3	48	48	0	41
+scifact	hybrid	mix	worse	0.6655	-0.0390	given	100	300	200	4	114	114	0	102
+scifact	hybrid	mix	worse	0.6655	-0.0390	given	10	50	200	2	20	20	0	15
+scifact	hybrid	mix	worse	0.6655	-0.0390	given	10	100	200	2	40	40	0	34
+scifact	hybrid	mix	worse	0.6655	-0.0390	given	10	300	200	5	113	113	0	104
+scifact	hybrid	tfidf	worse	0.6655	-0.0375	given	100	50	200	2	27	27	0	20
+scifact	hybrid	tfidf	worse	0.6655	-0.0375	given	100	100	200	3	47	47	0	31
+scifact	hybrid	tfidf	worse	0.6655	-0.0375	given	100	300	200	5	108	108	0	62
+scifact	hybrid	tfidf	worse	0.6655	-0.0375	given	10	50	200	3	28	28	0	17
+scifact	hybrid	tfidf	worse	0.6655	-0.0375	given	10	100	200	4	38	37	0	23
+scifact	hybrid	tfidf	worse	0.6655	-0.0375	given	10	300	200	2	90	90	0	49
+scifact	hybrid	random	broken	0.6655	-0.6650	10	100	50	200	0	200	200	200	200
+scifact	hybrid	random	broken	0.6655	-0.6650	10	100	100	200	0	200	200	200	200
+scifact	hybrid	random	broken	0.6655	-0.6650	10	100	300	200	0	200	200	200	200
+scifact	hybrid	random	broken	0.6655	-0.6650	10	10	50	200	0	200	200	200	200
+scifact	hybrid	random	broken	0.6655	-0.6650	10	10	100	200	0	200	200	200	200
+scifact	hybrid	random	broken	0.6655	-0.6650	10	10	300	200	0	200	200	200	200
+scifact	hybrid	random	broken	0.6655	-0.6650	given	100	50	200	0	200	200	0	0
+scifact	hybrid	random	broken	0.6655	-0.6650	given	100	100	200	0	200	200	0	0
+scifact	hybrid	random	broken	0.6655	-0.6650	given	100	300	200	0	200	200	0	0
+scifact	hybrid	random	broken	0.6655	-0.6650	given	10	50	200	0	200	200	0	0
+scifact	hybrid	random	broken	0.6655	-0.6650	given	10	100	200	0	200	200	0	0
+scifact	hybrid	random	broken	0.6655	-0.6650	given	10	300	200	0	200	200	0	0
+scifact	hybrid	half random	broken	0.6655	-0.3386	10	100	50	200	0	200	199	199	199
+scifact	hybrid	half random	broken	0.6655	-0.3386	10	100	100	200	0	200	200	200	200
+scifact	hybrid	half random	broken	0.6655	-0.3386	10	100	300	200	0	200	200	200	200
+scifact	hybrid	half random	broken	0.6655	-0.3386	10	10	50	200	0	200	199	199	199
+scifact	hybrid	half random	broken	0.6655	-0.3386	10	10	100	200	0	200	199	199	199
+scifact	hybrid	half random	broken	0.6655	-0.3386	10	10	300	200	0	200	200	200	200
+scifact	hybrid	half random	broken	0.6655	-0.3386	given	100	50	200	0	200	200	0	0
+scifact	hybrid	half random	broken	0.6655	-0.3386	given	100	100	200	0	200	200	0	0
+scifact	hybrid	half random	broken	0.6655	-0.3386	given	100	300	200	0	200	200	0	0
+scifact	hybrid	half random	broken	0.6655	-0.3386	given	10	50	200	0	200	200	0	0
+scifact	hybrid	half random	broken	0.6655	-0.3386	given	10	100	200	0	200	200	0	0
+scifact	hybrid	half random	broken	0.6655	-0.3386	given	10	300	200	0	200	200	0	0
+scifact	lsa	bm25	better	0.4668	+0.2123	given	100	50	200	197	0	0	0	0
+scifact	lsa	bm25	better	0.4668	+0.2123	given	100	100	200	200	0	0	0	0
+scifact	lsa	bm25	better	0.4668	+0.2123	given	100	300	200	200	0	0	0	0
+scifact	lsa	bm25	better	0.4668	+0.2123	given	10	50	200	197	0	0	0	0
+scifact	lsa	bm25	better	0.4668	+0.2123	given	10	100	200	200	0	0	0	0
+scifact	lsa	bm25	better	0.4668	+0.2123	given	10	300	200	200	0	0	0	0
+scifact	lsa	dense	better	0.4668	+0.1118	given	100	50	200	121	0	0	0	0
+scifact	lsa	dense	better	0.4668	+0.1118	given	100	100	200	185	0	0	0	0
+scifact	lsa	dense	better	0.4668	+0.1118	given	100	300	200	200	0	0	0	0
+scifact	lsa	dense	better	0.4668	+0.1118	given	10	50	200	112	0	0	0	0
+scifact	lsa	dense	better	0.4668	+0.1118	given	10	100	200	167	0	0	0	0
+scifact	lsa	dense	better	0.4668	+0.1118	given	10	300	200	199	0	0	0	0
+scifact	lsa	hybrid	better	0.4668	+0.1987	given	100	50	200	196	0	0	0	0
+scifact	lsa	hybrid	better	0.4668	+0.1987	given	100	100	200	200	0	0	0	0
+scifact	lsa	hybrid	better	0.4668	+0.1987	given	100	300	200	200	0	0	0	0
+scifact	lsa	hybrid	better	0.4668	+0.1987	given	10	50	200	192	0	0	0	0
+scifact	lsa	hybrid	better	0.4668	+0.1987	given	10	100	200	199	0	0	0	0
+scifact	lsa	hybrid	better	0.4668	+0.1987	given	10	300	200	200	0	0	0	0
+scifact	lsa	mix	better	0.4668	+0.1597	given	100	50	200	200	0	0	0	0
+scifact	lsa	mix	better	0.4668	+0.1597	given	100	100	200	200	0	0	0	0
+scifact	lsa	mix	better	0.4668	+0.1597	given	100	300	200	200	0	0	0	0
+scifact	lsa	mix	better	0.4668	+0.1597	given	10	50	200	199	0	0	0	0
+scifact	lsa	mix	better	0.4668	+0.1597	given	10	100	200	200	0	0	0	0
+scifact	lsa	mix	better	0.4668	+0.1597	given	10	300	200	200	0	0	0	0
+scifact	lsa	tfidf	better	0.4668	+0.1611	given	100	50	200	184	0	0	0	0
+scifact	lsa	tfidf	better	0.4668	+0.1611	given	100	100	200	200	0	0	0	0
+scifact	lsa	tfidf	better	0.4668	+0.1611	given	100	300	200	200	0	0	0	0
+scifact	lsa	tfidf	better	0.4668	+0.1611	given	10	50	200	189	0	0	0	0
+scifact	lsa	tfidf	better	0.4668	+0.1611	given	10	100	200	200	0	0	0	0
+scifact	lsa	tfidf	better	0.4668	+0.1611	given	10	300	200	200	0	0	0	0
+scifact	lsa	random	broken	0.4668	-0.4668	10	100	50	200	0	200	200	200	200
+scifact	lsa	random	broken	0.4668	-0.4668	10	100	100	200	0	200	200	200	200
+scifact	lsa	random	broken	0.4668	-0.4668	10	100	300	200	0	200	200	200	200
+scifact	lsa	random	broken	0.4668	-0.4668	10	10	50	200	0	200	200	200	200
+scifact	lsa	random	broken	0.4668	-0.4668	10	10	100	200	0	200	200	200	200
+scifact	lsa	random	broken	0.4668	-0.4668	10	10	300	200	0	200	200	200	200
+scifact	lsa	random	broken	0.4668	-0.4668	given	100	50	200	0	200	200	0	0
+scifact	lsa	random	broken	0.4668	-0.4668	given	100	100	200	0	200	200	0	0
+scifact	lsa	random	broken	0.4668	-0.4668	given	100	300	200	0	200	200	0	0
+scifact	lsa	random	broken	0.4668	-0.4668	given	10	50	200	0	200	200	0	0
+scifact	lsa	random	broken	0.4668	-0.4668	given	10	100	200	0	200	200	0	0
+scifact	lsa	random	broken	0.4668	-0.4668	given	10	300	200	0	200	200	0	0
+scifact	lsa	half random	broken	0.4668	-0.2191	10	100	50	200	0	200	200	200	200
+scifact	lsa	half random	broken	0.4668	-0.2191	10	100	100	200	0	200	200	200	200
+scifact	lsa	half random	broken	0.4668	-0.2191	10	100	300	200	0	200	200	200	200
+scifact	lsa	half random	broken	0.4668	-0.2191	10	10	50	200	0	200	200	200	200
+scifact	lsa	half random	broken	0.4668	-0.2191	10	10	100	200	0	200	200	200	200
+scifact	lsa	half random	broken	0.4668	-0.2191	10	10	300	200	0	200	200	200	200
+scifact	lsa	half random	broken	0.4668	-0.2191	given	100	50	200	0	200	200	0	0
+scifact	lsa	half random	broken	0.4668	-0.2191	given	100	100	200	0	200	200	0	0
+scifact	lsa	half random	broken	0.4668	-0.2191	given	100	300	200	0	200	200	0	0
+scifact	lsa	half random	broken	0.4668	-0.2191	given	10	50	200	0	200	200	0	0
+scifact	lsa	half random	broken	0.4668	-0.2191	given	10	100	200	0	200	200	0	0
+scifact	lsa	half random	broken	0.4668	-0.2191	given	10	300	200	0	200	200	0	0
+scifact	mix	bm25	better	0.6265	+0.0526	given	100	50	200	128	0	0	0	0
+scifact	mix	bm25	better	0.6265	+0.0526	given	100	100	200	187	0	0	0	0
+scifact	mix	bm25	better	0.6265	+0.0526	given	100	300	200	200	0	0	0	0
+scifact	mix	bm25	better	0.6265	+0.0526	given	10	50	200	138	0	0	0	0
+scifact	mix	bm25	better	0.6265	+0.0526	given	10	100	200	179	0	0	0	0
+scifact	mix	bm25	better	0.6265	+0.0526	given	10	300	200	200	0	0	0	0
+scifact	mix	dense	worse	0.6265	-0.0479	given	100	50	200	1	28	28	0	5
+scifact	mix	dense	worse	0.6265	-0.0479	given	100	100	200	1	60	60	0	8
+scifact	mix	dense	worse	0.6265	-0.0479	given	100	300	200	0	138	137	0	11
+scifact	mix	dense	worse	0.6265	-0.0479	given	10	50	200	0	23	23	0	10
+scifact	mix	dense	worse	0.6265	-0.0479	given	10	100	200	3	60	59	0	13
+scifact	mix	dense	worse	0.6265	-0.0479	given	10	300	200	0	130	130	0	6
+scifact	mix	hybrid	better	0.6265	+0.0390	given	100	50	200	62	0	0	0	0
+scifact	mix	hybrid	better	0.6265	+0.0390	given	100	100	200	112	0	0	0	0
+scifact	mix	hybrid	better	0.6265	+0.0390	given	100	300	200	192	0	0	0	0
+scifact	mix	hybrid	better	0.6265	+0.0390	given	10	50	200	66	0	0	0	0
+scifact	mix	hybrid	better	0.6265	+0.0390	given	10	100	200	108	0	0	0	0
+scifact	mix	hybrid	better	0.6265	+0.0390	given	10	300	200	195	0	0	0	0
+scifact	mix	lsa	worse	0.6265	-0.1597	given	100	50	200	0	199	197	0	27
+scifact	mix	lsa	worse	0.6265	-0.1597	given	100	100	200	0	200	199	0	3
+scifact	mix	lsa	worse	0.6265	-0.1597	given	100	300	200	0	200	199	0	0
+scifact	mix	lsa	worse	0.6265	-0.1597	given	10	50	200	0	198	195	0	31
+scifact	mix	lsa	worse	0.6265	-0.1597	given	10	100	200	0	200	197	0	2
+scifact	mix	lsa	worse	0.6265	-0.1597	given	10	300	200	0	200	200	0	0
+scifact	mix	tfidf	undecided	0.6265	+0.0015	given	100	50	200	31	4	4	0	4
+scifact	mix	tfidf	undecided	0.6265	+0.0015	given	100	100	200	58	3	3	0	3
+scifact	mix	tfidf	undecided	0.6265	+0.0015	given	100	300	200	134	3	3	0	3
+scifact	mix	tfidf	undecided	0.6265	+0.0015	given	10	50	200	32	3	3	0	2
+scifact	mix	tfidf	undecided	0.6265	+0.0015	given	10	100	200	50	8	8	0	7
+scifact	mix	tfidf	undecided	0.6265	+0.0015	given	10	300	200	140	7	7	0	7
+scifact	mix	random	broken	0.6265	-0.6265	10	100	50	200	0	200	200	200	200
+scifact	mix	random	broken	0.6265	-0.6265	10	100	100	200	0	200	200	200	200
+scifact	mix	random	broken	0.6265	-0.6265	10	100	300	200	0	200	200	200	200
+scifact	mix	random	broken	0.6265	-0.6265	10	10	50	200	0	200	200	200	200
+scifact	mix	random	broken	0.6265	-0.6265	10	10	100	200	0	200	200	200	200
+scifact	mix	random	broken	0.6265	-0.6265	10	10	300	200	0	200	200	200	200
+scifact	mix	random	broken	0.6265	-0.6265	given	100	50	200	0	200	200	0	0
+scifact	mix	random	broken	0.6265	-0.6265	given	100	100	200	0	200	200	0	0
+scifact	mix	random	broken	0.6265	-0.6265	given	100	300	200	0	200	200	0	0
+scifact	mix	random	broken	0.6265	-0.6265	given	10	50	200	0	200	200	0	0
+scifact	mix	random	broken	0.6265	-0.6265	given	10	100	200	0	200	200	0	0
+scifact	mix	random	broken	0.6265	-0.6265	given	10	300	200	0	200	200	0	0
+scifact	mix	half random	broken	0.6265	-0.3165	10	100	50	200	0	200	200	200	200
+scifact	mix	half random	broken	0.6265	-0.3165	10	100	100	200	0	200	199	199	199
+scifact	mix	half random	broken	0.6265	-0.3165	10	100	300	200	0	200	200	200	200
+scifact	mix	half random	broken	0.6265	-0.3165	10	10	50	200	0	200	199	199	199
+scifact	mix	half random	broken	0.6265	-0.3165	10	10	100	200	0	200	200	200	200
+scifact	mix	half random	broken	0.6265	-0.3165	10	10	300	200	0	200	200	200	200
+scifact	mix	half random	broken	0.6265	-0.3165	given	100	50	200	0	200	200	0	0
+scifact	mix	half random	broken	0.6265	-0.3165	given	100	100	200	0	200	200	0	0
+scifact	mix	half random	broken	0.6265	-0.3165	given	100	300	200	0	200	198	0	0
+scifact	mix	half random	broken	0.6265	-0.3165	given	10	50	200	0	200	200	0	0
+scifact	mix	half random	broken	0.6265	-0.3165	given	10	100	200	0	200	200	0	0
+scifact	mix	half random	broken	0.6265	-0.3165	given	10	300	200	0	200	198	0	0
+scifact	tfidf	bm25	better	0.6280	+0.0511	given	100	50	200	130	0	0	0	0
+scifact	tfidf	bm25	better	0.6280	+0.0511	given	100	100	200	189	0	0	0	0
+scifact	tfidf	bm25	better	0.6280	+0.0511	given	100	300	200	200	0	0	0	0
+scifact	tfidf	bm25	better	0.6280	+0.0511	given	10	50	200	133	0	0	0	0
+scifact	tfidf	bm25	better	0.6280	+0.0511	given	10	100	200	189	0	0	0	0
+scifact	tfidf	bm25	better	0.6280	+0.0511	given	10	300	200	200	0	0	0	0
+scifact	tfidf	dense	worse	0.6280	-0.0494	given	100	50	200	0	38	38	0	15
+scifact	tfidf	dense	worse	0.6280	-0.0494	given	100	100	200	0	61	61	0	21
+scifact	tfidf	dense	worse	0.6280	-0.0494	given	100	300	200	1	160	160	0	27
+scifact	tfidf	dense	worse	0.6280	-0.0494	given	10	50	200	0	43	42	0	25
+scifact	tfidf	dense	worse	0.6280	-0.0494	given	10	100	200	2	61	59	0	30
+scifact	tfidf	dense	worse	0.6280	-0.0494	given	10	300	200	1	160	160	0	37
+scifact	tfidf	hybrid	better	0.6280	+0.0375	given	100	50	200	61	2	2	0	2
+scifact	tfidf	hybrid	better	0.6280	+0.0375	given	100	100	200	118	1	1	0	0
+scifact	tfidf	hybrid	better	0.6280	+0.0375	given	100	300	200	192	0	0	0	0
+scifact	tfidf	hybrid	better	0.6280	+0.0375	given	10	50	200	57	0	0	0	0
+scifact	tfidf	hybrid	better	0.6280	+0.0375	given	10	100	200	114	0	0	0	0
+scifact	tfidf	hybrid	better	0.6280	+0.0375	given	10	300	200	195	0	0	0	0
+scifact	tfidf	lsa	worse	0.6280	-0.1611	given	100	50	200	0	174	161	0	11
+scifact	tfidf	lsa	worse	0.6280	-0.1611	given	100	100	200	0	199	181	0	1
+scifact	tfidf	lsa	worse	0.6280	-0.1611	given	100	300	200	0	200	153	0	0
+scifact	tfidf	lsa	worse	0.6280	-0.1611	given	10	50	200	0	170	160	0	21
+scifact	tfidf	lsa	worse	0.6280	-0.1611	given	10	100	200	0	197	180	0	1
+scifact	tfidf	lsa	worse	0.6280	-0.1611	given	10	300	200	0	200	165	0	0
+scifact	tfidf	mix	undecided	0.6280	-0.0015	given	100	50	200	35	8	6	0	3
+scifact	tfidf	mix	undecided	0.6280	-0.0015	given	100	100	200	49	4	2	0	0
+scifact	tfidf	mix	undecided	0.6280	-0.0015	given	100	300	200	111	15	3	0	0
+scifact	tfidf	mix	undecided	0.6280	-0.0015	given	10	50	200	33	5	3	0	0
+scifact	tfidf	mix	undecided	0.6280	-0.0015	given	10	100	200	54	5	2	0	1
+scifact	tfidf	mix	undecided	0.6280	-0.0015	given	10	300	200	115	14	4	0	0
+scifact	tfidf	random	broken	0.6280	-0.6280	10	100	50	200	0	200	200	200	200
+scifact	tfidf	random	broken	0.6280	-0.6280	10	100	100	200	0	200	200	200	200
+scifact	tfidf	random	broken	0.6280	-0.6280	10	100	300	200	0	200	200	200	200
+scifact	tfidf	random	broken	0.6280	-0.6280	10	10	50	200	0	200	200	200	200
+scifact	tfidf	random	broken	0.6280	-0.6280	10	10	100	200	0	200	200	200	200
+scifact	tfidf	random	broken	0.6280	-0.6280	10	10	300	200	0	200	200	200	200
+scifact	tfidf	random	broken	0.6280	-0.6280	given	100	50	200	0	200	200	0	0
+scifact	tfidf	random	broken	0.6280	-0.6280	given	100	100	200	0	200	200	0	0
+scifact	tfidf	random	broken	0.6280	-0.6280	given	100	300	200	0	200	195	0	0
+scifact	tfidf	random	broken	0.6280	-0.6280	given	10	50	200	0	200	200	0	0
+scifact	tfidf	random	broken	0.6280	-0.6280	given	10	100	200	0	200	200	0	0
+scifact	tfidf	random	broken	0.6280	-0.6280	given	10	300	200	0	200	194	0	0
+scifact	tfidf	half random	broken	0.6280	-0.3273	10	100	50	200	0	200	200	200	200
+scifact	tfidf	half random	broken	0.6280	-0.3273	10	100	100	200	0	200	200	200	200
+scifact	tfidf	half random	broken	0.6280	-0.3273	10	100	300	200	0	200	200	200	200
+scifact	tfidf	half random	broken	0.6280	-0.3273	10	10	50	200	0	200	200	200	200
+scifact	tfidf	half random	broken	0.6280	-0.3273	10	10	100	200	0	200	200	200	200
+scifact	tfidf	half random	broken	0.6280	-0.3273	10	10	300	200	0	200	200	200	200
+scifact	tfidf	half random	broken	0.6280	-0.3273	given	100	50	200	0	200	200	0	0
+scifact	tfidf	half random	broken	0.6280	-0.3273	given	100	100	200	0	200	200	0	0
+scifact	tfidf	half random	broken	0.6280	-0.3273	given	100	300	200	0	200	200	0	0
+scifact	tfidf	half random	broken	0.6280	-0.3273	given	10	50	200	0	200	200	0	0
+scifact	tfidf	half random	broken	0.6280	-0.3273	given	10	100	200	0	200	200	0	0
+scifact	tfidf	half random	broken	0.6280	-0.3273	given	10	300	200	0	200	200	0	0

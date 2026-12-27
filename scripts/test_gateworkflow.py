@@ -66,11 +66,11 @@ def installed(tmp_path_factory):
     (1, True, False, 3, "gate: cannot tell: the average "),
     (1, True, True, 0, "gate: cannot tell: the average "),
     (20, True, True, 1, "gate: fail: searches that got much worse: 20, "),
-    (20, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 0 of the 20 relevant ones in the baseline's; to_judge in the report lists 60: "),
+    (20, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 0 of the 20 relevant ones in the baseline's; to_judge in the report lists 40: "),
     (20, False, True, 1, "gate: cannot tell: the loss may come from documents that nobody has judged; "),
 ], ids=["passes", "fails", "cannot tell", "let through", "fails even so", "unjudged", "unjudged even so"])
 def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdict):
-    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others, judged or not."""
+    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others that the serving run lacks, judged or not."""
     steps, tag, env = installed
     if let_through:
         with open(os.path.join(REPO, "docs", "GATE.md"), encoding="utf-8") as f:
@@ -83,7 +83,7 @@ def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdic
         ranked = {q: "new worse good" if q <= lost else "good bad" for q in range(1, 21)}
         return "".join(f"q{q} Q0 {d} {i} {9 - i} t\n" for q, docs in ranked.items() for i, d in enumerate(docs.split()))
 
-    others = "q{0} 0 bad 0\nq{0} 0 new 0\nq{0} 0 worse 0\n" if judged else ""
+    others = "q{0} 0 bad 0\n" + ("q{0} 0 new 0\nq{0} 0 worse 0\n" if judged else "")
     (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" + others.format(q) for q in range(1, 21)))
     (search / "groups.txt").write_text("".join(f"q{q}\tpart numbers\n" for q in range(1, 9)))
     (search / "serving.run").write_text(run(0))

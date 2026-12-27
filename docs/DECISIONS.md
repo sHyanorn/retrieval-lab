@@ -1063,6 +1063,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | mix to half random | -0.1585 [-0.1897, -0.1274] | cannot tell | 1528 | cannot tell | fail | 408 of 789 |
   | mix to random | -0.3095 [-0.3448, -0.2741] | cannot tell | 3070 | cannot tell | fail | 787 of 789 |
 
+- Result, ESCI, the data held out for D2 in place of WANDS: D2 meets the three criteria (D102)
 - Limit of D2: qrels that list relevant documents alone, for a serving run with 8 or more of them in its first 10, look like judged ones, and there it fails nothing that D would not
 - Corrected 2026-12-27: with the top 20 judged and runs of 10 documents, the first count cut the serving run at 10 documents before it took the top 20, and so judged 10. Those lines of `unjudged-*.tsv` are counted again, and no other line changed. No criterion and no number above comes from them
 
@@ -1093,3 +1094,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 - Result, the choice: criterion 2 is missed on FiQA with the serving run's top 10 judged, 10.0% and 10.8% where 5% was the most. The other three are met. So the exception is not taken and the gate keeps D2, by which every draw of random documents gets `cannot tell` there. Two searches of FiQA that differ in kind can have less than a quarter of their few known relevant documents in common, though neither is broken
 - Amended 2026-12-27, before ESCI is read: it is read once for D2, by the same `TestUnjudgedRule`, at 100 queries and with both lengths of the runs. Criteria 1 and 2 count with the serving run's top 10 judged, and criterion 3 with the qrels as they are. The candidates with random documents are reported without a threshold, since D2 is known to give them `cannot tell` where the top 10 alone is judged. The result stands here, in D100 and in docs/GATE.md whether the criteria are met or not, and no rule of this version changes after it
+- Result, ESCI, read once on 2026-12-27 by the code of 01bde0a, in `results/gate-verdicts/unjudged-rule-esci.tsv`. The six runs give `esci-queries.tsv` of D098 byte for byte. D2 meets the three criteria. The draws of 100 queries that fail by rule A and by D2, over 15 better, 15 equal and 15 worse candidates and 6 with random documents:
+
+  | Qrels, length of the runs | Better | Equal | Worse | Random documents |
+  |---|---|---|---|---|
+  | the serving run's top 10, 100 | 91.0%, 0.0% | 97.9%, 0.0% | 97.5%, 0.0% | 100.0%, 0.0% |
+  | the serving run's top 10, 10 | 91.5%, 0.0% | 98.0%, 0.0% | 97.6%, 0.0% | 100.0%, 0.0% |
+  | as they are, 100 | 0.6%, 0.6% | 2.6%, 2.6% | 34.2%, 34.2% | 100.0%, 100.0% |
+  | as they are, 10 | 0.5%, 0.5% | 3.2%, 3.2% | 34.8%, 34.8% | 100.0%, 100.0% |
+
+- What ESCI does not show: the qrels as they are leave more than half of each system's top 10 unjudged, though they hold grades of 0. So D2 holds back there as with qrels that list relevant documents alone, and every failure stays

@@ -1037,9 +1037,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
   | Rule | Runs of 100 | Runs of 10 | WANDS, 100 | WANDS, 10 |
   |---|---|---|---|---|
-  | D | 0.0% | 0.3% | 43.5% | 46.0% |
-  | D2 | 100.0% | 100.0% | 43.5% | 46.2% |
-  | D3 | 80.6% | 80.8% | 46.7% | 49.5% |
+  | D | 0.0% | 0.3% | 43.3% | 45.8% |
+  | D2 | 100.0% | 100.0% | 43.3% | 46.0% |
+  | D3 | 80.6% | 80.8% | 46.3% | 49.4% |
 
 - The choice: D fails criterion 3, D2 meets all three and is taken. D3 would fail it on SciFact. The gate had rule D on this branch from da54a81 to the commit of this result, in no release
 - Result, WANDS, a second look: D2 misses there what criterion 3 asks of the five datasets. The qrels of WANDS hold products of grade 0, and 10% to 15% of the serving run's top 10 is unjudged, so the rule applies. Its 11 worse candidates lose 2.9% to 9.8%, and 9 of them hold more unjudged products than the serving run. By these judgements nobody can say what those are worth, and rule A counts them as nothing. So with nearly complete judgements too, a small loss can wait for some more of them
@@ -1113,6 +1113,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, grades below 0: a document that the qrels list is judged, whatever its grade. The gate had put those with a grade below 0 at the top of `to_judge` and took them for unjudged in D100's rule, though its unjudged share counts them as judged (D076). They have the gain 0
 - Decision, the error for scores that rise with the rank names both causes. For distances it says to negate them. For a score that is better when higher, as a JSON file written from the lowest to the highest has, it says to list the documents from the highest score down. Who negates such scores reverses the run, and a worse candidate could pass
 - Decision, an _msearch that the engine refused as a whole, `{"error": ..., "status": 400}`, is an error with the engine's reason. A query whose ID is `error` still reads
+- Counted again for missing results, where a system finds nothing for some queries. In `unjudged-given-nfcorpus.tsv` the columns of D and D3 change. In `unjudged-given-wands.tsv` that of D2 does too, by 10 of 324 lines: of the worse draws of 100 queries that failed, 43.3% and 46.0% still fail, where D100 had 43.5% and 46.2%, and its table has the new numbers. The other files count no query that both lacks results and has an unjudged document in a serving run that the rule applies to, so they stay. No criterion is met or missed that was not before
 - Corrected, D100's limit of D2 and CHANGELOG.md: whether the rule applies depends on the share of the serving run's results that the qrels list, and on nothing else. With `-k 1`, or where the search returns one result, a file that lists relevant documents alone can reach four fifths with one relevant document a query
 
 ## D104 An _msearch whose queries are in another order, registered

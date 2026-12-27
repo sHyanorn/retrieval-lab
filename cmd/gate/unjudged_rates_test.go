@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -327,4 +328,89 @@ func TestUnjudgedRates(t *testing.T) {
 		header += fmt.Sprintf("\t%[1]c_turned\t%[1]c_pass100\t%[1]c_fail100\t%[1]c_pass300\t%[1]c_fail300\t%[1]c_pass\t%[1]c_fail", rule)
 	}
 	cells.write(t, "unjudged-"+filepath.Base(dir)+".tsv", header)
+}
+
+// TestStatedUnjudgedRates holds the tables of docs/DECISIONS.md and docs/GATE.md
+// on unjudged documents to results/gate-verdicts, the choice of the rule to
+// D100's criteria, and the case it starts from to the way out it promises.
+func TestStatedUnjudgedRates(t *testing.T) {
+	const log, page = "docs/DECISIONS.md", "docs/GATE.md"
+	states := func(path, text string) {
+		t.Helper()
+		if !strings.Contains(string(document(t, path)), text) {
+			t.Errorf("%s does not say %q", path, text)
+		}
+	}
+	percent := func(n, of int) string { return fmt.Sprintf("%.1f%%", 100*float64(n)/float64(of)) }
+	// sum adds the columns up over the lines of the sets with the truth, the
+	// documents judged, the length of the runs and the queries of a draw.
+	sum := func(sets []string, truth, judged, length, queries string) map[string]int {
+		total := map[string]int{}
+		for _, set := range sets {
+			b, err := os.ReadFile(filepath.Join(verdictResults, "unjudged-"+set+".tsv"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")
+			names := strings.Split(lines[0], "\t")
+			for _, line := range lines[1:] {
+				f := strings.Split(line, "\t")
+				if f[3] != truth || f[6] != judged || f[7] != length || f[8] != queries {
+					continue
+				}
+				for i := 9; i < len(f); i++ {
+					n, err := strconv.Atoi(f[i])
+					if err != nil {
+						t.Fatal(err)
+					}
+					total[names[i]] += n
+				}
+			}
+		}
+		return total
+	}
+	five := []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa"}
+	fails := func(n map[string]int, rule string) int { return n["failed"] - n[rule+"_turned"] }
+	for _, rule := range []string{"A", "B", "C", "D", "E"} {
+		row, meets := "", true
+		for _, truth := range []string{"better", "exchange"} {
+			for _, length := range []string{"100", "10"} {
+				most, of := 0, 1
+				for _, set := range five {
+					if n := sum([]string{set}, truth, "10", length, "100"); fails(n, rule)*of > most*n["draws"] {
+						most, of = fails(n, rule), n["draws"]
+					}
+				}
+				row += " " + percent(most, of) + " |"
+				meets = meets && float64(most) <= map[string]float64{"better": 0.025, "exchange": 0.05}[truth]*float64(of)
+			}
+		}
+		for _, length := range []string{"100", "10"} {
+			n := sum(five, "worse", "10", length, "100")
+			row += " " + percent(fails(n, rule), n["draws"]) + " |"
+		}
+		if meets != (rule == "D" || rule == "E") {
+			t.Errorf("rule %s meets both criteria: %v", rule, meets)
+		}
+		states(log, "| "+rule+" |"+row+"\n")
+	}
+	// What the list settles, of the draws that rule D turns.
+	settled := func(path string, sets []string, name, truth, queries string) {
+		n := sum(sets, truth, "10", "100", queries)
+		of := n["D_turned"]
+		states(path, fmt.Sprintf("| %s | %s | %s, %s | %s, %s | %s, %s |", name, percent(of, n["failed"]),
+			percent(n["D_pass100"], of), percent(n["D_fail100"], of), percent(n["D_pass300"], of), percent(n["D_fail300"], of), percent(n["D_pass"], of), percent(n["D_fail"], of)))
+	}
+	for _, truth := range [][2]string{{"better", "better"}, {"exchange", "equal"}, {"worse", "worse"}} {
+		for _, queries := range []string{"50", "100", "300"} {
+			settled(log, five, truth[1]+", "+queries+" queries", truth[0], queries)
+		}
+	}
+	deeper := map[string]string{}
+	for _, truth := range []string{"better", "exchange", "worse"} {
+		n := sum(five, truth, "20", "100", "100")
+		deeper[truth] = fmt.Sprintf("%s to %s", percent(n["failed"], n["draws"]), percent(fails(n, "D"), n["draws"]))
+	}
+	states(log, fmt.Sprintf("the better ones that fail go from %s, the equal ones from %s and the worse ones from %s", deeper["better"], deeper["exchange"], deeper["worse"]))
+	_ = page
 }

@@ -74,12 +74,14 @@ type failure struct {
 	} `json:"root_cause"`
 }
 
-// reason is the engine's first root cause, or what it says beside it.
+// reason is the engine's first root cause, or what it says beside it, in one
+// line.
 func (f failure) reason() string {
+	reason := f.Reason
 	if len(f.RootCause) > 0 {
-		return f.RootCause[0].Reason
+		reason = f.RootCause[0].Reason
 	}
-	return f.Reason
+	return strings.Join(strings.Fields(reason), " ")
 }
 
 // answer is one search's part of the answer to an _msearch. Clusters is there

@@ -533,6 +533,27 @@ func TestStatedUnjudgedRates(t *testing.T) {
 			states(log, fmt.Sprintf("| %s, %s |%s\n", map[string]string{"10": "the serving run's top 10", "given": "as they are"}[judged], length, row))
 		}
 	}
+	// ESCI, read once for D2: for each kind of candidate the most of its draws that may
+	// fail, and the least of those that fail by rule A.
+	for _, judged := range []string{"10", "given"} {
+		for _, length := range []string{"100", "10"} {
+			row := ""
+			for truth, most := range []struct {
+				name        string
+				most, least float64 // of the draws, and of those that fail by rule A
+			}{{"better", 0.025, 0}, {"exchange", 0.05, 0}, {"worse", 1, 0.9}, {"broken", 1, 0}} {
+				n := sum([]string{"rule-esci"}, most.name, judged, length, "100")
+				still := float64(fails(n, "D2"))
+				row += fmt.Sprintf(" %s, %s |", percent(n["failed"], n["draws"]), percent(fails(n, "D2"), n["draws"]))
+				if judged == "10" && truth < 2 && still > most.most*float64(n["draws"]) || judged == "given" && still < most.least*float64(n["failed"]) {
+					t.Errorf("ESCI, %s, runs of %s, %s: %v draws fail by D2", judged, length, most.name, still)
+				}
+			}
+			states(log, fmt.Sprintf("| %s, %s |%s\n", map[string]string{"10": "the serving run's top 10", "given": "as they are"}[judged], length, row))
+		}
+	}
+	before := sum([]string{"rule-esci"}, "better", "10", "100", "100")
+	states("docs/GATE.md", fmt.Sprintf("gate-v0.5.0 fails %.0f%% of the better candidates", 100*float64(before["failed"])/float64(before["draws"])))
 	// What the list settles, of the draws that rule D turns.
 	settled := func(path string, sets []string, name, truth, queries string) {
 		n := sum(sets, truth, "10", "100", queries)

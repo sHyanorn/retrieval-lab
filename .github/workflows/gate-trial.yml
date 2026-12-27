@@ -1,0 +1,35 @@
+# A trial of the workflow of docs/GATE.md on made-up files; it goes red, and is taken out again.
+name: search-gate-trial
+on:
+  push:
+    branches: [pm-rl-r12]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - run: go install ./cmd/gate
+      - name: Make up the files
+        run: |
+          mkdir search
+          top2() { echo "q$q Q0 $1 1 2 x"; echo "q$q Q0 $2 2 1 x"; }
+          for q in {1..40}; do echo "q$q 0 right 1"; echo "q$q 0 wrong 0"; echo "q$q 0 off 0"; done > search/qrels.txt
+          for q in {1..40}; do [ $q -le 15 ] && top2 right wrong || top2 wrong right; done > search/serving.run
+          for q in {1..8}; do printf 'q%s\tpart numbers\n' $q; done > search/groups.txt
+          { echo '#!/bin/bash'; declare -f top2; echo 'for q in {1..40}; do [ $q -le 8 ] && top2 wrong off || top2 right wrong; done'; } > search/run-queries.sh
+          chmod +x search/run-queries.sh
+      - run: search/run-queries.sh > candidate.run
+      - name: Gate
+        run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
+      - name: Say why on the pull request
+        if: failure()
+        run: echo "::error::$(tail -n 1 summary.txt)"
+      - name: Show the gate's summary
+        if: always()
+        run: sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"

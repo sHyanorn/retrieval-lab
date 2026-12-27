@@ -30,6 +30,10 @@ Changes since gate-v0.4.0. **A CI job that was green can now be red with the new
 - [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#how-often-each-verdict-comes) says how often each verdict comes with 25 to 300 queries. On Wayfair's WANDS it was measured by criteria that were written down before the data was downloaded: of the candidates that lose more than 5%, 2.0% of the draws of 25 queries passed and 1.0% of those of 100 ([D096](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). Amazon's ESCI and this repository's own runs stand beside it.
 - [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#over-many-releases) recommends a second call against the season's first run where a slow slide matters. With the new verdict it keeps back 39% to 61% of the loss that would ship without it at 100 queries ([D097](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
+### Fixed
+
+- **The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) stops at a search of an `_msearch` that timed out or lost a shard,** and names its query. Elasticsearch and OpenSearch send what the other shards found and report no error. A serving run made from that scores too low, and a worse candidate passes. If you kept the answers of earlier runs, convert them again with the new script.
+
 ## gate-v0.4.0 - 2026-12-23
 
 Changes since gate-v0.3.0. No rule changed. On the same files a verdict can differ only where the names of groups have spaces around them.

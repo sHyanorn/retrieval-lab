@@ -62,6 +62,17 @@ def test_msearch_with_a_failed_search(tmp_path):
         assert done.stderr == "query q1 failed: all shards failed\n" and not (tmp_path / "run.txt").exists()
 
 
+# The engine calls a search a success that found only what some of the shards hold. With such a serving run a worse candidate passes.
+@pytest.mark.parametrize("part", [{"timed_out": True}, {"_shards": {"total": 5, "successful": 4, "skipped": 0, "failed": 1}}])
+def test_msearch_with_a_part_of_the_results(tmp_path, part):
+    with open(MSEARCH, encoding="utf-8") as f:
+        answer = json.load(f)
+    answer["responses"][2].update(part)
+    done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": '{"q9": "", "q1": "", "q5": ""}'})
+    assert (done.returncode, done.stderr) == (1, "query q5 has only a part of its results, as it timed out or a shard failed: send it again\n")
+    assert not (tmp_path / "run.txt").exists()
+
+
 def test_csv(tmp_path):
     files = {"run.csv": "query_id,doc_id,rank,score\nq1,d1,1,0.9\n", "qrels.csv": "query_id,doc_id,relevance\nq1,d1,1\n"}
     assert convert(tmp_path, 1, files) == ["q1 Q0 d1 1 0.9 run\n", "q1 0 d1 1\n"]

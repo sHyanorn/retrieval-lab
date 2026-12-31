@@ -1242,6 +1242,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | FiQA | 3047 | 50.2%, 0.0%, 49.8%, 10847 | 87.9%, 0.2%, 11.9%, 2083 | 87.7%, 0.2%, 12.1%, 2057 |
   | the first five | 15872 | 48.0%, 0.8%, 51.2%, 9956 | 80.7%, 1.3%, 18.0%, 4686 | 79.8%, 1.3%, 18.9%, 4580 |
   | WANDS | 1562 | 72.9%, 0.3%, 26.9%, 8422 | 96.6%, 0.5%, 2.9%, 3466 | 85.1%, 0.6%, 14.3%, 3037 |
+  | ESCI | 2476 | 58.1%, 0.0%, 41.8%, 9385 | 84.2%, 0.0%, 15.7%, 5433 | 81.6%, 0.0%, 18.3%, 5247 |
 
 - The median of the documents judged with the three lines, in the order of that table, for draws that start with 50 and with 100 queries:
 
@@ -1253,8 +1254,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | SCIDOCS | 0, 300, 300 | 0, 300, 300 |
   | FiQA | 0, 300, 300 | 2719, 300, 300 |
   | WANDS | 3209, 1682, 103 | 5393, 212, 199 |
+  | ESCI | 1291, 231, 223 | 3704, 2164, 417 |
 
-- The choice: both lines meet both criteria on each of the five datasets, and "left if it decides" needs 2.3% fewer documents for each draw that ends right. So "left first" is taken. On WANDS it meets both too. ESCI is still to be counted: if the line misses a criterion there, it goes, and today's comes back
+- The choice: both lines meet both criteria on each of the five datasets, and "left if it decides" needs 2.3% fewer documents for each draw that ends right. So "left first" is taken. On WANDS and on ESCI, counted after the choice, it meets both too. The other line needs 12.4% and 3.4% fewer documents there, but the choice was for the first five to make
 - What it costs: with today's line more draws stop without a verdict, many of them at once, since the line says there that more queries would probably not pass the candidate. A median of 0 is that. With "left first" more draws reach a verdict, and so the wrong ones rise too, on NFCorpus from 3.6% to 4.7%
 - In the gate: the last line gives the interval as before and then asks to judge the documents, the first 300 if there are more, before queries are added. `more_queries` is 0 until none is left. A round of judging makes the list shorter by what was judged, since the runs stay the same, so it always ends
 - What it changes for a workflow: `jq -e '.to_judge == []'` in docs/GATE.md lets fewer releases through than with D100 alone, since it stops at each `cannot tell` with documents left to judge

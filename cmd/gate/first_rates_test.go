@@ -206,7 +206,7 @@ func TestStatedFirstToJudge(t *testing.T) {
 		}
 		return row + "\n"
 	}
-	for i, name := range []string{"SciFact", "NFCorpus", "ArguAna", "SCIDOCS", "FiQA", "WANDS"} {
+	for i, name := range []string{"SciFact", "NFCorpus", "ArguAna", "SCIDOCS", "FiQA", "WANDS", "ESCI"} {
 		counted, lines, medians := 0, make([][4]int, len(firstLines)), ""
 		for _, f := range table(t, "first-"+strings.ToLower(name)+".tsv") {
 			if f[1] == "all" {

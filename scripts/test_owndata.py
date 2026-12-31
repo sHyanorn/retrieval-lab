@@ -63,7 +63,7 @@ def test_answers(tmp_path):
     done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json", {"serving": 3, "candidate": 3})
     assert (done.returncode, done.stderr) == (0, "serving: questions without a quote in the prompt: q3\ncandidate: questions without a quote in the prompt: q2, q3\n")
     written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
-    assert written["qrels"] == {q: {"answer": 1} for q in questions}
+    assert written["qrels"] == {"q1": {"answer": 1, "a": 0, "c": 0}, "q2": {"answer": 1}, "q3": {"answer": 1}}
     assert written["serving-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {"answer": 0}, "q3": {}}
     assert written["candidate-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {}, "q3": {}}
 
@@ -89,6 +89,8 @@ def test_a_prompt_of_fewer_passages(tmp_path):
     done, serving, candidate = runs(tmp_path, ["abcdE"] * 3, ["aBc", "a", ""], {"serving": 5, "candidate": 3})
     assert serving["q0"] == {"a": 0, "b": -1, "c": -2, "d": -3, "answer": -4}, done.stderr
     assert candidate == {"q0": {"a": 0, "answer": -1, "c": -2, "empty-4": -3, "empty-5": -4}, "q1": {"a": 0, "empty-4": -1, "empty-5": -2}, "q2": {}}
+    judged = json.loads((tmp_path / "qrels.json").read_text(encoding="utf-8"))
+    assert judged["q0"] == {"answer": 1, **dict.fromkeys(["a", "b", "c", "d", "empty-4", "empty-5"], 0)}
 
 
 # The most passages of a question are those that PROMPT names. Else a loss could hide.
@@ -104,17 +106,38 @@ def test_questions_that_a_file_lacks(tmp_path):
     assert (done.returncode, done.stderr) == (1, "serving.json lacks 1 of the questions: q3; run the search on them, and write [] only where it ran and found nothing\n")
 
 
+@pytest.fixture(scope="module")
+def real(tmp_path_factory):
+    """A script that is this checkout's gate."""
+    path = tmp_path_factory.mktemp("gate") / "gate"
+    subprocess.run(["go", "build", "-o", str(path), "./cmd/gate"], cwd=REPO, check=True)
+    return f'#!/bin/sh\nexec "{path}" "$@"\n'
+
+
 # The Python runs the gate: 4 passages against 2, where the answers of 20 of 40 questions stand last. The depth is the prompt's, whatever the flags say.
-def test_runs_the_gate_at_the_depth_of_the_prompt(tmp_path):
-    subprocess.run(["go", "build", "-o", str(tmp_path / "real"), "./cmd/gate"], cwd=REPO, check=True)
-    gate = f'#!/bin/sh\nexec "{tmp_path / "real"}" "$@"\n'
-    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json", "-metric", "recall@2"], gate=gate, code=2)
+def test_runs_the_gate_at_the_depth_of_the_prompt(tmp_path, real):
+    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json", "-metric", "recall@2"], gate=real, code=2)
     assert "Recall@4 1.0000 to 0.5000" in done.stderr and done.stdout == "", done.stderr
     assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["verdict"] == "fail"
 
 
+# With one passage in each prompt most of the first places are answers. The others are judged too, so the gate does not ask for them in place of a failure.
+@pytest.mark.parametrize("serving, candidate, code, verdict", [(90, 60, 2, "fail"), (60, 90, 0, "pass")], ids=["worse", "better"])
+def test_a_prompt_of_one_passage(tmp_path, real, serving, candidate, code, verdict):
+    first, second = (["A"] * n + ["b"] * (100 - n) for n in (serving, candidate))
+    runs(tmp_path, first, [x.replace("A", "C").replace("b", "d") for x in second], {"serving": 1, "candidate": 1}, args=["-out", "report.json"], gate=real, code=code)
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert report["verdict"] == verdict and report["to_judge"] == [] and report["unjudged"] == {"baseline": 0, "candidate": 0}
+
+
+# The gate cannot see that the passages are of another text, since all of them are judged.
+def test_no_passage_with_a_quote(tmp_path):
+    done, *_ = runs(tmp_path, ["A", "B"], ["a", "b"], {"serving": 1, "candidate": 1}, code=1)
+    assert done.stderr.splitlines()[-1].startswith("candidate.json: no passage holds a quote of its question, so ")
+
+
 def test_without_the_gate(tmp_path):
-    done, *_ = runs(tmp_path, ["a"], ["a"], {"serving": 1, "candidate": 1}, gate=None, code=1)
+    done, *_ = runs(tmp_path, ["A"], ["A"], {"serving": 1, "candidate": 1}, gate=None, code=1)
     assert done.stderr.splitlines()[-1].startswith("gate is not on the PATH: https://") and "Traceback" not in done.stderr, done.stderr
 
 

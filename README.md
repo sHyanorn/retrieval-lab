@@ -71,7 +71,7 @@ The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-js
 
 **Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.
 
-**For RAG, or a first stage before a reranker,** add `-metric recall@20`, with the number of passages that go into the prompt in place of 20. The gate then judges whether the right passages are among them, whatever their place. A query counts as lost when none of its right passages is left among them. [Make the judged file](docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) from your questions and their answers.
+**For RAG, or a first stage before a reranker,** add `-metric recall@20`, with the number of passages that go into the prompt in place of 20. The gate then judges whether the right passages are among them, whatever their place. A query counts as lost when none of its right passages is left among them. Where the Recall of the search that serves is below 0.7, judge more than 100 queries: [70 divided by it](docs/GATE.md#recall-in-place-of-ndcg). [Make the judged file](docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) from your questions and their answers.
 
 The candidate fails when one of these holds:
 

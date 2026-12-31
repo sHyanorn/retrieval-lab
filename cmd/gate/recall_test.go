@@ -519,7 +519,7 @@ func TestDocumentIDsThatChanged(t *testing.T) {
 		}
 		return b.String()
 	}
-	const says = "gate: one Recall is less than half of the other, and %d%% of the candidate's top 10 are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; docs/OWN-DATA.md says how to judge answers in place of chunks\n"
+	const says = "gate: one Recall is less than half of the other, and %d%% of the candidate's top 10 are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers says how to judge answers in place of chunks\n"
 	for _, c := range []struct {
 		name, base, cand string
 		code             int
@@ -536,6 +536,26 @@ func TestDocumentIDsThatChanged(t *testing.T) {
 		code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": c.base, "candidate": c.cand}), "-metric", "recall@10")
 		if code != c.code || !strings.HasSuffix(summary, c.says) || c.says == "" && strings.Contains(summary, "IDs changed") {
 			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
+		}
+	}
+}
+
+// Qrels that judge every document of the worse run are of its IDs, so that search is
+// worse and no ID changed, as with the qrels that docs/OWN-DATA.md makes.
+func TestDocumentIDsThatTheQrelsHold(t *testing.T) {
+	q, base := answers(100, 5, at(nil, 1, 1, 90))
+	_, other := answers(100, 5, at(nil, 1, 1, 30))
+	cand := strings.ReplaceAll(other, " Q0 x", " Q0 y")
+	for _, judged := range []bool{false, true} {
+		grades := ""
+		for line := range strings.Lines(cand) {
+			if f := strings.Fields(line); judged && strings.HasPrefix(f[2], "y") {
+				grades += f[0] + " 0 " + f[2] + " 0\n"
+			}
+		}
+		code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q + grades, "baseline": base, "candidate": cand}), "-metric", "recall@5")
+		if code != 2 || strings.Contains(summary, "the document IDs changed") == judged {
+			t.Errorf("judged %v: exit %d\n%s", judged, code, summary)
 		}
 	}
 }

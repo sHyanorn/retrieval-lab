@@ -207,7 +207,7 @@ func TestRecallRates(t *testing.T) {
 			}
 			relevant = append(relevant, float64(n))
 			for _, s := range systems {
-				v := [3]float64{nothing, nothing, nothing}
+				var v [3]float64
 				if f[at[s]] != "-" {
 					if _, err := fmt.Sscanf(f[at[s]], "%g/%g/%g", &v[0], &v[1], &v[2]); err != nil {
 						t.Fatal(err)

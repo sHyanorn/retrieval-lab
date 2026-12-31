@@ -8,13 +8,15 @@ The gate needs no corpus, only the judged queries and a run of each system on th
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
+**Save the first 100 documents of each query, in both runs.** With more in one run than in the other, documents with equal scores can change places at the cut, and the verdict with them. The gate says so when the depths clearly differ.
+
 The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
 ## Convert a JSON or CSV file
 
 The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing.
 
-**The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole. It names no queries, so `-queries` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
+**The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole. Give each search the same `size` in both runs, since the engine sends 10 documents without it. The answer names no queries, so `-queries` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
 
 ```bash
 gate -qrels qrels.json -baseline serving.json -candidate candidate.json -queries queries.json -out report.json

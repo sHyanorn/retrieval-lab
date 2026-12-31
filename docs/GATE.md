@@ -166,7 +166,7 @@ Recall@20 is the share of a query's relevant documents, those of any grade above
 
 The first line and the last one of 100 queries with one right passage each, of which 2 were lost and 6 found:
 
-```text
+```console
 gate: 100 queries, Recall@20 0.8900 to 0.9300, change +0.0400 [-0.0221, +0.1005]; 6 better, 92 equal, 2 worse, 2 lost every relevant document, 6 found a first one
 gate: pass: the average search changed by +0.0400, the 95% interval reaches down to -0.0221, and a loss of at most 0.0445 is accepted (5% of 0.8900, the default of -max-loss), which lets the share missed rise from 0.1100 to 0.1545
 ```

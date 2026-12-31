@@ -7,6 +7,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: go.mod says `go 1.27.3`; the license is MIT; golangci-lint v2.15.0 with the configuration of the sister project recserve
 - Rationale: the same toolchain, lint rules and conventions as recserve, whose HNSW and ONNX code later milestones may reuse
 - Alternatives: none considered
+- Update 2026-12-31: go.mod asks for the toolchain 1.27.5 besides, since the gate now reads JSON and with Go up to 1.27.4 a made-up JSON file can take far more memory and time than its size ([GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)). Go 1.27.3 still builds the repository, and the scripts for rented machines keep it
 
 ## D002 BEIR data from the original zips, verified by SHA-256
 - Date: 2026-11-10

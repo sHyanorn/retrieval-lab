@@ -19,6 +19,7 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 - **A failure by the large drops or by the mean stands only if the candidate also fails with each unjudged document at the average grade of the judged ones at its place in the serving run.** Else the verdict is `cannot tell`, and the last line says how many documents to judge: `gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 137 of the 741 relevant ones in the baseline's; to_judge in the report lists 1276: judge the first 300 and gate again`. The rule holds back where more than 0.2 of the serving run's top 10 is unjudged. A lost `-must` query and missing results fail as before.
 - The errors for a run that lacks queries, for one whose order is in the ranks alone and for a TREC line with too many fields say what to write in JSON too.
 - The error for scores that rise with the rank says what to do where a higher score is better: list the documents from the highest score to the lowest. Only a distance is to be negated.
+- The binaries are built with Go 1.27.5. With Go up to 1.27.4 a made-up JSON file can take far more memory and time than its size ([GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)).
 
 ### Added
 

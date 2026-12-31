@@ -289,7 +289,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.27.3'
+          go-version: '1.27.5'
           cache: false
       - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
       - run: search/run-queries.sh > candidate.run

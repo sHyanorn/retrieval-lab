@@ -1423,8 +1423,8 @@ func (b *baselines) floor(drop float64) *floor {
 // none it is a point, whatever the number of queries. The interval is then that of
 // two more queries, one that lost all it had and one that gained as much, which is
 // Bonett and Price's for paired shares where each query has one relevant document
-// (D105). What a query has to lose is the baseline's Recall averaged over its
-// found documents, 1 with one relevant document a query.
+// (D105). They have the highest Recall of a query in the baseline, the most that one
+// can lose, or 1 where it found nothing at all (D113).
 func summarize(pairs []pair, drop, tail float64) summary {
 	s := summary{Queries: len(pairs)}
 	base, cand := make([]float64, len(pairs)), make([]float64, len(pairs))
@@ -1455,13 +1455,9 @@ func summarize(pairs []pair, drop, tail float64) summary {
 	// which is the interval of one query.
 	s.Interval = [2]float64{-1, 1}
 	if drop == lostAll {
-		squares := 0.0
-		for _, b := range base {
-			squares += float64(b * b)
-		}
-		size := 1.0
-		if s.Baseline > 0 {
-			size = squares / (s.Baseline * n)
+		size := slices.Max(base)
+		if size == 0 {
+			size = 1
 		}
 		base, cand = append(base, size, 0), append(cand, 0, size)
 	}

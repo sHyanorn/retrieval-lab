@@ -55,10 +55,12 @@ func recallTable(t *testing.T, name string) ([][]string, map[string]int) {
 
 // TestRecallQueries writes results/gate-recall/SET-queries.tsv: for each query the
 // number of its relevant documents and, for each system, how many of them are in
-// its top 10, 20 and 100, or "-" where it found nothing. The systems are the
-// runs that scripts/gate-unjudged.py or scripts/gate-products.py write into a
-// directory named SET, with the qrels as qrels.txt. A directory without runs is a dataset as scripts/data.sh
-// unpacks it, whose systems are those of results/rerank/perquery:
+// its top 10, 20 and 100, or "-" where it found nothing. The systems are the runs in
+// a directory named SET, with the qrels as qrels.txt: those that
+// scripts/gate-unjudged.py or scripts/gate-products.py write, or for quora and
+// dbpedia-entity the bm25.run of "bin/bm25 -k 100" beside the qrels/test.tsv of
+// scripts/data.sh. A directory without runs is a dataset as scripts/data.sh unpacks
+// it, whose systems are those of results/rerank/perquery:
 //
 //	RL_RECALL_QUERIES=../retrieval-lab-data/unjudged/fiqa go test -run TestRecallQueries -v ./cmd/gate
 func TestRecallQueries(t *testing.T) {

@@ -8,7 +8,7 @@ The gate needs no corpus, only the judged queries and a run of each system on th
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-**Save the first 100 documents of each query, in both runs.** With more in one run than in the other, documents with equal scores can change places at the cut, and the verdict with them. The gate says so when the depths clearly differ.
+**Save the first 100 documents of each query, in both runs.** With more in one run than in the other, documents with equal scores can change places at the cut, and the verdict with them.
 
 The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
@@ -16,13 +16,9 @@ The gate prints its verdict, pass, fail or cannot tell, with the reason, and wri
 
 The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing.
 
-**The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole. Give each search the same `size` in both runs, since the engine sends 10 documents without it. The answer names no queries, so `-queries` gives them in the order the searches were sent, `{"q1": "text of the query"}`:
+**The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole, with `"size": 100` in each search. It names no query, so save the queries with it, `{"q1": "text of the query"}` in the order sent. In Python that is `json.dump({"queries": queries, **answer}, f)`, and with [jq](https://jqlang.org) `jq -c --slurpfile q queries.json '{queries: $q[0]} + .' answer.json`.
 
-```bash
-gate -qrels qrels.json -baseline serving.json -candidate candidate.json -queries queries.json -out report.json
-```
-
-**Write `queries.json` and the searches from one list, and do not sort its keys,** as `sort_keys=True` does in Python. Each answer would go to another query. The gate stops when that is so for most of them, and does not see it when two change places.
+**Do this in the script that sends the searches,** never to an answer that was saved before. If the list of queries has changed since, answers go to other queries, and a worse candidate can pass. With the queries in it, the gate stops at a serving run that lacks a judged query or has another text for one. Record the run again then.
 
 The gate stops at a search that failed, timed out or lost a shard or a cluster, and names its query. The engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass. Only `timed_out`, `_shards` and `_clusters` in the answer show it, so save it without a `filter_path`. The gate stops at an answer without the first two. `_clusters` is there only for a search over several clusters, so the gate cannot tell that it was left out. With `"allow_partial_search_results": false` in the header line of each search, the engine sends an error in place of a part.
 

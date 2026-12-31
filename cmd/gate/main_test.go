@@ -1094,8 +1094,9 @@ func TestIDsWithSpaces(t *testing.T) {
 	}
 }
 
-// A run may be the answer of Elasticsearch or OpenSearch to an _msearch, with
-// the queries of -queries in the order they were sent. testdata holds the
+// A run may be the answer of Elasticsearch or OpenSearch to an _msearch, saved with
+// the queries in the order they were sent, before the answers or after them (D115).
+// testdata holds the
 // answers of Elasticsearch 9.2.0 to three searches: in msearch.json the second
 // finds nothing, and in msearch-failed.json it does not parse and the third
 // names an index that is not there. The engine calls a search a success that
@@ -1138,11 +1139,17 @@ func TestAnswerToAnMsearch(t *testing.T) {
 	const shards = `"_shards":{"total":1,"successful":1,"skipped":0,"failed":0}`
 	skipped := strings.Replace(whole, shards, `"_shards":{"total":4,"successful":4,"skipped":3,"failed":0}`, 1)
 	skipped = strings.Replace(skipped, shards, `"_shards":{"total":4,"successful":4,"skipped":4,"failed":0}`, 1)
-	f := files(t, map[string]string{"qrels": "q9 0 " + top + " 1\nq1 0 x 1\nq5 0 x 1\n", "baseline": trec, "candidate": skipped,
-		"queries": `{"q9": "espresso", "q1": "submarine", "q5": "water coffee"}`, "two": `{"q9": "espresso", "q1": "submarine"}`, "twice": `{"q9": "", "q1": "", "q9": ""}`, "list": `{"q9": ["espresso"]}`})
-	code, rep, summary := gateRun(t, f, "-queries", f["queries"])
-	if code != 3 || rep.Baseline != 1.0/3 || rep.Candidate != 1.0/3 || rep.Unjudged.Baseline != rep.Unjudged.Candidate || !slices.Equal(rep.MissingCandidate, []string{"q1"}) || len(strings.Split(trec, "\n")) != 5 {
-		t.Errorf("exit %d, %+v\n%s", code, rep, summary)
+	saved := map[string]string{"three": `{"q9": "espresso", "q1": "submarine", "q5": "water coffee"}`, "two": `{"q9": "espresso", "q1": "submarine"}`, "twice": `{"q9": "", "q1": "", "q9": ""}`, "list": `{"q9":["espresso"]}`}
+	with := func(queries, answer string) string { return `{"queries": ` + saved[queries] + ", " + answer[1:] }
+	f := files(t, map[string]string{"qrels": "q9 0 " + top + " 1\nq1 0 x 1\nq5 0 x 1\n", "baseline": trec, "candidate": "", "twice": saved["twice"], "list": saved["list"]})
+	for name, text := range map[string]string{"before": with("three", skipped), "after": strings.TrimSuffix(strings.TrimSpace(skipped), "}") + `, "queries": ` + saved["three"] + "}"} {
+		if err := os.WriteFile(f["candidate"], []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		code, rep, summary := gateRun(t, f)
+		if code != 3 || rep.Baseline != 1.0/3 || rep.Candidate != 1.0/3 || rep.Unjudged.Baseline != rep.Unjudged.Candidate || !slices.Equal(rep.MissingCandidate, []string{"q1"}) || len(strings.Split(trec, "\n")) != 5 {
+			t.Errorf("the queries %s: exit %d, %+v\n%s", name, code, rep, summary)
+		}
 	}
 	second := func(old, new string) string { // in the last answer
 		i := strings.LastIndex(whole, old)
@@ -1155,40 +1162,41 @@ func TestAnswerToAnMsearch(t *testing.T) {
 	const filtered = "the answer for query q5 lacks timed_out or the total of _shards, which say whether it is whole: save it without a filter\n"
 	const cluster = "query q5 has only a part of its results, as a cluster was skipped or failed: send it again\n"
 	for _, c := range []struct{ name, text, queries, want string }{
-		{"a failed search", failed, "queries", "query q1 failed: Failed to parse query [coffee (hot]\n"},
-		{"timed out", second(`"timed_out":false`, `"timed_out":true`), "queries", part},
-		{"a shard not assigned, OpenSearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":0,"failed":0}`), "queries", part},
-		{"a shard not assigned, Elasticsearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":0,"failed":1,"failures":[{"shard":1,"index":"multi","node":null,"reason":{"type":"no_shard_available_action_exception","reason":null}}]}`), "queries", part},
-		{"a shard not assigned and others skipped, OpenSearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":2,"failed":0}`), "queries", part},
-		{"a shard not assigned and others skipped, Elasticsearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":2,"failed":1}`), "queries", part},
-		{"saved without _shards", second(shards+",", ""), "queries", filtered},
-		{"saved with failed alone", second(shards, `"_shards":{"failed":0}`), "queries", filtered},
-		{"saved without timed_out", second(`"timed_out":false,`, ""), "queries", filtered},
-		{"a document twice", second(`"_id":"4983"`, `"_id":"d3"`), "queries", "document d3 listed twice for query q5\n"},
-		{"a number for an ID", second(`"_id":"4983"`, `"_id":4983`), "queries", "query q5 has a document whose _id is 4983; write it as text, as the engine does, such as \"_id\": \"4983\"\n"},
-		{"no ID", second(`"_id":"4983",`, ``), "queries", "query q5 has a document whose _id is missing; write it as text, as the engine does, such as \"_id\": \"4983\"\n"},
-		{"a cluster skipped", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":1,"running":0,"partial":0,"failed":0},"status":200`), "queries", cluster},
-		{"a cluster in part", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":1,"failed":0},"status":200`), "queries", cluster},
-		{"a cluster failed", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":0,"failed":1},"status":200`), "queries", cluster},
-		{"refused as a whole", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"}],"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"},"status":400}`, "queries",
+		{"a failed search", failed, "three", "query q1 failed: Failed to parse query [coffee (hot]\n"},
+		{"timed out", second(`"timed_out":false`, `"timed_out":true`), "three", part},
+		{"a shard not assigned, OpenSearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":0,"failed":0}`), "three", part},
+		{"a shard not assigned, Elasticsearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":0,"failed":1,"failures":[{"shard":1,"index":"multi","node":null,"reason":{"type":"no_shard_available_action_exception","reason":null}}]}`), "three", part},
+		{"a shard not assigned and others skipped, OpenSearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":2,"failed":0}`), "three", part},
+		{"a shard not assigned and others skipped, Elasticsearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":2,"failed":1}`), "three", part},
+		{"saved without _shards", second(shards+",", ""), "three", filtered},
+		{"saved with failed alone", second(shards, `"_shards":{"failed":0}`), "three", filtered},
+		{"saved without timed_out", second(`"timed_out":false,`, ""), "three", filtered},
+		{"a document twice", second(`"_id":"4983"`, `"_id":"d3"`), "three", "document d3 listed twice for query q5\n"},
+		{"a number for an ID", second(`"_id":"4983"`, `"_id":4983`), "three", "query q5 has a document whose _id is 4983; write it as text, as the engine does, such as \"_id\": \"4983\"\n"},
+		{"no ID", second(`"_id":"4983",`, ``), "three", "query q5 has a document whose _id is missing; write it as text, as the engine does, such as \"_id\": \"4983\"\n"},
+		{"a cluster skipped", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":1,"running":0,"partial":0,"failed":0},"status":200`), "three", cluster},
+		{"a cluster in part", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":1,"failed":0},"status":200`), "three", cluster},
+		{"a cluster failed", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":0,"failed":1},"status":200`), "three", cluster},
+		{"refused as a whole", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"}],"type":"illegal_argument_exception","reason":"key [size] is not supported in the metadata section"},"status":400}`, "three",
 			"the run file is the answer to an _msearch that failed: key [size] is not supported in the metadata section\n"},
 		// The last line of an error is what a pull request's page shows.
-		{"refused with a line end in the reason", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"}],"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"},"status":400}`, "queries",
+		{"refused with a line end in the reason", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"}],"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"},"status":400}`, "three",
 			"the run file is the answer to an _msearch that failed: The msearch request must be terminated by a newline [ ]\n"},
-		{"a search failed with line ends in the reason", strings.ReplaceAll(failed, "Failed to parse query [coffee (hot]", `Failed to parse\r\nquery\n[coffee (hot]`), "queries", "query q1 failed: Failed to parse query [coffee (hot]\n"},
-		{"no hits", second(`"hits":{`, `"hit":{`), "queries", ""},
-		{"no scores", second(`"_score":`, `"_scor":`), "queries", ""},
-		{"no -queries", whole, "", "the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as {\"q1\": \"text of the query\"}\n"},
-		{"two of the queries", whole, "two", "the run file answers 3 searches, and -queries has 2 queries; it takes the queries that were sent, in their order\n"},
+		{"a search failed with line ends in the reason", strings.ReplaceAll(failed, "Failed to parse query [coffee (hot]", `Failed to parse\r\nquery\n[coffee (hot]`), "three", "query q1 failed: Failed to parse query [coffee (hot]\n"},
+		{"no hits", second(`"hits":{`, `"hit":{`), "three", ""},
+		{"no scores", second(`"_score":`, `"_scor":`), "three", ""},
+		{"no queries", whole, "", "the run file is the answer to an _msearch, which names no query; save the queries with it, in the order sent, in the script that sends them, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f)\n"},
+		{"two of the queries", whole, "two", "the run file answers 3 searches and holds 2 queries; save the queries that were sent with it, in their order\n"},
+		{"a query twice", whole, "twice", "duplicate object member name \"q9\" within \"/queries\"\n"},
+		{"a query without a text", whole, "list", "query q9 has no text; write the file as {\"q1\": \"text of the query\"}\n"},
 	} {
+		if c.queries != "" {
+			c.text = with(c.queries, c.text)
+		}
 		if err := os.WriteFile(f["candidate"], []byte(c.text), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		var extra []string
-		if c.queries != "" {
-			extra = []string{"-queries", f[c.queries]}
-		}
-		if code, _, summary := gateRun(t, f, extra...); code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": ") || !strings.HasSuffix(summary, c.want) {
+		if code, _, summary := gateRun(t, f); code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": ") || !strings.HasSuffix(summary, c.want) {
 			t.Errorf("%s: exit %d, stderr %q, want %q", c.name, code, summary, c.want)
 		}
 	}
@@ -1199,7 +1207,7 @@ func TestAnswerToAnMsearch(t *testing.T) {
 	}
 }
 
-// The answers of an _msearch whose queries stand in another order in -queries hold
+// The answers of an _msearch whose queries were saved in another order hold
 // what the qrels list for other queries. More than 85% of the answers with a
 // document that the qrels list make that an error, if they are 3 or more: of 20,
 // 18 do and 17 do not. A tie is the query's own, and neither an answer without
@@ -1207,7 +1215,7 @@ func TestAnswerToAnMsearch(t *testing.T) {
 // is not checked (D104).
 func TestAnswersInAnotherOrder(t *testing.T) {
 	// answers gives query i of n the documents that of(i) names.
-	answers := func(n int, of func(i int) string) (msearch, named, queries string) {
+	answers := func(n int, of func(i int) string) (msearch, named string) {
 		var a, r, q []string
 		for i := 1; i <= n; i++ {
 			var hits, docs []string
@@ -1219,7 +1227,7 @@ func TestAnswersInAnotherOrder(t *testing.T) {
 			r = append(r, fmt.Sprintf(`"q%d": {%s}`, i, strings.Join(docs, ", ")))
 			q = append(q, fmt.Sprintf(`"q%d": ""`, i))
 		}
-		return `{"responses": [` + strings.Join(a, ", ") + "]}", "{" + strings.Join(r, ", ") + "}", "{" + strings.Join(q, ", ") + "}"
+		return `{"queries": {` + strings.Join(q, ", ") + `}, "responses": [` + strings.Join(a, ", ") + "]}", "{" + strings.Join(r, ", ") + "}"
 	}
 	// The first k queries get the answer of the next one, and the last of these the
 	// first one's.
@@ -1251,21 +1259,62 @@ func TestAnswersInAnotherOrder(t *testing.T) {
 			return fmt.Sprintf("r%d", i) + nine + fmt.Sprintf(" r%d r%d", i%20+1, (i+1)%20+1)
 		}, ""},
 	} {
-		msearch, named, queries := answers(c.n, c.of)
-		_, serving, _ := answers(c.n, inOrder)
+		msearch, named := answers(c.n, c.of)
+		_, serving := answers(c.n, inOrder)
 		judged := relevantAlone(c.n) + strings.ReplaceAll(relevantAlone(c.n), " r", " s")
 		for i := 1; i <= c.n; i++ {
 			judged += fmt.Sprintf("q%d 0 z%d %d\n", i, i, -(i % 2))
 		}
-		f := files(t, map[string]string{"qrels": judged, "baseline": serving, "candidate": msearch, "named": named, "queries": queries})
-		code, _, summary := gateRun(t, f, "-queries", f["queries"])
-		if c.counts == "" && code == 1 || c.counts != "" && (code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": "+c.counts+" answers hold more documents that the qrels list for another query than for their own: either -queries has the queries in another order than they were sent, or ")) {
+		f := files(t, map[string]string{"qrels": judged, "baseline": serving, "candidate": msearch, "named": named})
+		code, _, summary := gateRun(t, f)
+		if c.counts == "" && code == 1 || c.counts != "" && (code != 1 || !strings.HasPrefix(summary, "gate: "+f["candidate"]+": "+c.counts+" answers hold more documents that the qrels list for another query than for their own: either its queries stand in another order than they were sent, or ")) {
 			t.Errorf("%s: exit %d, want %q\n%s", name, code, c.counts, summary)
 		}
 		f["candidate"] = f["named"]
-		if _, _, summary := gateRun(t, f, "-queries", f["queries"]); strings.Contains(summary, " answers hold more ") {
+		if _, _, summary := gateRun(t, f); strings.Contains(summary, " answers hold more ") {
 			t.Errorf("%s, with its query IDs: %s", name, summary)
 		}
+	}
+}
+
+// The answer to an _msearch holds the texts of its queries, which the report shows
+// without -queries. A text that two files have otherwise is an error that names
+// both, whether the qrels judge the query or not. A list of queries that changed
+// after the serving run was recorded is the error for a query that it lacks, where
+// each answer went to a neighbour's query (D115).
+func TestQueriesSavedWithAnMsearch(t *testing.T) {
+	msearch := func(queries string, tops ...string) string {
+		var a []string
+		for _, d := range tops {
+			a = append(a, fmt.Sprintf(`{"timed_out": false, "_shards": {"total": 1, "successful": 1}, "hits": {"hits": [{"_id": %q, "_score": 1}]}}`, d))
+		}
+		return `{"queries": {` + queries + `}, "responses": [` + strings.Join(a, ", ") + "]}"
+	}
+	serving := msearch(`"q1": "red shoes", "q2": "tea", "q3": "lamp"`, "r1", "r2", "r3")
+	for name, c := range map[string]struct{ candidate, queries, want string }{
+		"the same texts":        {msearch(`"q1": "red shoes", "q2": "tea"`, "x", "r2"), `{"q2": "tea"}`, `gate: q1 "red shoes": relevant documents that fell: `},
+		"another text":          {msearch(`"q1": "red shoes", "q2": "green tea"`, "x", "r2"), "", `gate: query q2 is "tea" in BASE and "green tea" in CAND: its text changed after one of the two was written; record each run that has the old text again` + "\n"},
+		"another, not judged":   {msearch(`"q1": "red shoes", "q2": "tea", "q3": "lamps"`, "x", "r2", "r3"), "", `gate: query q3 is "lamp" in BASE and "lamps" in CAND: `},
+		"another in -queries":   {"q1 Q0 x 1 1 t\nq2 Q0 r2 1 1 t\n", `{"q1": "shoes"}`, `gate: query q1 is "shoes" in TEXT and "red shoes" in BASE: `},
+		"one out and one added": {msearch(`"q1": "red shoes", "q3": "lamp", "q4": "rug"`, "r1", "r3", "r4"), "", "gate: BASE lacks 1 queries of the qrels that CAND holds: q4; "},
+	} {
+		f := files(t, map[string]string{"qrels": "q1 0 r1 1\nq2 0 r2 1\nq4 0 r4 1\n", "baseline": serving, "candidate": c.candidate, "queries": c.queries})
+		var extra []string
+		if c.queries != "" {
+			extra = []string{"-queries", f["queries"]}
+		}
+		_, _, summary := gateRun(t, f, extra...)
+		if want := strings.NewReplacer("BASE", f["baseline"], "CAND", f["candidate"], "TEXT", f["queries"]).Replace(c.want); !strings.Contains(summary, want) {
+			t.Errorf("%s: want %q\n%s", name, want, summary)
+		}
+	}
+}
+
+// Without the answers of an _msearch, "queries" is the ID of a query, as any other.
+func TestQueryNamedQueries(t *testing.T) {
+	f := files(t, map[string]string{"qrels": `{"queries": {"a": 1, "b": 1}, "q2": {"a": 1}}`, "baseline": `{"queries": {"a": 2, "b": "1"}, "q2": {"a": 1}}`, "candidate": `{"q2": {"a": 1}, "queries": {}}`})
+	if _, rep, summary := gateRun(t, f); rep.Baseline != 1 || rep.Candidate != 0.5 || !slices.Equal(rep.MissingCandidate, []string{"queries"}) {
+		t.Errorf("%+v\n%s", rep, summary)
 	}
 }
 

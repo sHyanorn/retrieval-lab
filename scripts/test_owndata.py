@@ -1,7 +1,10 @@
-"""Tests of the Python in docs/OWN-DATA.md that writes TREC files, run as it stands there."""
+"""Tests of the commands in docs/OWN-DATA.md that write files for the gate, run as they stand there."""
 
+import io
+import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -29,3 +32,19 @@ def test_without_qrels(tmp_path):
     done = execute(tmp_path, {"run.csv": "query_id,doc_id,rank,score\nq1,d1,0,0.9\n"})
     assert (done.returncode, done.stdout, done.stderr) == (0, "run.txt is written; there is no qrels.csv, so qrels.txt is not\n", "")
     assert (tmp_path / "run.txt").read_text(encoding="utf-8") == "q1 Q0 d1 0 0.9 run\n" and not (tmp_path / "qrels.txt").exists()
+
+
+def test_msearch(tmp_path):
+    """The two ways to save an _msearch with its queries give the same file, which keeps the queries in the order sent."""
+    with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
+        text = f.read()
+    queries = {"q9": "espresso", "q1": "submarine", "q5": "water coffee"}
+    with open(os.path.join(REPO, "cmd", "gate", "testdata", "msearch.json"), encoding="utf-8") as f:
+        answer = json.load(f)
+    (tmp_path / "queries.json").write_text(json.dumps(queries), encoding="utf-8")
+    (tmp_path / "answer.json").write_text(json.dumps(answer), encoding="utf-8")
+    out = io.StringIO()
+    exec(re.search(r"`(json\.dump\(.*?\))`", text)[1], {"json": json, "queries": queries, "answer": answer, "f": out})
+    jq = subprocess.run(shlex.split(re.search(r"`(jq .*?)`", text)[1]), cwd=tmp_path, check=True, capture_output=True, text=True).stdout
+    saved = [json.loads(x, object_pairs_hook=list) for x in (out.getvalue(), jq)]
+    assert saved[0] == saved[1] and dict(saved[0])["queries"] == list(queries.items()) and "responses" in dict(saved[0])

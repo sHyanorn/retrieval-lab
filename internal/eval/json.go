@@ -128,12 +128,13 @@ func (a answer) failed(qid string) error {
 	return nil
 }
 
-// readJSONRun reads a run of jsonForm, or the answer to an _msearch, whose
-// searches are those of the queries that sent gives, in that order. A query with no
-// documents is in the run without a hit. It calls each as ReadRunEach does, with
-// the place in the file as the rank, written 1.0: a rank that is no integer
-// leaves the order of the lines to the file.
-func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank string, score float64)) (Run, error) {
+// readJSONRun reads a run of jsonForm, or the answer to an _msearch, which holds
+// the queries that were sent, by their IDs and in that order, as the member
+// "queries". It calls sent with these. A query with no documents is in the run
+// without a hit. It calls each as ReadRunEach does, with the place in the file as
+// the rank, written 1.0: a rank that is no integer leaves the order of the lines
+// to the file.
+func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, score float64)) (Run, error) {
 	run := Run{}
 	add := func(qid, doc, score string) error {
 		v, err := parseScore(score)
@@ -144,7 +145,19 @@ func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank strin
 		each(qid, fmt.Sprintf("%d.0", len(run[qid])), v)
 		return nil
 	}
-	err := readObject(r, "run", func(dec *jsontext.Decoder, qid string) error {
+	documents := func(dec *jsontext.Decoder, qid string) error {
+		run[qid] = []Hit{}
+		return members(dec, "run", func(doc string) error {
+			t, err := dec.ReadToken()
+			if err != nil {
+				return err
+			}
+			return add(qid, doc, t.String())
+		})
+	}
+	var answers []answer
+	var asked jsontext.Value // the queries of an _msearch, or the documents of a query with the ID "queries"
+	if err := readObject(r, "run", func(dec *jsontext.Decoder, qid string) error {
 		switch kind := dec.PeekKind(); {
 		case qid == "took" && kind == '0':
 			return dec.SkipValue()
@@ -158,51 +171,56 @@ func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank strin
 				return fmt.Errorf("the run file is the answer to an _msearch that failed: %s", f.reason())
 			}
 			dec = jsontext.NewDecoder(bytes.NewReader(value))
+		case qid == "queries" && kind == '{':
+			value, err := dec.ReadValue()
+			asked = value.Clone()
+			return err
 		case qid == "responses" && kind == '[':
-			var answers []answer
-			if err := json.UnmarshalDecode(dec, &answers); err != nil {
-				return err
-			}
-			sent := queries()
-			if len(sent) == 0 {
-				return fmt.Errorf("the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as %s", jsonForm["queries"])
-			}
-			if len(answers) != len(sent) {
-				return fmt.Errorf("the run file answers %d searches, and -queries has %d queries; it takes the queries that were sent, in their order", len(answers), len(sent))
-			}
-			for i, a := range answers {
-				if err := a.failed(sent[i]); err != nil {
-					return err
-				}
-				run[sent[i]] = []Hit{}
-				listed := map[string]bool{}
-				for _, h := range a.Hits.Hits {
-					var id string
-					if h.ID.Kind() != '"' || json.Unmarshal(h.ID, &id) != nil {
-						return fmt.Errorf("query %s has a document whose _id is %s; write it as text, as the engine does, such as \"_id\": \"4983\"", sent[i], cmp.Or(string(h.ID), "missing"))
-					}
-					if listed[id] {
-						return fmt.Errorf("document %s listed twice for query %s", id, sent[i])
-					}
-					listed[id] = true
-					if err := add(sent[i], id, string(h.Score)); err != nil {
-						return err
-					}
-				}
-			}
-			return nil
+			return json.UnmarshalDecode(dec, &answers)
 		}
-		run[qid] = []Hit{}
-		return members(dec, "run", func(doc string) error {
-			t, err := dec.ReadToken()
-			if err != nil {
-				return err
+		return documents(dec, qid)
+	}); err != nil {
+		return nil, err
+	}
+	if answers == nil {
+		if asked != nil {
+			if err := documents(jsontext.NewDecoder(bytes.NewReader(asked)), "queries"); err != nil {
+				return nil, err
 			}
-			return add(qid, doc, t.String())
-		})
-	})
+		}
+		return run, nil
+	}
+	if asked == nil {
+		return nil, errors.New("the run file is the answer to an _msearch, which names no query; save the queries with it, in the order sent, in the script that sends them, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f)")
+	}
+	queries, err := ReadQueries(bytes.NewReader(asked))
 	if err != nil {
 		return nil, err
+	}
+	if len(answers) != len(queries.IDs) {
+		return nil, fmt.Errorf("the run file answers %d searches and holds %d queries; save the queries that were sent with it, in their order", len(answers), len(queries.IDs))
+	}
+	sent(queries)
+	for i, a := range answers {
+		qid := queries.IDs[i]
+		if err := a.failed(qid); err != nil {
+			return nil, err
+		}
+		run[qid] = []Hit{}
+		listed := map[string]bool{}
+		for _, h := range a.Hits.Hits {
+			var id string
+			if h.ID.Kind() != '"' || json.Unmarshal(h.ID, &id) != nil {
+				return nil, fmt.Errorf("query %s has a document whose _id is %s; write it as text, as the engine does, such as \"_id\": \"4983\"", qid, cmp.Or(string(h.ID), "missing"))
+			}
+			if listed[id] {
+				return nil, fmt.Errorf("document %s listed twice for query %s", id, qid)
+			}
+			listed[id] = true
+			if err := add(qid, id, string(h.Score)); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return run, nil
 }

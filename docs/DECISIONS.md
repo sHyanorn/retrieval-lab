@@ -1192,6 +1192,22 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The check is added if both criteria hold and it takes at most 30 lines. Else no other way and no other T is tried, and docs/OWN-DATA.md shows how to save the answers with the IDs of their queries. In either case that page says to record the serving run again when `queries.json` has changed
 - What the number of lists does not show: no false alarm in 3,000 independent lists would put the true rate below 0.1%, at 95%. These lists are not independent. Those of one dataset share its queries, its qrels and its six runs, and one stretch stands in 252 conditions. The separate stretches are 160 for each dataset
 - The error names the file, the first query from which on the answers fit another, how many places off, and how many of the answers do. It says that a query was taken out or put in after the run was recorded, and to record it again. For a list in the right order the way out is that of D104, a JSON run that names its queries
+- Result, counted once on 2026-12-31 by the code of 8354ecc on the five datasets, in `results/gate-verdicts/moved-order-SET.tsv` and `moved-SET.tsv`. The highest score of a list in the right order, over 41,076 lists for each dataset, the limit that it gives, and the share found of the changed lists of 50 and 100 queries with the serving run's top 10 judged:
+
+  | Way | Highest, the runs as they are | Highest, with the broken forms | T | Found, all m | Found, m of 20 or more |
+  |---|---|---|---|---|---|
+  | A | 5 | 82 | 123 | 0.0% | 0.0% |
+  | B | 4 | 56 | 84 | 0.0% | 0.0% |
+  | C | 11 | 242 | 363 | 12.4% | 21.7% |
+
+- The choice: C finds the most and misses criterion 2 on each dataset, where 90% was asked. The check is not added. WANDS and ESCI are not counted, since nothing is left for them to decide
+- Why: the highest scores are those of a candidate that gives 10 neighbours the answer of the first of them. On ArguAna neighbours are often of one topic, so its answers do fit a query some places before better than their own. By its answers alone such a candidate cannot be told from a run whose queries have moved
+- Decision, in place of the check: the answer to an `_msearch` has to hold the queries that were sent, as the member `queries`, `{"q1": "text"}` in the order sent, before `responses` or after it. Without them it is an error that shows how to save them. The run then names its queries, and a list that changed later cannot move its answers. A serving run that lacks a query added since is the error of D074
+- Decision, texts: two files that give one query different texts are an error that names both files and texts. A query whose text changed after the serving run was recorded was compared with the answer to the old text, and nothing said so. `-queries` counts as such a file
+- Decision, `-queries` gives texts for the summary and the report alone and no order any more, which D099 had it do. The answer to an `_msearch` is new in gate-v0.6.0, so no file of an earlier version is concerned. The check of D104 stays for queries that were saved in another order than sent, with its line and its numbers
+- Decision, a run without `responses` may have a query with the ID `queries`
+- Alternatives: the check for the serving run alone, whose limit would come from the runs as they are, was set aside because the entry above rules out a second line. A sentence in docs/OWN-DATA.md alone, as registered, leaves the wrong pass open for each team that does not read it
+- Limit: queries that are added to a saved answer later can be another list than the one sent, and the gate cannot tell. docs/OWN-DATA.md says to save them in the script that sends the searches
 
 ## D116 What to judge first when the queries cannot tell, registered
 - Date: 2026-12-31

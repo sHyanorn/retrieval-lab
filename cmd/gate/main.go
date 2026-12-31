@@ -75,8 +75,10 @@
 // or whose lines all have the same score in most of its queries while their
 // ranks differ, since nDCG orders a run by score. BEIR's qrels, a header line
 // and three columns, read as TREC qrels with iteration 0. A run may be JSON,
-// {"q1": {"d1": 0.9}}, or the answer to an _msearch, whose queries -queries
-// gives in their order, and qrels may be {"q1": {"d1": 1}} (D099). A file compressed
+// {"q1": {"d1": 0.9}}, or the answer to an _msearch saved with its queries in the
+// order sent, {"queries": {"q1": "text"}, "responses": [...]}, and qrels may be
+// {"q1": {"d1": 1}} (D099, D115). Two files that give a query two texts are an
+// error, since one of the runs is from before the text changed. A file compressed
 // with gzip reads as the file it holds, and one compressed with bzip2, xz or
 // zstd, a file in UTF-16, a run or qrels file in CSV and two files
 // joined that each start with a UTF-8 byte order mark are errors.
@@ -321,7 +323,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	candPath := fs.String("candidate", "", "run of the candidate, as -baseline")
 	groupsPath := fs.String("groups", "", "file of query ID, tab, group name per line; each group is judged as the whole is")
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
-	queriesPath := fs.String("queries", "", "JSON file of the queries' texts by ID, {\"q1\": \"text\"}; a run that is the answer to an _msearch needs it, in the order the searches were sent")
+	queriesPath := fs.String("queries", "", "JSON file of the queries' texts by ID, {\"q1\": \"text\"}, for the summary and the report; a run that is the answer to an _msearch holds them itself")
 	out := fs.String("out", "", "file for the JSON report (default stdout)")
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
 	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list in the report; the summary lists the first five of them")
@@ -435,9 +437,25 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	if !slices.ContainsFunc(qids, func(qid string) bool { return relevant(qrels[qid]) }) {
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
-	var queries eval.Queries
+	texts, from := map[string]string{}, map[string]string{} // by query, and the file that gave the text
+	// learn takes the texts of the queries in the file at path. A text that another
+	// file has otherwise changed after a run was recorded (D115).
+	learn := func(path string, queries eval.Queries) error {
+		for _, qid := range queries.IDs {
+			text := queries.Text[qid]
+			if old, ok := texts[qid]; ok && old != text {
+				return fmt.Errorf("query %s is %q in %s and %q in %s: its text changed after one of the two was written; record each run that has the old text again", qid, old, from[qid], text, path)
+			}
+			texts[qid], from[qid] = text, path
+		}
+		return nil
+	}
 	if queriesPath != "" {
-		if queries, err = read(queriesPath, eval.ReadQueries); err != nil {
+		queries, err := read(queriesPath, eval.ReadQueries)
+		if err == nil {
+			err = learn(queriesPath, queries)
+		}
+		if err != nil {
 			return report{}, err
 		}
 	}
@@ -448,7 +466,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	// the qrels judge for no query is an error.
 	noneIsDoc := slices.ContainsFunc(qids, func(qid string) bool { _, ok := qrels[qid]["none"]; return ok })
 	cut := func(path string) (scored, error) {
-		run, others, err := readRun(path, qrels, queries.IDs)
+		run, queries, others, err := readRun(path, qrels)
+		if err == nil {
+			err = learn(path, queries)
+		}
 		if err != nil {
 			return scored{}, err
 		}
@@ -567,7 +588,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	lacks := unanswered(qrels, cand.top)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
 	if rep.Verdict == fail && printed(base.unjudged) <= printed(mostUnjudged) {
-		list := toJudge(qids, qrels, base.top, cand.top, queries.Text, opt.k)
+		list := toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
 		supposed := supposing(qrels, base.top, list, opt.k)
 		for i, qid := range qids {
 			// A query without results keeps its scores: no judgement gives it any.
@@ -599,7 +620,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	for i, r := range rep.Worst {
-		rep.Worst[i].Query, rep.Worst[i].Fell = queries.Text[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
+		rep.Worst[i].Query, rep.Worst[i].Fell = texts[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
 	}
 	return rep, nil
 }
@@ -693,25 +714,25 @@ func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved
 	return out
 }
 
-// readRun reads the TREC run at path and returns it with the IDs of its
-// queries that the qrels lack. A run that holds a query of the qrels under its
+// readRun reads the run at path and returns it with the queries that the answer to
+// an _msearch holds and the IDs of its queries that the qrels lack. A run that holds a query of the qrels under its
 // ID without the leading zeros, or with a ".0", is an error (D086), and so is
 // one that holds no query of the qrels, one whose score rises with the rank in
 // most of its queries, and one whose lines all have the same score in most of
 // its queries while their ranks differ: nDCG orders a run by score, so it
 // would score a run of distances in reverse, and one ordered by its rank
 // column alone by document ID.
-func readRun(path string, qrels eval.Qrels, sent []string) (eval.Run, []string, error) {
+func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
-	named := false // whether -queries names the queries, as those of an _msearch
-	queries := func() []string { named = true; return sent }
-	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, queries, rise.line) })
+	var queries eval.Queries
+	sent := func(q eval.Queries) { queries = q }
+	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, sent, rise.line) })
 	if err != nil {
-		return nil, nil, err
+		return nil, eval.Queries{}, nil, err
 	}
-	if n, of := ofAnother(qrels, run); named && n >= 3 && 100*n > 85*of {
-		return nil, nil, fmt.Errorf("%s: %d of %d answers hold more documents that the qrels list for another query than for their own: either -queries has the queries in another order than they were sent, or the search mostly finds what answers other queries; write -queries in the order sent, or, if it is, give the run as JSON with its query IDs, {\"q1\": {\"d1\": 0.9}}, which is not checked for this", path, n, of)
+	if n, of := ofAnother(qrels, run); len(queries.IDs) > 0 && n >= 3 && 100*n > 85*of {
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: %d of %d answers hold more documents that the qrels list for another query than for their own: either its queries stand in another order than they were sent, or the search mostly finds what answers other queries; save them in the order sent, or, if they are, give the run as JSON with its query IDs, {\"q1\": {\"d1\": 0.9}}, which is not checked for this", path, n, of)
 	}
 	lacks, others := missing(qrels, run), missing(run, qrels)
 	forms, renamed := map[string]string{}, map[string]string{}
@@ -726,23 +747,23 @@ func readRun(path string, qrels eval.Qrels, sent []string) (eval.Run, []string, 
 	if err := cmp.Or(
 		anotherForm(path, "queries", "if both are queries of yours, run %[1]s too, or, if it was run and found nothing, write the line \"%[1]s Q0 none 1 0 none\", or \"%[1]s\": {} in JSON, into the run", renamed),
 		anotherForm(path, "judged documents", "if both are documents of yours, judge %[2]s too, with the grade 0 in the qrels where it is not relevant", renamedDocuments(qrels, run))); err != nil {
-		return nil, nil, err
+		return nil, eval.Queries{}, nil, err
 	}
 	if len(lacks) == len(qrels) {
 		such := ""
 		if len(others) > 0 {
 			such = fmt.Sprintf(", which has %s where the qrels have %s", others[0], lacks[0])
 		}
-		return nil, nil, fmt.Errorf("%s shares no query ID with the qrels%s", path, such)
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s shares no query ID with the qrels%s", path, such)
 	}
 	n := rise.count()
 	if 2*n > len(run) {
-		return nil, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest", path, n, len(run))
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest", path, n, len(run))
 	}
 	if n := rise.tied(); 2*n > len(run) {
-		return nil, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
-	return run, others, nil
+	return run, queries, others, nil
 }
 
 // ofAnother returns how many queries of the qrels have more documents in the top

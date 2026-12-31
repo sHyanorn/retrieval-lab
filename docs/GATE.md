@@ -183,10 +183,10 @@ The rules are those above, with these differences:
 
 - **A query counts as lost when no relevant document is left in its top k.** The sign test holds the lost queries against those that found a first one, and `-max-drops` counts them. With one right passage the sign test and the interval say the same. With several the test finds the queries that lost everything while the average rose, so a candidate with a higher Recall can fail by it. `-drop` and `-k` are errors with `-metric`.
 - **A query that the candidate's run lacks** fails it when the serving run's top k has a relevant document for it.
-- **The interval allows for what has not happened yet.** With one right passage most queries do not change, and an interval of the few that do is too narrow. It is therefore taken as if two more queries had been judged, one that lost all it had and one that gained as much, each with the highest Recall that a query has in the serving run ([D105 and D113](DECISIONS.md)). With one right passage a query and a Recall of 0.9, a candidate that finds other documents and the same right ones passes with 62 queries. With 30 none passes, not even one that finds everything.
-- **A worse candidate can still pass by chance.** With one right passage a query, one that loses just the accepted 5% passes in 6.5% of the tries at the worst number of queries, about 1 in 15, and one that loses 6% in 3.4%. A loss that falls on few queries can stay unseen: where 1 query in 100 has one right passage and the others have many, a candidate that loses nearly all of these few, 6% of the Recall, passes in 5.8% of the tries of 300 queries, since 6.4% of them hold none ([D113](DECISIONS.md)). Judge more such queries, as a [group](#groups) of their own, or list them in `-must`.
-- **The same documents pass.** Where the top k of every query holds the same documents in both runs, in any order, the candidate passes however few the queries, from 6 on, and the last line says so. A pipeline that gates every change therefore stays green while the search does not change.
-- **The last line gives the loss in misses too.** At a Recall of 0.95 the accepted 5% nearly doubles what is missed, from 0.0500 to 0.0975. Where that is too much, write `-max-loss 0.02`, which takes two to five times as many queries. At a Recall of 0.3 the 5% are 1.5 queries in 100, too few to tell from chance: judge 300, or accept more.
+- **The interval allows for what has not happened yet.** With one right passage most queries do not change, and an interval of the few that do is too narrow. It is therefore taken as if two more queries had been judged, one that lost all it had and one that gained as much, each with the highest Recall that a query has in the serving run ([D105 and D113](DECISIONS.md)). Where Recall is 0.9, 30 queries are too few even for a candidate that finds everything.
+- **A worse candidate can still pass by chance.** With one right passage a query, and other documents for each, as from a new model, one that loses just the accepted 5% passes in 6.5% of the tries at the worst number of queries, about 1 in 15, and one that loses 6% in 3.4%. A loss that falls on few queries can stay unseen: where 1 query in 100 has one right passage and the others have many, a candidate that loses nearly all of these few, 6% of the Recall, passes in 5.8% of the tries of 300 queries, since 6.4% of them hold none ([D113](DECISIONS.md)). Judge more such queries, as a [group](#groups) of their own, or list them in `-must`.
+- **The same documents pass.** Where the top k of every query holds the same documents in both runs, in any order, the candidate passes however few the queries, from 6 on, and the last line says so. A pipeline that gates every change therefore stays green while the search does not change. With few queries this has a price, since a change can miss them all: a candidate that loses the right passage of 1 answered query in 20, and changes nothing else, passes in 39% of the tries with 30 queries, 22% with 50 and 6.0% with 100.
+- **The last line gives the loss in misses too.** At a Recall of 0.95 the accepted 5% nearly doubles what is missed, from 0.0500 to 0.0975. Where that is too much, write `-max-loss 0.02`, which takes two to five times as many queries.
 
 The summary has a line where one of these holds:
 
@@ -194,32 +194,34 @@ The summary has a line where one of these holds:
 - **Some queries have fewer than k results,** as with a limit on the score. What a run leaves out counts as not found. A run that seems to have been cut above k is an [error](#exit-status-and-errors).
 - **The document IDs may have changed,** the last line. One Recall is less than half of the other, and less than a third of the candidate's top k is in the baseline's. That is so where one search is far worse, and after the documents were cut into other passages. The qrels then fit one of the two runs alone, and the verdict, a pass too, says nothing about the search. Judge [answers in place of passages](OWN-DATA.md#judge-a-list-of-questions-with-answers). The line may not come where the passages changed only a little.
 
-**A passage that nobody judged counts as wrong,** though it may hold the same answer. The [rule on such documents](#documents-that-nobody-has-judged) helps where the first k results of the serving run are judged, the wrong ones too, and most teams list the right ones alone. A passage judged under two IDs, its own and its document's, halves each Recall and changes no verdict, as long as each run holds one of the two. Where one run holds both and the other one of them, the copies count as found: take the second copy of a passage out of the qrels and the runs first.
+**A passage that nobody judged counts as wrong,** though it may hold the same answer. The [rule on such documents](#documents-that-nobody-has-judged) helps only where the first k results of the serving run are judged, the wrong ones too. A passage judged under two IDs, its own and its document's, halves each Recall and changes no verdict, as long as each run holds one of the two. Where one run holds both and the other one of them, the copies count as found: take the second copy of a passage out of the qrels and the runs first.
 
-**How many queries to judge.** 100 or more where a question has one right passage or a few, and 300 or more where many questions have more than five. With 30 or 50 nearly every change gets `cannot tell`, unless the search finds the same documents. With 100 most candidates pass that find 5% more, and with 300 most small changes that do no harm. With more than five right passages it takes 300 for both. Several wordings of one question count as one, so keep one of them: they are answered or lost together, and the interval takes each query as a sample of its own. A candidate that is as good as the serving run seldom fails, at any number of queries: in at most 2.4% of the tries where few queries change, and in 3.4% where the results of two systems are mixed. These are the shares that pass, cannot tell and fail, on NQ, WANDS and ESCI, which had no part in the making of the rule ([D110](DECISIONS.md)):
+**How many queries to judge.** Divide 70 by the Recall of the search that serves, and never judge fewer than 100: 175 at a Recall of 0.4, 350 at 0.2. A candidate that brings other documents and changes no Recall then passes in at least 99.7% of the tries ([D113](DECISIONS.md)). With fewer than 100 a pass can mean that the change missed all of your queries. A harmless change that moves the Recall of some takes about 300. Keep one of several wordings of a question: they are answered or lost together, and the interval takes each query as a sample of its own.
+
+These shares pass, cannot tell and fail on NQ, WANDS and ESCI, on which the rule was not made ([D110](DECISIONS.md)). A query whose Recall does not change keeps its documents here:
 
 | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
 |---|---|---|---|---|---|---|
-| one | 5% worse | 0.0%, 100%, 0.2% | 0.2%, 98%, 1.7% | 2.2%, 82%, 16% | 2.5%, 22%, 75% | 0.5%, 3.3%, 96% |
-| one | as good, 4% of the queries change | 0.1%, 100%, 0.0% | 4.9%, 95%, 0.0% | 30%, 70%, 0.2% | 74%, 25%, 1.5% | 96%, 2.3%, 2.2% |
-| one | 5% better | 2.4%, 98%, 0.0% | 22%, 78%, 0.0% | 69%, 31%, 0.0% | 94%, 5.5%, 0.0% | 100%, 0.2%, 0.0% |
-| two to five | 5% worse | 0.0%, 100%, 0.3% | 0.1%, 97%, 2.6% | 0.9%, 72%, 27% | 1.1%, 7.1%, 92% | 0.2%, 0.4%, 99% |
-| two to five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 1.6%, 98%, 0.0% | 40%, 60%, 0.0% | 97%, 2.4%, 0.7% | 98%, 0.0%, 2.4% |
-| two to five | 5% better | 1.9%, 98%, 0.0% | 24%, 76%, 0.0% | 78%, 22%, 0.1% | 99%, 1.3%, 0.0% | 100%, 0.0%, 0.0% |
-| more than five | 5% worse | 0.0%, 100%, 0.1% | 0.0%, 99%, 1.2% | 0.1%, 83%, 17% | 0.2%, 25%, 75% | 0.1%, 0.2%, 100% |
-| more than five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 0.0%, 100%, 0.0% | 12%, 88%, 0.0% | 67%, 33%, 0.0% | 100%, 0.0%, 0.2% |
-| more than five | 5% better | 0.3%, 100%, 0.0% | 7.8%, 92%, 0.0% | 43%, 57%, 0.0% | 95%, 5.0%, 0.3% | 99%, 0.0%, 1.0% |
+| one | 5% worse | 25%, 74%, 0.2% | 12%, 86%, 1.7% | 3.9%, 80%, 16% | 2.5%, 22%, 75% | 0.5%, 3.3%, 96% |
+| one | as good, 4% of the queries change | 30%, 70%, 0.0% | 18%, 82%, 0.0% | 30%, 70%, 0.2% | 74%, 25%, 1.5% | 96%, 2.3%, 2.2% |
+| one | 5% better | 26%, 74%, 0.0% | 33%, 67%, 0.0% | 70%, 30%, 0.0% | 94%, 5.5%, 0.0% | 100%, 0.2%, 0.0% |
+| two to five | 5% worse | 12%, 88%, 0.3% | 4.3%, 93%, 2.6% | 1.2%, 72%, 27% | 1.1%, 7.1%, 92% | 0.2%, 0.4%, 99% |
+| two to five | as good, 4% of the queries change | 29%, 71%, 0.0% | 15%, 85%, 0.0% | 41%, 59%, 0.0% | 97%, 2.4%, 0.7% | 98%, 0.0%, 2.4% |
+| two to five | 5% better | 10%, 90%, 0.0% | 26%, 74%, 0.0% | 78%, 22%, 0.1% | 99%, 1.3%, 0.0% | 100%, 0.0%, 0.0% |
+| more than five | 5% worse | 7.2%, 93%, 0.1% | 2.8%, 96%, 1.2% | 0.3%, 83%, 17% | 0.2%, 25%, 75% | 0.1%, 0.2%, 100% |
+| more than five | as good, 4% of the queries change | 29%, 71%, 0.0% | 13%, 87%, 0.0% | 13%, 87%, 0.0% | 67%, 33%, 0.0% | 100%, 0.0%, 0.2% |
+| more than five | 5% better | 0.4%, 100%, 0.0% | 7.8%, 92%, 0.0% | 43%, 57%, 0.0% | 95%, 5.0%, 0.3% | 99%, 0.0%, 1.0% |
 
-A candidate that is 5% worse has a Recall 5% below that of the serving run, whose own lay between 0.06 and 0.95. In the rows between, half of the queries that change get better. A verdict takes fewer queries where Recall is high, since 5% of it is then more of them.
+In the rows as good, half of the queries that change get better. Where a new model brings other documents to every query, fewer pass: with one right passage and 30, 50 and 100 queries, 0.0%, 0.2% and 2.2% of those that are 5% worse, and 0.1%, 4.9% and 30% of those as good. One that is as good seldom fails: in at most 2.4% of the tries where few queries change, and in 3.4% where the results of two systems are mixed.
 
-**Where Recall is low because the questions have many right passages, it can take more than 300.** A candidate that changes no Recall passes from this number of queries on, beside the Recall of the search that serves ([D113](DECISIONS.md)):
+**The lower the Recall, the more queries it takes.** With the number beside the Recall, a candidate that brings other documents and changes no Recall passes in at least 48% of the tries, and with a quarter more in 99.4%:
 
 | k | NQ | FiQA | ESCI | DBpedia-Entity | NFCorpus | WANDS |
 |---|---|---|---|---|---|---|
 | 10 | 0.70, 79 | 0.40, 139 | 0.27, 203 | 0.20, 273 | 0.17, 332 | 0.06, 512 |
 | 20 | 0.81, 68 | 0.48, 115 | 0.40, 140 | 0.28, 195 | 0.21, 263 | 0.12, 387 |
 
-A larger k raises Recall and lowers the number. If you only want small changes to do no harm there, gate on nDCG.
+That is about 56 divided by the Recall, and less below 0.13. If it is too many, a larger k raises Recall, where the prompt has room.
 
 ## Groups
 

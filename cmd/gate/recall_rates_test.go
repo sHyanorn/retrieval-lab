@@ -166,13 +166,61 @@ func recallOptions(t *testing.T, k int) options {
 	return opt
 }
 
+// passesKept reports whether the command passes a candidate in which each query
+// whose Recall does not change keeps its documents: by rep, which judgeScores makes
+// of the scores alone, or since the two runs then hold the same documents (D105).
+func passesKept(rep report, base, cand []float64) bool {
+	return rep.Verdict == pass || slices.Equal(base, cand) && !tooFew(rep.Queries, level)
+}
+
+// The command gives a draw the verdict that the counts of D110 and D113 give it,
+// where the queries keep their documents and where each gets another one.
+func TestCountsAreTheCommands(t *testing.T) {
+	r := rand.New(rand.NewPCG(110, 1))
+	opt := recallOptions(t, 5)
+	same := 0
+	for range 40 {
+		for _, n := range []int{30, 80} {
+			before, after := map[int]int{}, map[int]int{}
+			base, cand := make([]float64, n), make([]float64, n)
+			for i := range n {
+				if r.Float64() < 0.8 {
+					before[i+1], base[i] = 2, 1
+					if r.Float64() >= 0.05 {
+						after[i+1], cand[i] = 2, 1
+					}
+				}
+			}
+			q, one := answers(n, 5, before)
+			_, other := answers(n, 5, after)
+			rep := judgeScores(base, cand, nil, opt)
+			if slices.Equal(base, cand) {
+				same++
+			}
+			for name, c := range map[string]struct {
+				cand string
+				pass bool
+			}{"kept": {other, passesKept(rep, base, cand)}, "others": {strings.ReplaceAll(other, " 5 995 t", "o 5 995 t"), rep.Verdict == pass}} {
+				if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": one, "candidate": c.cand}), "-metric", "recall@5"); (code == 0) != c.pass {
+					t.Fatalf("%s, %d queries: exit %d, counted as a pass: %v\n%s", name, n, code, c.pass, summary)
+				}
+			}
+		}
+	}
+	if same < 5 {
+		t.Fatalf("%d draws without a change are too few to tell", same)
+	}
+}
+
 // TestRecallRates measures how often each verdict comes with -metric, as D110
 // registers it, from the files of TestRecallQueries, and writes
 // results/gate-recall/SET.tsv. A line has a stratum of the queries, a depth, a
 // kind of candidate, the baseline and the system that the candidate comes from,
 // the baseline's Recall, the number of queries in a draw, the draws, those that
-// pass and those that fail, and the same by nDCG's rule on the same numbers. The
-// kinds, each of which changes the mean by 5% of the baseline's or not at all:
+// pass and those that fail, and the same by nDCG's rule on the same numbers. In
+// these every query gets some other document. The last column has the draws that pass
+// where each query whose Recall does not change keeps its documents. The kinds, each
+// of which changes the mean by 5% of the baseline's or not at all:
 //
 //   - worse: each query takes the results of a system whose Recall is at least 5%
 //     lower with the probability that makes the loss 5%, and else the baseline's
@@ -234,18 +282,22 @@ func TestRecallRates(t *testing.T) {
 				for _, n := range []int{30, 50, 100, 300, 1000} {
 					key := fmt.Sprintf("%s\t%s\t%d\t%s\t%s\t%s\t%.4f\t%d\t%d", set, stratum.name, k, kind, x, y, mean[x], n, draws)
 					cells.run(key, func(r *rand.Rand) []int {
-						counts := make([]int, 4)
+						counts := make([]int, 5)
 						base, cand := make([]float64, n), make([]float64, n)
 						for range draws {
 							for i := range base {
 								base[i], cand[i] = query(r, r.IntN(len(relevant)))
 							}
 							for i, opt := range []options{opt, defaults()} {
-								switch judgeScores(base, cand, nil, opt).Verdict {
+								rep := judgeScores(base, cand, nil, opt)
+								switch rep.Verdict {
 								case pass:
 									counts[2*i]++
 								case fail:
 									counts[2*i+1]++
+								}
+								if opt.metric != "" && passesKept(rep, base, cand) {
+									counts[4]++
 								}
 							}
 						}
@@ -312,7 +364,7 @@ func TestRecallRates(t *testing.T) {
 		}
 	}
 	cells.wg.Wait()
-	out := "dataset\tstratum\tk\tkind\tbaseline\tcandidate\tmean\tqueries\tdraws\tpassed\tfailed\tndcg_passed\tndcg_failed\n"
+	out := "dataset\tstratum\tk\tkind\tbaseline\tcandidate\tmean\tqueries\tdraws\tpassed\tfailed\tndcg_passed\tndcg_failed\tkept_passed\n"
 	for _, line := range cells.lines {
 		out += *line + "\n"
 	}
@@ -569,7 +621,7 @@ func TestRecallIDs(t *testing.T) {
 // pass and fail, the same by nDCG's rule, the lines, and the highest share of one
 // line that passes.
 type recallCount struct {
-	n     [5]float64
+	n     [6]float64 // draws, passed, failed, both by nDCG's rule, and passed where the queries keep their documents
 	lines int
 	most  float64
 }
@@ -599,7 +651,7 @@ func recallRates(t *testing.T, sets []string, keep func(stratum, k, kind, querie
 			if !keep(f[at["stratum"]], f[at["k"]], f[at["kind"]], f[at["queries"]]) {
 				continue
 			}
-			var v [5]float64
+			var v [6]float64
 			for i := range v {
 				var err error
 				if v[i], err = strconv.ParseFloat(f[at["draws"]+i], 64); err != nil {
@@ -785,10 +837,12 @@ func TestStatedRecallRates(t *testing.T) {
 			kinds func(string) bool
 		}{{"5% worse", smaller}, {"as good, two systems mixed", is("equal")}, {"as good, 4% of the queries change", is("few")}, {"5% better", is("better")}} {
 			line, before := fmt.Sprintf("| %s | %s |", s.name, row.name), fmt.Sprintf("  | %s | %s |", s.name, row.name)
+			kept := line // the same where the queries keep their documents
 			for _, n := range []string{"30", "50", "100", "300", "1000"} {
 				c := of(row.kinds, n)
 				line += fmt.Sprintf(" %s, %s, %s |", c.passes(0), c.open(0), c.fails(0))
 				before += fmt.Sprintf(" %s, %s, %s |", c.passes(1), c.open(1), c.fails(1))
+				kept += fmt.Sprintf(" %s, %s, %s |", share(c.n[5], c.n[0]), share(c.n[0]-c.n[5]-c.n[2], c.n[0]), c.fails(0))
 				passed, failed := c.n[1]/c.n[0], c.n[2]/c.n[0]
 				goodFails[row.name] = max(goodFails[row.name], failed)
 				switch row.name {
@@ -813,16 +867,38 @@ func TestStatedRecallRates(t *testing.T) {
 				}
 			}
 			if row.name != "as good, two systems mixed" {
-				says(t, "docs/GATE.md", line+"\n")
+				says(t, "docs/GATE.md", kept+"\n")
 			}
 			says(t, "docs/DECISIONS.md", "  "+line+"\n")
 			says(t, "docs/DECISIONS.md", before+"\n")
 		}
 		all := of(smaller, "")
+		// The same through the rule of D105 on the same documents.
+		var by []any
+		for _, n := range []string{"30", "50", "100", "300", "1000"} {
+			c := of(smaller, n)
+			by = append(by, share(c.n[5], c.n[0]))
+		}
+		says(t, "docs/DECISIONS.md", fmt.Sprintf(s.name+": %s, %s, %s, %s and %s, and %s together", append(by, share(all.n[5], all.n[0]))...))
 		says(t, "docs/DECISIONS.md", fmt.Sprintf("%s in the group %s", share(all.most, 1), s.name))
 		meets(t, "D110, criterion 1 over all, "+s.name, all.n[1] <= 0.025*all.n[0])
 		meets(t, "D110, criterion 1 at each, "+s.name, worst <= 0.04)
 	}
+	// With one relevant document, the price of the rule on the same documents, and the
+	// counts without it.
+	var lost, worse, good []any
+	for _, n := range []string{"30", "50", "100"} {
+		of := func(kinds func(string) bool) recallCount {
+			return recallRates(t, recallHeld, func(stratum, _, kind, queries string) bool {
+				return stratum == "one" && kinds(kind) && queries == n
+			})
+		}
+		c := of(func(kind string) bool { return kind == "lost" })
+		lost = append(lost, share(c.n[5], c.n[0]))
+		worse, good = append(worse, of(smaller).passes(0)), append(good, of(func(kind string) bool { return kind == "few" }).passes(0))
+	}
+	says(t, "docs/GATE.md", fmt.Sprintf("passes in %s of the tries with 30 queries, %s with 50 and %s with 100", lost...))
+	says(t, "docs/GATE.md", fmt.Sprintf("%s, %s and %s of those that are 5%% worse, and %s, %s and %s of those as good", append(worse, good...)...))
 	says(t, "docs/GATE.md", fmt.Sprintf("in at most %s of the tries where few queries change, and in %s where the results of two systems are mixed", share(goodFails["as good, 4% of the queries change"], 1), share(goodFails["as good, two systems mixed"], 1)))
 }
 

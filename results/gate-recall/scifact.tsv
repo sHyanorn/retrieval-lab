@@ -1,741 +1,741 @@
-dataset	stratum	k	kind	baseline	candidate	mean	queries	draws	passed	failed	ndcg_passed	ndcg_failed
-scifact	one	10	worse	bm25	dense	0.8159	30	1000	0	8	110	70
-scifact	one	10	worse	bm25	dense	0.8159	50	1000	7	43	26	137
-scifact	one	10	worse	bm25	dense	0.8159	100	1000	18	173	29	230
-scifact	one	10	worse	bm25	dense	0.8159	300	1000	24	605	25	638
-scifact	one	10	worse	bm25	dense	0.8159	1000	1000	15	985	15	985
-scifact	one	10	equal	bm25	dense	0.8159	30	1000	34	8	67	20
-scifact	one	10	equal	bm25	dense	0.8159	50	1000	59	14	86	23
-scifact	one	10	equal	bm25	dense	0.8159	100	1000	119	28	135	36
-scifact	one	10	equal	bm25	dense	0.8159	300	1000	268	21	272	24
-scifact	one	10	equal	bm25	dense	0.8159	1000	1000	730	20	730	20
-scifact	one	10	few	bm25	dense	0.8159	30	1000	0	0	555	4
-scifact	one	10	few	bm25	dense	0.8159	50	1000	70	0	373	11
-scifact	one	10	few	bm25	dense	0.8159	100	1000	391	2	552	23
-scifact	one	10	few	bm25	dense	0.8159	300	1000	905	19	916	29
-scifact	one	10	few	bm25	dense	0.8159	1000	1000	977	23	974	26
-scifact	one	10	equal	bm25	hybrid	0.8159	30	1000	11	1	186	14
-scifact	one	10	equal	bm25	hybrid	0.8159	50	1000	91	3	168	25
-scifact	one	10	equal	bm25	hybrid	0.8159	100	1000	180	12	234	26
-scifact	one	10	equal	bm25	hybrid	0.8159	300	1000	596	21	618	26
-scifact	one	10	equal	bm25	hybrid	0.8159	1000	1000	983	17	983	17
-scifact	one	10	few	bm25	hybrid	0.8159	30	1000	2	0	528	2
-scifact	one	10	few	bm25	hybrid	0.8159	50	1000	76	0	397	9
-scifact	one	10	few	bm25	hybrid	0.8159	100	1000	415	1	578	13
-scifact	one	10	few	bm25	hybrid	0.8159	300	1000	910	19	922	27
-scifact	one	10	few	bm25	hybrid	0.8159	1000	1000	974	26	972	28
-scifact	one	10	worse	bm25	lsa	0.8159	30	1000	0	3	209	49
-scifact	one	10	worse	bm25	lsa	0.8159	50	1000	2	25	91	165
-scifact	one	10	worse	bm25	lsa	0.8159	100	1000	23	206	56	430
-scifact	one	10	worse	bm25	lsa	0.8159	300	1000	27	885	28	913
-scifact	one	10	worse	bm25	lsa	0.8159	1000	1000	0	1000	0	1000
-scifact	one	10	equal	bm25	lsa	0.8159	30	1000	25	1	47	9
-scifact	one	10	equal	bm25	lsa	0.8159	50	1000	52	12	70	14
-scifact	one	10	equal	bm25	lsa	0.8159	100	1000	103	21	115	24
-scifact	one	10	equal	bm25	lsa	0.8159	300	1000	207	19	212	22
-scifact	one	10	equal	bm25	lsa	0.8159	1000	1000	622	15	625	16
-scifact	one	10	few	bm25	lsa	0.8159	30	1000	1	0	555	1
-scifact	one	10	few	bm25	lsa	0.8159	50	1000	66	0	373	6
-scifact	one	10	few	bm25	lsa	0.8159	100	1000	412	5	560	25
-scifact	one	10	few	bm25	lsa	0.8159	300	1000	911	12	922	19
-scifact	one	10	few	bm25	lsa	0.8159	1000	1000	973	27	971	29
-scifact	one	10	equal	bm25	mix	0.8159	30	1000	12	2	316	10
-scifact	one	10	equal	bm25	mix	0.8159	50	1000	85	2	214	17
-scifact	one	10	equal	bm25	mix	0.8159	100	1000	252	10	347	28
-scifact	one	10	equal	bm25	mix	0.8159	300	1000	720	18	740	21
-scifact	one	10	equal	bm25	mix	0.8159	1000	1000	980	20	978	22
-scifact	one	10	few	bm25	mix	0.8159	30	1000	1	0	518	0
-scifact	one	10	few	bm25	mix	0.8159	50	1000	95	0	371	9
-scifact	one	10	few	bm25	mix	0.8159	100	1000	409	0	544	15
-scifact	one	10	few	bm25	mix	0.8159	300	1000	897	21	915	28
-scifact	one	10	few	bm25	mix	0.8159	1000	1000	972	28	970	30
-scifact	one	10	equal	bm25	tfidf	0.8159	30	1000	10	0	270	7
-scifact	one	10	equal	bm25	tfidf	0.8159	50	1000	95	4	187	27
-scifact	one	10	equal	bm25	tfidf	0.8159	100	1000	241	8	325	18
-scifact	one	10	equal	bm25	tfidf	0.8159	300	1000	644	25	667	26
-scifact	one	10	equal	bm25	tfidf	0.8159	1000	1000	977	23	977	23
-scifact	one	10	few	bm25	tfidf	0.8159	30	1000	0	0	538	0
-scifact	one	10	few	bm25	tfidf	0.8159	50	1000	82	0	370	5
-scifact	one	10	few	bm25	tfidf	0.8159	100	1000	398	2	552	20
-scifact	one	10	few	bm25	tfidf	0.8159	300	1000	906	14	917	21
-scifact	one	10	few	bm25	tfidf	0.8159	1000	1000	982	18	979	21
-scifact	one	10	lost	bm25	-	0.8159	30	1000	0	4	283	29
-scifact	one	10	lost	bm25	-	0.8159	50	1000	0	16	115	133
-scifact	one	10	lost	bm25	-	0.8159	100	1000	29	213	94	558
-scifact	one	10	lost	bm25	-	0.8159	300	1000	14	986	1	999
-scifact	one	10	lost	bm25	-	0.8159	1000	1000	0	1000	0	1000
-scifact	one	10	better	dense	bm25	0.7184	30	1000	61	0	455	0
-scifact	one	10	better	dense	bm25	0.7184	50	1000	248	0	394	2
-scifact	one	10	better	dense	bm25	0.7184	100	1000	651	0	728	1
-scifact	one	10	better	dense	bm25	0.7184	300	1000	995	0	995	0
-scifact	one	10	better	dense	bm25	0.7184	1000	1000	1000	0	1000	0
-scifact	one	10	better	dense	hybrid	0.7184	30	1000	40	0	697	0
-scifact	one	10	better	dense	hybrid	0.7184	50	1000	301	0	704	0
-scifact	one	10	better	dense	hybrid	0.7184	100	1000	875	0	933	0
-scifact	one	10	better	dense	hybrid	0.7184	300	1000	1000	0	1000	0
-scifact	one	10	better	dense	hybrid	0.7184	1000	1000	1000	0	1000	0
-scifact	one	10	equal	dense	hybrid	0.7184	30	1000	25	3	95	27
-scifact	one	10	equal	dense	hybrid	0.7184	50	1000	58	7	95	15
-scifact	one	10	equal	dense	hybrid	0.7184	100	1000	122	16	148	19
-scifact	one	10	equal	dense	hybrid	0.7184	300	1000	385	26	394	27
-scifact	one	10	equal	dense	hybrid	0.7184	1000	1000	865	26	867	27
-scifact	one	10	few	dense	hybrid	0.7184	30	1000	2	0	483	2
-scifact	one	10	few	dense	hybrid	0.7184	50	1000	50	0	395	8
-scifact	one	10	few	dense	hybrid	0.7184	100	1000	352	0	498	22
-scifact	one	10	few	dense	hybrid	0.7184	300	1000	857	12	885	23
-scifact	one	10	few	dense	hybrid	0.7184	1000	1000	975	25	972	28
-scifact	one	10	worse	dense	lsa	0.7184	30	1000	3	9	89	64
-scifact	one	10	worse	dense	lsa	0.7184	50	1000	8	43	37	130
-scifact	one	10	worse	dense	lsa	0.7184	100	1000	19	125	27	179
-scifact	one	10	worse	dense	lsa	0.7184	300	1000	24	445	29	466
-scifact	one	10	worse	dense	lsa	0.7184	1000	1000	22	940	23	941
-scifact	one	10	equal	dense	lsa	0.7184	30	1000	35	2	49	15
-scifact	one	10	equal	dense	lsa	0.7184	50	1000	50	11	59	16
-scifact	one	10	equal	dense	lsa	0.7184	100	1000	86	22	98	24
-scifact	one	10	equal	dense	lsa	0.7184	300	1000	199	24	203	24
-scifact	one	10	equal	dense	lsa	0.7184	1000	1000	517	29	519	29
-scifact	one	10	few	dense	lsa	0.7184	30	1000	1	0	483	0
-scifact	one	10	few	dense	lsa	0.7184	50	1000	31	1	374	9
-scifact	one	10	few	dense	lsa	0.7184	100	1000	318	2	503	27
-scifact	one	10	few	dense	lsa	0.7184	300	1000	816	18	851	23
-scifact	one	10	few	dense	lsa	0.7184	1000	1000	986	14	986	14
-scifact	one	10	better	dense	mix	0.7184	30	1000	80	0	307	3
-scifact	one	10	better	dense	mix	0.7184	50	1000	216	0	324	5
-scifact	one	10	better	dense	mix	0.7184	100	1000	507	0	576	1
-scifact	one	10	better	dense	mix	0.7184	300	1000	961	0	963	0
-scifact	one	10	better	dense	mix	0.7184	1000	1000	1000	0	1000	0
-scifact	one	10	equal	dense	mix	0.7184	30	1000	48	6	73	17
-scifact	one	10	equal	dense	mix	0.7184	50	1000	55	15	70	21
-scifact	one	10	equal	dense	mix	0.7184	100	1000	102	19	113	24
-scifact	one	10	equal	dense	mix	0.7184	300	1000	256	16	261	19
-scifact	one	10	equal	dense	mix	0.7184	1000	1000	659	20	659	21
-scifact	one	10	few	dense	mix	0.7184	30	1000	3	0	469	4
-scifact	one	10	few	dense	mix	0.7184	50	1000	34	0	354	5
-scifact	one	10	few	dense	mix	0.7184	100	1000	307	2	473	29
-scifact	one	10	few	dense	mix	0.7184	300	1000	855	9	877	16
-scifact	one	10	few	dense	mix	0.7184	1000	1000	979	21	975	25
-scifact	one	10	better	dense	tfidf	0.7184	30	1000	72	1	256	4
-scifact	one	10	better	dense	tfidf	0.7184	50	1000	199	3	277	7
-scifact	one	10	better	dense	tfidf	0.7184	100	1000	434	1	479	1
-scifact	one	10	better	dense	tfidf	0.7184	300	1000	925	0	929	0
-scifact	one	10	better	dense	tfidf	0.7184	1000	1000	1000	0	1000	0
-scifact	one	10	equal	dense	tfidf	0.7184	30	1000	35	15	55	22
-scifact	one	10	equal	dense	tfidf	0.7184	50	1000	58	20	83	26
-scifact	one	10	equal	dense	tfidf	0.7184	100	1000	93	26	102	31
-scifact	one	10	equal	dense	tfidf	0.7184	300	1000	228	23	236	26
-scifact	one	10	equal	dense	tfidf	0.7184	1000	1000	650	21	651	23
-scifact	one	10	few	dense	tfidf	0.7184	30	1000	2	0	483	2
-scifact	one	10	few	dense	tfidf	0.7184	50	1000	36	1	361	6
-scifact	one	10	few	dense	tfidf	0.7184	100	1000	312	2	469	17
-scifact	one	10	few	dense	tfidf	0.7184	300	1000	865	10	891	13
-scifact	one	10	few	dense	tfidf	0.7184	1000	1000	989	11	985	15
-scifact	one	10	lost	dense	-	0.7184	30	1000	0	0	309	13
-scifact	one	10	lost	dense	-	0.7184	50	1000	0	8	147	93
-scifact	one	10	lost	dense	-	0.7184	100	1000	30	152	116	507
-scifact	one	10	lost	dense	-	0.7184	300	1000	20	977	2	998
-scifact	one	10	lost	dense	-	0.7184	1000	1000	0	1000	0	1000
-scifact	one	10	worse	hybrid	dense	0.8303	30	1000	0	3	229	42
-scifact	one	10	worse	hybrid	dense	0.8303	50	1000	3	30	73	150
-scifact	one	10	worse	hybrid	dense	0.8303	100	1000	27	210	47	406
-scifact	one	10	worse	hybrid	dense	0.8303	300	1000	18	856	29	874
-scifact	one	10	worse	hybrid	dense	0.8303	1000	1000	0	1000	0	1000
-scifact	one	10	worse	hybrid	lsa	0.8303	30	1000	0	2	225	50
-scifact	one	10	worse	hybrid	lsa	0.8303	50	1000	4	28	79	151
-scifact	one	10	worse	hybrid	lsa	0.8303	100	1000	23	206	54	405
-scifact	one	10	worse	hybrid	lsa	0.8303	300	1000	36	833	41	867
-scifact	one	10	worse	hybrid	lsa	0.8303	1000	1000	0	1000	0	1000
-scifact	one	10	equal	hybrid	lsa	0.8303	30	1000	37	13	53	28
-scifact	one	10	equal	hybrid	lsa	0.8303	50	1000	57	17	70	25
-scifact	one	10	equal	hybrid	lsa	0.8303	100	1000	78	23	83	25
-scifact	one	10	equal	hybrid	lsa	0.8303	300	1000	182	18	184	19
-scifact	one	10	equal	hybrid	lsa	0.8303	1000	1000	544	23	544	25
-scifact	one	10	few	hybrid	lsa	0.8303	30	1000	1	0	540	2
-scifact	one	10	few	hybrid	lsa	0.8303	50	1000	64	0	343	5
-scifact	one	10	few	hybrid	lsa	0.8303	100	1000	400	1	552	21
-scifact	one	10	few	hybrid	lsa	0.8303	300	1000	933	12	944	24
-scifact	one	10	few	hybrid	lsa	0.8303	1000	1000	982	18	978	22
-scifact	one	10	equal	hybrid	mix	0.8303	30	1000	30	1	127	18
-scifact	one	10	equal	hybrid	mix	0.8303	50	1000	77	12	125	24
-scifact	one	10	equal	hybrid	mix	0.8303	100	1000	152	21	177	30
-scifact	one	10	equal	hybrid	mix	0.8303	300	1000	445	22	455	24
-scifact	one	10	equal	hybrid	mix	0.8303	1000	1000	908	28	909	29
-scifact	one	10	few	hybrid	mix	0.8303	30	1000	1	0	539	0
-scifact	one	10	few	hybrid	mix	0.8303	50	1000	83	0	372	10
-scifact	one	10	few	hybrid	mix	0.8303	100	1000	456	3	593	20
-scifact	one	10	few	hybrid	mix	0.8303	300	1000	917	20	933	27
-scifact	one	10	few	hybrid	mix	0.8303	1000	1000	965	35	963	37
-scifact	one	10	worse	hybrid	tfidf	0.8303	30	1000	4	12	58	72
-scifact	one	10	worse	hybrid	tfidf	0.8303	50	1000	11	57	35	117
-scifact	one	10	worse	hybrid	tfidf	0.8303	100	1000	16	155	25	187
-scifact	one	10	worse	hybrid	tfidf	0.8303	300	1000	17	484	21	506
-scifact	one	10	worse	hybrid	tfidf	0.8303	1000	1000	16	951	16	953
-scifact	one	10	equal	hybrid	tfidf	0.8303	30	1000	34	1	123	20
-scifact	one	10	equal	hybrid	tfidf	0.8303	50	1000	69	6	134	28
-scifact	one	10	equal	hybrid	tfidf	0.8303	100	1000	151	18	173	27
-scifact	one	10	equal	hybrid	tfidf	0.8303	300	1000	417	32	429	34
-scifact	one	10	equal	hybrid	tfidf	0.8303	1000	1000	905	20	906	21
-scifact	one	10	few	hybrid	tfidf	0.8303	30	1000	0	0	555	4
-scifact	one	10	few	hybrid	tfidf	0.8303	50	1000	78	0	366	7
-scifact	one	10	few	hybrid	tfidf	0.8303	100	1000	408	4	561	22
-scifact	one	10	few	hybrid	tfidf	0.8303	300	1000	927	13	943	18
-scifact	one	10	few	hybrid	tfidf	0.8303	1000	1000	979	21	976	24
-scifact	one	10	lost	hybrid	-	0.8303	30	1000	0	0	268	33
-scifact	one	10	lost	hybrid	-	0.8303	50	1000	0	15	127	155
-scifact	one	10	lost	hybrid	-	0.8303	100	1000	16	247	80	613
-scifact	one	10	lost	hybrid	-	0.8303	300	1000	12	988	0	1000
-scifact	one	10	lost	hybrid	-	0.8303	1000	1000	0	1000	0	1000
-scifact	one	10	better	lsa	bm25	0.6245	30	1000	10	0	547	0
-scifact	one	10	better	lsa	bm25	0.6245	50	1000	200	0	779	0
-scifact	one	10	better	lsa	bm25	0.6245	100	1000	848	0	942	0
-scifact	one	10	better	lsa	bm25	0.6245	300	1000	1000	0	1000	0
-scifact	one	10	better	lsa	bm25	0.6245	1000	1000	1000	0	1000	0
-scifact	one	10	better	lsa	dense	0.6245	30	1000	40	0	288	0
-scifact	one	10	better	lsa	dense	0.6245	50	1000	188	1	341	6
-scifact	one	10	better	lsa	dense	0.6245	100	1000	464	1	556	2
-scifact	one	10	better	lsa	dense	0.6245	300	1000	961	0	965	0
-scifact	one	10	better	lsa	dense	0.6245	1000	1000	1000	0	1000	0
-scifact	one	10	better	lsa	hybrid	0.6245	30	1000	20	0	551	0
-scifact	one	10	better	lsa	hybrid	0.6245	50	1000	204	0	717	0
-scifact	one	10	better	lsa	hybrid	0.6245	100	1000	807	0	922	1
-scifact	one	10	better	lsa	hybrid	0.6245	300	1000	999	0	999	0
-scifact	one	10	better	lsa	hybrid	0.6245	1000	1000	1000	0	1000	0
-scifact	one	10	better	lsa	mix	0.6245	30	1000	4	0	575	0
-scifact	one	10	better	lsa	mix	0.6245	50	1000	184	0	868	0
-scifact	one	10	better	lsa	mix	0.6245	100	1000	902	0	976	0
-scifact	one	10	better	lsa	mix	0.6245	300	1000	1000	0	1000	0
-scifact	one	10	better	lsa	mix	0.6245	1000	1000	1000	0	1000	0
-scifact	one	10	equal	lsa	mix	0.6245	30	1000	38	4	73	15
-scifact	one	10	equal	lsa	mix	0.6245	50	1000	42	16	70	25
-scifact	one	10	equal	lsa	mix	0.6245	100	1000	92	20	105	22
-scifact	one	10	equal	lsa	mix	0.6245	300	1000	254	28	261	29
-scifact	one	10	equal	lsa	mix	0.6245	1000	1000	706	20	706	20
-scifact	one	10	few	lsa	mix	0.6245	30	1000	2	0	400	1
-scifact	one	10	few	lsa	mix	0.6245	50	1000	19	0	378	6
-scifact	one	10	few	lsa	mix	0.6245	100	1000	265	2	449	25
-scifact	one	10	few	lsa	mix	0.6245	300	1000	779	16	809	23
-scifact	one	10	few	lsa	mix	0.6245	1000	1000	978	22	976	24
-scifact	one	10	better	lsa	tfidf	0.6245	30	1000	17	0	540	0
-scifact	one	10	better	lsa	tfidf	0.6245	50	1000	184	0	755	0
-scifact	one	10	better	lsa	tfidf	0.6245	100	1000	815	0	923	0
-scifact	one	10	better	lsa	tfidf	0.6245	300	1000	1000	0	1000	0
-scifact	one	10	better	lsa	tfidf	0.6245	1000	1000	1000	0	1000	0
-scifact	one	10	equal	lsa	tfidf	0.6245	30	1000	43	5	74	17
-scifact	one	10	equal	lsa	tfidf	0.6245	50	1000	56	14	71	23
-scifact	one	10	equal	lsa	tfidf	0.6245	100	1000	89	25	106	30
-scifact	one	10	equal	lsa	tfidf	0.6245	300	1000	231	23	237	24
-scifact	one	10	equal	lsa	tfidf	0.6245	1000	1000	661	26	662	26
-scifact	one	10	few	lsa	tfidf	0.6245	30	1000	0	0	382	0
-scifact	one	10	few	lsa	tfidf	0.6245	50	1000	34	1	362	9
-scifact	one	10	few	lsa	tfidf	0.6245	100	1000	226	3	443	22
-scifact	one	10	few	lsa	tfidf	0.6245	300	1000	744	13	788	21
-scifact	one	10	few	lsa	tfidf	0.6245	1000	1000	977	23	973	27
-scifact	one	10	lost	lsa	-	0.6245	30	1000	0	0	372	14
-scifact	one	10	lost	lsa	-	0.6245	50	1000	0	6	189	73
-scifact	one	10	lost	lsa	-	0.6245	100	1000	33	77	129	379
-scifact	one	10	lost	lsa	-	0.6245	300	1000	43	913	17	983
-scifact	one	10	lost	lsa	-	0.6245	1000	1000	0	1000	0	1000
-scifact	one	10	worse	mix	dense	0.7942	30	1000	3	12	64	74
-scifact	one	10	worse	mix	dense	0.7942	50	1000	8	41	28	108
-scifact	one	10	worse	mix	dense	0.7942	100	1000	21	161	33	210
-scifact	one	10	worse	mix	dense	0.7942	300	1000	33	461	36	482
-scifact	one	10	worse	mix	dense	0.7942	1000	1000	20	942	20	944
-scifact	one	10	worse	mix	lsa	0.7942	30	1000	0	3	247	49
-scifact	one	10	worse	mix	lsa	0.7942	50	1000	0	16	93	155
-scifact	one	10	worse	mix	lsa	0.7942	100	1000	21	205	66	489
-scifact	one	10	worse	mix	lsa	0.7942	300	1000	37	905	39	924
-scifact	one	10	worse	mix	lsa	0.7942	1000	1000	0	1000	0	1000
-scifact	one	10	equal	mix	tfidf	0.7942	30	1000	7	0	394	2
-scifact	one	10	equal	mix	tfidf	0.7942	50	1000	78	2	218	15
-scifact	one	10	equal	mix	tfidf	0.7942	100	1000	275	3	380	19
-scifact	one	10	equal	mix	tfidf	0.7942	300	1000	754	23	783	29
-scifact	one	10	equal	mix	tfidf	0.7942	1000	1000	974	26	972	28
-scifact	one	10	few	mix	tfidf	0.7942	30	1000	1	1	499	2
-scifact	one	10	few	mix	tfidf	0.7942	50	1000	55	0	361	9
-scifact	one	10	few	mix	tfidf	0.7942	100	1000	366	4	504	25
-scifact	one	10	few	mix	tfidf	0.7942	300	1000	899	15	923	22
-scifact	one	10	few	mix	tfidf	0.7942	1000	1000	982	18	981	19
-scifact	one	10	lost	mix	-	0.7942	30	1000	0	3	316	36
-scifact	one	10	lost	mix	-	0.7942	50	1000	0	10	130	133
-scifact	one	10	lost	mix	-	0.7942	100	1000	20	217	107	537
-scifact	one	10	lost	mix	-	0.7942	300	1000	16	984	2	998
-scifact	one	10	lost	mix	-	0.7942	1000	1000	0	1000	0	1000
-scifact	one	10	worse	tfidf	dense	0.7834	30	1000	3	16	50	88
-scifact	one	10	worse	tfidf	dense	0.7834	50	1000	17	56	33	100
-scifact	one	10	worse	tfidf	dense	0.7834	100	1000	15	132	22	159
-scifact	one	10	worse	tfidf	dense	0.7834	300	1000	17	420	19	436
-scifact	one	10	worse	tfidf	dense	0.7834	1000	1000	29	880	30	882
-scifact	one	10	better	tfidf	hybrid	0.7834	30	1000	77	0	295	3
-scifact	one	10	better	tfidf	hybrid	0.7834	50	1000	239	0	353	4
-scifact	one	10	better	tfidf	hybrid	0.7834	100	1000	558	0	609	0
-scifact	one	10	better	tfidf	hybrid	0.7834	300	1000	967	0	969	0
-scifact	one	10	better	tfidf	hybrid	0.7834	1000	1000	1000	0	1000	0
-scifact	one	10	worse	tfidf	lsa	0.7834	30	1000	0	1	215	48
-scifact	one	10	worse	tfidf	lsa	0.7834	50	1000	1	17	93	134
-scifact	one	10	worse	tfidf	lsa	0.7834	100	1000	24	176	58	390
-scifact	one	10	worse	tfidf	lsa	0.7834	300	1000	34	830	47	856
-scifact	one	10	worse	tfidf	lsa	0.7834	1000	1000	0	1000	0	1000
-scifact	one	10	lost	tfidf	-	0.7834	30	1000	0	0	315	26
-scifact	one	10	lost	tfidf	-	0.7834	50	1000	0	18	123	137
-scifact	one	10	lost	tfidf	-	0.7834	100	1000	21	190	97	571
-scifact	one	10	lost	tfidf	-	0.7834	300	1000	20	980	0	1000
-scifact	one	10	lost	tfidf	-	0.7834	1000	1000	0	1000	0	1000
-scifact	one	20	worse	bm25	dense	0.8700	30	1000	3	13	84	90
-scifact	one	20	worse	bm25	dense	0.8700	50	1000	10	59	27	146
-scifact	one	20	worse	bm25	dense	0.8700	100	1000	19	171	31	214
-scifact	one	20	worse	bm25	dense	0.8700	300	1000	27	604	31	625
-scifact	one	20	worse	bm25	dense	0.8700	1000	1000	11	989	11	989
-scifact	one	20	equal	bm25	dense	0.8700	30	1000	33	13	75	34
-scifact	one	20	equal	bm25	dense	0.8700	50	1000	67	16	99	25
-scifact	one	20	equal	bm25	dense	0.8700	100	1000	131	19	152	26
-scifact	one	20	equal	bm25	dense	0.8700	300	1000	387	23	394	27
-scifact	one	20	equal	bm25	dense	0.8700	1000	1000	887	20	890	20
-scifact	one	20	few	bm25	dense	0.8700	30	1000	0	0	532	3
-scifact	one	20	few	bm25	dense	0.8700	50	1000	96	1	390	6
-scifact	one	20	few	bm25	dense	0.8700	100	1000	490	3	605	16
-scifact	one	20	few	bm25	dense	0.8700	300	1000	936	19	949	23
-scifact	one	20	few	bm25	dense	0.8700	1000	1000	980	20	977	23
-scifact	one	20	equal	bm25	hybrid	0.8700	30	1000	10	0	340	8
-scifact	one	20	equal	bm25	hybrid	0.8700	50	1000	89	3	227	25
-scifact	one	20	equal	bm25	hybrid	0.8700	100	1000	305	12	400	17
-scifact	one	20	equal	bm25	hybrid	0.8700	300	1000	763	25	785	30
-scifact	one	20	equal	bm25	hybrid	0.8700	1000	1000	978	22	978	22
-scifact	one	20	few	bm25	hybrid	0.8700	30	1000	3	0	566	1
-scifact	one	20	few	bm25	hybrid	0.8700	50	1000	116	0	416	10
-scifact	one	20	few	bm25	hybrid	0.8700	100	1000	471	0	615	18
-scifact	one	20	few	bm25	hybrid	0.8700	300	1000	949	12	956	22
-scifact	one	20	few	bm25	hybrid	0.8700	1000	1000	971	29	969	31
-scifact	one	20	worse	bm25	lsa	0.8700	30	1000	0	3	209	56
-scifact	one	20	worse	bm25	lsa	0.8700	50	1000	5	31	69	169
-scifact	one	20	worse	bm25	lsa	0.8700	100	1000	38	222	66	426
-scifact	one	20	worse	bm25	lsa	0.8700	300	1000	36	904	42	919
-scifact	one	20	worse	bm25	lsa	0.8700	1000	1000	0	1000	0	1000
-scifact	one	20	equal	bm25	lsa	0.8700	30	1000	30	7	75	33
-scifact	one	20	equal	bm25	lsa	0.8700	50	1000	42	7	71	18
-scifact	one	20	equal	bm25	lsa	0.8700	100	1000	131	22	158	25
-scifact	one	20	equal	bm25	lsa	0.8700	300	1000	303	22	314	27
-scifact	one	20	equal	bm25	lsa	0.8700	1000	1000	826	25	827	25
-scifact	one	20	few	bm25	lsa	0.8700	30	1000	4	0	522	0
-scifact	one	20	few	bm25	lsa	0.8700	50	1000	102	0	368	9
-scifact	one	20	few	bm25	lsa	0.8700	100	1000	464	2	602	25
-scifact	one	20	few	bm25	lsa	0.8700	300	1000	931	21	940	29
-scifact	one	20	few	bm25	lsa	0.8700	1000	1000	973	27	972	28
-scifact	one	20	equal	bm25	mix	0.8700	30	1000	6	0	382	8
-scifact	one	20	equal	bm25	mix	0.8700	50	1000	84	1	258	12
-scifact	one	20	equal	bm25	mix	0.8700	100	1000	365	5	472	21
-scifact	one	20	equal	bm25	mix	0.8700	300	1000	857	22	875	24
-scifact	one	20	equal	bm25	mix	0.8700	1000	1000	974	26	974	26
-scifact	one	20	few	bm25	mix	0.8700	30	1000	2	0	561	1
-scifact	one	20	few	bm25	mix	0.8700	50	1000	82	0	372	11
-scifact	one	20	few	bm25	mix	0.8700	100	1000	450	3	610	22
-scifact	one	20	few	bm25	mix	0.8700	300	1000	936	16	948	27
-scifact	one	20	few	bm25	mix	0.8700	1000	1000	981	19	978	22
-scifact	one	20	equal	bm25	tfidf	0.8700	30	1000	3	0	428	5
-scifact	one	20	equal	bm25	tfidf	0.8700	50	1000	96	2	276	10
-scifact	one	20	equal	bm25	tfidf	0.8700	100	1000	378	5	487	29
-scifact	one	20	equal	bm25	tfidf	0.8700	300	1000	839	18	863	26
-scifact	one	20	equal	bm25	tfidf	0.8700	1000	1000	975	25	970	30
-scifact	one	20	few	bm25	tfidf	0.8700	30	1000	2	0	555	1
-scifact	one	20	few	bm25	tfidf	0.8700	50	1000	108	1	410	7
-scifact	one	20	few	bm25	tfidf	0.8700	100	1000	439	1	564	21
-scifact	one	20	few	bm25	tfidf	0.8700	300	1000	944	15	956	20
-scifact	one	20	few	bm25	tfidf	0.8700	1000	1000	972	28	971	29
-scifact	one	20	lost	bm25	-	0.8700	30	1000	0	0	291	42
-scifact	one	20	lost	bm25	-	0.8700	50	1000	0	16	105	150
-scifact	one	20	lost	bm25	-	0.8700	100	1000	33	267	60	644
-scifact	one	20	lost	bm25	-	0.8700	300	1000	9	991	0	1000
-scifact	one	20	lost	bm25	-	0.8700	1000	1000	0	1000	0	1000
-scifact	one	20	better	dense	bm25	0.7978	30	1000	75	0	380	2
-scifact	one	20	better	dense	bm25	0.7978	50	1000	308	0	447	0
-scifact	one	20	better	dense	bm25	0.7978	100	1000	655	0	714	0
-scifact	one	20	better	dense	bm25	0.7978	300	1000	987	0	988	0
-scifact	one	20	better	dense	bm25	0.7978	1000	1000	1000	0	1000	0
-scifact	one	20	better	dense	hybrid	0.7978	30	1000	48	0	732	0
-scifact	one	20	better	dense	hybrid	0.7978	50	1000	370	0	664	0
-scifact	one	20	better	dense	hybrid	0.7978	100	1000	902	0	950	1
-scifact	one	20	better	dense	hybrid	0.7978	300	1000	1000	0	1000	0
-scifact	one	20	better	dense	hybrid	0.7978	1000	1000	1000	0	1000	0
-scifact	one	20	equal	dense	hybrid	0.7978	30	1000	23	3	170	19
-scifact	one	20	equal	dense	hybrid	0.7978	50	1000	84	6	146	21
-scifact	one	20	equal	dense	hybrid	0.7978	100	1000	203	26	232	32
-scifact	one	20	equal	dense	hybrid	0.7978	300	1000	532	21	554	25
-scifact	one	20	equal	dense	hybrid	0.7978	1000	1000	971	23	969	25
-scifact	one	20	few	dense	hybrid	0.7978	30	1000	0	0	530	1
-scifact	one	20	few	dense	hybrid	0.7978	50	1000	67	0	356	6
-scifact	one	20	few	dense	hybrid	0.7978	100	1000	402	3	555	19
-scifact	one	20	few	dense	hybrid	0.7978	300	1000	929	10	938	18
-scifact	one	20	few	dense	hybrid	0.7978	1000	1000	972	28	969	31
-scifact	one	20	worse	dense	lsa	0.7978	30	1000	9	13	84	64
-scifact	one	20	worse	dense	lsa	0.7978	50	1000	14	36	31	100
-scifact	one	20	worse	dense	lsa	0.7978	100	1000	20	135	31	163
-scifact	one	20	worse	dense	lsa	0.7978	300	1000	20	465	23	477
-scifact	one	20	worse	dense	lsa	0.7978	1000	1000	24	947	24	949
-scifact	one	20	equal	dense	lsa	0.7978	30	1000	36	8	72	30
-scifact	one	20	equal	dense	lsa	0.7978	50	1000	55	9	79	18
-scifact	one	20	equal	dense	lsa	0.7978	100	1000	110	22	118	25
-scifact	one	20	equal	dense	lsa	0.7978	300	1000	264	19	270	21
-scifact	one	20	equal	dense	lsa	0.7978	1000	1000	689	28	690	29
-scifact	one	20	few	dense	lsa	0.7978	30	1000	2	0	562	2
-scifact	one	20	few	dense	lsa	0.7978	50	1000	61	0	378	14
-scifact	one	20	few	dense	lsa	0.7978	100	1000	388	4	519	22
-scifact	one	20	few	dense	lsa	0.7978	300	1000	890	13	911	24
-scifact	one	20	few	dense	lsa	0.7978	1000	1000	974	26	971	29
-scifact	one	20	equal	dense	mix	0.7978	30	1000	47	8	86	22
-scifact	one	20	equal	dense	mix	0.7978	50	1000	55	15	72	23
-scifact	one	20	equal	dense	mix	0.7978	100	1000	126	24	152	26
-scifact	one	20	equal	dense	mix	0.7978	300	1000	333	22	342	24
-scifact	one	20	equal	dense	mix	0.7978	1000	1000	821	28	821	28
-scifact	one	20	few	dense	mix	0.7978	30	1000	3	0	514	3
-scifact	one	20	few	dense	mix	0.7978	50	1000	65	0	366	9
-scifact	one	20	few	dense	mix	0.7978	100	1000	396	1	539	17
-scifact	one	20	few	dense	mix	0.7978	300	1000	923	16	939	21
-scifact	one	20	few	dense	mix	0.7978	1000	1000	969	31	967	33
-scifact	one	20	equal	dense	tfidf	0.7978	30	1000	40	7	75	22
-scifact	one	20	equal	dense	tfidf	0.7978	50	1000	53	14	89	21
-scifact	one	20	equal	dense	tfidf	0.7978	100	1000	118	22	130	27
-scifact	one	20	equal	dense	tfidf	0.7978	300	1000	323	25	329	25
-scifact	one	20	equal	dense	tfidf	0.7978	1000	1000	791	31	793	31
-scifact	one	20	few	dense	tfidf	0.7978	30	1000	2	0	551	0
-scifact	one	20	few	dense	tfidf	0.7978	50	1000	67	0	381	11
-scifact	one	20	few	dense	tfidf	0.7978	100	1000	419	6	541	22
-scifact	one	20	few	dense	tfidf	0.7978	300	1000	905	15	921	23
-scifact	one	20	few	dense	tfidf	0.7978	1000	1000	978	22	976	24
-scifact	one	20	lost	dense	-	0.7978	30	1000	0	1	284	30
-scifact	one	20	lost	dense	-	0.7978	50	1000	0	11	133	151
-scifact	one	20	lost	dense	-	0.7978	100	1000	12	205	72	576
-scifact	one	20	lost	dense	-	0.7978	300	1000	18	982	1	999
-scifact	one	20	lost	dense	-	0.7978	1000	1000	0	1000	0	1000
-scifact	one	20	worse	hybrid	dense	0.8736	30	1000	0	4	183	66
-scifact	one	20	worse	hybrid	dense	0.8736	50	1000	6	36	46	168
-scifact	one	20	worse	hybrid	dense	0.8736	100	1000	21	237	44	394
-scifact	one	20	worse	hybrid	dense	0.8736	300	1000	29	840	35	864
-scifact	one	20	worse	hybrid	dense	0.8736	1000	1000	0	1000	0	1000
-scifact	one	20	worse	hybrid	lsa	0.8736	30	1000	0	4	188	60
-scifact	one	20	worse	hybrid	lsa	0.8736	50	1000	14	33	79	162
-scifact	one	20	worse	hybrid	lsa	0.8736	100	1000	22	247	42	398
-scifact	one	20	worse	hybrid	lsa	0.8736	300	1000	24	845	28	866
-scifact	one	20	worse	hybrid	lsa	0.8736	1000	1000	0	1000	0	1000
-scifact	one	20	equal	hybrid	lsa	0.8736	30	1000	31	13	73	25
-scifact	one	20	equal	hybrid	lsa	0.8736	50	1000	56	19	83	25
-scifact	one	20	equal	hybrid	lsa	0.8736	100	1000	120	22	135	25
-scifact	one	20	equal	hybrid	lsa	0.8736	300	1000	289	24	295	26
-scifact	one	20	equal	hybrid	lsa	0.8736	1000	1000	743	30	743	31
-scifact	one	20	few	hybrid	lsa	0.8736	30	1000	1	0	532	2
-scifact	one	20	few	hybrid	lsa	0.8736	50	1000	92	0	387	5
-scifact	one	20	few	hybrid	lsa	0.8736	100	1000	445	2	581	18
-scifact	one	20	few	hybrid	lsa	0.8736	300	1000	937	13	948	21
-scifact	one	20	few	hybrid	lsa	0.8736	1000	1000	975	25	972	28
-scifact	one	20	equal	hybrid	mix	0.8736	30	1000	12	1	228	21
-scifact	one	20	equal	hybrid	mix	0.8736	50	1000	78	1	153	18
-scifact	one	20	equal	hybrid	mix	0.8736	100	1000	210	19	268	30
-scifact	one	20	equal	hybrid	mix	0.8736	300	1000	606	21	626	25
-scifact	one	20	equal	hybrid	mix	0.8736	1000	1000	981	19	981	19
-scifact	one	20	few	hybrid	mix	0.8736	30	1000	1	0	571	0
-scifact	one	20	few	hybrid	mix	0.8736	50	1000	100	0	383	5
-scifact	one	20	few	hybrid	mix	0.8736	100	1000	478	1	626	23
-scifact	one	20	few	hybrid	mix	0.8736	300	1000	947	10	957	18
-scifact	one	20	few	hybrid	mix	0.8736	1000	1000	976	24	975	25
-scifact	one	20	equal	hybrid	tfidf	0.8736	30	1000	22	1	173	17
-scifact	one	20	equal	hybrid	tfidf	0.8736	50	1000	91	3	166	14
-scifact	one	20	equal	hybrid	tfidf	0.8736	100	1000	197	16	241	22
-scifact	one	20	equal	hybrid	tfidf	0.8736	300	1000	564	27	577	30
-scifact	one	20	equal	hybrid	tfidf	0.8736	1000	1000	978	20	977	21
-scifact	one	20	few	hybrid	tfidf	0.8736	30	1000	2	0	548	4
-scifact	one	20	few	hybrid	tfidf	0.8736	50	1000	101	0	390	10
-scifact	one	20	few	hybrid	tfidf	0.8736	100	1000	462	3	610	19
-scifact	one	20	few	hybrid	tfidf	0.8736	300	1000	947	18	956	25
-scifact	one	20	few	hybrid	tfidf	0.8736	1000	1000	976	24	970	30
-scifact	one	20	lost	hybrid	-	0.8736	30	1000	0	3	266	42
-scifact	one	20	lost	hybrid	-	0.8736	50	1000	0	25	113	158
-scifact	one	20	lost	hybrid	-	0.8736	100	1000	46	274	77	652
-scifact	one	20	lost	hybrid	-	0.8736	300	1000	6	994	1	999
-scifact	one	20	lost	hybrid	-	0.8736	1000	1000	0	1000	0	1000
-scifact	one	20	better	lsa	bm25	0.7256	30	1000	27	0	735	0
-scifact	one	20	better	lsa	bm25	0.7256	50	1000	306	0	759	0
-scifact	one	20	better	lsa	bm25	0.7256	100	1000	909	0	957	0
-scifact	one	20	better	lsa	bm25	0.7256	300	1000	1000	0	1000	0
-scifact	one	20	better	lsa	bm25	0.7256	1000	1000	1000	0	1000	0
-scifact	one	20	better	lsa	dense	0.7256	30	1000	65	0	260	8
-scifact	one	20	better	lsa	dense	0.7256	50	1000	217	0	320	4
-scifact	one	20	better	lsa	dense	0.7256	100	1000	512	1	579	1
-scifact	one	20	better	lsa	dense	0.7256	300	1000	959	1	965	1
-scifact	one	20	better	lsa	dense	0.7256	1000	1000	1000	0	1000	0
-scifact	one	20	better	lsa	hybrid	0.7256	30	1000	33	0	665	1
-scifact	one	20	better	lsa	hybrid	0.7256	50	1000	346	0	692	0
-scifact	one	20	better	lsa	hybrid	0.7256	100	1000	849	0	911	0
-scifact	one	20	better	lsa	hybrid	0.7256	300	1000	1000	0	1000	0
-scifact	one	20	better	lsa	hybrid	0.7256	1000	1000	1000	0	1000	0
-scifact	one	20	better	lsa	mix	0.7256	30	1000	40	0	658	0
-scifact	one	20	better	lsa	mix	0.7256	50	1000	285	0	650	0
-scifact	one	20	better	lsa	mix	0.7256	100	1000	840	0	910	0
-scifact	one	20	better	lsa	mix	0.7256	300	1000	1000	0	1000	0
-scifact	one	20	better	lsa	mix	0.7256	1000	1000	1000	0	1000	0
-scifact	one	20	equal	lsa	mix	0.7256	30	1000	30	9	100	23
-scifact	one	20	equal	lsa	mix	0.7256	50	1000	56	10	100	21
-scifact	one	20	equal	lsa	mix	0.7256	100	1000	122	25	141	25
-scifact	one	20	equal	lsa	mix	0.7256	300	1000	348	21	355	23
-scifact	one	20	equal	lsa	mix	0.7256	1000	1000	850	28	850	29
-scifact	one	20	few	lsa	mix	0.7256	30	1000	2	0	491	1
-scifact	one	20	few	lsa	mix	0.7256	50	1000	49	1	365	7
-scifact	one	20	few	lsa	mix	0.7256	100	1000	300	5	474	32
-scifact	one	20	few	lsa	mix	0.7256	300	1000	855	16	880	22
-scifact	one	20	few	lsa	mix	0.7256	1000	1000	979	21	977	23
-scifact	one	20	better	lsa	tfidf	0.7256	30	1000	25	0	636	0
-scifact	one	20	better	lsa	tfidf	0.7256	50	1000	308	0	608	0
-scifact	one	20	better	lsa	tfidf	0.7256	100	1000	792	0	859	0
-scifact	one	20	better	lsa	tfidf	0.7256	300	1000	1000	0	1000	0
-scifact	one	20	better	lsa	tfidf	0.7256	1000	1000	1000	0	1000	0
-scifact	one	20	equal	lsa	tfidf	0.7256	30	1000	25	7	75	30
-scifact	one	20	equal	lsa	tfidf	0.7256	50	1000	59	12	89	21
-scifact	one	20	equal	lsa	tfidf	0.7256	100	1000	129	21	144	26
-scifact	one	20	equal	lsa	tfidf	0.7256	300	1000	339	22	344	26
-scifact	one	20	equal	lsa	tfidf	0.7256	1000	1000	818	24	819	25
-scifact	one	20	few	lsa	tfidf	0.7256	30	1000	1	0	485	0
-scifact	one	20	few	lsa	tfidf	0.7256	50	1000	47	0	391	5
-scifact	one	20	few	lsa	tfidf	0.7256	100	1000	337	1	497	17
-scifact	one	20	few	lsa	tfidf	0.7256	300	1000	856	15	875	27
-scifact	one	20	few	lsa	tfidf	0.7256	1000	1000	986	14	983	17
-scifact	one	20	lost	lsa	-	0.7256	30	1000	0	1	316	17
-scifact	one	20	lost	lsa	-	0.7256	50	1000	0	8	166	105
-scifact	one	20	lost	lsa	-	0.7256	100	1000	17	165	108	518
-scifact	one	20	lost	lsa	-	0.7256	300	1000	31	968	7	993
-scifact	one	20	lost	lsa	-	0.7256	1000	1000	0	1000	0	1000
-scifact	one	20	worse	mix	lsa	0.8339	30	1000	0	2	173	55
-scifact	one	20	worse	mix	lsa	0.8339	50	1000	12	34	51	172
-scifact	one	20	worse	mix	lsa	0.8339	100	1000	28	201	54	335
-scifact	one	20	worse	mix	lsa	0.8339	300	1000	23	814	27	854
-scifact	one	20	worse	mix	lsa	0.8339	1000	1000	1	999	0	1000
-scifact	one	20	equal	mix	tfidf	0.8339	30	1000	0	0	578	1
-scifact	one	20	equal	mix	tfidf	0.8339	50	1000	74	0	409	2
-scifact	one	20	equal	mix	tfidf	0.8339	100	1000	455	2	597	20
-scifact	one	20	equal	mix	tfidf	0.8339	300	1000	941	12	947	24
-scifact	one	20	equal	mix	tfidf	0.8339	1000	1000	988	12	984	16
-scifact	one	20	lost	mix	-	0.8339	30	1000	0	0	305	32
-scifact	one	20	lost	mix	-	0.8339	50	1000	0	20	110	164
-scifact	one	20	lost	mix	-	0.8339	100	1000	26	219	68	598
-scifact	one	20	lost	mix	-	0.8339	300	1000	16	984	3	997
-scifact	one	20	lost	mix	-	0.8339	1000	1000	0	1000	0	1000
-scifact	one	20	worse	tfidf	lsa	0.8339	30	1000	0	4	170	59
-scifact	one	20	worse	tfidf	lsa	0.8339	50	1000	8	32	54	178
-scifact	one	20	worse	tfidf	lsa	0.8339	100	1000	21	220	51	336
-scifact	one	20	worse	tfidf	lsa	0.8339	300	1000	37	780	40	810
-scifact	one	20	worse	tfidf	lsa	0.8339	1000	1000	2	998	1	999
-scifact	one	20	lost	tfidf	-	0.8339	30	1000	0	0	284	25
-scifact	one	20	lost	tfidf	-	0.8339	50	1000	0	19	117	154
-scifact	one	20	lost	tfidf	-	0.8339	100	1000	19	230	81	588
-scifact	one	20	lost	tfidf	-	0.8339	300	1000	14	986	0	1000
-scifact	one	20	lost	tfidf	-	0.8339	1000	1000	0	1000	0	1000
-scifact	one	100	equal	bm25	dense	0.9097	30	1000	24	2	125	19
-scifact	one	100	equal	bm25	dense	0.9097	50	1000	85	13	141	32
-scifact	one	100	equal	bm25	dense	0.9097	100	1000	181	16	226	19
-scifact	one	100	equal	bm25	dense	0.9097	300	1000	522	22	534	23
-scifact	one	100	equal	bm25	dense	0.9097	1000	1000	969	20	970	22
-scifact	one	100	few	bm25	dense	0.9097	30	1000	2	0	553	2
-scifact	one	100	few	bm25	dense	0.9097	50	1000	103	0	396	4
-scifact	one	100	few	bm25	dense	0.9097	100	1000	503	3	678	20
-scifact	one	100	few	bm25	dense	0.9097	300	1000	958	12	964	22
-scifact	one	100	few	bm25	dense	0.9097	1000	1000	971	29	969	31
-scifact	one	100	equal	bm25	hybrid	0.9097	30	1000	5	0	399	5
-scifact	one	100	equal	bm25	hybrid	0.9097	50	1000	134	1	291	14
-scifact	one	100	equal	bm25	hybrid	0.9097	100	1000	421	8	535	27
-scifact	one	100	equal	bm25	hybrid	0.9097	300	1000	900	18	914	23
-scifact	one	100	equal	bm25	hybrid	0.9097	1000	1000	983	17	979	21
-scifact	one	100	few	bm25	hybrid	0.9097	30	1000	1	0	518	3
-scifact	one	100	few	bm25	hybrid	0.9097	50	1000	121	0	400	13
-scifact	one	100	few	bm25	hybrid	0.9097	100	1000	509	1	661	18
-scifact	one	100	few	bm25	hybrid	0.9097	300	1000	955	20	956	28
-scifact	one	100	few	bm25	hybrid	0.9097	1000	1000	975	25	971	29
-scifact	one	100	equal	bm25	lsa	0.9097	30	1000	11	1	292	11
-scifact	one	100	equal	bm25	lsa	0.9097	50	1000	102	3	207	22
-scifact	one	100	equal	bm25	lsa	0.9097	100	1000	319	9	404	21
-scifact	one	100	equal	bm25	lsa	0.9097	300	1000	782	25	794	29
-scifact	one	100	equal	bm25	lsa	0.9097	1000	1000	980	20	979	21
-scifact	one	100	few	bm25	lsa	0.9097	30	1000	1	0	532	1
-scifact	one	100	few	bm25	lsa	0.9097	50	1000	77	0	366	7
-scifact	one	100	few	bm25	lsa	0.9097	100	1000	509	1	644	25
-scifact	one	100	few	bm25	lsa	0.9097	300	1000	947	20	948	29
-scifact	one	100	few	bm25	lsa	0.9097	1000	1000	978	22	975	25
-scifact	one	100	equal	bm25	mix	0.9097	30	1000	0	0	758	0
-scifact	one	100	equal	bm25	mix	0.9097	50	1000	52	0	655	1
-scifact	one	100	equal	bm25	mix	0.9097	100	1000	738	0	865	1
-scifact	one	100	equal	bm25	mix	0.9097	300	1000	992	8	976	24
-scifact	one	100	equal	bm25	mix	0.9097	1000	1000	980	20	976	24
-scifact	one	100	equal	bm25	tfidf	0.9097	30	1000	3	0	464	6
-scifact	one	100	equal	bm25	tfidf	0.9097	50	1000	103	0	311	12
-scifact	one	100	equal	bm25	tfidf	0.9097	100	1000	402	6	546	23
-scifact	one	100	equal	bm25	tfidf	0.9097	300	1000	912	23	926	29
-scifact	one	100	equal	bm25	tfidf	0.9097	1000	1000	975	25	971	29
-scifact	one	100	few	bm25	tfidf	0.9097	30	1000	2	0	549	2
-scifact	one	100	few	bm25	tfidf	0.9097	50	1000	100	0	383	5
-scifact	one	100	few	bm25	tfidf	0.9097	100	1000	471	2	625	23
-scifact	one	100	few	bm25	tfidf	0.9097	300	1000	951	16	952	27
-scifact	one	100	few	bm25	tfidf	0.9097	1000	1000	982	18	982	18
-scifact	one	100	lost	bm25	-	0.9097	30	1000	0	1	271	35
-scifact	one	100	lost	bm25	-	0.9097	50	1000	0	20	99	197
-scifact	one	100	lost	bm25	-	0.9097	100	1000	45	309	60	674
-scifact	one	100	lost	bm25	-	0.9097	300	1000	5	995	1	999
-scifact	one	100	lost	bm25	-	0.9097	1000	1000	0	1000	0	1000
-scifact	one	100	better	dense	hybrid	0.8881	30	1000	58	0	803	0
-scifact	one	100	better	dense	hybrid	0.8881	50	1000	524	0	815	0
-scifact	one	100	better	dense	hybrid	0.8881	100	1000	961	0	991	0
-scifact	one	100	better	dense	hybrid	0.8881	300	1000	1000	0	1000	0
-scifact	one	100	better	dense	hybrid	0.8881	1000	1000	1000	0	1000	0
-scifact	one	100	equal	dense	hybrid	0.8881	30	1000	7	1	259	17
-scifact	one	100	equal	dense	hybrid	0.8881	50	1000	95	3	197	22
-scifact	one	100	equal	dense	hybrid	0.8881	100	1000	282	18	381	26
-scifact	one	100	equal	dense	hybrid	0.8881	300	1000	738	19	752	25
-scifact	one	100	equal	dense	hybrid	0.8881	1000	1000	979	21	979	21
-scifact	one	100	few	dense	hybrid	0.8881	30	1000	2	0	542	3
-scifact	one	100	few	dense	hybrid	0.8881	50	1000	97	0	357	4
-scifact	one	100	few	dense	hybrid	0.8881	100	1000	481	3	650	20
-scifact	one	100	few	dense	hybrid	0.8881	300	1000	955	16	957	22
-scifact	one	100	few	dense	hybrid	0.8881	1000	1000	980	20	978	22
-scifact	one	100	equal	dense	lsa	0.8881	30	1000	30	4	129	25
-scifact	one	100	equal	dense	lsa	0.8881	50	1000	69	9	120	25
-scifact	one	100	equal	dense	lsa	0.8881	100	1000	174	15	209	19
-scifact	one	100	equal	dense	lsa	0.8881	300	1000	505	17	517	20
-scifact	one	100	equal	dense	lsa	0.8881	1000	1000	969	15	969	15
-scifact	one	100	few	dense	lsa	0.8881	30	1000	1	0	529	2
-scifact	one	100	few	dense	lsa	0.8881	50	1000	95	0	385	5
-scifact	one	100	few	dense	lsa	0.8881	100	1000	472	6	619	22
-scifact	one	100	few	dense	lsa	0.8881	300	1000	943	16	947	25
-scifact	one	100	few	dense	lsa	0.8881	1000	1000	980	20	976	24
-scifact	one	100	equal	dense	mix	0.8881	30	1000	22	1	141	18
-scifact	one	100	equal	dense	mix	0.8881	50	1000	93	7	148	24
-scifact	one	100	equal	dense	mix	0.8881	100	1000	187	14	226	15
-scifact	one	100	equal	dense	mix	0.8881	300	1000	618	15	634	19
-scifact	one	100	equal	dense	mix	0.8881	1000	1000	978	22	977	23
-scifact	one	100	few	dense	mix	0.8881	30	1000	0	0	546	1
-scifact	one	100	few	dense	mix	0.8881	50	1000	107	0	384	8
-scifact	one	100	few	dense	mix	0.8881	100	1000	498	4	638	34
-scifact	one	100	few	dense	mix	0.8881	300	1000	943	20	947	29
-scifact	one	100	few	dense	mix	0.8881	1000	1000	984	16	980	20
-scifact	one	100	equal	dense	tfidf	0.8881	30	1000	30	2	125	20
-scifact	one	100	equal	dense	tfidf	0.8881	50	1000	79	8	136	22
-scifact	one	100	equal	dense	tfidf	0.8881	100	1000	186	21	220	26
-scifact	one	100	equal	dense	tfidf	0.8881	300	1000	477	20	489	23
-scifact	one	100	equal	dense	tfidf	0.8881	1000	1000	950	27	950	27
-scifact	one	100	few	dense	tfidf	0.8881	30	1000	2	1	558	2
-scifact	one	100	few	dense	tfidf	0.8881	50	1000	95	0	373	5
-scifact	one	100	few	dense	tfidf	0.8881	100	1000	487	5	644	18
-scifact	one	100	few	dense	tfidf	0.8881	300	1000	955	12	960	21
-scifact	one	100	few	dense	tfidf	0.8881	1000	1000	986	14	981	19
-scifact	one	100	lost	dense	-	0.8881	30	1000	0	2	263	32
-scifact	one	100	lost	dense	-	0.8881	50	1000	0	30	108	180
-scifact	one	100	lost	dense	-	0.8881	100	1000	37	291	62	651
-scifact	one	100	lost	dense	-	0.8881	300	1000	5	995	1	999
-scifact	one	100	lost	dense	-	0.8881	1000	1000	0	1000	0	1000
-scifact	one	100	worse	hybrid	dense	0.9531	30	1000	0	3	167	72
-scifact	one	100	worse	hybrid	dense	0.9531	50	1000	3	51	67	213
-scifact	one	100	worse	hybrid	dense	0.9531	100	1000	26	312	62	522
-scifact	one	100	worse	hybrid	dense	0.9531	300	1000	27	939	35	949
-scifact	one	100	worse	hybrid	dense	0.9531	1000	1000	0	1000	0	1000
-scifact	one	100	worse	hybrid	lsa	0.9531	30	1000	0	1	222	56
-scifact	one	100	worse	hybrid	lsa	0.9531	50	1000	4	30	88	211
-scifact	one	100	worse	hybrid	lsa	0.9531	100	1000	42	324	86	641
-scifact	one	100	worse	hybrid	lsa	0.9531	300	1000	13	983	12	988
-scifact	one	100	worse	hybrid	lsa	0.9531	1000	1000	0	1000	0	1000
-scifact	one	100	equal	hybrid	lsa	0.9531	30	1000	22	1	241	9
-scifact	one	100	equal	hybrid	lsa	0.9531	50	1000	98	4	188	13
-scifact	one	100	equal	hybrid	lsa	0.9531	100	1000	268	18	342	27
-scifact	one	100	equal	hybrid	lsa	0.9531	300	1000	703	29	719	33
-scifact	one	100	equal	hybrid	lsa	0.9531	1000	1000	978	22	977	23
-scifact	one	100	few	hybrid	lsa	0.9531	30	1000	3	0	530	2
-scifact	one	100	few	hybrid	lsa	0.9531	50	1000	118	0	405	6
-scifact	one	100	few	hybrid	lsa	0.9531	100	1000	535	6	674	27
-scifact	one	100	few	hybrid	lsa	0.9531	300	1000	969	14	972	18
-scifact	one	100	few	hybrid	lsa	0.9531	1000	1000	982	18	980	20
-scifact	one	100	equal	hybrid	mix	0.9531	30	1000	0	0	561	2
-scifact	one	100	equal	hybrid	mix	0.9531	50	1000	115	0	410	6
-scifact	one	100	equal	hybrid	mix	0.9531	100	1000	538	2	696	20
-scifact	one	100	equal	hybrid	mix	0.9531	300	1000	958	17	963	23
-scifact	one	100	equal	hybrid	mix	0.9531	1000	1000	985	15	985	15
-scifact	one	100	worse	hybrid	tfidf	0.9531	30	1000	0	5	168	78
-scifact	one	100	worse	hybrid	tfidf	0.9531	50	1000	9	41	45	229
-scifact	one	100	worse	hybrid	tfidf	0.9531	100	1000	38	314	75	503
-scifact	one	100	worse	hybrid	tfidf	0.9531	300	1000	22	937	27	951
-scifact	one	100	worse	hybrid	tfidf	0.9531	1000	1000	0	1000	0	1000
-scifact	one	100	equal	hybrid	tfidf	0.9531	30	1000	7	0	247	9
-scifact	one	100	equal	hybrid	tfidf	0.9531	50	1000	98	3	189	18
-scifact	one	100	equal	hybrid	tfidf	0.9531	100	1000	273	14	353	29
-scifact	one	100	equal	hybrid	tfidf	0.9531	300	1000	766	19	786	20
-scifact	one	100	equal	hybrid	tfidf	0.9531	1000	1000	983	17	982	18
-scifact	one	100	few	hybrid	tfidf	0.9531	30	1000	1	0	531	1
-scifact	one	100	few	hybrid	tfidf	0.9531	50	1000	99	0	359	7
-scifact	one	100	few	hybrid	tfidf	0.9531	100	1000	530	1	681	20
-scifact	one	100	few	hybrid	tfidf	0.9531	300	1000	967	10	966	18
-scifact	one	100	few	hybrid	tfidf	0.9531	1000	1000	978	22	973	27
-scifact	one	100	lost	hybrid	-	0.9531	30	1000	0	3	245	58
-scifact	one	100	lost	hybrid	-	0.9531	50	1000	0	38	84	215
-scifact	one	100	lost	hybrid	-	0.9531	100	1000	57	335	107	690
-scifact	one	100	lost	hybrid	-	0.9531	300	1000	5	995	0	1000
-scifact	one	100	lost	hybrid	-	0.9531	1000	1000	0	1000	0	1000
-scifact	one	100	better	lsa	bm25	0.8664	30	1000	66	0	593	2
-scifact	one	100	better	lsa	bm25	0.8664	50	1000	398	0	632	1
-scifact	one	100	better	lsa	bm25	0.8664	100	1000	869	0	917	0
-scifact	one	100	better	lsa	bm25	0.8664	300	1000	1000	0	1000	0
-scifact	one	100	better	lsa	bm25	0.8664	1000	1000	1000	0	1000	0
-scifact	one	100	better	lsa	hybrid	0.8664	30	1000	53	0	964	0
-scifact	one	100	better	lsa	hybrid	0.8664	50	1000	603	0	951	0
-scifact	one	100	better	lsa	hybrid	0.8664	100	1000	996	0	1000	0
-scifact	one	100	better	lsa	hybrid	0.8664	300	1000	1000	0	1000	0
-scifact	one	100	better	lsa	hybrid	0.8664	1000	1000	1000	0	1000	0
-scifact	one	100	better	lsa	mix	0.8664	30	1000	50	0	931	0
-scifact	one	100	better	lsa	mix	0.8664	50	1000	595	0	927	0
-scifact	one	100	better	lsa	mix	0.8664	100	1000	995	0	999	0
-scifact	one	100	better	lsa	mix	0.8664	300	1000	1000	0	1000	0
-scifact	one	100	better	lsa	mix	0.8664	1000	1000	1000	0	1000	0
-scifact	one	100	equal	lsa	mix	0.8664	30	1000	10	0	341	10
-scifact	one	100	equal	lsa	mix	0.8664	50	1000	101	1	271	15
-scifact	one	100	equal	lsa	mix	0.8664	100	1000	344	8	463	30
-scifact	one	100	equal	lsa	mix	0.8664	300	1000	837	15	849	20
-scifact	one	100	equal	lsa	mix	0.8664	1000	1000	974	26	974	26
-scifact	one	100	few	lsa	mix	0.8664	30	1000	0	0	570	1
-scifact	one	100	few	lsa	mix	0.8664	50	1000	108	0	379	5
-scifact	one	100	few	lsa	mix	0.8664	100	1000	470	3	626	29
-scifact	one	100	few	lsa	mix	0.8664	300	1000	941	16	950	23
-scifact	one	100	few	lsa	mix	0.8664	1000	1000	972	28	970	30
-scifact	one	100	equal	lsa	tfidf	0.8664	30	1000	13	1	187	16
-scifact	one	100	equal	lsa	tfidf	0.8664	50	1000	94	5	157	30
-scifact	one	100	equal	lsa	tfidf	0.8664	100	1000	222	17	277	23
-scifact	one	100	equal	lsa	tfidf	0.8664	300	1000	610	22	637	24
-scifact	one	100	equal	lsa	tfidf	0.8664	1000	1000	972	28	972	28
-scifact	one	100	few	lsa	tfidf	0.8664	30	1000	2	0	563	1
-scifact	one	100	few	lsa	tfidf	0.8664	50	1000	110	0	405	7
-scifact	one	100	few	lsa	tfidf	0.8664	100	1000	467	2	619	24
-scifact	one	100	few	lsa	tfidf	0.8664	300	1000	938	15	947	19
-scifact	one	100	few	lsa	tfidf	0.8664	1000	1000	975	25	972	28
-scifact	one	100	lost	lsa	-	0.8664	30	1000	0	5	253	50
-scifact	one	100	lost	lsa	-	0.8664	50	1000	0	14	100	174
-scifact	one	100	lost	lsa	-	0.8664	100	1000	32	251	66	603
-scifact	one	100	lost	lsa	-	0.8664	300	1000	17	983	1	999
-scifact	one	100	lost	lsa	-	0.8664	1000	1000	0	1000	0	1000
-scifact	one	100	worse	mix	lsa	0.9278	30	1000	0	2	228	70
-scifact	one	100	worse	mix	lsa	0.9278	50	1000	1	32	88	200
-scifact	one	100	worse	mix	lsa	0.9278	100	1000	51	287	80	587
-scifact	one	100	worse	mix	lsa	0.9278	300	1000	13	974	9	985
-scifact	one	100	worse	mix	lsa	0.9278	1000	1000	0	1000	0	1000
-scifact	one	100	equal	mix	tfidf	0.9278	30	1000	2	0	423	1
-scifact	one	100	equal	mix	tfidf	0.9278	50	1000	102	1	293	20
-scifact	one	100	equal	mix	tfidf	0.9278	100	1000	388	7	538	30
-scifact	one	100	equal	mix	tfidf	0.9278	300	1000	912	19	928	24
-scifact	one	100	equal	mix	tfidf	0.9278	1000	1000	979	21	976	24
-scifact	one	100	few	mix	tfidf	0.9278	30	1000	2	0	543	1
-scifact	one	100	few	mix	tfidf	0.9278	50	1000	107	0	378	6
-scifact	one	100	few	mix	tfidf	0.9278	100	1000	502	2	679	16
-scifact	one	100	few	mix	tfidf	0.9278	300	1000	964	13	965	20
-scifact	one	100	few	mix	tfidf	0.9278	1000	1000	982	18	979	21
-scifact	one	100	lost	mix	-	0.9278	30	1000	0	1	239	45
-scifact	one	100	lost	mix	-	0.9278	50	1000	0	26	92	201
-scifact	one	100	lost	mix	-	0.9278	100	1000	46	331	62	692
-scifact	one	100	lost	mix	-	0.9278	300	1000	6	994	0	1000
-scifact	one	100	lost	mix	-	0.9278	1000	1000	0	1000	0	1000
-scifact	one	100	better	tfidf	hybrid	0.8881	30	1000	71	0	791	0
-scifact	one	100	better	tfidf	hybrid	0.8881	50	1000	540	0	786	0
-scifact	one	100	better	tfidf	hybrid	0.8881	100	1000	960	0	983	0
-scifact	one	100	better	tfidf	hybrid	0.8881	300	1000	1000	0	1000	0
-scifact	one	100	better	tfidf	hybrid	0.8881	1000	1000	1000	0	1000	0
-scifact	one	100	lost	tfidf	-	0.8881	30	1000	0	1	267	52
-scifact	one	100	lost	tfidf	-	0.8881	50	1000	0	13	107	150
-scifact	one	100	lost	tfidf	-	0.8881	100	1000	40	277	58	643
-scifact	one	100	lost	tfidf	-	0.8881	300	1000	8	992	1	999
-scifact	one	100	lost	tfidf	-	0.8881	1000	1000	0	1000	0	1000
+dataset	stratum	k	kind	baseline	candidate	mean	queries	draws	passed	failed	ndcg_passed	ndcg_failed	kept_passed
+scifact	one	10	worse	bm25	dense	0.8159	30	1000	0	8	110	70	49
+scifact	one	10	worse	bm25	dense	0.8159	50	1000	7	43	26	137	11
+scifact	one	10	worse	bm25	dense	0.8159	100	1000	18	173	29	230	18
+scifact	one	10	worse	bm25	dense	0.8159	300	1000	24	605	25	638	24
+scifact	one	10	worse	bm25	dense	0.8159	1000	1000	15	985	15	985	15
+scifact	one	10	equal	bm25	dense	0.8159	30	1000	34	8	67	20	34
+scifact	one	10	equal	bm25	dense	0.8159	50	1000	59	14	86	23	59
+scifact	one	10	equal	bm25	dense	0.8159	100	1000	119	28	135	36	119
+scifact	one	10	equal	bm25	dense	0.8159	300	1000	268	21	272	24	268
+scifact	one	10	equal	bm25	dense	0.8159	1000	1000	730	20	730	20	730
+scifact	one	10	few	bm25	dense	0.8159	30	1000	0	0	555	4	304
+scifact	one	10	few	bm25	dense	0.8159	50	1000	70	0	373	11	206
+scifact	one	10	few	bm25	dense	0.8159	100	1000	391	2	552	23	391
+scifact	one	10	few	bm25	dense	0.8159	300	1000	905	19	916	29	905
+scifact	one	10	few	bm25	dense	0.8159	1000	1000	977	23	974	26	977
+scifact	one	10	equal	bm25	hybrid	0.8159	30	1000	11	1	186	14	43
+scifact	one	10	equal	bm25	hybrid	0.8159	50	1000	91	3	168	25	98
+scifact	one	10	equal	bm25	hybrid	0.8159	100	1000	180	12	234	26	180
+scifact	one	10	equal	bm25	hybrid	0.8159	300	1000	596	21	618	26	596
+scifact	one	10	equal	bm25	hybrid	0.8159	1000	1000	983	17	983	17	983
+scifact	one	10	few	bm25	hybrid	0.8159	30	1000	2	0	528	2	276
+scifact	one	10	few	bm25	hybrid	0.8159	50	1000	76	0	397	9	228
+scifact	one	10	few	bm25	hybrid	0.8159	100	1000	415	1	578	13	415
+scifact	one	10	few	bm25	hybrid	0.8159	300	1000	910	19	922	27	910
+scifact	one	10	few	bm25	hybrid	0.8159	1000	1000	974	26	972	28	974
+scifact	one	10	worse	bm25	lsa	0.8159	30	1000	0	3	209	49	168
+scifact	one	10	worse	bm25	lsa	0.8159	50	1000	2	25	91	165	64
+scifact	one	10	worse	bm25	lsa	0.8159	100	1000	23	206	56	430	23
+scifact	one	10	worse	bm25	lsa	0.8159	300	1000	27	885	28	913	27
+scifact	one	10	worse	bm25	lsa	0.8159	1000	1000	0	1000	0	1000	0
+scifact	one	10	equal	bm25	lsa	0.8159	30	1000	25	1	47	9	25
+scifact	one	10	equal	bm25	lsa	0.8159	50	1000	52	12	70	14	52
+scifact	one	10	equal	bm25	lsa	0.8159	100	1000	103	21	115	24	103
+scifact	one	10	equal	bm25	lsa	0.8159	300	1000	207	19	212	22	207
+scifact	one	10	equal	bm25	lsa	0.8159	1000	1000	622	15	625	16	622
+scifact	one	10	few	bm25	lsa	0.8159	30	1000	1	0	555	1	295
+scifact	one	10	few	bm25	lsa	0.8159	50	1000	66	0	373	6	199
+scifact	one	10	few	bm25	lsa	0.8159	100	1000	412	5	560	25	412
+scifact	one	10	few	bm25	lsa	0.8159	300	1000	911	12	922	19	911
+scifact	one	10	few	bm25	lsa	0.8159	1000	1000	973	27	971	29	973
+scifact	one	10	equal	bm25	mix	0.8159	30	1000	12	2	316	10	104
+scifact	one	10	equal	bm25	mix	0.8159	50	1000	85	2	214	17	102
+scifact	one	10	equal	bm25	mix	0.8159	100	1000	252	10	347	28	252
+scifact	one	10	equal	bm25	mix	0.8159	300	1000	720	18	740	21	720
+scifact	one	10	equal	bm25	mix	0.8159	1000	1000	980	20	978	22	980
+scifact	one	10	few	bm25	mix	0.8159	30	1000	1	0	518	0	252
+scifact	one	10	few	bm25	mix	0.8159	50	1000	95	0	371	9	215
+scifact	one	10	few	bm25	mix	0.8159	100	1000	409	0	544	15	409
+scifact	one	10	few	bm25	mix	0.8159	300	1000	897	21	915	28	897
+scifact	one	10	few	bm25	mix	0.8159	1000	1000	972	28	970	30	972
+scifact	one	10	equal	bm25	tfidf	0.8159	30	1000	10	0	270	7	88
+scifact	one	10	equal	bm25	tfidf	0.8159	50	1000	95	4	187	27	107
+scifact	one	10	equal	bm25	tfidf	0.8159	100	1000	241	8	325	18	241
+scifact	one	10	equal	bm25	tfidf	0.8159	300	1000	644	25	667	26	644
+scifact	one	10	equal	bm25	tfidf	0.8159	1000	1000	977	23	977	23	977
+scifact	one	10	few	bm25	tfidf	0.8159	30	1000	0	0	538	0	289
+scifact	one	10	few	bm25	tfidf	0.8159	50	1000	82	0	370	5	217
+scifact	one	10	few	bm25	tfidf	0.8159	100	1000	398	2	552	20	398
+scifact	one	10	few	bm25	tfidf	0.8159	300	1000	906	14	917	21	906
+scifact	one	10	few	bm25	tfidf	0.8159	1000	1000	982	18	979	21	982
+scifact	one	10	lost	bm25	-	0.8159	30	1000	0	4	283	29	283
+scifact	one	10	lost	bm25	-	0.8159	50	1000	0	16	115	133	115
+scifact	one	10	lost	bm25	-	0.8159	100	1000	29	213	94	558	29
+scifact	one	10	lost	bm25	-	0.8159	300	1000	14	986	1	999	14
+scifact	one	10	lost	bm25	-	0.8159	1000	1000	0	1000	0	1000	0
+scifact	one	10	better	dense	bm25	0.7184	30	1000	61	0	455	0	136
+scifact	one	10	better	dense	bm25	0.7184	50	1000	248	0	394	2	258
+scifact	one	10	better	dense	bm25	0.7184	100	1000	651	0	728	1	651
+scifact	one	10	better	dense	bm25	0.7184	300	1000	995	0	995	0	995
+scifact	one	10	better	dense	bm25	0.7184	1000	1000	1000	0	1000	0	1000
+scifact	one	10	better	dense	hybrid	0.7184	30	1000	40	0	697	0	243
+scifact	one	10	better	dense	hybrid	0.7184	50	1000	301	0	704	0	372
+scifact	one	10	better	dense	hybrid	0.7184	100	1000	875	0	933	0	875
+scifact	one	10	better	dense	hybrid	0.7184	300	1000	1000	0	1000	0	1000
+scifact	one	10	better	dense	hybrid	0.7184	1000	1000	1000	0	1000	0	1000
+scifact	one	10	equal	dense	hybrid	0.7184	30	1000	25	3	95	27	31
+scifact	one	10	equal	dense	hybrid	0.7184	50	1000	58	7	95	15	58
+scifact	one	10	equal	dense	hybrid	0.7184	100	1000	122	16	148	19	122
+scifact	one	10	equal	dense	hybrid	0.7184	300	1000	385	26	394	27	385
+scifact	one	10	equal	dense	hybrid	0.7184	1000	1000	865	26	867	27	865
+scifact	one	10	few	dense	hybrid	0.7184	30	1000	2	0	483	2	292
+scifact	one	10	few	dense	hybrid	0.7184	50	1000	50	0	395	8	174
+scifact	one	10	few	dense	hybrid	0.7184	100	1000	352	0	498	22	352
+scifact	one	10	few	dense	hybrid	0.7184	300	1000	857	12	885	23	857
+scifact	one	10	few	dense	hybrid	0.7184	1000	1000	975	25	972	28	975
+scifact	one	10	worse	dense	lsa	0.7184	30	1000	3	9	89	64	35
+scifact	one	10	worse	dense	lsa	0.7184	50	1000	8	43	37	130	12
+scifact	one	10	worse	dense	lsa	0.7184	100	1000	19	125	27	179	19
+scifact	one	10	worse	dense	lsa	0.7184	300	1000	24	445	29	466	24
+scifact	one	10	worse	dense	lsa	0.7184	1000	1000	22	940	23	941	22
+scifact	one	10	equal	dense	lsa	0.7184	30	1000	35	2	49	15	35
+scifact	one	10	equal	dense	lsa	0.7184	50	1000	50	11	59	16	50
+scifact	one	10	equal	dense	lsa	0.7184	100	1000	86	22	98	24	86
+scifact	one	10	equal	dense	lsa	0.7184	300	1000	199	24	203	24	199
+scifact	one	10	equal	dense	lsa	0.7184	1000	1000	517	29	519	29	517
+scifact	one	10	few	dense	lsa	0.7184	30	1000	1	0	483	0	318
+scifact	one	10	few	dense	lsa	0.7184	50	1000	31	1	374	9	169
+scifact	one	10	few	dense	lsa	0.7184	100	1000	318	2	503	27	318
+scifact	one	10	few	dense	lsa	0.7184	300	1000	816	18	851	23	816
+scifact	one	10	few	dense	lsa	0.7184	1000	1000	986	14	986	14	986
+scifact	one	10	better	dense	mix	0.7184	30	1000	80	0	307	3	102
+scifact	one	10	better	dense	mix	0.7184	50	1000	216	0	324	5	218
+scifact	one	10	better	dense	mix	0.7184	100	1000	507	0	576	1	507
+scifact	one	10	better	dense	mix	0.7184	300	1000	961	0	963	0	961
+scifact	one	10	better	dense	mix	0.7184	1000	1000	1000	0	1000	0	1000
+scifact	one	10	equal	dense	mix	0.7184	30	1000	48	6	73	17	48
+scifact	one	10	equal	dense	mix	0.7184	50	1000	55	15	70	21	55
+scifact	one	10	equal	dense	mix	0.7184	100	1000	102	19	113	24	102
+scifact	one	10	equal	dense	mix	0.7184	300	1000	256	16	261	19	256
+scifact	one	10	equal	dense	mix	0.7184	1000	1000	659	20	659	21	659
+scifact	one	10	few	dense	mix	0.7184	30	1000	3	0	469	4	269
+scifact	one	10	few	dense	mix	0.7184	50	1000	34	0	354	5	163
+scifact	one	10	few	dense	mix	0.7184	100	1000	307	2	473	29	307
+scifact	one	10	few	dense	mix	0.7184	300	1000	855	9	877	16	855
+scifact	one	10	few	dense	mix	0.7184	1000	1000	979	21	975	25	979
+scifact	one	10	better	dense	tfidf	0.7184	30	1000	72	1	256	4	81
+scifact	one	10	better	dense	tfidf	0.7184	50	1000	199	3	277	7	199
+scifact	one	10	better	dense	tfidf	0.7184	100	1000	434	1	479	1	434
+scifact	one	10	better	dense	tfidf	0.7184	300	1000	925	0	929	0	925
+scifact	one	10	better	dense	tfidf	0.7184	1000	1000	1000	0	1000	0	1000
+scifact	one	10	equal	dense	tfidf	0.7184	30	1000	35	15	55	22	35
+scifact	one	10	equal	dense	tfidf	0.7184	50	1000	58	20	83	26	58
+scifact	one	10	equal	dense	tfidf	0.7184	100	1000	93	26	102	31	93
+scifact	one	10	equal	dense	tfidf	0.7184	300	1000	228	23	236	26	228
+scifact	one	10	equal	dense	tfidf	0.7184	1000	1000	650	21	651	23	650
+scifact	one	10	few	dense	tfidf	0.7184	30	1000	2	0	483	2	289
+scifact	one	10	few	dense	tfidf	0.7184	50	1000	36	1	361	6	149
+scifact	one	10	few	dense	tfidf	0.7184	100	1000	312	2	469	17	312
+scifact	one	10	few	dense	tfidf	0.7184	300	1000	865	10	891	13	865
+scifact	one	10	few	dense	tfidf	0.7184	1000	1000	989	11	985	15	989
+scifact	one	10	lost	dense	-	0.7184	30	1000	0	0	309	13	309
+scifact	one	10	lost	dense	-	0.7184	50	1000	0	8	147	93	147
+scifact	one	10	lost	dense	-	0.7184	100	1000	30	152	116	507	30
+scifact	one	10	lost	dense	-	0.7184	300	1000	20	977	2	998	20
+scifact	one	10	lost	dense	-	0.7184	1000	1000	0	1000	0	1000	0
+scifact	one	10	worse	hybrid	dense	0.8303	30	1000	0	3	229	42	165
+scifact	one	10	worse	hybrid	dense	0.8303	50	1000	3	30	73	150	49
+scifact	one	10	worse	hybrid	dense	0.8303	100	1000	27	210	47	406	27
+scifact	one	10	worse	hybrid	dense	0.8303	300	1000	18	856	29	874	18
+scifact	one	10	worse	hybrid	dense	0.8303	1000	1000	0	1000	0	1000	0
+scifact	one	10	worse	hybrid	lsa	0.8303	30	1000	0	2	225	50	176
+scifact	one	10	worse	hybrid	lsa	0.8303	50	1000	4	28	79	151	51
+scifact	one	10	worse	hybrid	lsa	0.8303	100	1000	23	206	54	405	23
+scifact	one	10	worse	hybrid	lsa	0.8303	300	1000	36	833	41	867	36
+scifact	one	10	worse	hybrid	lsa	0.8303	1000	1000	0	1000	0	1000	0
+scifact	one	10	equal	hybrid	lsa	0.8303	30	1000	37	13	53	28	37
+scifact	one	10	equal	hybrid	lsa	0.8303	50	1000	57	17	70	25	57
+scifact	one	10	equal	hybrid	lsa	0.8303	100	1000	78	23	83	25	78
+scifact	one	10	equal	hybrid	lsa	0.8303	300	1000	182	18	184	19	182
+scifact	one	10	equal	hybrid	lsa	0.8303	1000	1000	544	23	544	25	544
+scifact	one	10	few	hybrid	lsa	0.8303	30	1000	1	0	540	2	297
+scifact	one	10	few	hybrid	lsa	0.8303	50	1000	64	0	343	5	194
+scifact	one	10	few	hybrid	lsa	0.8303	100	1000	400	1	552	21	400
+scifact	one	10	few	hybrid	lsa	0.8303	300	1000	933	12	944	24	933
+scifact	one	10	few	hybrid	lsa	0.8303	1000	1000	982	18	978	22	982
+scifact	one	10	equal	hybrid	mix	0.8303	30	1000	30	1	127	18	34
+scifact	one	10	equal	hybrid	mix	0.8303	50	1000	77	12	125	24	77
+scifact	one	10	equal	hybrid	mix	0.8303	100	1000	152	21	177	30	152
+scifact	one	10	equal	hybrid	mix	0.8303	300	1000	445	22	455	24	445
+scifact	one	10	equal	hybrid	mix	0.8303	1000	1000	908	28	909	29	908
+scifact	one	10	few	hybrid	mix	0.8303	30	1000	1	0	539	0	290
+scifact	one	10	few	hybrid	mix	0.8303	50	1000	83	0	372	10	221
+scifact	one	10	few	hybrid	mix	0.8303	100	1000	456	3	593	20	456
+scifact	one	10	few	hybrid	mix	0.8303	300	1000	917	20	933	27	917
+scifact	one	10	few	hybrid	mix	0.8303	1000	1000	965	35	963	37	965
+scifact	one	10	worse	hybrid	tfidf	0.8303	30	1000	4	12	58	72	13
+scifact	one	10	worse	hybrid	tfidf	0.8303	50	1000	11	57	35	117	13
+scifact	one	10	worse	hybrid	tfidf	0.8303	100	1000	16	155	25	187	16
+scifact	one	10	worse	hybrid	tfidf	0.8303	300	1000	17	484	21	506	17
+scifact	one	10	worse	hybrid	tfidf	0.8303	1000	1000	16	951	16	953	16
+scifact	one	10	equal	hybrid	tfidf	0.8303	30	1000	34	1	123	20	46
+scifact	one	10	equal	hybrid	tfidf	0.8303	50	1000	69	6	134	28	70
+scifact	one	10	equal	hybrid	tfidf	0.8303	100	1000	151	18	173	27	151
+scifact	one	10	equal	hybrid	tfidf	0.8303	300	1000	417	32	429	34	417
+scifact	one	10	equal	hybrid	tfidf	0.8303	1000	1000	905	20	906	21	905
+scifact	one	10	few	hybrid	tfidf	0.8303	30	1000	0	0	555	4	308
+scifact	one	10	few	hybrid	tfidf	0.8303	50	1000	78	0	366	7	194
+scifact	one	10	few	hybrid	tfidf	0.8303	100	1000	408	4	561	22	408
+scifact	one	10	few	hybrid	tfidf	0.8303	300	1000	927	13	943	18	927
+scifact	one	10	few	hybrid	tfidf	0.8303	1000	1000	979	21	976	24	979
+scifact	one	10	lost	hybrid	-	0.8303	30	1000	0	0	268	33	268
+scifact	one	10	lost	hybrid	-	0.8303	50	1000	0	15	127	155	127
+scifact	one	10	lost	hybrid	-	0.8303	100	1000	16	247	80	613	16
+scifact	one	10	lost	hybrid	-	0.8303	300	1000	12	988	0	1000	12
+scifact	one	10	lost	hybrid	-	0.8303	1000	1000	0	1000	0	1000	0
+scifact	one	10	better	lsa	bm25	0.6245	30	1000	10	0	547	0	279
+scifact	one	10	better	lsa	bm25	0.6245	50	1000	200	0	779	0	332
+scifact	one	10	better	lsa	bm25	0.6245	100	1000	848	0	942	0	849
+scifact	one	10	better	lsa	bm25	0.6245	300	1000	1000	0	1000	0	1000
+scifact	one	10	better	lsa	bm25	0.6245	1000	1000	1000	0	1000	0	1000
+scifact	one	10	better	lsa	dense	0.6245	30	1000	40	0	288	0	84
+scifact	one	10	better	lsa	dense	0.6245	50	1000	188	1	341	6	197
+scifact	one	10	better	lsa	dense	0.6245	100	1000	464	1	556	2	464
+scifact	one	10	better	lsa	dense	0.6245	300	1000	961	0	965	0	961
+scifact	one	10	better	lsa	dense	0.6245	1000	1000	1000	0	1000	0	1000
+scifact	one	10	better	lsa	hybrid	0.6245	30	1000	20	0	551	0	269
+scifact	one	10	better	lsa	hybrid	0.6245	50	1000	204	0	717	0	302
+scifact	one	10	better	lsa	hybrid	0.6245	100	1000	807	0	922	1	807
+scifact	one	10	better	lsa	hybrid	0.6245	300	1000	999	0	999	0	999
+scifact	one	10	better	lsa	hybrid	0.6245	1000	1000	1000	0	1000	0	1000
+scifact	one	10	better	lsa	mix	0.6245	30	1000	4	0	575	0	310
+scifact	one	10	better	lsa	mix	0.6245	50	1000	184	0	868	0	327
+scifact	one	10	better	lsa	mix	0.6245	100	1000	902	0	976	0	903
+scifact	one	10	better	lsa	mix	0.6245	300	1000	1000	0	1000	0	1000
+scifact	one	10	better	lsa	mix	0.6245	1000	1000	1000	0	1000	0	1000
+scifact	one	10	equal	lsa	mix	0.6245	30	1000	38	4	73	15	41
+scifact	one	10	equal	lsa	mix	0.6245	50	1000	42	16	70	25	42
+scifact	one	10	equal	lsa	mix	0.6245	100	1000	92	20	105	22	92
+scifact	one	10	equal	lsa	mix	0.6245	300	1000	254	28	261	29	254
+scifact	one	10	equal	lsa	mix	0.6245	1000	1000	706	20	706	20	706
+scifact	one	10	few	lsa	mix	0.6245	30	1000	2	0	400	1	294
+scifact	one	10	few	lsa	mix	0.6245	50	1000	19	0	378	6	149
+scifact	one	10	few	lsa	mix	0.6245	100	1000	265	2	449	25	265
+scifact	one	10	few	lsa	mix	0.6245	300	1000	779	16	809	23	779
+scifact	one	10	few	lsa	mix	0.6245	1000	1000	978	22	976	24	978
+scifact	one	10	better	lsa	tfidf	0.6245	30	1000	17	0	540	0	279
+scifact	one	10	better	lsa	tfidf	0.6245	50	1000	184	0	755	0	294
+scifact	one	10	better	lsa	tfidf	0.6245	100	1000	815	0	923	0	816
+scifact	one	10	better	lsa	tfidf	0.6245	300	1000	1000	0	1000	0	1000
+scifact	one	10	better	lsa	tfidf	0.6245	1000	1000	1000	0	1000	0	1000
+scifact	one	10	equal	lsa	tfidf	0.6245	30	1000	43	5	74	17	43
+scifact	one	10	equal	lsa	tfidf	0.6245	50	1000	56	14	71	23	56
+scifact	one	10	equal	lsa	tfidf	0.6245	100	1000	89	25	106	30	89
+scifact	one	10	equal	lsa	tfidf	0.6245	300	1000	231	23	237	24	231
+scifact	one	10	equal	lsa	tfidf	0.6245	1000	1000	661	26	662	26	661
+scifact	one	10	few	lsa	tfidf	0.6245	30	1000	0	0	382	0	290
+scifact	one	10	few	lsa	tfidf	0.6245	50	1000	34	1	362	9	156
+scifact	one	10	few	lsa	tfidf	0.6245	100	1000	226	3	443	22	227
+scifact	one	10	few	lsa	tfidf	0.6245	300	1000	744	13	788	21	744
+scifact	one	10	few	lsa	tfidf	0.6245	1000	1000	977	23	973	27	977
+scifact	one	10	lost	lsa	-	0.6245	30	1000	0	0	372	14	372
+scifact	one	10	lost	lsa	-	0.6245	50	1000	0	6	189	73	189
+scifact	one	10	lost	lsa	-	0.6245	100	1000	33	77	129	379	40
+scifact	one	10	lost	lsa	-	0.6245	300	1000	43	913	17	983	43
+scifact	one	10	lost	lsa	-	0.6245	1000	1000	0	1000	0	1000	0
+scifact	one	10	worse	mix	dense	0.7942	30	1000	3	12	64	74	20
+scifact	one	10	worse	mix	dense	0.7942	50	1000	8	41	28	108	9
+scifact	one	10	worse	mix	dense	0.7942	100	1000	21	161	33	210	21
+scifact	one	10	worse	mix	dense	0.7942	300	1000	33	461	36	482	33
+scifact	one	10	worse	mix	dense	0.7942	1000	1000	20	942	20	944	20
+scifact	one	10	worse	mix	lsa	0.7942	30	1000	0	3	247	49	215
+scifact	one	10	worse	mix	lsa	0.7942	50	1000	0	16	93	155	75
+scifact	one	10	worse	mix	lsa	0.7942	100	1000	21	205	66	489	21
+scifact	one	10	worse	mix	lsa	0.7942	300	1000	37	905	39	924	37
+scifact	one	10	worse	mix	lsa	0.7942	1000	1000	0	1000	0	1000	0
+scifact	one	10	equal	mix	tfidf	0.7942	30	1000	7	0	394	2	165
+scifact	one	10	equal	mix	tfidf	0.7942	50	1000	78	2	218	15	112
+scifact	one	10	equal	mix	tfidf	0.7942	100	1000	275	3	380	19	275
+scifact	one	10	equal	mix	tfidf	0.7942	300	1000	754	23	783	29	754
+scifact	one	10	equal	mix	tfidf	0.7942	1000	1000	974	26	972	28	974
+scifact	one	10	few	mix	tfidf	0.7942	30	1000	1	1	499	2	288
+scifact	one	10	few	mix	tfidf	0.7942	50	1000	55	0	361	9	191
+scifact	one	10	few	mix	tfidf	0.7942	100	1000	366	4	504	25	366
+scifact	one	10	few	mix	tfidf	0.7942	300	1000	899	15	923	22	899
+scifact	one	10	few	mix	tfidf	0.7942	1000	1000	982	18	981	19	982
+scifact	one	10	lost	mix	-	0.7942	30	1000	0	3	316	36	316
+scifact	one	10	lost	mix	-	0.7942	50	1000	0	10	130	133	130
+scifact	one	10	lost	mix	-	0.7942	100	1000	20	217	107	537	20
+scifact	one	10	lost	mix	-	0.7942	300	1000	16	984	2	998	16
+scifact	one	10	lost	mix	-	0.7942	1000	1000	0	1000	0	1000	0
+scifact	one	10	worse	tfidf	dense	0.7834	30	1000	3	16	50	88	13
+scifact	one	10	worse	tfidf	dense	0.7834	50	1000	17	56	33	100	17
+scifact	one	10	worse	tfidf	dense	0.7834	100	1000	15	132	22	159	15
+scifact	one	10	worse	tfidf	dense	0.7834	300	1000	17	420	19	436	17
+scifact	one	10	worse	tfidf	dense	0.7834	1000	1000	29	880	30	882	29
+scifact	one	10	better	tfidf	hybrid	0.7834	30	1000	77	0	295	3	96
+scifact	one	10	better	tfidf	hybrid	0.7834	50	1000	239	0	353	4	241
+scifact	one	10	better	tfidf	hybrid	0.7834	100	1000	558	0	609	0	558
+scifact	one	10	better	tfidf	hybrid	0.7834	300	1000	967	0	969	0	967
+scifact	one	10	better	tfidf	hybrid	0.7834	1000	1000	1000	0	1000	0	1000
+scifact	one	10	worse	tfidf	lsa	0.7834	30	1000	0	1	215	48	171
+scifact	one	10	worse	tfidf	lsa	0.7834	50	1000	1	17	93	134	59
+scifact	one	10	worse	tfidf	lsa	0.7834	100	1000	24	176	58	390	24
+scifact	one	10	worse	tfidf	lsa	0.7834	300	1000	34	830	47	856	34
+scifact	one	10	worse	tfidf	lsa	0.7834	1000	1000	0	1000	0	1000	0
+scifact	one	10	lost	tfidf	-	0.7834	30	1000	0	0	315	26	315
+scifact	one	10	lost	tfidf	-	0.7834	50	1000	0	18	123	137	123
+scifact	one	10	lost	tfidf	-	0.7834	100	1000	21	190	97	571	21
+scifact	one	10	lost	tfidf	-	0.7834	300	1000	20	980	0	1000	20
+scifact	one	10	lost	tfidf	-	0.7834	1000	1000	0	1000	0	1000	0
+scifact	one	20	worse	bm25	dense	0.8700	30	1000	3	13	84	90	34
+scifact	one	20	worse	bm25	dense	0.8700	50	1000	10	59	27	146	13
+scifact	one	20	worse	bm25	dense	0.8700	100	1000	19	171	31	214	19
+scifact	one	20	worse	bm25	dense	0.8700	300	1000	27	604	31	625	27
+scifact	one	20	worse	bm25	dense	0.8700	1000	1000	11	989	11	989	11
+scifact	one	20	equal	bm25	dense	0.8700	30	1000	33	13	75	34	33
+scifact	one	20	equal	bm25	dense	0.8700	50	1000	67	16	99	25	67
+scifact	one	20	equal	bm25	dense	0.8700	100	1000	131	19	152	26	131
+scifact	one	20	equal	bm25	dense	0.8700	300	1000	387	23	394	27	387
+scifact	one	20	equal	bm25	dense	0.8700	1000	1000	887	20	890	20	887
+scifact	one	20	few	bm25	dense	0.8700	30	1000	0	0	532	3	269
+scifact	one	20	few	bm25	dense	0.8700	50	1000	96	1	390	6	231
+scifact	one	20	few	bm25	dense	0.8700	100	1000	490	3	605	16	490
+scifact	one	20	few	bm25	dense	0.8700	300	1000	936	19	949	23	936
+scifact	one	20	few	bm25	dense	0.8700	1000	1000	980	20	977	23	980
+scifact	one	20	equal	bm25	hybrid	0.8700	30	1000	10	0	340	8	114
+scifact	one	20	equal	bm25	hybrid	0.8700	50	1000	89	3	227	25	111
+scifact	one	20	equal	bm25	hybrid	0.8700	100	1000	305	12	400	17	305
+scifact	one	20	equal	bm25	hybrid	0.8700	300	1000	763	25	785	30	763
+scifact	one	20	equal	bm25	hybrid	0.8700	1000	1000	978	22	978	22	978
+scifact	one	20	few	bm25	hybrid	0.8700	30	1000	3	0	566	1	308
+scifact	one	20	few	bm25	hybrid	0.8700	50	1000	116	0	416	10	265
+scifact	one	20	few	bm25	hybrid	0.8700	100	1000	471	0	615	18	471
+scifact	one	20	few	bm25	hybrid	0.8700	300	1000	949	12	956	22	949
+scifact	one	20	few	bm25	hybrid	0.8700	1000	1000	971	29	969	31	971
+scifact	one	20	worse	bm25	lsa	0.8700	30	1000	0	3	209	56	150
+scifact	one	20	worse	bm25	lsa	0.8700	50	1000	5	31	69	169	47
+scifact	one	20	worse	bm25	lsa	0.8700	100	1000	38	222	66	426	38
+scifact	one	20	worse	bm25	lsa	0.8700	300	1000	36	904	42	919	36
+scifact	one	20	worse	bm25	lsa	0.8700	1000	1000	0	1000	0	1000	0
+scifact	one	20	equal	bm25	lsa	0.8700	30	1000	30	7	75	33	31
+scifact	one	20	equal	bm25	lsa	0.8700	50	1000	42	7	71	18	42
+scifact	one	20	equal	bm25	lsa	0.8700	100	1000	131	22	158	25	131
+scifact	one	20	equal	bm25	lsa	0.8700	300	1000	303	22	314	27	303
+scifact	one	20	equal	bm25	lsa	0.8700	1000	1000	826	25	827	25	826
+scifact	one	20	few	bm25	lsa	0.8700	30	1000	4	0	522	0	294
+scifact	one	20	few	bm25	lsa	0.8700	50	1000	102	0	368	9	216
+scifact	one	20	few	bm25	lsa	0.8700	100	1000	464	2	602	25	464
+scifact	one	20	few	bm25	lsa	0.8700	300	1000	931	21	940	29	931
+scifact	one	20	few	bm25	lsa	0.8700	1000	1000	973	27	972	28	973
+scifact	one	20	equal	bm25	mix	0.8700	30	1000	6	0	382	8	163
+scifact	one	20	equal	bm25	mix	0.8700	50	1000	84	1	258	12	136
+scifact	one	20	equal	bm25	mix	0.8700	100	1000	365	5	472	21	365
+scifact	one	20	equal	bm25	mix	0.8700	300	1000	857	22	875	24	857
+scifact	one	20	equal	bm25	mix	0.8700	1000	1000	974	26	974	26	974
+scifact	one	20	few	bm25	mix	0.8700	30	1000	2	0	561	1	304
+scifact	one	20	few	bm25	mix	0.8700	50	1000	82	0	372	11	203
+scifact	one	20	few	bm25	mix	0.8700	100	1000	450	3	610	22	450
+scifact	one	20	few	bm25	mix	0.8700	300	1000	936	16	948	27	936
+scifact	one	20	few	bm25	mix	0.8700	1000	1000	981	19	978	22	981
+scifact	one	20	equal	bm25	tfidf	0.8700	30	1000	3	0	428	5	174
+scifact	one	20	equal	bm25	tfidf	0.8700	50	1000	96	2	276	10	154
+scifact	one	20	equal	bm25	tfidf	0.8700	100	1000	378	5	487	29	378
+scifact	one	20	equal	bm25	tfidf	0.8700	300	1000	839	18	863	26	839
+scifact	one	20	equal	bm25	tfidf	0.8700	1000	1000	975	25	970	30	975
+scifact	one	20	few	bm25	tfidf	0.8700	30	1000	2	0	555	1	306
+scifact	one	20	few	bm25	tfidf	0.8700	50	1000	108	1	410	7	248
+scifact	one	20	few	bm25	tfidf	0.8700	100	1000	439	1	564	21	439
+scifact	one	20	few	bm25	tfidf	0.8700	300	1000	944	15	956	20	944
+scifact	one	20	few	bm25	tfidf	0.8700	1000	1000	972	28	971	29	972
+scifact	one	20	lost	bm25	-	0.8700	30	1000	0	0	291	42	291
+scifact	one	20	lost	bm25	-	0.8700	50	1000	0	16	105	150	105
+scifact	one	20	lost	bm25	-	0.8700	100	1000	33	267	60	644	33
+scifact	one	20	lost	bm25	-	0.8700	300	1000	9	991	0	1000	9
+scifact	one	20	lost	bm25	-	0.8700	1000	1000	0	1000	0	1000	0
+scifact	one	20	better	dense	bm25	0.7978	30	1000	75	0	380	2	114
+scifact	one	20	better	dense	bm25	0.7978	50	1000	308	0	447	0	314
+scifact	one	20	better	dense	bm25	0.7978	100	1000	655	0	714	0	655
+scifact	one	20	better	dense	bm25	0.7978	300	1000	987	0	988	0	987
+scifact	one	20	better	dense	bm25	0.7978	1000	1000	1000	0	1000	0	1000
+scifact	one	20	better	dense	hybrid	0.7978	30	1000	48	0	732	0	197
+scifact	one	20	better	dense	hybrid	0.7978	50	1000	370	0	664	0	415
+scifact	one	20	better	dense	hybrid	0.7978	100	1000	902	0	950	1	902
+scifact	one	20	better	dense	hybrid	0.7978	300	1000	1000	0	1000	0	1000
+scifact	one	20	better	dense	hybrid	0.7978	1000	1000	1000	0	1000	0	1000
+scifact	one	20	equal	dense	hybrid	0.7978	30	1000	23	3	170	19	35
+scifact	one	20	equal	dense	hybrid	0.7978	50	1000	84	6	146	21	87
+scifact	one	20	equal	dense	hybrid	0.7978	100	1000	203	26	232	32	203
+scifact	one	20	equal	dense	hybrid	0.7978	300	1000	532	21	554	25	532
+scifact	one	20	equal	dense	hybrid	0.7978	1000	1000	971	23	969	25	971
+scifact	one	20	few	dense	hybrid	0.7978	30	1000	0	0	530	1	283
+scifact	one	20	few	dense	hybrid	0.7978	50	1000	67	0	356	6	179
+scifact	one	20	few	dense	hybrid	0.7978	100	1000	402	3	555	19	402
+scifact	one	20	few	dense	hybrid	0.7978	300	1000	929	10	938	18	929
+scifact	one	20	few	dense	hybrid	0.7978	1000	1000	972	28	969	31	972
+scifact	one	20	worse	dense	lsa	0.7978	30	1000	9	13	84	64	29
+scifact	one	20	worse	dense	lsa	0.7978	50	1000	14	36	31	100	15
+scifact	one	20	worse	dense	lsa	0.7978	100	1000	20	135	31	163	20
+scifact	one	20	worse	dense	lsa	0.7978	300	1000	20	465	23	477	20
+scifact	one	20	worse	dense	lsa	0.7978	1000	1000	24	947	24	949	24
+scifact	one	20	equal	dense	lsa	0.7978	30	1000	36	8	72	30	36
+scifact	one	20	equal	dense	lsa	0.7978	50	1000	55	9	79	18	55
+scifact	one	20	equal	dense	lsa	0.7978	100	1000	110	22	118	25	110
+scifact	one	20	equal	dense	lsa	0.7978	300	1000	264	19	270	21	264
+scifact	one	20	equal	dense	lsa	0.7978	1000	1000	689	28	690	29	689
+scifact	one	20	few	dense	lsa	0.7978	30	1000	2	0	562	2	359
+scifact	one	20	few	dense	lsa	0.7978	50	1000	61	0	378	14	194
+scifact	one	20	few	dense	lsa	0.7978	100	1000	388	4	519	22	388
+scifact	one	20	few	dense	lsa	0.7978	300	1000	890	13	911	24	890
+scifact	one	20	few	dense	lsa	0.7978	1000	1000	974	26	971	29	974
+scifact	one	20	equal	dense	mix	0.7978	30	1000	47	8	86	22	48
+scifact	one	20	equal	dense	mix	0.7978	50	1000	55	15	72	23	55
+scifact	one	20	equal	dense	mix	0.7978	100	1000	126	24	152	26	126
+scifact	one	20	equal	dense	mix	0.7978	300	1000	333	22	342	24	333
+scifact	one	20	equal	dense	mix	0.7978	1000	1000	821	28	821	28	821
+scifact	one	20	few	dense	mix	0.7978	30	1000	3	0	514	3	283
+scifact	one	20	few	dense	mix	0.7978	50	1000	65	0	366	9	187
+scifact	one	20	few	dense	mix	0.7978	100	1000	396	1	539	17	396
+scifact	one	20	few	dense	mix	0.7978	300	1000	923	16	939	21	923
+scifact	one	20	few	dense	mix	0.7978	1000	1000	969	31	967	33	969
+scifact	one	20	equal	dense	tfidf	0.7978	30	1000	40	7	75	22	41
+scifact	one	20	equal	dense	tfidf	0.7978	50	1000	53	14	89	21	53
+scifact	one	20	equal	dense	tfidf	0.7978	100	1000	118	22	130	27	118
+scifact	one	20	equal	dense	tfidf	0.7978	300	1000	323	25	329	25	323
+scifact	one	20	equal	dense	tfidf	0.7978	1000	1000	791	31	793	31	791
+scifact	one	20	few	dense	tfidf	0.7978	30	1000	2	0	551	0	306
+scifact	one	20	few	dense	tfidf	0.7978	50	1000	67	0	381	11	214
+scifact	one	20	few	dense	tfidf	0.7978	100	1000	419	6	541	22	419
+scifact	one	20	few	dense	tfidf	0.7978	300	1000	905	15	921	23	905
+scifact	one	20	few	dense	tfidf	0.7978	1000	1000	978	22	976	24	978
+scifact	one	20	lost	dense	-	0.7978	30	1000	0	1	284	30	284
+scifact	one	20	lost	dense	-	0.7978	50	1000	0	11	133	151	133
+scifact	one	20	lost	dense	-	0.7978	100	1000	12	205	72	576	12
+scifact	one	20	lost	dense	-	0.7978	300	1000	18	982	1	999	18
+scifact	one	20	lost	dense	-	0.7978	1000	1000	0	1000	0	1000	0
+scifact	one	20	worse	hybrid	dense	0.8736	30	1000	0	4	183	66	125
+scifact	one	20	worse	hybrid	dense	0.8736	50	1000	6	36	46	168	23
+scifact	one	20	worse	hybrid	dense	0.8736	100	1000	21	237	44	394	21
+scifact	one	20	worse	hybrid	dense	0.8736	300	1000	29	840	35	864	29
+scifact	one	20	worse	hybrid	dense	0.8736	1000	1000	0	1000	0	1000	0
+scifact	one	20	worse	hybrid	lsa	0.8736	30	1000	0	4	188	60	136
+scifact	one	20	worse	hybrid	lsa	0.8736	50	1000	14	33	79	162	54
+scifact	one	20	worse	hybrid	lsa	0.8736	100	1000	22	247	42	398	22
+scifact	one	20	worse	hybrid	lsa	0.8736	300	1000	24	845	28	866	24
+scifact	one	20	worse	hybrid	lsa	0.8736	1000	1000	0	1000	0	1000	0
+scifact	one	20	equal	hybrid	lsa	0.8736	30	1000	31	13	73	25	31
+scifact	one	20	equal	hybrid	lsa	0.8736	50	1000	56	19	83	25	56
+scifact	one	20	equal	hybrid	lsa	0.8736	100	1000	120	22	135	25	120
+scifact	one	20	equal	hybrid	lsa	0.8736	300	1000	289	24	295	26	289
+scifact	one	20	equal	hybrid	lsa	0.8736	1000	1000	743	30	743	31	743
+scifact	one	20	few	hybrid	lsa	0.8736	30	1000	1	0	532	2	294
+scifact	one	20	few	hybrid	lsa	0.8736	50	1000	92	0	387	5	224
+scifact	one	20	few	hybrid	lsa	0.8736	100	1000	445	2	581	18	445
+scifact	one	20	few	hybrid	lsa	0.8736	300	1000	937	13	948	21	937
+scifact	one	20	few	hybrid	lsa	0.8736	1000	1000	975	25	972	28	975
+scifact	one	20	equal	hybrid	mix	0.8736	30	1000	12	1	228	21	57
+scifact	one	20	equal	hybrid	mix	0.8736	50	1000	78	1	153	18	82
+scifact	one	20	equal	hybrid	mix	0.8736	100	1000	210	19	268	30	210
+scifact	one	20	equal	hybrid	mix	0.8736	300	1000	606	21	626	25	606
+scifact	one	20	equal	hybrid	mix	0.8736	1000	1000	981	19	981	19	981
+scifact	one	20	few	hybrid	mix	0.8736	30	1000	1	0	571	0	313
+scifact	one	20	few	hybrid	mix	0.8736	50	1000	100	0	383	5	219
+scifact	one	20	few	hybrid	mix	0.8736	100	1000	478	1	626	23	478
+scifact	one	20	few	hybrid	mix	0.8736	300	1000	947	10	957	18	947
+scifact	one	20	few	hybrid	mix	0.8736	1000	1000	976	24	975	25	976
+scifact	one	20	equal	hybrid	tfidf	0.8736	30	1000	22	1	173	17	47
+scifact	one	20	equal	hybrid	tfidf	0.8736	50	1000	91	3	166	14	92
+scifact	one	20	equal	hybrid	tfidf	0.8736	100	1000	197	16	241	22	197
+scifact	one	20	equal	hybrid	tfidf	0.8736	300	1000	564	27	577	30	564
+scifact	one	20	equal	hybrid	tfidf	0.8736	1000	1000	978	20	977	21	978
+scifact	one	20	few	hybrid	tfidf	0.8736	30	1000	2	0	548	4	301
+scifact	one	20	few	hybrid	tfidf	0.8736	50	1000	101	0	390	10	231
+scifact	one	20	few	hybrid	tfidf	0.8736	100	1000	462	3	610	19	462
+scifact	one	20	few	hybrid	tfidf	0.8736	300	1000	947	18	956	25	947
+scifact	one	20	few	hybrid	tfidf	0.8736	1000	1000	976	24	970	30	976
+scifact	one	20	lost	hybrid	-	0.8736	30	1000	0	3	266	42	266
+scifact	one	20	lost	hybrid	-	0.8736	50	1000	0	25	113	158	113
+scifact	one	20	lost	hybrid	-	0.8736	100	1000	46	274	77	652	46
+scifact	one	20	lost	hybrid	-	0.8736	300	1000	6	994	1	999	6
+scifact	one	20	lost	hybrid	-	0.8736	1000	1000	0	1000	0	1000	0
+scifact	one	20	better	lsa	bm25	0.7256	30	1000	27	0	735	0	255
+scifact	one	20	better	lsa	bm25	0.7256	50	1000	306	0	759	0	397
+scifact	one	20	better	lsa	bm25	0.7256	100	1000	909	0	957	0	909
+scifact	one	20	better	lsa	bm25	0.7256	300	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	bm25	0.7256	1000	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	dense	0.7256	30	1000	65	0	260	8	78
+scifact	one	20	better	lsa	dense	0.7256	50	1000	217	0	320	4	217
+scifact	one	20	better	lsa	dense	0.7256	100	1000	512	1	579	1	512
+scifact	one	20	better	lsa	dense	0.7256	300	1000	959	1	965	1	959
+scifact	one	20	better	lsa	dense	0.7256	1000	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	hybrid	0.7256	30	1000	33	0	665	1	208
+scifact	one	20	better	lsa	hybrid	0.7256	50	1000	346	0	692	0	403
+scifact	one	20	better	lsa	hybrid	0.7256	100	1000	849	0	911	0	849
+scifact	one	20	better	lsa	hybrid	0.7256	300	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	hybrid	0.7256	1000	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	mix	0.7256	30	1000	40	0	658	0	215
+scifact	one	20	better	lsa	mix	0.7256	50	1000	285	0	650	0	355
+scifact	one	20	better	lsa	mix	0.7256	100	1000	840	0	910	0	840
+scifact	one	20	better	lsa	mix	0.7256	300	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	mix	0.7256	1000	1000	1000	0	1000	0	1000
+scifact	one	20	equal	lsa	mix	0.7256	30	1000	30	9	100	23	32
+scifact	one	20	equal	lsa	mix	0.7256	50	1000	56	10	100	21	56
+scifact	one	20	equal	lsa	mix	0.7256	100	1000	122	25	141	25	122
+scifact	one	20	equal	lsa	mix	0.7256	300	1000	348	21	355	23	348
+scifact	one	20	equal	lsa	mix	0.7256	1000	1000	850	28	850	29	850
+scifact	one	20	few	lsa	mix	0.7256	30	1000	2	0	491	1	294
+scifact	one	20	few	lsa	mix	0.7256	50	1000	49	1	365	7	172
+scifact	one	20	few	lsa	mix	0.7256	100	1000	300	5	474	32	300
+scifact	one	20	few	lsa	mix	0.7256	300	1000	855	16	880	22	855
+scifact	one	20	few	lsa	mix	0.7256	1000	1000	979	21	977	23	979
+scifact	one	20	better	lsa	tfidf	0.7256	30	1000	25	0	636	0	171
+scifact	one	20	better	lsa	tfidf	0.7256	50	1000	308	0	608	0	341
+scifact	one	20	better	lsa	tfidf	0.7256	100	1000	792	0	859	0	792
+scifact	one	20	better	lsa	tfidf	0.7256	300	1000	1000	0	1000	0	1000
+scifact	one	20	better	lsa	tfidf	0.7256	1000	1000	1000	0	1000	0	1000
+scifact	one	20	equal	lsa	tfidf	0.7256	30	1000	25	7	75	30	26
+scifact	one	20	equal	lsa	tfidf	0.7256	50	1000	59	12	89	21	59
+scifact	one	20	equal	lsa	tfidf	0.7256	100	1000	129	21	144	26	129
+scifact	one	20	equal	lsa	tfidf	0.7256	300	1000	339	22	344	26	339
+scifact	one	20	equal	lsa	tfidf	0.7256	1000	1000	818	24	819	25	818
+scifact	one	20	few	lsa	tfidf	0.7256	30	1000	1	0	485	0	289
+scifact	one	20	few	lsa	tfidf	0.7256	50	1000	47	0	391	5	183
+scifact	one	20	few	lsa	tfidf	0.7256	100	1000	337	1	497	17	337
+scifact	one	20	few	lsa	tfidf	0.7256	300	1000	856	15	875	27	856
+scifact	one	20	few	lsa	tfidf	0.7256	1000	1000	986	14	983	17	986
+scifact	one	20	lost	lsa	-	0.7256	30	1000	0	1	316	17	316
+scifact	one	20	lost	lsa	-	0.7256	50	1000	0	8	166	105	166
+scifact	one	20	lost	lsa	-	0.7256	100	1000	17	165	108	518	17
+scifact	one	20	lost	lsa	-	0.7256	300	1000	31	968	7	993	31
+scifact	one	20	lost	lsa	-	0.7256	1000	1000	0	1000	0	1000	0
+scifact	one	20	worse	mix	lsa	0.8339	30	1000	0	2	173	55	117
+scifact	one	20	worse	mix	lsa	0.8339	50	1000	12	34	51	172	40
+scifact	one	20	worse	mix	lsa	0.8339	100	1000	28	201	54	335	28
+scifact	one	20	worse	mix	lsa	0.8339	300	1000	23	814	27	854	23
+scifact	one	20	worse	mix	lsa	0.8339	1000	1000	1	999	0	1000	1
+scifact	one	20	equal	mix	tfidf	0.8339	30	1000	0	0	578	1	347
+scifact	one	20	equal	mix	tfidf	0.8339	50	1000	74	0	409	2	232
+scifact	one	20	equal	mix	tfidf	0.8339	100	1000	455	2	597	20	455
+scifact	one	20	equal	mix	tfidf	0.8339	300	1000	941	12	947	24	941
+scifact	one	20	equal	mix	tfidf	0.8339	1000	1000	988	12	984	16	988
+scifact	one	20	lost	mix	-	0.8339	30	1000	0	0	305	32	305
+scifact	one	20	lost	mix	-	0.8339	50	1000	0	20	110	164	110
+scifact	one	20	lost	mix	-	0.8339	100	1000	26	219	68	598	26
+scifact	one	20	lost	mix	-	0.8339	300	1000	16	984	3	997	16
+scifact	one	20	lost	mix	-	0.8339	1000	1000	0	1000	0	1000	0
+scifact	one	20	worse	tfidf	lsa	0.8339	30	1000	0	4	170	59	104
+scifact	one	20	worse	tfidf	lsa	0.8339	50	1000	8	32	54	178	33
+scifact	one	20	worse	tfidf	lsa	0.8339	100	1000	21	220	51	336	21
+scifact	one	20	worse	tfidf	lsa	0.8339	300	1000	37	780	40	810	37
+scifact	one	20	worse	tfidf	lsa	0.8339	1000	1000	2	998	1	999	2
+scifact	one	20	lost	tfidf	-	0.8339	30	1000	0	0	284	25	284
+scifact	one	20	lost	tfidf	-	0.8339	50	1000	0	19	117	154	117
+scifact	one	20	lost	tfidf	-	0.8339	100	1000	19	230	81	588	19
+scifact	one	20	lost	tfidf	-	0.8339	300	1000	14	986	0	1000	14
+scifact	one	20	lost	tfidf	-	0.8339	1000	1000	0	1000	0	1000	0
+scifact	one	100	equal	bm25	dense	0.9097	30	1000	24	2	125	19	29
+scifact	one	100	equal	bm25	dense	0.9097	50	1000	85	13	141	32	86
+scifact	one	100	equal	bm25	dense	0.9097	100	1000	181	16	226	19	181
+scifact	one	100	equal	bm25	dense	0.9097	300	1000	522	22	534	23	522
+scifact	one	100	equal	bm25	dense	0.9097	1000	1000	969	20	970	22	969
+scifact	one	100	few	bm25	dense	0.9097	30	1000	2	0	553	2	320
+scifact	one	100	few	bm25	dense	0.9097	50	1000	103	0	396	4	236
+scifact	one	100	few	bm25	dense	0.9097	100	1000	503	3	678	20	503
+scifact	one	100	few	bm25	dense	0.9097	300	1000	958	12	964	22	958
+scifact	one	100	few	bm25	dense	0.9097	1000	1000	971	29	969	31	971
+scifact	one	100	equal	bm25	hybrid	0.9097	30	1000	5	0	399	5	168
+scifact	one	100	equal	bm25	hybrid	0.9097	50	1000	134	1	291	14	199
+scifact	one	100	equal	bm25	hybrid	0.9097	100	1000	421	8	535	27	421
+scifact	one	100	equal	bm25	hybrid	0.9097	300	1000	900	18	914	23	900
+scifact	one	100	equal	bm25	hybrid	0.9097	1000	1000	983	17	979	21	983
+scifact	one	100	few	bm25	hybrid	0.9097	30	1000	1	0	518	3	268
+scifact	one	100	few	bm25	hybrid	0.9097	50	1000	121	0	400	13	246
+scifact	one	100	few	bm25	hybrid	0.9097	100	1000	509	1	661	18	509
+scifact	one	100	few	bm25	hybrid	0.9097	300	1000	955	20	956	28	955
+scifact	one	100	few	bm25	hybrid	0.9097	1000	1000	975	25	971	29	975
+scifact	one	100	equal	bm25	lsa	0.9097	30	1000	11	1	292	11	86
+scifact	one	100	equal	bm25	lsa	0.9097	50	1000	102	3	207	22	112
+scifact	one	100	equal	bm25	lsa	0.9097	100	1000	319	9	404	21	319
+scifact	one	100	equal	bm25	lsa	0.9097	300	1000	782	25	794	29	782
+scifact	one	100	equal	bm25	lsa	0.9097	1000	1000	980	20	979	21	980
+scifact	one	100	few	bm25	lsa	0.9097	30	1000	1	0	532	1	289
+scifact	one	100	few	bm25	lsa	0.9097	50	1000	77	0	366	7	210
+scifact	one	100	few	bm25	lsa	0.9097	100	1000	509	1	644	25	509
+scifact	one	100	few	bm25	lsa	0.9097	300	1000	947	20	948	29	947
+scifact	one	100	few	bm25	lsa	0.9097	1000	1000	978	22	975	25	978
+scifact	one	100	equal	bm25	mix	0.9097	30	1000	0	0	758	0	588
+scifact	one	100	equal	bm25	mix	0.9097	50	1000	52	0	655	1	463
+scifact	one	100	equal	bm25	mix	0.9097	100	1000	738	0	865	1	738
+scifact	one	100	equal	bm25	mix	0.9097	300	1000	992	8	976	24	992
+scifact	one	100	equal	bm25	mix	0.9097	1000	1000	980	20	976	24	980
+scifact	one	100	equal	bm25	tfidf	0.9097	30	1000	3	0	464	6	199
+scifact	one	100	equal	bm25	tfidf	0.9097	50	1000	103	0	311	12	183
+scifact	one	100	equal	bm25	tfidf	0.9097	100	1000	402	6	546	23	402
+scifact	one	100	equal	bm25	tfidf	0.9097	300	1000	912	23	926	29	912
+scifact	one	100	equal	bm25	tfidf	0.9097	1000	1000	975	25	971	29	975
+scifact	one	100	few	bm25	tfidf	0.9097	30	1000	2	0	549	2	287
+scifact	one	100	few	bm25	tfidf	0.9097	50	1000	100	0	383	5	239
+scifact	one	100	few	bm25	tfidf	0.9097	100	1000	471	2	625	23	471
+scifact	one	100	few	bm25	tfidf	0.9097	300	1000	951	16	952	27	951
+scifact	one	100	few	bm25	tfidf	0.9097	1000	1000	982	18	982	18	982
+scifact	one	100	lost	bm25	-	0.9097	30	1000	0	1	271	35	271
+scifact	one	100	lost	bm25	-	0.9097	50	1000	0	20	99	197	99
+scifact	one	100	lost	bm25	-	0.9097	100	1000	45	309	60	674	45
+scifact	one	100	lost	bm25	-	0.9097	300	1000	5	995	1	999	5
+scifact	one	100	lost	bm25	-	0.9097	1000	1000	0	1000	0	1000	0
+scifact	one	100	better	dense	hybrid	0.8881	30	1000	58	0	803	0	198
+scifact	one	100	better	dense	hybrid	0.8881	50	1000	524	0	815	0	577
+scifact	one	100	better	dense	hybrid	0.8881	100	1000	961	0	991	0	961
+scifact	one	100	better	dense	hybrid	0.8881	300	1000	1000	0	1000	0	1000
+scifact	one	100	better	dense	hybrid	0.8881	1000	1000	1000	0	1000	0	1000
+scifact	one	100	equal	dense	hybrid	0.8881	30	1000	7	1	259	17	66
+scifact	one	100	equal	dense	hybrid	0.8881	50	1000	95	3	197	22	108
+scifact	one	100	equal	dense	hybrid	0.8881	100	1000	282	18	381	26	282
+scifact	one	100	equal	dense	hybrid	0.8881	300	1000	738	19	752	25	738
+scifact	one	100	equal	dense	hybrid	0.8881	1000	1000	979	21	979	21	979
+scifact	one	100	few	dense	hybrid	0.8881	30	1000	2	0	542	3	313
+scifact	one	100	few	dense	hybrid	0.8881	50	1000	97	0	357	4	220
+scifact	one	100	few	dense	hybrid	0.8881	100	1000	481	3	650	20	481
+scifact	one	100	few	dense	hybrid	0.8881	300	1000	955	16	957	22	955
+scifact	one	100	few	dense	hybrid	0.8881	1000	1000	980	20	978	22	980
+scifact	one	100	equal	dense	lsa	0.8881	30	1000	30	4	129	25	37
+scifact	one	100	equal	dense	lsa	0.8881	50	1000	69	9	120	25	69
+scifact	one	100	equal	dense	lsa	0.8881	100	1000	174	15	209	19	174
+scifact	one	100	equal	dense	lsa	0.8881	300	1000	505	17	517	20	505
+scifact	one	100	equal	dense	lsa	0.8881	1000	1000	969	15	969	15	969
+scifact	one	100	few	dense	lsa	0.8881	30	1000	1	0	529	2	306
+scifact	one	100	few	dense	lsa	0.8881	50	1000	95	0	385	5	224
+scifact	one	100	few	dense	lsa	0.8881	100	1000	472	6	619	22	472
+scifact	one	100	few	dense	lsa	0.8881	300	1000	943	16	947	25	943
+scifact	one	100	few	dense	lsa	0.8881	1000	1000	980	20	976	24	980
+scifact	one	100	equal	dense	mix	0.8881	30	1000	22	1	141	18	37
+scifact	one	100	equal	dense	mix	0.8881	50	1000	93	7	148	24	93
+scifact	one	100	equal	dense	mix	0.8881	100	1000	187	14	226	15	187
+scifact	one	100	equal	dense	mix	0.8881	300	1000	618	15	634	19	618
+scifact	one	100	equal	dense	mix	0.8881	1000	1000	978	22	977	23	978
+scifact	one	100	few	dense	mix	0.8881	30	1000	0	0	546	1	299
+scifact	one	100	few	dense	mix	0.8881	50	1000	107	0	384	8	234
+scifact	one	100	few	dense	mix	0.8881	100	1000	498	4	638	34	498
+scifact	one	100	few	dense	mix	0.8881	300	1000	943	20	947	29	943
+scifact	one	100	few	dense	mix	0.8881	1000	1000	984	16	980	20	984
+scifact	one	100	equal	dense	tfidf	0.8881	30	1000	30	2	125	20	36
+scifact	one	100	equal	dense	tfidf	0.8881	50	1000	79	8	136	22	80
+scifact	one	100	equal	dense	tfidf	0.8881	100	1000	186	21	220	26	186
+scifact	one	100	equal	dense	tfidf	0.8881	300	1000	477	20	489	23	477
+scifact	one	100	equal	dense	tfidf	0.8881	1000	1000	950	27	950	27	950
+scifact	one	100	few	dense	tfidf	0.8881	30	1000	2	1	558	2	306
+scifact	one	100	few	dense	tfidf	0.8881	50	1000	95	0	373	5	219
+scifact	one	100	few	dense	tfidf	0.8881	100	1000	487	5	644	18	487
+scifact	one	100	few	dense	tfidf	0.8881	300	1000	955	12	960	21	955
+scifact	one	100	few	dense	tfidf	0.8881	1000	1000	986	14	981	19	986
+scifact	one	100	lost	dense	-	0.8881	30	1000	0	2	263	32	263
+scifact	one	100	lost	dense	-	0.8881	50	1000	0	30	108	180	108
+scifact	one	100	lost	dense	-	0.8881	100	1000	37	291	62	651	37
+scifact	one	100	lost	dense	-	0.8881	300	1000	5	995	1	999	5
+scifact	one	100	lost	dense	-	0.8881	1000	1000	0	1000	0	1000	0
+scifact	one	100	worse	hybrid	dense	0.9531	30	1000	0	3	167	72	131
+scifact	one	100	worse	hybrid	dense	0.9531	50	1000	3	51	67	213	50
+scifact	one	100	worse	hybrid	dense	0.9531	100	1000	26	312	62	522	26
+scifact	one	100	worse	hybrid	dense	0.9531	300	1000	27	939	35	949	27
+scifact	one	100	worse	hybrid	dense	0.9531	1000	1000	0	1000	0	1000	0
+scifact	one	100	worse	hybrid	lsa	0.9531	30	1000	0	1	222	56	210
+scifact	one	100	worse	hybrid	lsa	0.9531	50	1000	4	30	88	211	78
+scifact	one	100	worse	hybrid	lsa	0.9531	100	1000	42	324	86	641	42
+scifact	one	100	worse	hybrid	lsa	0.9531	300	1000	13	983	12	988	13
+scifact	one	100	worse	hybrid	lsa	0.9531	1000	1000	0	1000	0	1000	0
+scifact	one	100	equal	hybrid	lsa	0.9531	30	1000	22	1	241	9	78
+scifact	one	100	equal	hybrid	lsa	0.9531	50	1000	98	4	188	13	115
+scifact	one	100	equal	hybrid	lsa	0.9531	100	1000	268	18	342	27	268
+scifact	one	100	equal	hybrid	lsa	0.9531	300	1000	703	29	719	33	703
+scifact	one	100	equal	hybrid	lsa	0.9531	1000	1000	978	22	977	23	978
+scifact	one	100	few	hybrid	lsa	0.9531	30	1000	3	0	530	2	287
+scifact	one	100	few	hybrid	lsa	0.9531	50	1000	118	0	405	6	245
+scifact	one	100	few	hybrid	lsa	0.9531	100	1000	535	6	674	27	535
+scifact	one	100	few	hybrid	lsa	0.9531	300	1000	969	14	972	18	969
+scifact	one	100	few	hybrid	lsa	0.9531	1000	1000	982	18	980	20	982
+scifact	one	100	equal	hybrid	mix	0.9531	30	1000	0	0	561	2	299
+scifact	one	100	equal	hybrid	mix	0.9531	50	1000	115	0	410	6	257
+scifact	one	100	equal	hybrid	mix	0.9531	100	1000	538	2	696	20	538
+scifact	one	100	equal	hybrid	mix	0.9531	300	1000	958	17	963	23	958
+scifact	one	100	equal	hybrid	mix	0.9531	1000	1000	985	15	985	15	985
+scifact	one	100	worse	hybrid	tfidf	0.9531	30	1000	0	5	168	78	123
+scifact	one	100	worse	hybrid	tfidf	0.9531	50	1000	9	41	45	229	34
+scifact	one	100	worse	hybrid	tfidf	0.9531	100	1000	38	314	75	503	38
+scifact	one	100	worse	hybrid	tfidf	0.9531	300	1000	22	937	27	951	22
+scifact	one	100	worse	hybrid	tfidf	0.9531	1000	1000	0	1000	0	1000	0
+scifact	one	100	equal	hybrid	tfidf	0.9531	30	1000	7	0	247	9	56
+scifact	one	100	equal	hybrid	tfidf	0.9531	50	1000	98	3	189	18	110
+scifact	one	100	equal	hybrid	tfidf	0.9531	100	1000	273	14	353	29	273
+scifact	one	100	equal	hybrid	tfidf	0.9531	300	1000	766	19	786	20	766
+scifact	one	100	equal	hybrid	tfidf	0.9531	1000	1000	983	17	982	18	983
+scifact	one	100	few	hybrid	tfidf	0.9531	30	1000	1	0	531	1	276
+scifact	one	100	few	hybrid	tfidf	0.9531	50	1000	99	0	359	7	226
+scifact	one	100	few	hybrid	tfidf	0.9531	100	1000	530	1	681	20	530
+scifact	one	100	few	hybrid	tfidf	0.9531	300	1000	967	10	966	18	967
+scifact	one	100	few	hybrid	tfidf	0.9531	1000	1000	978	22	973	27	978
+scifact	one	100	lost	hybrid	-	0.9531	30	1000	0	3	245	58	245
+scifact	one	100	lost	hybrid	-	0.9531	50	1000	0	38	84	215	84
+scifact	one	100	lost	hybrid	-	0.9531	100	1000	57	335	107	690	57
+scifact	one	100	lost	hybrid	-	0.9531	300	1000	5	995	0	1000	5
+scifact	one	100	lost	hybrid	-	0.9531	1000	1000	0	1000	0	1000	0
+scifact	one	100	better	lsa	bm25	0.8664	30	1000	66	0	593	2	144
+scifact	one	100	better	lsa	bm25	0.8664	50	1000	398	0	632	1	416
+scifact	one	100	better	lsa	bm25	0.8664	100	1000	869	0	917	0	869
+scifact	one	100	better	lsa	bm25	0.8664	300	1000	1000	0	1000	0	1000
+scifact	one	100	better	lsa	bm25	0.8664	1000	1000	1000	0	1000	0	1000
+scifact	one	100	better	lsa	hybrid	0.8664	30	1000	53	0	964	0	296
+scifact	one	100	better	lsa	hybrid	0.8664	50	1000	603	0	951	0	708
+scifact	one	100	better	lsa	hybrid	0.8664	100	1000	996	0	1000	0	996
+scifact	one	100	better	lsa	hybrid	0.8664	300	1000	1000	0	1000	0	1000
+scifact	one	100	better	lsa	hybrid	0.8664	1000	1000	1000	0	1000	0	1000
+scifact	one	100	better	lsa	mix	0.8664	30	1000	50	0	931	0	286
+scifact	one	100	better	lsa	mix	0.8664	50	1000	595	0	927	0	677
+scifact	one	100	better	lsa	mix	0.8664	100	1000	995	0	999	0	995
+scifact	one	100	better	lsa	mix	0.8664	300	1000	1000	0	1000	0	1000
+scifact	one	100	better	lsa	mix	0.8664	1000	1000	1000	0	1000	0	1000
+scifact	one	100	equal	lsa	mix	0.8664	30	1000	10	0	341	10	122
+scifact	one	100	equal	lsa	mix	0.8664	50	1000	101	1	271	15	133
+scifact	one	100	equal	lsa	mix	0.8664	100	1000	344	8	463	30	344
+scifact	one	100	equal	lsa	mix	0.8664	300	1000	837	15	849	20	837
+scifact	one	100	equal	lsa	mix	0.8664	1000	1000	974	26	974	26	974
+scifact	one	100	few	lsa	mix	0.8664	30	1000	0	0	570	1	312
+scifact	one	100	few	lsa	mix	0.8664	50	1000	108	0	379	5	246
+scifact	one	100	few	lsa	mix	0.8664	100	1000	470	3	626	29	470
+scifact	one	100	few	lsa	mix	0.8664	300	1000	941	16	950	23	941
+scifact	one	100	few	lsa	mix	0.8664	1000	1000	972	28	970	30	972
+scifact	one	100	equal	lsa	tfidf	0.8664	30	1000	13	1	187	16	46
+scifact	one	100	equal	lsa	tfidf	0.8664	50	1000	94	5	157	30	98
+scifact	one	100	equal	lsa	tfidf	0.8664	100	1000	222	17	277	23	222
+scifact	one	100	equal	lsa	tfidf	0.8664	300	1000	610	22	637	24	610
+scifact	one	100	equal	lsa	tfidf	0.8664	1000	1000	972	28	972	28	972
+scifact	one	100	few	lsa	tfidf	0.8664	30	1000	2	0	563	1	313
+scifact	one	100	few	lsa	tfidf	0.8664	50	1000	110	0	405	7	237
+scifact	one	100	few	lsa	tfidf	0.8664	100	1000	467	2	619	24	467
+scifact	one	100	few	lsa	tfidf	0.8664	300	1000	938	15	947	19	938
+scifact	one	100	few	lsa	tfidf	0.8664	1000	1000	975	25	972	28	975
+scifact	one	100	lost	lsa	-	0.8664	30	1000	0	5	253	50	253
+scifact	one	100	lost	lsa	-	0.8664	50	1000	0	14	100	174	100
+scifact	one	100	lost	lsa	-	0.8664	100	1000	32	251	66	603	32
+scifact	one	100	lost	lsa	-	0.8664	300	1000	17	983	1	999	17
+scifact	one	100	lost	lsa	-	0.8664	1000	1000	0	1000	0	1000	0
+scifact	one	100	worse	mix	lsa	0.9278	30	1000	0	2	228	70	213
+scifact	one	100	worse	mix	lsa	0.9278	50	1000	1	32	88	200	80
+scifact	one	100	worse	mix	lsa	0.9278	100	1000	51	287	80	587	51
+scifact	one	100	worse	mix	lsa	0.9278	300	1000	13	974	9	985	13
+scifact	one	100	worse	mix	lsa	0.9278	1000	1000	0	1000	0	1000	0
+scifact	one	100	equal	mix	tfidf	0.9278	30	1000	2	0	423	1	181
+scifact	one	100	equal	mix	tfidf	0.9278	50	1000	102	1	293	20	149
+scifact	one	100	equal	mix	tfidf	0.9278	100	1000	388	7	538	30	388
+scifact	one	100	equal	mix	tfidf	0.9278	300	1000	912	19	928	24	912
+scifact	one	100	equal	mix	tfidf	0.9278	1000	1000	979	21	976	24	979
+scifact	one	100	few	mix	tfidf	0.9278	30	1000	2	0	543	1	308
+scifact	one	100	few	mix	tfidf	0.9278	50	1000	107	0	378	6	223
+scifact	one	100	few	mix	tfidf	0.9278	100	1000	502	2	679	16	502
+scifact	one	100	few	mix	tfidf	0.9278	300	1000	964	13	965	20	964
+scifact	one	100	few	mix	tfidf	0.9278	1000	1000	982	18	979	21	982
+scifact	one	100	lost	mix	-	0.9278	30	1000	0	1	239	45	239
+scifact	one	100	lost	mix	-	0.9278	50	1000	0	26	92	201	92
+scifact	one	100	lost	mix	-	0.9278	100	1000	46	331	62	692	46
+scifact	one	100	lost	mix	-	0.9278	300	1000	6	994	0	1000	6
+scifact	one	100	lost	mix	-	0.9278	1000	1000	0	1000	0	1000	0
+scifact	one	100	better	tfidf	hybrid	0.8881	30	1000	71	0	791	0	223
+scifact	one	100	better	tfidf	hybrid	0.8881	50	1000	540	0	786	0	592
+scifact	one	100	better	tfidf	hybrid	0.8881	100	1000	960	0	983	0	960
+scifact	one	100	better	tfidf	hybrid	0.8881	300	1000	1000	0	1000	0	1000
+scifact	one	100	better	tfidf	hybrid	0.8881	1000	1000	1000	0	1000	0	1000
+scifact	one	100	lost	tfidf	-	0.8881	30	1000	0	1	267	52	267
+scifact	one	100	lost	tfidf	-	0.8881	50	1000	0	13	107	150	107
+scifact	one	100	lost	tfidf	-	0.8881	100	1000	40	277	58	643	40
+scifact	one	100	lost	tfidf	-	0.8881	300	1000	8	992	1	999	8
+scifact	one	100	lost	tfidf	-	0.8881	1000	1000	0	1000	0	1000	0

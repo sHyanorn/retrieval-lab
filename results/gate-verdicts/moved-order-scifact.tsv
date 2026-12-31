@@ -1,0 +1,133 @@
+dataset	order	queries	run	qrels	lists	A	B	C
+scifact	alphabet	30	half random	given	120	1	1	1
+scifact	alphabet	30	half random	top 10	720	2	2	3
+scifact	alphabet	30	one for 10	given	120	4	4	3
+scifact	alphabet	30	one for 10	top 10	720	5	5	24
+scifact	alphabet	30	one for 2	given	120	2	2	3
+scifact	alphabet	30	one for 2	top 10	720	5	3	23
+scifact	alphabet	30	random	given	120	2	2	0
+scifact	alphabet	30	random	top 10	720	3	3	2
+scifact	alphabet	30	same	given	120	2	2	0
+scifact	alphabet	30	same	top 10	720	4	4	6
+scifact	alphabet	30	whole	given	120	1	1	1
+scifact	alphabet	30	whole	top 10	720	1	1	3
+scifact	alphabet	300	half random	given	6	1	1	1
+scifact	alphabet	300	half random	top 10	36	2	2	3
+scifact	alphabet	300	one for 10	given	6	3	3	3
+scifact	alphabet	300	one for 10	top 10	36	3	3	18
+scifact	alphabet	300	one for 2	given	6	2	2	3
+scifact	alphabet	300	one for 2	top 10	36	5	3	26
+scifact	alphabet	300	random	given	6	1	1	1
+scifact	alphabet	300	random	top 10	36	2	2	1
+scifact	alphabet	300	same	given	6	2	2	0
+scifact	alphabet	300	same	top 10	36	4	4	6
+scifact	alphabet	300	whole	given	6	2	1	1
+scifact	alphabet	300	whole	top 10	36	1	1	3
+scifact	alphabet	50	half random	given	120	1	1	1
+scifact	alphabet	50	half random	top 10	720	2	2	3
+scifact	alphabet	50	one for 10	given	120	4	4	3
+scifact	alphabet	50	one for 10	top 10	720	5	5	24
+scifact	alphabet	50	one for 2	given	120	3	3	3
+scifact	alphabet	50	one for 2	top 10	720	5	3	19
+scifact	alphabet	50	random	given	120	2	2	0
+scifact	alphabet	50	random	top 10	720	3	3	1
+scifact	alphabet	50	same	given	120	2	2	0
+scifact	alphabet	50	same	top 10	720	4	4	4
+scifact	alphabet	50	whole	given	120	2	1	1
+scifact	alphabet	50	whole	top 10	720	1	1	3
+scifact	near	30	half random	given	120	2	1	1
+scifact	near	30	half random	top 10	720	4	3	4
+scifact	near	30	one for 10	given	120	4	4	1
+scifact	near	30	one for 10	top 10	720	8	8	29
+scifact	near	30	one for 2	given	120	3	2	3
+scifact	near	30	one for 2	top 10	720	6	3	30
+scifact	near	30	random	given	120	2	2	0
+scifact	near	30	random	top 10	720	3	3	1
+scifact	near	30	same	given	120	2	2	0
+scifact	near	30	same	top 10	720	11	10	8
+scifact	near	30	whole	given	120	2	2	1
+scifact	near	30	whole	top 10	720	3	2	4
+scifact	near	50	half random	given	120	2	2	2
+scifact	near	50	half random	top 10	720	3	3	5
+scifact	near	50	one for 10	given	120	4	4	6
+scifact	near	50	one for 10	top 10	720	12	12	44
+scifact	near	50	one for 2	given	120	3	2	5
+scifact	near	50	one for 2	top 10	720	6	4	30
+scifact	near	50	random	given	120	2	2	0
+scifact	near	50	random	top 10	720	3	3	1
+scifact	near	50	same	given	120	2	2	0
+scifact	near	50	same	top 10	720	11	10	20
+scifact	near	50	whole	given	120	2	2	3
+scifact	near	50	whole	top 10	720	4	3	7
+scifact	sent	30	half random	given	120	1	1	1
+scifact	sent	30	half random	top 10	720	2	2	3
+scifact	sent	30	one for 10	given	120	4	4	3
+scifact	sent	30	one for 10	top 10	720	4	4	25
+scifact	sent	30	one for 2	given	120	2	2	3
+scifact	sent	30	one for 2	top 10	720	7	3	17
+scifact	sent	30	random	given	120	2	2	0
+scifact	sent	30	random	top 10	720	4	4	1
+scifact	sent	30	same	given	120	2	2	0
+scifact	sent	30	same	top 10	720	4	4	6
+scifact	sent	30	whole	given	120	2	1	1
+scifact	sent	30	whole	top 10	720	2	1	3
+scifact	sent	300	half random	given	6	1	1	1
+scifact	sent	300	half random	top 10	36	2	2	3
+scifact	sent	300	one for 10	given	6	3	3	2
+scifact	sent	300	one for 10	top 10	36	3	3	18
+scifact	sent	300	one for 2	given	6	2	2	3
+scifact	sent	300	one for 2	top 10	36	5	3	23
+scifact	sent	300	random	given	6	2	2	0
+scifact	sent	300	random	top 10	36	3	3	1
+scifact	sent	300	same	given	6	2	2	0
+scifact	sent	300	same	top 10	36	4	4	6
+scifact	sent	300	whole	given	6	2	1	1
+scifact	sent	300	whole	top 10	36	2	1	3
+scifact	sent	50	half random	given	120	1	1	1
+scifact	sent	50	half random	top 10	720	2	2	3
+scifact	sent	50	one for 10	given	120	4	4	3
+scifact	sent	50	one for 10	top 10	720	4	4	24
+scifact	sent	50	one for 2	given	120	3	3	3
+scifact	sent	50	one for 2	top 10	720	5	3	23
+scifact	sent	50	random	given	120	2	2	0
+scifact	sent	50	random	top 10	720	3	3	1
+scifact	sent	50	same	given	120	2	2	0
+scifact	sent	50	same	top 10	720	4	4	6
+scifact	sent	50	whole	given	120	2	1	1
+scifact	sent	50	whole	top 10	720	2	1	3
+scifact	topic	30	half random	given	120	2	1	2
+scifact	topic	30	half random	top 10	720	2	2	3
+scifact	topic	30	one for 10	given	120	4	4	3
+scifact	topic	30	one for 10	top 10	720	8	8	25
+scifact	topic	30	one for 2	given	120	3	2	3
+scifact	topic	30	one for 2	top 10	720	6	3	30
+scifact	topic	30	random	given	120	2	2	0
+scifact	topic	30	random	top 10	720	3	3	1
+scifact	topic	30	same	given	120	2	2	0
+scifact	topic	30	same	top 10	720	10	7	6
+scifact	topic	30	whole	given	120	2	2	2
+scifact	topic	30	whole	top 10	720	3	2	5
+scifact	topic	300	half random	given	6	2	2	2
+scifact	topic	300	half random	top 10	36	2	2	4
+scifact	topic	300	one for 10	given	6	4	4	6
+scifact	topic	300	one for 10	top 10	36	9	9	39
+scifact	topic	300	one for 2	given	6	2	2	5
+scifact	topic	300	one for 2	top 10	36	7	3	25
+scifact	topic	300	random	given	6	2	2	0
+scifact	topic	300	random	top 10	36	3	3	2
+scifact	topic	300	same	given	6	2	2	0
+scifact	topic	300	same	top 10	36	11	10	20
+scifact	topic	300	whole	given	6	2	2	3
+scifact	topic	300	whole	top 10	36	4	3	7
+scifact	topic	50	half random	given	120	1	1	2
+scifact	topic	50	half random	top 10	720	4	2	5
+scifact	topic	50	one for 10	given	120	4	4	3
+scifact	topic	50	one for 10	top 10	720	8	8	29
+scifact	topic	50	one for 2	given	120	3	2	3
+scifact	topic	50	one for 2	top 10	720	6	3	30
+scifact	topic	50	random	given	120	2	2	1
+scifact	topic	50	random	top 10	720	5	5	1
+scifact	topic	50	same	given	120	2	2	0
+scifact	topic	50	same	top 10	720	11	10	8
+scifact	topic	50	whole	given	120	2	2	2
+scifact	topic	50	whole	top 10	720	3	2	5

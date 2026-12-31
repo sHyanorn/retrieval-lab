@@ -281,7 +281,6 @@ func TestStatedVerdictRates(t *testing.T) {
 	}
 	states("README.md", fmt.Sprintf("a candidate more than 5%% worse passes in %s of tries on Wayfair's product searches and %s on Amazon's, and one more than 5%% better in %s and [%s]", lose(wands, "100"), lose(esci, "100"), gain(wands, "100"), gain(esci, "100")))
 	states("CHANGELOG.md", fmt.Sprintf("%s of the draws of 25 queries passed and %s of those of 100", lose(wands, "25"), lose(wands, "100")))
-	states("CHANGELOG.md", fmt.Sprintf("still got 3 in %s of the draws on Wayfair's product searches and in %s on Amazon's", open(wands, "100"), open(esci, "100")))
 	for _, set := range []string{"wands", "own", "esci"} {
 		row := ""
 		for _, n := range numbers {

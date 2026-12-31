@@ -6,7 +6,7 @@
 
 **It lets improvements through.** Of 180 candidates from this repository's own runs that are significantly better on average, the gate blocks 1. A rule that fails a candidate for one query that loses 0.5, on a score from 0 to 1, blocks [109](docs/GATE.md#rules).
 
-**It does not pass what the queries cannot judge.** With 100 queries, a candidate more than 5% worse passes in 1.0% of tries on Wayfair's product searches and 0.6% on Amazon's, and one more than 5% better in 98% and [85%](docs/GATE.md#how-often-each-verdict-comes). Wayfair's had no part in the making of the rule.
+**It does not pass what the queries cannot judge.** With 100 queries, a candidate more than 5% worse passes in 1.0% of tries on Wayfair's product searches and 0.6% on Amazon's, and one more than 5% better in 98% and [86%](docs/GATE.md#how-often-each-verdict-comes). Wayfair's had no part in the making of the rule.
 
 The repository also holds [a study of hybrid search and HNSW](#study-hybrid-search-and-hnsw): hybrid search did not beat a good embedding model alone.
 

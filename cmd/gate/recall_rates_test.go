@@ -789,7 +789,8 @@ func idLines(t *testing.T, set, chunks string) [2]int {
 	return sum
 }
 
-// recallHeld are the sets that had no part in the rule (D110).
+// recallHeld are the sets that had no part in the rule of D105 (D110). NQ and ESCI
+// had one in the size of D113.
 var recallHeld = []string{"nq", "wands", "esci"}
 
 // missedRecall are the criteria of D108 to D113 that the counts miss, which

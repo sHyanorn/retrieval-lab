@@ -196,7 +196,7 @@ The summary has a line where one of these holds:
 
 **A passage that nobody judged counts as wrong,** though it may hold the same answer. The [rule on such documents](#documents-that-nobody-has-judged) helps only where the first k results of the serving run are judged, the wrong ones too. A passage judged under two IDs, its own and its document's, halves each Recall and changes no verdict, as long as each run holds one of the two. Where one run holds both and the other one of them, the copies count as found: take the second copy of a passage out of the qrels and the runs first.
 
-**How many queries to judge.** Divide 70 by the Recall of the search that serves, and never judge fewer than 100: 175 at a Recall of 0.4, 350 at 0.2. A candidate that brings other documents and changes no Recall then passes in at least 99.7% of the tries ([D113](DECISIONS.md)). With fewer than 100 a pass can mean that the change missed all of your queries. A harmless change that moves the Recall of some takes about 300. Keep one of several wordings of a question: they are answered or lost together, and the interval takes each query as a sample of its own.
+**How many queries to judge.** Divide 70 by the Recall of the search that serves, and never judge fewer than 100: 175 at a Recall of 0.4, 350 at 0.2. A candidate that brings other documents and changes no Recall then passes in about 99% of the tries or more ([D113](DECISIONS.md)). With fewer than 100 a pass can mean that the change missed all of your queries. A harmless change that moves the Recall of some takes about 300. Keep one of several wordings of a question: they are answered or lost together, and the interval takes each query as a sample of its own.
 
 These shares pass, cannot tell and fail on NQ, WANDS and ESCI ([D110](DECISIONS.md)). NQ and ESCI helped to choose the size of the two further queries, and WANDS had no part in the rule. A query whose Recall does not change keeps its documents here:
 
@@ -214,14 +214,14 @@ These shares pass, cannot tell and fail on NQ, WANDS and ESCI ([D110](DECISIONS.
 
 In the rows as good, half of the queries that change get better. With 30 and 50 queries those that pass are mostly draws in which none changed. Where a new model brings other documents to every query, fewer pass: with one right passage and 30, 50 and 100 queries, 0.0%, 0.2% and 2.2% of those that are 5% worse, and 0.1%, 4.9% and 30% of those as good. One that is as good seldom fails: in at most 2.4% of the tries where few queries change, and in 3.4% where the results of two systems are mixed.
 
-**The lower the Recall, the more queries it takes.** With the number beside the Recall, a candidate that brings other documents and changes no Recall passes in at least 48% of the tries, and with a quarter more in 99.4%:
+**The lower the Recall, the more queries it takes.** With the number beside the Recall, a candidate that brings other documents and changes no Recall passes in about 49% of the tries or more, and with a quarter more in about 99%:
 
 | k | NQ | FiQA | ESCI | DBpedia-Entity | NFCorpus | WANDS |
 |---|---|---|---|---|---|---|
 | 10 | 0.70, 79 | 0.40, 139 | 0.27, 203 | 0.20, 273 | 0.17, 332 | 0.06, 512 |
 | 20 | 0.81, 68 | 0.48, 115 | 0.40, 140 | 0.28, 195 | 0.21, 263 | 0.12, 387 |
 
-That is about 56 divided by the Recall, and less below 0.13. If it is too many, a larger k raises Recall, where the prompt has room.
+That is about 56 divided by the Recall, and less where no query finds all that it has, as on WANDS. If it is too many, a larger k raises Recall, where the prompt has room.
 
 ## Groups
 

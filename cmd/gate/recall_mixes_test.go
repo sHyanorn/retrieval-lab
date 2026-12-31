@@ -306,19 +306,20 @@ func TestWaysLoseTheirShare(t *testing.T) {
 }
 
 // TestQueriesToJudge counts how often a candidate passes that brings some other
-// document to every query and changes no Recall, on the searches of mixSources. It
-// writes results/gate-recall/enough.tsv: the search, the depth, its Recall, the
-// queries of a draw, 1,000 draws and those that pass. The queries are firstPass, a
-// quarter more, and 70 divided by the Recall:
+// document to every query and changes no Recall, on the searches of mixSources and on
+// FiQA's LSA, with which it passes least often. It writes
+// results/gate-recall/enough.tsv: the search, the depth, its Recall, the queries of a
+// draw, 10,000 draws and those that pass. The queries are firstPass, a quarter more,
+// and 70 divided by the Recall:
 //
 //	RL_QUERIES_TO_JUDGE=1 go test -run TestQueriesToJudge -v ./cmd/gate
 func TestQueriesToJudge(t *testing.T) {
 	if os.Getenv("RL_QUERIES_TO_JUDGE") == "" {
 		t.Skip("set RL_QUERIES_TO_JUDGE to count how many queries a pass takes")
 	}
-	const draws = 1000
+	const draws = 10000
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
-	for _, s := range append(slices.Clone(mixSources["made"].whole), mixSources["held"].whole...) {
+	for _, s := range slices.Concat(mixSources["made"].whole, mixSources["held"].whole, []source{{"fiqa", "lsa", 1, all}}) {
 		for depth, k := range recallDepths {
 			opt, pool := recallOptions(t, k), readSource(t, s, depth)
 			recall, first := meanOf(pool, mixed.recall), firstPass(pool, opt)
@@ -355,14 +356,12 @@ func TestStatedQueriesToJudge(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		least[i%3] = min(least[i%3], passed/1000)
+		least[i%3] = min(least[i%3], passed/10000)
 	}
-	says(t, "docs/GATE.md", fmt.Sprintf("changes no Recall then passes in at least %s of the tries", tenths(least[2])))
-	says(t, "docs/GATE.md", fmt.Sprintf("changes no Recall passes in at least %s of the tries, and with a quarter more in %s", share(least[0], 1), tenths(least[1])))
+	says(t, "docs/GATE.md", fmt.Sprintf("changes no Recall then passes in about %s of the tries or more", share(least[2], 1)))
+	says(t, "docs/GATE.md", fmt.Sprintf("changes no Recall passes in about %s of the tries or more, and with a quarter more in about %s:", share(least[0], 1), share(least[1], 1)))
+	says(t, "docs/DECISIONS.md", fmt.Sprintf("At that number about %s of the draws pass or more, with a quarter more about %s, and with 70 divided by the Recall about %s", share(least[0], 1), share(least[1], 1), share(least[2], 1)))
 }
-
-// tenths is share with a decimal near 100% too.
-func tenths(p float64) string { return fmt.Sprintf("%.1f%%", 100*p) }
 
 // oneRelevantPeak is the highest chance, over the numbers of queries, that a
 // candidate passes that only loses, by the given share of a Recall, where every

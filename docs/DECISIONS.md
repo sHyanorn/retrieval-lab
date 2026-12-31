@@ -1231,6 +1231,33 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The choice, on the five datasets: of the two lines, those that meet both criteria. If both do, "left first", which needs no second comparison and one sentence in the page, unless "left if it decides" needs more than 10% fewer documents for each draw that ends right, over the five together. If none does, today's line stays
 - WANDS and ESCI are counted for the line chosen by the same two criteria. If it misses one there, today's line stays, and docs/GATE.md tells how to find the unjudged documents
 - Reported without a threshold: the median and the mean of the documents judged, and how many draws end wrong
+- Result, counted once on 2026-12-31 by the code of a8a4217, in `results/gate-verdicts/first-SET.tsv`, on the first five before WANDS and ESCI. For each line the draws that end right, wrong and at `cannot tell`, and the documents judged for each draw that ends right:
+
+  | Data | Draws | today | left first | left if it decides |
+  |---|---|---|---|---|
+  | SciFact | 3292 | 58.6%, 0.1%, 41.3%, 8567 | 82.3%, 0.5%, 17.2%, 5019 | 81.3%, 0.5%, 18.2%, 4911 |
+  | NFCorpus | 2478 | 43.1%, 3.6%, 53.3%, 11232 | 70.7%, 4.7%, 24.6%, 7561 | 68.3%, 4.5%, 27.2%, 7252 |
+  | ArguAna | 4046 | 47.7%, 0.8%, 51.5%, 9518 | 77.5%, 1.5%, 21.0%, 6031 | 76.7%, 1.5%, 21.8%, 5958 |
+  | SCIDOCS | 3009 | 38.4%, 0.1%, 61.5%, 10648 | 83.9%, 0.4%, 15.7%, 3423 | 83.8%, 0.4%, 15.7%, 3414 |
+  | FiQA | 3047 | 50.2%, 0.0%, 49.8%, 10847 | 87.9%, 0.2%, 11.9%, 2083 | 87.7%, 0.2%, 12.1%, 2057 |
+  | the first five | 15872 | 48.0%, 0.8%, 51.2%, 9956 | 80.7%, 1.3%, 18.0%, 4686 | 79.8%, 1.3%, 18.9%, 4580 |
+  | WANDS | 1562 | 72.9%, 0.3%, 26.9%, 8422 | 96.6%, 0.5%, 2.9%, 3466 | 85.1%, 0.6%, 14.3%, 3037 |
+
+- The median of the documents judged with the three lines, in the order of that table, for draws that start with 50 and with 100 queries:
+
+  | Data | 50 queries | 100 queries |
+  |---|---|---|
+  | SciFact | 1113, 1210, 1120 | 4347, 393, 300 |
+  | NFCorpus | 0, 854, 267 | 2097, 2517, 2080 |
+  | ArguAna | 717, 2293, 2149 | 1710, 394, 300 |
+  | SCIDOCS | 0, 300, 300 | 0, 300, 300 |
+  | FiQA | 0, 300, 300 | 2719, 300, 300 |
+  | WANDS | 3209, 1682, 103 | 5393, 212, 199 |
+
+- The choice: both lines meet both criteria on each of the five datasets, and "left if it decides" needs 2.3% fewer documents for each draw that ends right. So "left first" is taken. On WANDS it meets both too. ESCI is still to be counted: if the line misses a criterion there, it goes, and today's comes back
+- What it costs: with today's line more draws stop without a verdict, many of them at once, since the line says there that more queries would probably not pass the candidate. A median of 0 is that. With "left first" more draws reach a verdict, and so the wrong ones rise too, on NFCorpus from 3.6% to 4.7%
+- In the gate: the last line gives the interval as before and then asks to judge the documents, the first 300 if there are more, before queries are added. `more_queries` is 0 until none is left. A round of judging makes the list shorter by what was judged, since the runs stay the same, so it always ends
+- What it changes for a workflow: `jq -e '.to_judge == []'` in docs/GATE.md lets fewer releases through than with D100 alone, since it stops at each `cannot tell` with documents left to judge
 
 ## D117 Two runs cut at different depths show, and the page names one depth
 - Date: 2026-12-31

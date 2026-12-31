@@ -66,7 +66,7 @@ The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-js
 |---|---|---|
 | 0 | pass | No rule below fails the candidate, and the queries show that the average loses at most 5% of the serving run's |
 | 2 | fail | One of the rules below fails it |
-| 3 | cannot tell | It may lose more than 5%. Judge more queries, or the documents that nobody has judged: the line says how many |
+| 3 | cannot tell | It may lose more than 5%. Judge the documents that nobody has judged, or more queries: the line says which, and how many |
 | 1 | | An error, whose cause is printed |
 
 **Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.

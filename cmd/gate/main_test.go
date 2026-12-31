@@ -2274,6 +2274,61 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 	}
 }
 
+// Where the queries cannot tell and no rule failed, the documents that nobody has
+// judged come before more queries (D116). The serving run has the relevant document
+// at rank 2. The candidate has it at rank 1 for every other query and at rank 3 or
+// 10 for the rest, with 1 or 8 new documents each. Judged in rounds of 300 with
+// grade 0, the list gets shorter by as many until it is empty, and then the line
+// asks for more queries. Where a file lists the relevant documents alone, or with
+// fewer than 6 queries, there is no list.
+func TestJudgedBeforeMoreQueries(t *testing.T) {
+	const more = " more judged queries like these would settle it either way\n"
+	for name, c := range map[string]struct {
+		n, fresh int
+		judged   string // the documents of the serving run that the qrels list for each query
+		rounds   []int  // how many documents the list has, round by round
+		last     string
+	}{
+		"a list for one round":     {10, 1, "r o", []int{10, 0}, more},
+		"a list for two rounds":    {40, 8, "r o", []int{320, 20, 0}, more},
+		"relevant documents alone": {10, 1, "r", []int{0}, more},
+		"5 queries":                {5, 1, "r o", []int{0}, "gate: cannot tell: 5 queries are too few for a pass; judge 100 or more\n"},
+	} {
+		var judged, serving, candidate strings.Builder
+		for i := 1; i <= c.n; i++ {
+			for _, d := range strings.Fields(c.judged) {
+				fmt.Fprintf(&judged, "q%02d 0 %s %d\n", i, d, strings.Count(d, "r"))
+			}
+			fmt.Fprintf(&serving, "q%02[1]d Q0 o 1 9 t\nq%02[1]d Q0 r 2 8 t\n", i)
+			docs := []string{"r", "o"}
+			for j := range c.fresh {
+				docs = append(docs, fmt.Sprintf("new%d", j))
+			}
+			if i%2 == 0 {
+				docs[0], docs[len(docs)-1] = docs[len(docs)-1], docs[0]
+			}
+			for j, d := range docs {
+				fmt.Fprintf(&candidate, "q%02d Q0 %s %d %d t\n", i, d, j+1, 100-j)
+			}
+		}
+		for round, want := range c.rounds {
+			f := files(t, map[string]string{"qrels": judged.String(), "baseline": serving.String(), "candidate": candidate.String()})
+			code, rep, summary := gateRun(t, f)
+			last := c.last
+			if want > 0 {
+				last = fmt.Sprintf("the default of -max-loss); to_judge in the report lists %d documents that nobody has judged: judge %s and gate again before you add queries\n", want, map[bool]string{true: "the first 300", false: "them"}[want > 300])
+			}
+			if code != 3 || len(rep.ToJudge) != want || (rep.MoreQueries > 0) != (last == more) || !strings.HasSuffix(summary, last) {
+				t.Errorf("%s, round %d: exit %d, %d to judge, %d more queries, want %d and %q\n%s", name, round+1, code, len(rep.ToJudge), rep.MoreQueries, want, last, summary)
+				break
+			}
+			for _, u := range rep.ToJudge[:min(300, len(rep.ToJudge))] {
+				fmt.Fprintf(&judged, "%s 0 %s 0\n", u.QID, u.Document)
+			}
+		}
+	}
+}
+
 // Qrels that list relevant documents alone, as those made from purchases do, say
 // nothing of the others. The candidate that loses the relevant document of 12 of
 // 20 queries fails, though every other document in both runs is unjudged and the

@@ -44,7 +44,9 @@
 // A candidate that fails by the sign test, -max-drops or an interval is judged once
 // more with each document that the qrels do not judge at the average gain of the
 // judged ones at its place in the baseline's top k, where the qrels judge at least
-// four fifths of that top k. It fails only if it fails then too (D100).
+// four fifths of that top k. It fails only if it fails then too (D100). Where the
+// queries cannot tell and the qrels judge as much, the documents of the two top k
+// that are not judged come before more queries (D116).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
@@ -268,8 +270,9 @@ type judgedOnly struct {
 // MaxLoss is the accepted loss, that of the rebuild floor included. Verdict is
 // "pass", "fail" or "cannot tell", and MoreQueries, with "cannot tell" alone,
 // about how many more queries would settle it, or 0 where more would probably
-// not pass the candidate. ToJudge has the documents that may explain a loss, for
-// which the verdict is "cannot tell" in place of "fail".
+// not pass the candidate or documents are to be judged first. ToJudge has these,
+// with "cannot tell" alone: where they may explain a loss it stands in place of
+// "fail".
 type report struct {
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
@@ -292,7 +295,7 @@ type report struct {
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
 	depths           [2]int       // how many documents a query the first baseline and the candidate are cut at, for the summary alone
-	known, lost      int          // with ToJudge, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
+	known, lost      int          // where ToJudge may explain a loss, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
 
@@ -587,8 +590,14 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	}
 	lacks := unanswered(qrels, cand.top)
 	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
-	if rep.Verdict == fail && printed(base.unjudged) <= printed(mostUnjudged) {
-		list := toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
+	list := []unseen{}
+	if rep.Verdict != pass && printed(base.unjudged) <= printed(mostUnjudged) {
+		list = toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
+	}
+	if rep.Verdict == cannotTell && len(list) > 0 && !tooFew(rep.Queries, level) {
+		rep.ToJudge, rep.MoreQueries = list, 0
+	}
+	if rep.Verdict == fail && len(list) > 0 {
 		supposed := supposing(qrels, base.top, list, opt.k)
 		for i, qid := range qids {
 			// A query without results keeps its scores: no judgement gives it any.
@@ -597,7 +606,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			}
 			pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
 		}
-		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); len(list) > 0 && other.Verdict != fail {
+		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
 			rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
 			for qid, hits := range base.top {
 				for _, h := range hits {
@@ -1573,24 +1582,27 @@ func summaryText(rep report) string {
 
 // reason says why the candidate passes or why the queries cannot tell: how many
 // documents to judge, of which 300 settle about half of the better candidates at
-// 100 queries (D100), beside the relevant ones that the candidate lost, which are
-// nearly all where the search is broken, or the lower
-// end of the interval beside the accepted loss, and what more queries would do,
-// or for a pass the group whose interval starts lowest, where that is below the
-// whole's and below 0.
+// 100 queries (D100), where they may explain a loss beside the relevant ones that
+// the candidate lost, which are nearly all where the search is broken; or the lower
+// end of the interval beside the accepted loss, and what more queries would do
+// once these documents are judged, or for a pass the group whose interval starts
+// lowest, where that is below the whole's and below 0.
 func reason(rep report) string {
-	if n := len(rep.ToJudge); n > 0 {
-		first := "judge them"
-		if n > 300 {
-			first = "judge the first 300"
-		}
-		return fmt.Sprintf("the loss may come from documents that nobody has judged; the candidate's top %d lacks %d of the %d relevant ones in the baseline's; to_judge in the report lists %d: %s and gate again", rep.K, rep.lost, rep.known, n, first)
+	first := "judge them"
+	if len(rep.ToJudge) > 300 {
+		first = "judge the first 300"
+	}
+	if rep.known > 0 {
+		return fmt.Sprintf("the loss may come from documents that nobody has judged; the candidate's top %d lacks %d of the %d relevant ones in the baseline's; to_judge in the report lists %d: %s and gate again", rep.K, rep.lost, rep.known, len(rep.ToJudge), first)
 	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
 	}
 	out := fmt.Sprintf("the average search changed by %+.4f, the 95%% interval reaches down to %+.4f, and a loss of at most %.4f is accepted (%s)", rep.Change, rep.Interval[0], rep.MaxLoss, rep.accepted)
 	if rep.Verdict == cannotTell {
+		if n := len(rep.ToJudge); n > 0 {
+			return out + fmt.Sprintf("; to_judge in the report lists %d documents that nobody has judged: %s and gate again before you add queries", n, first)
+		}
 		if rep.MoreQueries == 0 {
 			return out + "; more judged queries like these would probably not pass it"
 		}

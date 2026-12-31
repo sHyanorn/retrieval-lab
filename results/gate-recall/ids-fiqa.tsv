@@ -1,0 +1,7 @@
+set	baseline_chunks	candidate_chunks	ids	qrels_of	k	queries	draws	said
+fiqa	-	-	-	-	10	30	1500	553
+fiqa	-	-	-	-	10	100	1500	510
+fiqa	-	-	-	-	10	300	1500	504
+fiqa	-	-	-	-	20	30	1500	457
+fiqa	-	-	-	-	20	100	1500	476
+fiqa	-	-	-	-	20	300	1500	500

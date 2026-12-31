@@ -198,7 +198,7 @@ The summary has a line where one of these holds:
 
 **How many queries to judge.** Divide 70 by the Recall of the search that serves, and never judge fewer than 100: 175 at a Recall of 0.4, 350 at 0.2. A candidate that brings other documents and changes no Recall then passes in at least 99.7% of the tries ([D113](DECISIONS.md)). With fewer than 100 a pass can mean that the change missed all of your queries. A harmless change that moves the Recall of some takes about 300. Keep one of several wordings of a question: they are answered or lost together, and the interval takes each query as a sample of its own.
 
-These shares pass, cannot tell and fail on NQ, WANDS and ESCI, on which the rule was not made ([D110](DECISIONS.md)). A query whose Recall does not change keeps its documents here:
+These shares pass, cannot tell and fail on NQ, WANDS and ESCI ([D110](DECISIONS.md)). NQ and ESCI helped to choose the size of the two further queries, and WANDS had no part in the rule. A query whose Recall does not change keeps its documents here:
 
 | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
 |---|---|---|---|---|---|---|

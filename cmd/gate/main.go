@@ -81,8 +81,8 @@
 // order sent, {"queries": {"q1": "text"}, "responses": [...]}, and qrels may be
 // {"q1": {"d1": 1}} (D099, D115). Two files that give a query two texts are an
 // error, since one of the runs is from before the text changed. So are two runs of
-// which one is cut at half the other's documents a query or fewer, where as many in
-// both change the verdict (D119). A file compressed
+// which one is cut at fewer documents a query than the other, where as many in both
+// change the verdict (D119). A file compressed
 // with gzip reads as the file it holds, and one compressed with bzip2, xz or
 // zstd, a file in UTF-16, a run or qrels file in CSV and two files
 // joined that each start with a UTF-8 byte order mark are errors.
@@ -296,7 +296,7 @@ type report struct {
 	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
-	depths           [2]int       // the documents of a typical query in the first baseline and the candidate, where these differ clearly, for the summary alone
+	depths           [2]int       // the documents of a typical query in the first baseline and the candidate, where these differ, for the summary alone
 	known, lost      int          // where ToJudge may explain a loss, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
@@ -624,7 +624,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	if runs[short].depth > runs[long].depth {
 		short, long = long, short
 	}
-	if n := runs[short].depth; runs[short].cut && runs[long].depth >= max(opt.k, 2*n) {
+	if n := runs[short].depth; runs[short].cut && runs[long].depth > n && runs[long].depth >= opt.k {
 		rep.depths = [2]int{base.depth, cand.depth}
 		same := slices.Clone(runs)
 		for i := range same {

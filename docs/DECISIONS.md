@@ -1269,6 +1269,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the summary has a line when the two runs are cut at different depths. A run is cut at the most documents of a query, where half of the queries or more have that many. A search that finds fewer documents ends at another number for each query and has no line
 - Decision, the depths differ clearly when one is at least twice the other, and the larger reaches `-k`. Below that every document of both runs is in the top k. No verdict reads this, since the same search may be saved in both ways without a loss
 - Decision, docs/GATE.md says that the places in `fell` are trec_eval's where scores are equal
+- Amended 2026-12-31 (D119): the depth is the median number of documents of a query, where half of the queries or more have exactly as many. One query with 100 documents beside others with 10 hid the depth of 10. The deeper run may have uneven numbers, since only the shorter has to be cut. And where the depths change the verdict, that is an error now
 
 ## D118 The workflow keeps the report, and small repairs
 - Date: 2026-12-31
@@ -1276,3 +1277,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, where the script of the searches fails, the two steps on the summary do nothing. They wrote an empty `::error::` and complaints about a missing file, beside the script's own error
 - Decision, an `_msearch` with an `_id` that is no text is an error that names the query and shows what to write. The engines send text, so this comes from a script that wrote the answer anew. It is not read as text: a number may have lost its leading zeros (D086)
 - Decision, docs/GATE.md names a sign of a misspelt field name: the relevant documents that fell are nearly all in no place of the candidate's run. Such a candidate fails too once the list is judged, but a look at the query costs less
+
+## D119 Two runs of different depths that change the verdict are an error
+- Date: 2026-12-31
+- Known: a user saved one search with 100 documents a query as the serving run and with 10 as the candidate, and the mean rose far enough that a candidate that is worse could have passed. D117 had a line in the summary for it, and the exit status was 0
+- Decision: where one of the two runs has at least twice the documents of the other for a typical query, and the shorter is cut there (D117), the gate judges a second time, with every run cut to the depth of the shorter. Another verdict is an error that names both verdicts and asks to save as many in both. The same verdict stays as it is, with the line of D117
+- Decision, a run is cut in its own order, by score and then by place in the file, as the engine would have sent it. trec_eval's order would keep other documents among those with equal scores, which is what the second judgement has to undo
+- Decision, only where the shorter run has `-k` documents or more. Below that the cut takes documents out of the other run's top k. A search that finds one document for most queries, as one for part numbers does, looks the same as a run cut there, and its error would have no way out, since it cannot be saved with more. It keeps the line
+- Decision, a run with uneven numbers of documents is never the shorter one, since it was not cut. Where a search always returns the same number, the way out is to save as many of the other
+- Why not judge every such pair by the shorter depth alone: the verdict would change on files that D119 leaves alone, and the relevant documents that fell to place 11 and below would be lost to the report
+- Limit: with `-k 20` and a run cut at 10, the line alone says that something is wrong. A difference of less than twice is not looked at

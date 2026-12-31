@@ -1279,7 +1279,23 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | WANDS and ESCI, better | 2673 | 74.5%, 98.5% | 4, 3 | 8399, 2651 |
 
 - What the split shows: the halved number of documents comes from the better candidates. For those that lose more than 5% it is no smaller, and more of them pass, 49 of 2922 draws in place of 5 on the first five, and 6 of 449 in place of 1 on WANDS and ESCI. The criteria above took all candidates together, so neither the criteria nor the tables above them could show it
-- What it leaves open: how many of these candidates pass where all documents are judged before the first verdict. Today's line leaves the documents of the candidate alone unjudged for the first queries, which holds back every candidate, the better and the worse, so its 5 may be low for that reason
+- How often a worse candidate passes, counted on 2026-12-31 by a second reader's program, `scripts/gate-outcomes.py`, with the gate of 42e8ee2, in `results/gate-verdicts/outcomes.tsv`. The data are the first five datasets and WANDS, each ordered pair of the six systems. A team starts with 50 or 100 queries, does what the last line asks and stops at 1,000 queries. Each pair and start has 100 draws, or 200 on SciFact, NFCorpus and WANDS, and 1,000 more where the candidate loses 5% to 8%. Each pair weighs the same. The columns are gate-v0.5.0 and "left first" with the serving run's top 10 judged at the start, and between them "left first" with both top 10s judged at the start. Each has the draws that pass and fail at the first look, or once the list is judged, and those that do at the end:
+
+  | Candidates, queries at the start | Pairs | Draws | gate-v0.5.0, first look | gate-v0.5.0, end | both judged, first look | both judged, end | left first, list judged | left first, end |
+  |---|---|---|---|---|---|---|---|---|
+  | a loss above 8%, 50 | 49 | 6500 | 0.00%, 93.24% | 0.00%, 94.01% | 0.12%, 66.78% | 0.15%, 73.87% | 0.12%, 66.93% | 0.15%, 74.02% |
+  | a loss above 8%, 100 | 49 | 6500 | 0.00%, 98.61% | 0.00%, 98.84% | 0.08%, 84.42% | 0.08%, 87.82% | 0.08%, 84.44% | 0.08%, 87.84% |
+  | a loss of 5% to 8%, 50 | 20 | 23400 | 0.10%, 72.80% | 0.15%, 78.86% | 1.19%, 28.25% | 1.67%, 58.95% | 1.19%, 28.29% | 1.67%, 58.98% |
+  | a loss of 5% to 8%, 100 | 20 | 23400 | 0.01%, 89.92% | 0.03%, 93.01% | 0.72%, 47.26% | 0.99%, 72.19% | 0.72%, 47.41% | 0.99%, 72.33% |
+  | a loss up to 5%, 50 | 21 | 3600 | 1.07%, 69.07% | 7.81%, 73.45% | 8.88%, 11.36% | 33.45%, 35.24% | 8.88%, 11.36% | 33.45%, 35.24% |
+  | a loss up to 5%, 100 | 21 | 3600 | 1.19%, 79.02% | 7.81%, 81.88% | 12.48%, 18.95% | 34.88%, 41.90% | 12.48%, 18.95% | 34.88%, 41.90% |
+  | better, 50 | 90 | 13500 | 7.62%, 37.58% | 36.51%, 37.88% | 59.28%, 0.54% | 92.92%, 2.07% | 59.28%, 0.54% | 92.92%, 2.07% |
+  | better, 100 | 90 | 13500 | 11.37%, 45.25% | 35.57%, 45.57% | 75.03%, 0.46% | 95.47%, 1.95% | 75.03%, 0.47% | 95.47%, 1.96% |
+
+- What the list does: it lets no worse candidate pass that would not pass with both top 10s judged at the start. In none of the 94,000 draws do the two differ on a pass, once the list is judged or at the end
+- What more queries do: each new look is another chance to pass. SCIDOCS has the highest rate of the six for a loss of 5% to 8%, on two pairs. From 50 queries 2.18% pass at the first look with both top 10s judged, and 3.18% at the end (95% interval 2.53% to 4.00%)
+- What gate-v0.5.0 did: it failed most candidates at the first look, in 73% and 90% of the draws of those that lose 5% to 8%, and in 38% and 45% of those of the better ones. So 37% and 36% of the better ones passed in the end, where 93% and 95% do now
+- Limit: with 85% of each top 10 judged at the start, 0.33% of the draws of worse candidates pass, and 0.27% with both top 10s judged. The two draws between them pass at the first look, before there is a list. This is the second reader's count, by a program that is not in this repository
 
 ## D117 Two runs cut at different depths show, and the page names one depth
 - Date: 2026-12-31
@@ -1315,6 +1331,15 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - The runs of rebuilds count too. From hybrid to alltext with `-k 20`, a candidate that loses 8.5% passed once a rebuild saved to 10 documents stood beside the serving run: what the short run lacks counted as a loss that a rebuild makes, and the accepted loss became 0.2413. The gate now takes the lowest number of all runs, from `-k` up, and judges again with as many of each. A rebuild that has no more than a number of documents below `-k` for any query, while the serving run has more for some, is an error at once, since both are of one search and can be saved alike. Where the serving run mostly has the same number, it is what the search finds, and no error
   - A run is cut at a number of documents when a fifth of its queries or more have exactly as many and no more of them have more. Fewer than 10 queries do not show it. Before, it took half of the queries, by the median. A candidate cut at 10 went unseen where 55% of its queries find 3 to 9 documents. Where a run has two such numbers, the lowest from `-k` up counts. So old queries saved to 10 documents show beside new ones saved to 100 while they are half of the list or more. Where fewer than a fifth of the queries reach the cut, it can move few of them
   - `scripts/gate-cuts.py` compares this way to see a cut with another, the greatest number that a tenth of the queries or more have exactly, on SciFact and NFCorpus with the scores cut to 8 steps. The counts are in `results/gate-verdicts/cuts.tsv`. On 3888 pairs of runs that nothing cut this way gives 0 errors and the other 34, since a few queries of a short list have the same number by chance. On 1152 pairs with a run cut at 10 documents for all queries or for the old ones, this way gives 55 errors and leaves 0 pairs without a word on a verdict that neither 10 nor 100 documents in both runs give. The other gives 21 and leaves 13
+  - `scripts/gate-depths.py`, the second reader's program, counts how often two depths change the verdict without a word, on SciFact, NFCorpus and WANDS with the scores cut to 8 and to 20 steps. That gives 174 ordered pairs of runs, 36 of them one search beside itself, without those where a run lacks a query. Silent is a verdict that neither equal depth gives, without the error. The files are `results/gate-verdicts/depths-before.tsv`, with the gate of 2d37d67, by this entry as first written, and `depths-after.tsv`, with that of 2193305, as amended:
+
+    | Documents a query | Cases | Before: silent, errors | After: silent, errors |
+    |---|---|---|---|
+    | 10 against 15 or 19 | 696 | 20, 0 | 0, 33 |
+    | 10 against 100 | 348 | 0, 25 | 0, 25 |
+    | 10 against 100, where 55% of the queries find 3 to 9 | 348 | 5, 0 | 0, 7 |
+
+  - Of the 20 silent ones 13 are one search beside itself, and 2 are a pass. Of the 5 it is 4 and none
   - The most frequent number was set aside too: where 30% of the queries find 1 document and 20% are cut at 10, it is 1
   - The error has a second way out, only the first documents of each run, as for a reranker that gives 10 and no more. So a search that is taken for cut by mistake has a way out too
   - Below `-k` the line names what happens: with the baseline cut at 10 documents, the candidate at 40 and `-k 50`, a candidate that loses 9.8% gained 0.29 and passed, since what it lists below place 10 has nothing to compare with. The line asks for `-k` documents in both, or for a lower `-k`. It is no error, since the shorter run may be all that its search finds. It looks at the most documents that the other run has for any query, as a run with uneven numbers is cut nowhere. With the serving run cut at 10, an alltext candidate with 25 to 100 documents a query and `-k 20`, a loss of 9.8% in the top 10 showed as a gain of 0.17

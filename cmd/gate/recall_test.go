@@ -237,9 +237,10 @@ func TestTheSameDocuments(t *testing.T) {
 	}
 }
 
-// A run that holds k documents for no query was cut above k, or is of a search that
-// never gives as many, and says nothing about Recall@k, whichever run it is. One in
-// which some lists are shorter counts, with a line that says how many.
+// A run that holds k documents for no query, or for a tenth of them while more than
+// half of the others have one number, was cut above k, or is of a search that never
+// gives as many, and says nothing about Recall@k, whichever run it is. One in which
+// lists of many lengths are shorter counts, with a line that says how many.
 func TestRunsShorterThanK(t *testing.T) {
 	q, whole := answers(40, 20, at(nil, 5, 1, 40))
 	_, cut := answers(40, 10, at(nil, 5, 1, 40))
@@ -258,19 +259,28 @@ func TestRunsShorterThanK(t *testing.T) {
 		}
 		return out.String()
 	}
-	says := func(most int) string {
-		return fmt.Sprintf("holds at most %[1]d documents for a query, as a run does that was cut there, so Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@%[1]d", most)
+	says := func(most, queries int) string {
+		return fmt.Sprintf("holds at most %[1]d documents for %d of its 40 queries, as a run does that was cut there, so Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@%[1]d", most, queries)
 	}
-	f := files(t, map[string]string{"qrels": q, "whole": whole, "cut": cut, "limit": upTo(8, 10), "some": upTo(8, 13)})
+	// deeper has 20 documents for the last n queries and 10 for the others.
+	deeper := func(n int) string {
+		from := fmt.Sprintf("q%03d ", 41-n)
+		before, _, _ := strings.Cut(cut, from)
+		_, after, _ := strings.Cut(whole, from)
+		return before + from + after
+	}
+	f := files(t, map[string]string{"qrels": q, "whole": whole, "cut": cut, "limit": upTo(8, 10), "some": upTo(8, 13), "four deeper": deeper(4), "five deeper": deeper(5)})
 	for _, c := range []struct {
 		base, cand, rebuild string
 		code                int
 		says                string
 	}{
-		{"cut", "whole", "whole", 1, says(10)},
-		{"whole", "cut", "whole", 1, says(10)},
-		{"whole", "whole", "cut", 1, says(10)},
-		{"whole", "limit", "whole", 1, says(17)},
+		{"cut", "whole", "whole", 1, says(10, 40)},
+		{"whole", "cut", "whole", 1, says(10, 40)},
+		{"whole", "whole", "cut", 1, says(10, 40)},
+		{"whole", "limit", "whole", 1, says(17, 40)},
+		{"four deeper", "whole", "whole", 1, says(10, 36)},
+		{"five deeper", "whole", "whole", 3, "gate: queries with fewer than 20 results: 35 in the baseline run, 0 in the candidate's"},
 		{"whole", "some", "whole", 3, "gate: queries with fewer than 20 results: 0 in the baseline run, 37 in the candidate's; what they leave out counts as not found\n"},
 	} {
 		g := map[string]string{"qrels": f["qrels"], "baseline": f[c.base], "candidate": f[c.cand]}

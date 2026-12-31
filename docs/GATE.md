@@ -105,7 +105,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 ## Documents that nobody has judged
 
-**When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average.
+**When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average. And where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries, which cost about twice the judgements for each right verdict ([D116](DECISIONS.md)).
 
 **What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, those that are not relevant with the grade 0, and run the same command again, until the list is empty or the verdict is another. With the relevant ones alone added, a bad candidate stays at `cannot tell`.
 
@@ -304,7 +304,7 @@ jobs:
 
 The job fails when the gate exits with 1, 2 or 3. The last line of the summary then stands on the pull request's page as an error. The run's page, which the check links to, has the whole summary and the [report](#the-json-report), in the file `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
-**When the queries cannot tell,** the job is red too, and the last line says how many documents to judge, or about how many more queries. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It stops at a loss that [nobody has judged](#documents-that-nobody-has-judged), which failed before gate-v0.6.0. `|| [ $? -eq 3 ]` alone lets that through too.
+**When the queries cannot tell,** the job is red too, and the last line says how many documents to judge, or about how many more queries. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), as after a loss that failed before gate-v0.6.0. `|| [ $? -eq 3 ]` alone lets that through too.
 
 `search/groups.txt` names the [classes of searches](#groups) that must not break, which you write by hand. Without the file, leave `-groups` out.
 

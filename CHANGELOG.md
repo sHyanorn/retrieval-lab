@@ -8,7 +8,7 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 
 **What to do:**
 
-- **If your workflow lets status 3 through** with `|| [ $? -eq 3 ]`, change that line, or it lets such candidates through as well, a search that returns random results among them. This one stops at them: `|| { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It needs `-out report.json`.
+- **If your workflow lets status 3 through** with `|| [ $? -eq 3 ]`, change that line, or it lets such candidates through as well, a search that returns random results among them. This one stops at them: `|| { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It needs `-out report.json`. It lets fewer through than your line did with gate-v0.5.0, since it stops at every `cannot tell` with documents left to judge.
 - **If you get the new line,** judge the documents of `to_judge` in the report, from the top, add them to the qrels and run the same command again. The candidate then passes, fails, or needs more queries.
 - **If you threw a new search away** because the gate failed it on judgements made from the old one's results, gate it again.
 
@@ -17,6 +17,7 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 ### Changed
 
 - **A failure by the large drops or by the mean stands only if the candidate also fails with each unjudged document at the average grade of the judged ones at its place in the serving run.** Else the verdict is `cannot tell`, and the last line says how many documents to judge: `gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 137 of the 741 relevant ones in the baseline's; to_judge in the report lists 1276: judge the first 300 and gate again`. The rule holds back where more than 0.2 of the serving run's top 10 is unjudged. A lost `-must` query and missing results fail as before.
+- **Where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries,** where the qrels judge at least 80% of the serving run's top 10. They are in `to_judge`, and `more_queries` is 0 until none is left. The verdict is the same as before. In draws from five public collections this took half the judgements for each right verdict ([D116](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The errors for a run that lacks queries, for one whose order is in the ranks alone and for a TREC line with too many fields say what to write in JSON too.
 - The error for scores that rise with the rank says what to do where a higher score is better: list the documents from the highest score to the lowest. Only a distance is to be negated.
 - The binaries are built with Go 1.27.5. With Go up to 1.27.4 a made-up JSON file can take far more memory and time than its size ([GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)).

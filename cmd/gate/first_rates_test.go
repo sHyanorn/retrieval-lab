@@ -191,3 +191,54 @@ func TestFirstToJudge(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestStatedFirstToJudge holds D116's tables to the files, and "left first" to its
+// criteria on each dataset.
+func TestStatedFirstToJudge(t *testing.T) {
+	doc := strings.ReplaceAll(string(document(t, "docs/DECISIONS.md")), "\r\n", "\n")
+	five := make([][4]int, len(firstLines))
+	drawn := 0
+	row := func(name string, counted int, lines [][4]int) string {
+		row := fmt.Sprintf("  | %s | %d |", name, counted)
+		for _, c := range lines {
+			share := func(n int) float64 { return 100 * float64(n) / float64(counted) }
+			row += fmt.Sprintf(" %.1f%%, %.1f%%, %.1f%%, %.0f |", share(c[0]), share(c[1]), share(c[2]), float64(c[3])/float64(c[0]))
+		}
+		return row + "\n"
+	}
+	for i, name := range []string{"SciFact", "NFCorpus", "ArguAna", "SCIDOCS", "FiQA", "WANDS"} {
+		counted, lines, medians := 0, make([][4]int, len(firstLines)), ""
+		for _, f := range table(t, "first-"+strings.ToLower(name)+".tsv") {
+			if f[1] == "all" {
+				medians += fmt.Sprintf(" %s, %s, %s |", f[11], f[15], f[19])
+				continue
+			}
+			counted += count(t, f[7])
+			for l := range lines {
+				for j := range lines[l] {
+					lines[l][j] += count(t, f[8+4*l+j])
+				}
+			}
+		}
+		if i < len(fiveSets) {
+			drawn += counted
+			for l := range lines {
+				for j := range lines[l] {
+					five[l][j] += lines[l][j]
+				}
+			}
+		}
+		today, first := lines[0], lines[1]
+		if 100*(today[0]-first[0]) > counted || first[3]*today[0] >= today[3]*first[0] {
+			t.Errorf("%s: left first %v against today %v misses a criterion", name, first, today)
+		}
+		for _, row := range []string{row(name, counted, lines), "  | " + name + " |" + medians + "\n"} {
+			if !strings.Contains(doc, row) {
+				t.Errorf("docs/DECISIONS.md does not say %q", row)
+			}
+		}
+	}
+	if row := row("the first five", drawn, five); !strings.Contains(doc, row) {
+		t.Errorf("docs/DECISIONS.md does not say %q", row)
+	}
+}

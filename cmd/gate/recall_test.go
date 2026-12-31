@@ -334,6 +334,61 @@ func TestFewerPassagesOnPurpose(t *testing.T) {
 	}
 }
 
+// The Recalls of the first run handed round among the queries add up to another last
+// place, in all and in the group. The change is 0 in the report and in every line,
+// and a floor of 0 leaves the accepted loss to -max-loss. The share missed is 0 too
+// where every query finds all that it has.
+func TestAChangeOfZero(t *testing.T) {
+	var q, group strings.Builder
+	run := func(found ...int) string {
+		var r strings.Builder
+		for i, n := range found {
+			for p := range 3 {
+				doc := fmt.Sprintf("d%d", p)
+				if p >= n {
+					doc = fmt.Sprintf("x%d", p)
+				}
+				fmt.Fprintf(&r, "q%d Q0 %s %d %d t\n", i, doc, p+1, 9-p)
+			}
+		}
+		return r.String()
+	}
+	for i := range 6 {
+		for p := range 3 {
+			fmt.Fprintf(&q, "q%d 0 d%d 1\n", i, p)
+		}
+		if i%2 == 1 {
+			fmt.Fprintf(&group, "q%d\todd\n", i)
+		}
+	}
+	f := files(t, map[string]string{"qrels": q.String(), "groups": group.String(), "baseline": run(1, 3, 2, 3, 0, 1), "candidate": run(0, 3, 2, 1, 1, 3)})
+	code, rep, summary := gateRun(t, f, "-baseline", f["candidate"], "-groups", f["groups"], "-metric", "recall@3", "-max-loss", "0")
+	if code != 3 {
+		t.Fatalf("exit %d\n%s", code, summary)
+	}
+	for name, v := range map[string]float64{
+		"change": rep.Change, "judged_only": rep.JudgedOnly.Change, "rebuild_floor": rep.RebuildFloor.Change, "max_loss": rep.MaxLoss,
+		"group": rep.Groups[0].Change, "group's rebuild_floor": rep.Groups[0].RebuildFloor.Change,
+	} {
+		if v != 0 {
+			t.Errorf("%s is %g", name, v)
+		}
+	}
+	if strings.Contains(summary, "-0.0000") || !strings.Contains(summary, "accepted (-max-loss 0)") {
+		t.Errorf("the summary:\n%s", summary)
+	}
+
+	var all, base, cand strings.Builder
+	for i := range 6 {
+		fmt.Fprintf(&all, "q%d 0 d 1\n", i)
+		fmt.Fprintf(&base, "q%[1]d Q0 d 1 2 t\nq%[1]d Q0 x 2 1 t\n", i)
+		fmt.Fprintf(&cand, "q%[1]d Q0 d 1 2 t\nq%[1]d Q0 y 2 1 t\n", i)
+	}
+	if _, _, summary := gateRun(t, files(t, map[string]string{"qrels": all.String(), "baseline": base.String(), "candidate": cand.String()}), "-metric", "recall@2"); !strings.Contains(summary, "the share missed rise from 0.0000 to 0.0500") {
+		t.Errorf("nothing missed:\n%s", summary)
+	}
+}
+
 // Where Recall@k cannot reach 1 the summary says how high it can, and the share
 // missed counts from there.
 func TestHighestRecallOfTheQrels(t *testing.T) {

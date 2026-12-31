@@ -1467,3 +1467,11 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - With qrels that judge wrong documents too, the made-up ones are documents that nobody has judged, and D100 can turn the failure into `cannot tell` and list them in `to_judge`. docs/GATE.md therefore says to give them the grade 0
 - Tested: `TestFewerPassagesOnPurpose` has a candidate that loses what stood at place 4 in 10 of 100 queries. It passes at recall@3 and fails at recall@5 once it is filled
 - Not taken: filling a short run in the gate, which would take a run that was cut by mistake for one that is short on purpose
+
+## D124 A change of 0 is 0
+- Date: 2026-12-31
+- Known: a mean is a sum of floating-point numbers, and the same numbers in another order can give another last place. Where a candidate has the serving run's scores at other queries, the report said `"change": -1.11e-16` and the summary `-0.0000`
+- Where: the change of the whole, of a group and on judged documents only; the change of the rebuild floor, of the whole and of a group; `max_loss`, which with `-max-loss 0` took such a floor for the accepted loss; and the share missed of a pass or `cannot tell` with Recall, which began at -0.0000 where every query found all that it has
+- Decision: two means that differ by no more than 1e-12 differ by 0. The last places of such means are near 1e-16. A change of 0.0001 in the score of one query moves the mean by more than 1e-12 with fewer than 100 million queries
+- No verdict changes: the gate compares the change and the accepted loss at four decimals, and the interval with a margin of 1e-9
+- A small true change still prints as -0.0000 in a line and with all its places in the report

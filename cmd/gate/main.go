@@ -1408,12 +1408,21 @@ func (b *baselines) floor(drop float64) *floor {
 			if n > fl.WorseByDrop {
 				fl.WorseByDrop, fl.From, fl.To = n, paths[i], paths[j]
 			}
-			if c := means[j] - means[i]; c < fl.Change {
+			if c := difference(means[i], means[j]); c < fl.Change {
 				fl.Change, fl.ChangeFrom, fl.ChangeTo = c, paths[i], paths[j]
 			}
 		}
 	}
 	return fl
+}
+
+// difference is the change from one mean to another, and 0 where they differ by no more
+// than sums of the same numbers do that are taken in another order.
+func difference(from, to float64) float64 {
+	if d := to - from; math.Abs(d) > 1e-12 {
+		return d
+	}
+	return 0
 }
 
 // summarize computes the summary of pairs, which are in query ID order, with
@@ -1449,7 +1458,7 @@ func summarize(pairs []pair, drop, tail float64) summary {
 	}
 	n := float64(len(pairs))
 	s.Baseline, s.Candidate = s.Baseline/n, s.Candidate/n
-	s.Change = s.Candidate - s.Baseline
+	s.Change = difference(s.Baseline, s.Candidate)
 	// The paired t interval within [-1, 1], the range of a change in nDCG@k,
 	// which is the interval of one query.
 	s.Interval = [2]float64{-1, 1}
@@ -1815,7 +1824,8 @@ func reason(rep report) string {
 	}
 	out := fmt.Sprintf("the average search changed by %+.4f, the 95%% interval reaches down to %+.4f, and a loss of at most %.4f is accepted (%s)", rep.Change, rep.Interval[0], rep.MaxLoss, rep.accepted)
 	if rep.Metric != "" { // near a Recall of 1 a small loss is a large share of the misses (D106)
-		out += fmt.Sprintf(", which lets the share missed rise from %.4f to %.4f", rep.recall.most-rep.Baseline, rep.recall.most-rep.Baseline+rep.MaxLoss)
+		missed := difference(rep.Baseline, rep.recall.most)
+		out += fmt.Sprintf(", which lets the share missed rise from %.4f to %.4f", missed, missed+rep.MaxLoss)
 	}
 	if rep.Verdict == cannotTell {
 		if rep.MoreQueries == 0 {

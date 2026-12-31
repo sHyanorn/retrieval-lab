@@ -6,8 +6,9 @@ Shopping Queries Dataset (https://github.com/amazon-science/esci-data, Apache li
 the four files of the split test of https://huggingface.co/datasets/tasksource/esci as test-0.parquet to
 test-3.parquet. MODEL holds onnx/model_qint8_avx512_vnni.onnx and tokenizer.json of
 sentence-transformers/all-MiniLM-L6-v2, both in the one directory. All are checked against their SHA-256.
-WORK gets the qrels in BEIR's layout and in TREC's, the six TREC runs of at most 100 products a query, and
-the vectors, with which a run that was stopped goes on. bin/eval, which `make build` builds, scores the runs.
+WORK gets the qrels in BEIR's layout and in TREC's, the six TREC runs of at most 100 products a query, the
+texts of the queries in queries.json, and the vectors, with which a run that was stopped goes on. bin/eval,
+which `make build` builds, scores the runs.
 
 Writes results/gate-verdicts/SET-queries.tsv (or OUT), with - for a query for which a system found nothing.
 The int8 model's kernels, and so the last digits of the vectors' scores, depend on the CPU.
@@ -17,6 +18,7 @@ usage: uv run --no-project --python 3.12 --with bm25s==0.3.17,PyStemmer==3.2.1,o
 """
 
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -160,6 +162,8 @@ def main(dataset, data, model, work, out=None):
             g.write(f"{q} 0 {p} {grade}\n")
 
     asked = list(queries.values())
+    with open(os.path.join(work, "queries.json"), "w", encoding="utf-8") as f:
+        json.dump(queries, f)
     runs = {system: bm25(t.tolist(), asked) for system, t in texts.items()}
     _, second, third = texts
     runs["dense"] = dense(texts["title"].tolist(), asked, checked(model, "model_qint8_avx512_vnni.onnx"), checked(model, "tokenizer.json"), work)

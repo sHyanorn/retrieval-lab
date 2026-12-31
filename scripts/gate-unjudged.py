@@ -2,8 +2,8 @@
 
 DATA is the directory of one dataset as scripts/data.sh unpacks it, and MODEL that of scripts/gate-products.py,
 whose BM25, dense search and fusion this uses. WORK gets the runs, 100 documents a query, the qrels in TREC's
-layout, and the vectors, with which a run that was stopped goes on. A document whose ID is the query's is left
-out, as in the runs of the repository (ArguAna). WANDS' runs are those that scripts/gate-products.py writes.
+layout, the texts of the queries in queries.json, and the vectors, with which a run that was stopped goes on. A
+document whose ID is the query's is left out, as in the runs of the repository (ArguAna). WANDS' runs are those that scripts/gate-products.py writes.
 
 usage: uv run --no-project --python 3.12 --with bm25s==0.3.17,PyStemmer==3.2.1,onnxruntime==1.32.0,tokenizers==0.23.3,numpy==2.5.5,pandas==3.1.2,pyarrow==27.0.0,scikit-learn==1.9.1 \\
     python -I scripts/gate-unjudged.py DATA MODEL WORK
@@ -53,6 +53,8 @@ def main(data, model, work):
     with open(os.path.join(data, "queries.jsonl"), encoding="utf-8") as f:
         queries = {q["_id"]: q["text"] for q in map(json.loads, f) if q["_id"] in qrels}
     asked = list(queries.values())
+    with open(os.path.join(work, "queries.json"), "w", encoding="utf-8") as f:
+        json.dump(queries, f)
 
     tfidf = TfidfVectorizer(stop_words="english", sublinear_tf=True, dtype=np.float32)
     documents = tfidf.fit_transform(texts)

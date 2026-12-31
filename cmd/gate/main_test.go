@@ -1152,6 +1152,8 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		{"timed out", second(`"timed_out":false`, `"timed_out":true`), "queries", part},
 		{"a shard failed", second(`"failed":0`, `"failed":1`), "queries", part},
 		{"a document twice", second(`"_id":"4983"`, `"_id":"d3"`), "queries", "document d3 listed twice for query q5\n"},
+		{"a number for an ID", second(`"_id":"4983"`, `"_id":4983`), "queries", "query q5 has a document whose _id is 4983; write it as text, as the engine does, such as \"_id\": \"4983\"\n"},
+		{"no ID", second(`"_id":"4983",`, ``), "queries", "query q5 has a document whose _id is missing; write it as text, as the engine does, such as \"_id\": \"4983\"\n"},
 		{"a cluster skipped", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":1,"running":0,"partial":0,"failed":0},"status":200`), "queries", cluster},
 		{"a cluster in part", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":1,"failed":0},"status":200`), "queries", cluster},
 		{"a cluster failed", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":0,"failed":1},"status":200`), "queries", cluster},

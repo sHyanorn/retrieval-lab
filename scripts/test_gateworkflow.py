@@ -1,13 +1,14 @@
 """The GitHub Actions workflow of docs/GATE.md, In CI, run as it is written there, with a candidate that
-passes, one that fails and one of which the queries cannot tell, and with the line that lets the last through,
-but not a loss that nobody has judged.
+passes, one that fails and one of which the queries cannot tell, with the line that lets the last through,
+but not a loss that nobody has judged, and with searches that fail before the gate runs.
 
 GitHub runs a step's script with bash -e, skips the steps after a failed one but for those with
 if: always(), runs one with if: failure() after a failed one alone, and fails the job when a step fails;
-run_job does the same and refuses a key it does not know. A bare clone of this checkout with the version's tag on HEAD stands in for GitHub, so go install
+run_job does the same, gives the text of the file that a step uploads as its output, and refuses a key it does not know. A bare clone of this checkout with the version's tag on HEAD stands in for GitHub, so go install
 builds this commit's gate under the version that the document names.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -30,11 +31,17 @@ def run_job(steps, cwd, env):
     for s in steps:
         when = s.get("if", "success()")
         assert set(s) <= {"uses", "with", "name", "if", "run"} and when in ("success()", "failure()", "always()"), s
-        if "uses" in s:  # the checkout is cwd, and Go is installed
-            assert re.fullmatch(r"actions/(checkout|setup-go)@v\d+", s["uses"]), s
-        elif when == "always()" or failed == (when == "failure()"):
+        if re.fullmatch(r"actions/(checkout|setup-go)@v\d+", s.get("uses", "")):  # the checkout is cwd, and Go is installed
+            continue
+        if when != "always()" and failed != (when == "failure()"):
+            continue
+        if "uses" in s:
+            assert re.fullmatch(r"actions/upload-artifact@v\d+", s["uses"]) and s["with"]["if-no-files-found"] == "ignore", s
+            file = cwd / s["with"]["path"]
+            done[s["name"]] = 0, file.read_text(encoding="utf-8") if file.exists() else ""
+        else:
             (cwd / "step.sh").write_text(s["run"], encoding="utf-8")
-            step = subprocess.run(["bash", "-e", "step.sh"], cwd=cwd, env=env, check=False, stdout=subprocess.PIPE, text=True)
+            step = subprocess.run(["bash", "-e", "step.sh"], cwd=cwd, env=env, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             done[s.get("name", s["run"])] = step.returncode, step.stdout
             failed = failed or step.returncode != 0
     return done
@@ -95,7 +102,21 @@ def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdic
     # A red job has the summary's last line as its annotation, and a green one none.
     said = done.get("Say why on the pull request", (0, ""))[1]
     assert said == ("" if status == 0 else "::error::" + text.splitlines()[-1].removeprefix("    ") + "\n")
+    # The documents that the last line asks to judge are in the file that the run keeps.
+    assert len(json.loads(done["Keep the report"][1])["to_judge"]) == (40 if "documents that nobody has judged" in verdict else 0)
     assert "    " + verdict in text and "    gate: group part numbers: 8 queries, " in text
     # go install writes the tag's commit into the binary, which -version prints.
     version = subprocess.run(["gate", "-version"], env=env, check=True, capture_output=True, text=True).stdout
     assert version == f"{tag}, commit {git('-C', REPO, 'rev-parse', 'HEAD')[:12]}\n"
+
+
+def test_searches_fail(tmp_path, installed):
+    """Where the script of the searches fails, the steps after it say nothing of a summary that is not there."""
+    steps, _, env = installed
+    summary = tmp_path / "step-summary.md"
+    (tmp_path / "search").mkdir()
+    (tmp_path / "search" / "run-queries.sh").write_text("#!/bin/sh\necho no engine >&2\nexit 7\n")
+    (tmp_path / "search" / "run-queries.sh").chmod(0o755)
+    done = run_job(steps, tmp_path, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
+    assert done.pop("search/run-queries.sh > candidate.run") == (7, "no engine\n") and "Gate" not in done and not summary.exists()
+    assert [done[name] for name in ("Say why on the pull request", "Show the gate's summary", "Keep the report")] == [(0, "")] * 3

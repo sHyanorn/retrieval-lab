@@ -1154,3 +1154,10 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the summary has a line when the two runs are cut at different depths. A run is cut at the most documents of a query, where half of the queries or more have that many. A search that finds fewer documents ends at another number for each query and has no line
 - Decision, the depths differ clearly when one is at least twice the other, and the larger reaches `-k`. Below that every document of both runs is in the top k. No verdict reads this, since the same search may be saved in both ways without a loss
 - Decision, docs/GATE.md says that the places in `fell` are trec_eval's where scores are equal
+
+## D118 The workflow keeps the report, and small repairs
+- Date: 2026-12-31
+- Decision, the workflow of docs/GATE.md uploads `report.json`. The last line of the summary asks to judge the documents of `to_judge`, and the runner's disk goes away with the job. An error of the gate writes no report, and then the step uploads nothing
+- Decision, where the script of the searches fails, the two steps on the summary do nothing. They wrote an empty `::error::` and complaints about a missing file, beside the script's own error
+- Decision, an `_msearch` with an `_id` that is no text is an error that names the query and shows what to write. The engines send text, so this comes from a script that wrote the answer anew. It is not read as text: a number may have lost its leading zeros (D086)
+- Decision, docs/GATE.md names a sign of a misspelt field name: the relevant documents that fell are nearly all in no place of the candidate's run. Such a candidate fails too once the list is judged, but a look at the query costs less

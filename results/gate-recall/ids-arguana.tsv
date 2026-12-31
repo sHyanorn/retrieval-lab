@@ -1,0 +1,7 @@
+set	baseline_chunks	candidate_chunks	ids	qrels_of	k	queries	draws	said
+arguana	-	-	-	-	10	30	1500	0
+arguana	-	-	-	-	10	100	1500	0
+arguana	-	-	-	-	10	300	1500	0
+arguana	-	-	-	-	20	30	1500	0
+arguana	-	-	-	-	20	100	1500	0
+arguana	-	-	-	-	20	300	1500	0

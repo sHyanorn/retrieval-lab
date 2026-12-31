@@ -1,0 +1,7 @@
+set	baseline_chunks	candidate_chunks	ids	qrels_of	k	queries	draws	said
+scidocs	-	-	-	-	10	30	1500	243
+scidocs	-	-	-	-	10	100	1500	246
+scidocs	-	-	-	-	10	300	1500	233
+scidocs	-	-	-	-	20	30	1500	186
+scidocs	-	-	-	-	20	100	1500	192
+scidocs	-	-	-	-	20	300	1500	197

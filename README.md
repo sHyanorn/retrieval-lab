@@ -15,7 +15,7 @@ The repository also holds [a study of hybrid search and HNSW](#study-hybrid-sear
 Go 1.27.3 or later installs it into `$(go env GOPATH)/bin`. Without Go, take a [binary](docs/GATE.md#install).
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
 ```
 
 This makes up 40 queries, their right answers, and what the serving search and its candidate found, in bash or zsh:
@@ -70,6 +70,8 @@ The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-js
 | 1 | | An error, whose cause is printed |
 
 **Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.
+
+**For RAG, or a first stage before a reranker,** add `-metric recall@20`, with the number of passages that go into the prompt in place of 20. The gate then judges whether the right passages are among them, whatever their place, and a query breaks when it loses the last one. [Make the judged file](docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) from your questions and their answers.
 
 The candidate fails when one of these holds:
 

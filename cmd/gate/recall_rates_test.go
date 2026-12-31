@@ -1,0 +1,780 @@
+package main
+
+import (
+	"fmt"
+	"maps"
+	"math"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/sHyanorn/retrieval-lab/internal/eval"
+)
+
+var recallResults = filepath.Join("..", "..", "results", "gate-recall")
+
+// recallDepths are the depths at which Recall is measured: two of a prompt and
+// one of a first stage.
+var recallDepths = [3]int{10, 20, 100}
+
+// writeRecall writes a file of results/gate-recall.
+func writeRecall(t *testing.T, name, text string) {
+	t.Helper()
+	if err := os.MkdirAll(recallResults, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(recallResults, name), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// recallTable reads the lines of a file of results/gate-recall and the places of
+// its columns.
+func recallTable(t *testing.T, name string) ([][]string, map[string]int) {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(recallResults, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")
+	at := map[string]int{}
+	for i, name := range strings.Split(lines[0], "\t") {
+		at[name] = i
+	}
+	var out [][]string
+	for _, line := range lines[1:] {
+		out = append(out, strings.Split(line, "\t"))
+	}
+	return out, at
+}
+
+// TestRecallQueries writes results/gate-recall/SET-queries.tsv: for each query the
+// number of its relevant documents and, for each system, how many of them are in
+// its top 10, 20 and 100, or "-" where it found nothing. The systems are the six
+// runs that scripts/gate-unjudged.py or scripts/gate-products.py write into a
+// directory named SET. A directory without runs is a dataset as scripts/data.sh
+// unpacks it, whose systems are those of results/rerank/perquery:
+//
+//	RL_RECALL_QUERIES=../retrieval-lab-data/unjudged/fiqa go test -run TestRecallQueries -v ./cmd/gate
+func TestRecallQueries(t *testing.T) {
+	dir := os.Getenv("RL_RECALL_QUERIES")
+	if dir == "" {
+		t.Skip("set RL_RECALL_QUERIES to a directory of runs to count what each finds")
+	}
+	set := filepath.Base(dir)
+	rows, systems := map[string][]string{}, []string{}
+	var qrels eval.Qrels
+	if runs, err := filepath.Glob(filepath.Join(dir, "*.run")); err != nil || len(runs) > 0 {
+		c := readCollection(t, dir)
+		qrels, systems = c.full, c.systems
+		for _, s := range systems {
+			for i, qid := range c.qids {
+				cell := "-"
+				if hits := c.runs[s][i]; len(hits) > 0 {
+					var n [3]int
+					for place, h := range hits {
+						for j, k := range recallDepths {
+							if place < k && qrels[qid][h.DocID] > 0 {
+								n[j]++
+							}
+						}
+					}
+					cell = fmt.Sprintf("%d/%d/%d", n[0], n[1], n[2])
+				}
+				rows[qid] = append(rows[qid], cell)
+			}
+		}
+	} else {
+		if qrels, err = read(filepath.Join(dir, "qrels", "test.tsv"), eval.ReadQrels); err != nil {
+			t.Fatal(err)
+		}
+		stage := func(name string) []eval.StageQuery {
+			f, err := os.Open(filepath.Join("..", "..", "results", "rerank", "perquery", set+"."+name+".tsv"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close() //nolint:errcheck // read-only
+			qs, err := eval.ReadStageQueries(f)
+			if err != nil || len(qs) != len(qrels) {
+				t.Fatalf("%s: %d queries, want %d; %v", name, len(qs), len(qrels), err)
+			}
+			return qs
+		}
+		for _, first := range []string{"hybrid", "multifield"} {
+			// Where the first stage found nothing the reranker read no token.
+			empty := map[string]bool{}
+			for _, q := range stage(first + ".minilm-k100") {
+				empty[q.QID] = q.Tokens == 0
+			}
+			paths, err := filepath.Glob(filepath.Join("..", "..", "results", "rerank", "perquery", set+"."+first+"*.tsv"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range paths {
+				name := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), set+"."), ".tsv")
+				systems = append(systems, name)
+				for _, q := range stage(name) {
+					cell := "-"
+					if !empty[q.QID] {
+						found := func(depth int) int {
+							return int(math.Round(q.Recall[depth] * float64(relevantDocuments(qrels[q.QID]))))
+						}
+						cell = fmt.Sprintf("%d/%d/%d", found(0), found(1), found(3)) // eval.RecallDepths
+					}
+					rows[q.QID] = append(rows[q.QID], cell)
+				}
+			}
+		}
+	}
+	out := "qid\trelevant\t" + strings.Join(systems, "\t") + "\n"
+	for _, qid := range slices.Sorted(maps.Keys(qrels)) {
+		out += fmt.Sprintf("%s\t%d\t%s\n", qid, relevantDocuments(qrels[qid]), strings.Join(rows[qid], "\t"))
+	}
+	writeRecall(t, set+"-queries.tsv", out)
+}
+
+func relevantDocuments(judged map[string]int) int {
+	n := 0
+	for _, g := range judged {
+		if g > 0 {
+			n++
+		}
+	}
+	return n
+}
+
+// strata are the queries by the number of their relevant documents.
+var strata = []struct {
+	name        string
+	least, most int
+}{{"one", 1, 1}, {"two to five", 2, 5}, {"more than five", 6, math.MaxInt}}
+
+// recallOptions are the gate's with -metric recall@k.
+func recallOptions(t *testing.T, k int) options {
+	t.Helper()
+	opt := defaults()
+	if err := opt.setMetric(fmt.Sprintf("recall@%d", k)); err != nil {
+		t.Fatal(err)
+	}
+	return opt
+}
+
+// TestRecallRates measures how often each verdict comes with -metric, as D110
+// registers it, from the files of TestRecallQueries, and writes
+// results/gate-recall/SET.tsv. A line has a stratum of the queries, a depth, a
+// kind of candidate, the baseline and the system that the candidate comes from,
+// the baseline's Recall, the number of queries in a draw, the draws, those that
+// pass and those that fail, and the same by nDCG's rule on the same numbers. The
+// kinds, each of which changes the mean by 5% of the baseline's or not at all:
+//
+//   - worse: each query takes the results of a system whose Recall is at least 5%
+//     lower with the probability that makes the loss 5%, and else the baseline's
+//   - better: the same with a system whose Recall is at least 5% higher
+//   - equal: the two systems change places for a query with probability 1/2
+//   - lost: a query loses all its relevant documents with probability 5%
+//   - holes: each relevant document is gone with probability 5%, as from an index
+//     that lacks a part of the corpus
+//
+// With one relevant document a query, lost and holes are the same:
+//
+//	RL_RECALL_RATES=fiqa go test -run TestRecallRates -v ./cmd/gate
+func TestRecallRates(t *testing.T) {
+	set := os.Getenv("RL_RECALL_RATES")
+	if set == "" {
+		t.Skip("set RL_RECALL_RATES to a set of results/gate-recall to measure the rates of D110")
+	}
+	const draws, change = 1000, 0.05
+	rows, at := recallTable(t, set+"-queries.tsv")
+	systems := slices.DeleteFunc(slices.Sorted(maps.Keys(at)), func(s string) bool { return s == "qid" || s == "relevant" })
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, stratum := range strata {
+		var relevant []float64
+		found := map[string][][3]float64{}
+		for _, f := range rows {
+			n, err := strconv.Atoi(f[at["relevant"]])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n < stratum.least || n > stratum.most {
+				continue
+			}
+			relevant = append(relevant, float64(n))
+			for _, s := range systems {
+				v := [3]float64{nothing, nothing, nothing}
+				if f[at[s]] != "-" {
+					if _, err := fmt.Sscanf(f[at[s]], "%g/%g/%g", &v[0], &v[1], &v[2]); err != nil {
+						t.Fatal(err)
+					}
+				}
+				found[s] = append(found[s], v)
+			}
+		}
+		if len(relevant) < 100 {
+			continue
+		}
+		for depth, k := range recallDepths {
+			opt := recallOptions(t, k)
+			recall := func(s string, q int) float64 { return found[s][q][depth] / relevant[q] }
+			mean := map[string]float64{}
+			for _, s := range systems {
+				for q := range relevant {
+					mean[s] += recall(s, q) / float64(len(relevant))
+				}
+			}
+			measure := func(kind, x, y string, query func(r *rand.Rand, q int) (base, cand float64)) {
+				for _, n := range []int{50, 100, 300, 1000} {
+					key := fmt.Sprintf("%s\t%s\t%d\t%s\t%s\t%s\t%.4f\t%d\t%d", set, stratum.name, k, kind, x, y, mean[x], n, draws)
+					cells.run(key, func(r *rand.Rand) []int {
+						counts := make([]int, 4)
+						base, cand := make([]float64, n), make([]float64, n)
+						for range draws {
+							for i := range base {
+								base[i], cand[i] = query(r, r.IntN(len(relevant)))
+							}
+							for i, opt := range []options{opt, defaults()} {
+								switch judgeScores(base, cand, nil, opt).Verdict {
+								case pass:
+									counts[2*i]++
+								case fail:
+									counts[2*i+1]++
+								}
+							}
+						}
+						return counts
+					})
+				}
+			}
+			for _, x := range systems {
+				for _, y := range systems {
+					if gain := mean[y]/mean[x] - 1; x != y && math.Abs(gain) >= change {
+						measure(map[bool]string{true: "better", false: "worse"}[gain > 0], x, y, func(r *rand.Rand, q int) (float64, float64) {
+							if r.Float64() < change/math.Abs(gain) {
+								return recall(x, q), recall(y, q)
+							}
+							return recall(x, q), recall(x, q)
+						})
+					}
+					if x < y {
+						measure("equal", x, y, func(r *rand.Rand, q int) (float64, float64) {
+							if r.IntN(2) == 0 {
+								return recall(x, q), recall(y, q)
+							}
+							return recall(y, q), recall(x, q)
+						})
+					}
+				}
+				measure("lost", x, "-", func(r *rand.Rand, q int) (float64, float64) {
+					if r.Float64() < change {
+						return recall(x, q), 0
+					}
+					return recall(x, q), recall(x, q)
+				})
+				if stratum.most == 1 {
+					continue
+				}
+				measure("holes", x, "-", func(r *rand.Rand, q int) (float64, float64) {
+					left := 0
+					for range int(found[x][q][depth]) {
+						if r.Float64() >= change {
+							left++
+						}
+					}
+					return recall(x, q), float64(left) / relevant[q]
+				})
+			}
+		}
+	}
+	cells.wg.Wait()
+	out := "dataset\tstratum\tk\tkind\tbaseline\tcandidate\tmean\tqueries\tdraws\tpassed\tfailed\tndcg_passed\tndcg_failed\n"
+	for _, line := range cells.lines {
+		out += *line + "\n"
+	}
+	writeRecall(t, set+".tsv", out)
+}
+
+// TestRecallUnjudged counts by the criteria of D100 what its rule does with
+// -metric (D109), on the runs of D100: the draws of 100 and 300 queries that fail
+// for each ordered pair of two systems, for the exchange of the two and for random
+// documents in place of every result, and how many of these failures the rule
+// turns into "cannot tell". The qrels are those of the dataset, "given", or judge
+// the baseline's top k alone, "top". It writes
+// results/gate-recall/unjudged-SET.tsv:
+//
+//	RL_RECALL_UNJUDGED=../retrieval-lab-data/unjudged/fiqa go test -run TestRecallUnjudged -v ./cmd/gate
+func TestRecallUnjudged(t *testing.T) {
+	dir := os.Getenv("RL_RECALL_UNJUDGED")
+	if dir == "" {
+		t.Skip("set RL_RECALL_UNJUDGED to a directory of runs to measure the rates of D109")
+	}
+	c := readCollection(t, dir)
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	random := rand.New(rand.NewPCG(109, 1))
+	for _, k := range []int{10, 20} {
+		opt := recallOptions(t, k)
+		full := opt.gains(c.full)
+		top := func(hits []eval.Hit) []eval.Hit { return hits[:min(k, len(hits))] }
+		measure := func(x, y, side string, one, other [][]eval.Hit) {
+			var pairs []pair
+			for i, qid := range c.qids {
+				pairs = append(pairs, pair{qid, opt.score(full[qid], one[i]), opt.score(full[qid], other[i])})
+			}
+			sum := summarize(pairs, lostAll, level)
+			if side == "" {
+				side = sideOf(sum)
+			}
+			for _, judged := range []string{"top", "given"} {
+				for _, n := range []int{100, 300} {
+					key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d\t%d", c.name, x, y, side, sum.Baseline, sum.Change, judged, k, n, cellDraws)
+					cells.run(key, func(r *rand.Rand) []int {
+						counts := make([]int, 2)
+						for range cellDraws {
+							gains, base, cand := eval.Qrels{}, eval.Run{}, eval.Run{}
+							qids, pairs, unjudged := drawIDs[:n], make([]pair, n), 0.0
+							for i, id := range qids {
+								q := r.IntN(len(c.qids))
+								b, d := one[q], other[q]
+								if side == "equal" && r.IntN(2) == 0 {
+									b, d = d, b
+								}
+								gains[id], base[id], cand[id] = full[c.qids[q]], top(b), top(d)
+								if judged == "top" {
+									gains[id] = map[string]int{}
+									for _, h := range base[id] {
+										gains[id][h.DocID] = full[c.qids[q]][h.DocID]
+									}
+								}
+								if len(base[id]) == 0 {
+									unjudged++
+								} else {
+									unjudged += unjudgedShare(gains[id], base[id])
+								}
+								pairs[i] = pair{id, opt.score(gains[id], base[id]), opt.score(gains[id], cand[id])}
+							}
+							lacks := unanswered(gains, cand)
+							if compare(pairs, nil, nil, lacks, nil, opt).Verdict != fail {
+								continue
+							}
+							counts[0]++
+							if unjudged/float64(n) > mostUnjudged {
+								continue
+							}
+							supposed := supposing(gains, base, toJudge(qids, gains, base, cand, nil, k), k)
+							for i, id := range qids {
+								if len(cand[id]) > 0 {
+									pairs[i].Baseline, pairs[i].Candidate = opt.score(supposed[id], base[id]), opt.score(supposed[id], cand[id])
+								}
+							}
+							if compare(pairs, nil, nil, lacks, nil, opt).Verdict != fail {
+								counts[1]++
+							}
+						}
+						return counts
+					})
+				}
+			}
+		}
+		for _, x := range c.systems {
+			for _, y := range c.systems {
+				if x != y {
+					measure(x, y, "", c.runs[x], c.runs[y])
+				}
+				if x < y {
+					measure(x, y, "equal", c.runs[x], c.runs[y])
+				}
+			}
+			measure(x, "random", "broken", c.runs[x], c.broken(random, c.runs[x], 1))
+		}
+	}
+	cells.wg.Wait()
+	out := "dataset\tbaseline\tcandidate\ttruth\tmean\tchange\tjudged\tk\tqueries\tdraws\tfailed\tturned\n"
+	for _, line := range cells.lines {
+		out += *line + "\n"
+	}
+	writeRecall(t, "unjudged-"+c.name+".tsv", out)
+}
+
+// chunked is what scripts/gate-chunks.py writes for one way to cut the articles:
+// the relevant chunks and the three runs, whose IDs are the article and the
+// chunk's number, and what a chunk is called by its number, its text and its place.
+type chunked struct {
+	qrels eval.Qrels
+	runs  map[string]eval.Run
+	names map[string]map[string]string
+}
+
+// chunkIDs are the ways to name a chunk, by the columns of ids.tsv.
+var chunkIDs = []string{"number", "text", "place"}
+
+func readChunked(t *testing.T, dir string) chunked {
+	t.Helper()
+	c := chunked{runs: map[string]eval.Run{}, names: map[string]map[string]string{}}
+	var err error
+	if c.qrels, err = read(filepath.Join(dir, "qrels.txt"), eval.ReadQrels); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{"bm25", "dense", "hybrid"} {
+		run, err := read(filepath.Join(dir, s+".run"), eval.ReadRun)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for qid, hits := range run {
+			run[qid] = eval.Ranked(hits)
+		}
+		c.runs[s] = run
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "ids.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(string(b)) {
+		f := strings.Split(strings.TrimSpace(line), "\t")
+		for i, kind := range chunkIDs {
+			if c.names[kind] == nil {
+				c.names[kind] = map[string]string{}
+			}
+			c.names[kind][f[0]] = f[i]
+		}
+	}
+	return c
+}
+
+// TestRecallIDs counts how often the gate says that the document IDs may have
+// changed (D108), over all pairs of two systems, and writes
+// results/gate-recall/ids-SET.tsv. In a directory of scripts/gate-unjudged.py or
+// scripts/gate-products.py no ID changed. In one of scripts/gate-chunks.py a line
+// has the way in which the documents were cut for the baseline and for the
+// candidate, the way in which the chunks are named, and whose chunks the qrels
+// judge:
+//
+//	RL_RECALL_IDS=../retrieval-lab-data/squad-train go test -run TestRecallIDs -v ./cmd/gate
+func TestRecallIDs(t *testing.T) {
+	dir := os.Getenv("RL_RECALL_IDS")
+	if dir == "" {
+		t.Skip("set RL_RECALL_IDS to a directory of runs to measure the rates of D108")
+	}
+	const draws = 50 // for each pair of systems
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	// measure adds the lines of the pairs of the runs of one and other, whose
+	// documents have the names that name gives.
+	measure := func(key string, qrels eval.Qrels, one, other map[string]eval.Run, same bool, name func(run int, doc string) string) {
+		qids := slices.Sorted(maps.Keys(qrels))
+		for _, k := range []int{10, 20} {
+			opt := recallOptions(t, k)
+			gains := opt.gains(qrels)
+			for _, n := range []int{30, 100, 300} {
+				cells.run(fmt.Sprintf("%s\t%d\t%d", key, k, n), func(r *rand.Rand) []int {
+					tries, said := 0, 0
+					for _, x := range slices.Sorted(maps.Keys(one)) {
+						for _, y := range slices.Sorted(maps.Keys(other)) {
+							if same && x == y {
+								continue
+							}
+							for range draws {
+								tops, s := [2]eval.Run{{}, {}}, summary{}
+								for _, i := range r.Perm(len(qids))[:n] {
+									qid := qids[i]
+									for j, run := range []eval.Run{one[x], other[y]} {
+										hits := run[qid]
+										for _, h := range hits[:min(k, len(hits))] {
+											tops[j][qid] = append(tops[j][qid], eval.Hit{DocID: name(j, h.DocID)})
+										}
+									}
+									s.Baseline += opt.score(gains[qid], tops[0][qid]) / float64(n)
+									s.Candidate += opt.score(gains[qid], tops[1][qid]) / float64(n)
+								}
+								if tries++; otherIDs(s, tops[0], tops[1], k) != "" {
+									said++
+								}
+							}
+						}
+					}
+					return []int{tries, said}
+				})
+			}
+		}
+	}
+	set := filepath.Base(dir)
+	if _, err := os.Stat(filepath.Join(dir, "questions.tsv")); err != nil {
+		c := readCollection(t, dir)
+		runs := map[string]eval.Run{}
+		for _, s := range c.systems {
+			runs[s] = eval.Run{}
+			for i, qid := range c.qids {
+				runs[s][qid] = c.runs[s][i]
+			}
+		}
+		measure(set+"\t-\t-\t-\t-", c.full, runs, runs, true, func(_ int, doc string) string { return doc })
+	} else {
+		cuts := []string{"400-0", "400-100", "800-0"}
+		all := map[string]chunked{}
+		for _, cut := range cuts {
+			all[cut] = readChunked(t, filepath.Join(dir, cut))
+		}
+		for _, a := range cuts {
+			for _, b := range cuts {
+				for _, kind := range chunkIDs {
+					names := [2]map[string]string{all[a].names[kind], all[b].names[kind]}
+					for of, whose := range []string{"baseline", "candidate"} {
+						if a == b && of == 1 {
+							continue // the same qrels
+						}
+						qrels := eval.Qrels{}
+						for qid, judged := range all[[]string{a, b}[of]].qrels {
+							qrels[qid] = map[string]int{}
+							for doc, g := range judged {
+								qrels[qid][names[of][doc]] = g
+							}
+						}
+						measure(strings.Join([]string{set, a, b, kind, whose}, "\t"), qrels, all[a].runs, all[b].runs, a == b, func(run int, doc string) string { return names[run][doc] })
+					}
+				}
+			}
+		}
+	}
+	cells.wg.Wait()
+	out := "set\tbaseline_chunks\tcandidate_chunks\tids\tqrels_of\tk\tqueries\tdraws\tsaid\n"
+	for _, line := range cells.lines {
+		out += *line + "\n"
+	}
+	writeRecall(t, "ids-"+set+".tsv", out)
+}
+
+// recallCount is the sum of some lines of results/gate-recall: draws, those that
+// pass and fail, the same by nDCG's rule, the lines, and the highest share of one
+// line that passes.
+type recallCount struct {
+	n     [5]float64
+	lines int
+	most  float64
+}
+
+// passes, open and fails are the shares of the three verdicts, by nDCG's rule for 1.
+func (c recallCount) passes(rule int) string { return share(c.n[1+2*rule], c.n[0]) }
+func (c recallCount) fails(rule int) string  { return share(c.n[2+2*rule], c.n[0]) }
+func (c recallCount) open(rule int) string {
+	return share(c.n[0]-c.n[1+2*rule]-c.n[2+2*rule], c.n[0])
+}
+
+// share is n of all in percent, with one decimal below 10.
+func share(n, of float64) string {
+	if p := 100 * n / of; p < 9.95 {
+		return fmt.Sprintf("%.1f%%", p)
+	}
+	return fmt.Sprintf("%.0f%%", 100*n/of)
+}
+
+// recallRates adds up the lines of TestRecallRates for the sets that keep takes.
+func recallRates(t *testing.T, sets []string, keep func(stratum, k, kind, queries string) bool) recallCount {
+	t.Helper()
+	var c recallCount
+	for _, set := range sets {
+		rows, at := recallTable(t, set+".tsv")
+		for _, f := range rows {
+			if !keep(f[at["stratum"]], f[at["k"]], f[at["kind"]], f[at["queries"]]) {
+				continue
+			}
+			var v [5]float64
+			for i := range v {
+				var err error
+				if v[i], err = strconv.ParseFloat(f[at["draws"]+i], 64); err != nil {
+					t.Fatal(err)
+				}
+				c.n[i] += v[i]
+			}
+			c.lines, c.most = c.lines+1, max(c.most, v[1]/v[0])
+		}
+	}
+	return c
+}
+
+var recallMade = []string{"scifact", "arguana", "fiqa", "scidocs", "nfcorpus"}
+
+// smaller is whether a kind of candidate is 5% worse than its baseline.
+func smaller(kind string) bool { return kind == "worse" || kind == "lost" || kind == "holes" }
+
+// says requires the document at path to hold the text.
+func says(t *testing.T, path, text string) {
+	t.Helper()
+	if !strings.Contains(strings.ReplaceAll(string(document(t, path)), "\r\n", "\n"), text) {
+		t.Errorf("%s does not say\n%s", path, text)
+	}
+}
+
+// TestStatedRecallRule holds the numbers of D105 to the data that the rule was
+// made on.
+func TestStatedRecallRule(t *testing.T) {
+	if _, err := os.Stat(filepath.Join(recallResults, "nfcorpus.tsv")); err != nil {
+		t.Skip("NFCorpus is not counted yet")
+	}
+	const log = "docs/DECISIONS.md"
+	for _, row := range []struct{ kind, name string }{
+		{"lost", "5% worse, one query in twenty loses all"}, {"holes", "5% worse, one document in twenty is gone"}, {"worse", "5% worse, part of the queries from a worse system"},
+		{"equal", "equal, two systems mixed"}, {"better", "5% better, part of the queries from a better system"},
+	} {
+		line := "  | " + row.name + " |"
+		for _, n := range []string{"50", "100", "300", "1000"} {
+			c := recallRates(t, recallMade, func(_, _, kind, queries string) bool { return kind == row.kind && queries == n })
+			line += fmt.Sprintf(" %s, %s |", c.passes(0), c.passes(1))
+			if row.kind == "lost" && n == "50" {
+				says(t, log, fmt.Sprintf("passed by nDCG's rule in %s of the draws of 50 queries", c.passes(1)))
+			}
+		}
+		says(t, log, line+"\n")
+	}
+	same, other := idLines(t, "squad-train", ""), idLines(t, "squad-train", "new")
+	says(t, log, fmt.Sprintf("the line came in %d of %d draws with other chunks, whether the IDs are numbers, hashes of the text or places, and in %d of %d with the same chunks", other[1], other[0], same[1], same[0]))
+	fiqa, scidocs := idLines(t, "fiqa", ""), idLines(t, "scidocs", "")
+	says(t, log, fmt.Sprintf("the line comes in %s and %s of the draws below", share(float64(fiqa[1]), float64(fiqa[0])), share(float64(scidocs[1]), float64(scidocs[0]))))
+}
+
+// idLines are the draws of TestRecallIDs and those in which the gate says that
+// document IDs may have changed: with the same chunks for "", with other chunks for
+// "new", or of these with one kind of IDs.
+func idLines(t *testing.T, set, chunks string) [2]int {
+	t.Helper()
+	rows, at := recallTable(t, "ids-"+set+".tsv")
+	var sum [2]int
+	for _, f := range rows {
+		same := f[at["baseline_chunks"]] == f[at["candidate_chunks"]]
+		if same != (chunks == "") || !same && chunks != "new" && chunks != f[at["ids"]] {
+			continue
+		}
+		for i, name := range []string{"draws", "said"} {
+			n, err := strconv.Atoi(f[at[name]])
+			if err != nil {
+				t.Fatal(err)
+			}
+			sum[i] += n
+		}
+	}
+	return sum
+}
+
+// recallHeld are the sets that had no part in the rule (D110).
+var recallHeld = []string{"nq", "wands", "esci"}
+
+// missedRecall are the criteria of D108 to D111 that the counts miss, which
+// docs/GATE.md and docs/DECISIONS.md name.
+var missedRecall = map[string]bool{}
+
+// meets requires a registered criterion to be met, or to be one of missedRecall.
+func meets(t *testing.T, criterion string, met bool) {
+	t.Helper()
+	if met == missedRecall[criterion] {
+		t.Errorf("%s: met is %v", criterion, met)
+	}
+}
+
+// TestStatedRecallRates holds the tables of docs/GATE.md and docs/DECISIONS.md to
+// the counts of D110, and these to its criteria.
+func TestStatedRecallRates(t *testing.T) {
+	if _, err := os.Stat(filepath.Join(recallResults, "nq.tsv")); err != nil {
+		t.Skip("D108 and D110 are not measured yet")
+	}
+	for _, kind := range chunkIDs {
+		c := idLines(t, "squad-dev", kind)
+		meets(t, "D108, criterion 1, "+kind, float64(c[1]) >= 0.95*float64(c[0]))
+	}
+	c := idLines(t, "squad-dev", "")
+	meets(t, "D108, criterion 2", float64(c[1]) <= 0.01*float64(c[0]))
+	for _, s := range strata {
+		of := func(kinds func(string) bool, n string) recallCount {
+			return recallRates(t, recallHeld, func(stratum, _, kind, queries string) bool {
+				return stratum == s.name && kinds(kind) && (queries == n || n == "")
+			})
+		}
+		is := func(want string) func(string) bool { return func(kind string) bool { return kind == want } }
+		worst := 0.0
+		for _, row := range []struct {
+			name  string
+			kinds func(string) bool
+		}{{"5% worse", smaller}, {"no better and no worse", is("equal")}, {"5% better", is("better")}} {
+			line, before := fmt.Sprintf("| %s | %s |", s.name, row.name), fmt.Sprintf("  | %s | %s |", s.name, row.name)
+			for _, n := range []string{"50", "100", "300", "1000"} {
+				c := of(row.kinds, n)
+				line += fmt.Sprintf(" %s, %s, %s |", c.passes(0), c.open(0), c.fails(0))
+				before += fmt.Sprintf(" %s, %s, %s |", c.passes(1), c.open(1), c.fails(1))
+				passed, failed := c.n[1]/c.n[0], c.n[2]/c.n[0]
+				switch row.name {
+				case "5% worse":
+					worst = max(worst, passed)
+				case "5% better":
+					if n == "100" {
+						meets(t, "D110, criterion 2 at 100, "+s.name, passed >= 0.5)
+					}
+					if n == "300" {
+						meets(t, "D110, criterion 2 at 300, "+s.name, passed >= 0.8)
+					}
+					meets(t, "D110, criterion 3, better, "+s.name+", "+n, failed <= 0.01)
+				default:
+					meets(t, "D110, criterion 3, equal, "+s.name+", "+n, failed <= 0.05)
+				}
+			}
+			says(t, "docs/GATE.md", line+"\n")
+			says(t, "docs/DECISIONS.md", before+"\n")
+		}
+		all := of(smaller, "")
+		meets(t, "D110, criterion 1 over all, "+s.name, all.n[1] <= 0.025*all.n[0])
+		meets(t, "D110, criterion 1 at each, "+s.name, worst <= 0.04)
+	}
+}
+
+// TestStatedRecallUnjudged holds the table of D109 to the counts and these to the
+// criteria of D100: the draws of 100 queries that fail with the rule on unjudged
+// documents, in the dataset where it does worst, after those that fail without it.
+func TestStatedRecallUnjudged(t *testing.T) {
+	if _, err := os.Stat(filepath.Join(recallResults, "unjudged-fiqa.tsv")); err != nil {
+		t.Skip("D109 is not measured yet")
+	}
+	for _, judged := range []string{"top", "given"} {
+		for _, k := range []string{"10", "20"} {
+			line := fmt.Sprintf("  | %s, %s |", map[string]string{"top": "the baseline's top k", "given": "as they are"}[judged], k)
+			for _, truth := range []string{"better", "equal", "worse", "broken"} {
+				var worst, before float64
+				seen := false
+				for _, set := range recallMade {
+					rows, at := recallTable(t, "unjudged-"+set+".tsv")
+					var draws, failed, turned float64
+					for _, f := range rows {
+						if f[at["truth"]] != truth || f[at["judged"]] != judged || f[at["k"]] != k || f[at["queries"]] != "100" {
+							continue
+						}
+						for i, sum := range []*float64{&draws, &failed, &turned} {
+							n, err := strconv.ParseFloat(f[at["draws"]+i], 64)
+							if err != nil {
+								t.Fatal(err)
+							}
+							*sum += n
+						}
+					}
+					if draws == 0 || truth == "worse" && failed == 0 {
+						continue
+					}
+					still, bad := (failed-turned)/draws, truth == "better" || truth == "equal"
+					if truth == "worse" {
+						still = (failed - turned) / failed
+					}
+					if !seen || bad == (still > worst) {
+						worst, before, seen = still, failed/draws, true
+					}
+				}
+				line += fmt.Sprintf(" %s, %s |", share(before, 1), share(worst, 1))
+				name := fmt.Sprintf("D109, %s, %s judged, k %s", truth, judged, k)
+				switch {
+				case judged == "top" && truth == "better":
+					meets(t, name, worst <= 0.025)
+				case judged == "top" && truth == "equal":
+					meets(t, name, worst <= 0.05)
+				case judged == "given" && truth == "worse":
+					meets(t, name, worst >= 0.9)
+				}
+			}
+			says(t, "docs/DECISIONS.md", line+"\n")
+		}
+	}
+}

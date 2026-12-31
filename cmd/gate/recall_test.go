@@ -1,0 +1,301 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"strings"
+	"testing"
+
+	"github.com/sHyanorn/retrieval-lab/internal/eval"
+)
+
+// answers writes qrels with one relevant document for each of n queries and a
+// run of depth documents for each: places has the place of the relevant one, and
+// a query that it lacks finds none.
+func answers(n, depth int, places map[int]int) (qrels, run string) {
+	var q, r strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&q, "q%03d 0 d%d 1\n", i, i)
+		for p := 1; p <= depth; p++ {
+			doc := fmt.Sprintf("x%d", (7*i+p)%997)
+			if places[i] == p {
+				doc = fmt.Sprintf("d%d", i)
+			}
+			fmt.Fprintf(&r, "q%03d Q0 %s %d %d t\n", i, doc, p, 1000-p)
+		}
+	}
+	return q.String(), r.String()
+}
+
+// at gives the queries from first to last their relevant document at place.
+func at(places map[int]int, place, first, last int) map[int]int {
+	out := map[int]int{}
+	for i, p := range places {
+		out[i] = p
+	}
+	for i := first; i <= last; i++ {
+		if out[i] = place; place == 0 {
+			delete(out, i)
+		}
+	}
+	return out
+}
+
+// The gate's Recall is trec_eval's recall.k: every grade above 0 counts the same,
+// one below 0 counts nothing, and all relevant documents divide, more than k too.
+func TestRecallIsTrecEvals(t *testing.T) {
+	judged := map[string]int{"a": 2, "b": 1, "c": 1, "d": 3, "e": 0, "f": -1}
+	var hits []eval.Hit
+	for i, doc := range strings.Split("eafxbd", "") {
+		hits = append(hits, eval.Hit{DocID: doc, Score: float64(-i)})
+	}
+	for k, want := range map[int]float64{1: 0, 2: 0.25, 3: 0.25, 5: 0.5, 6: 0.75, 20: 0.75} {
+		opt := recallOptions(t, k)
+		got := opt.score(opt.gains(eval.Qrels{"q": judged})["q"], hits)
+		if got != want || got != eval.Recall(judged, hits, k) {
+			t.Errorf("Recall@%d is %v, want %v, as eval.Recall's %v", k, got, want, eval.Recall(judged, hits, k))
+		}
+	}
+}
+
+// The three verdicts with one right passage a query, whole first and last lines.
+func TestRecallVerdicts(t *testing.T) {
+	for _, c := range []struct {
+		name                   string
+		queries, found         int // of the baseline
+		lost, gained           int
+		code                   int
+		first, last, elsewhere string
+	}{
+		{"pass", 100, 89, 2, 6, 0,
+			"gate: 100 queries, Recall@20 0.8900 to 0.9300, change +0.0400 [-0.0221, +0.1005]; 6 better, 92 equal, 2 worse, 2 lost every relevant document, 6 found a first one",
+			"gate: pass: the average search changed by +0.0400, the 95% interval reaches down to -0.0221, and a loss of at most 0.0445 is accepted (5% of 0.8900, the default of -max-loss), which lets the share missed rise from 0.1100 to 0.1545",
+			"gate: sign test of the 2 queries that lost every relevant document against the 6 that found a first one: p 0.965, above 0.025"},
+		{"fail", 100, 93, 9, 1, 2,
+			"gate: 100 queries, Recall@20 0.9300 to 0.8500, change -0.0800 [-0.1443, -0.0125]; 1 better, 90 equal, 9 worse, 9 lost every relevant document, 1 found a first one",
+			"gate: fail: the average search got worse: from 0.9300 to 0.8500 on Recall@20's scale from 0 to 1, a change of -0.0800 whose 95% interval ends at -0.0125, below 0",
+			"gate: fail: searches that lost every relevant document from the top 20: 9, against 1 that found a first one (sign test, p 0.0107, at most 0.025)"},
+		{"cannot tell", 50, 45, 1, 2, 3,
+			"gate: 50 queries, Recall@20 0.9000 to 0.9200, change +0.0200 [-0.0678, +0.1062]; 2 better, 47 equal, 1 worse, 1 lost every relevant document, 2 found a first one",
+			"gate: cannot tell: the average search changed by +0.0200, the 95% interval reaches down to -0.0678, and a loss of at most 0.0450 is accepted (5% of 0.9000, the default of -max-loss), which lets the share missed rise from 0.1000 to 0.1450; about 130 more judged queries like these would settle it either way", ""},
+		// docs/GATE.md: too few for a candidate that finds the answer of every one.
+		{"30 queries, all found", 30, 27, 0, 3, 3, "", "", "[-0.0469, +0.2344]"},
+		// Without a change the t interval is a point at every number of queries.
+		{"nothing changes, 60 queries", 60, 54, 0, 0, 3, "", "", "[-0.0460, +0.0460]"},
+		{"nothing changes, 70 queries", 70, 63, 0, 0, 0, "", "", "[-0.0394, +0.0394]"},
+	} {
+		before := at(nil, 3, 1, c.found)
+		after := at(at(before, 0, 1, c.lost), 7, c.found+1, c.found+c.gained)
+		q, base := answers(c.queries, 20, before)
+		_, cand := answers(c.queries, 20, after)
+		code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": cand}), "-metric", "recall@20")
+		lines := strings.Split(strings.TrimSpace(summary), "\n")
+		if code != c.code || c.first != "" && lines[0] != c.first || c.last != "" && lines[len(lines)-1] != c.last || !strings.Contains(summary, c.elsewhere) {
+			t.Errorf("%s: exit %d, want %d\n%s", c.name, code, c.code, summary)
+		}
+		if rep.Metric != "recall@20" || rep.K != 20 || rep.Drop != 0 || rep.WorseByDrop != c.lost || rep.BetterByDrop != c.gained {
+			t.Errorf("%s: report %+v", c.name, rep)
+		}
+	}
+}
+
+// shares returns pairs of Recall for the queries that several relevant documents
+// have: n that go from base to cand, and more of them for each further three.
+func shares(groups ...float64) []pair {
+	var out []pair
+	for ; len(groups) > 0; groups = groups[3:] {
+		for range int(groups[0]) {
+			out = append(out, pair{fmt.Sprintf("q%03d", len(out)), groups[1], groups[2]})
+		}
+	}
+	return out
+}
+
+func TestRecallWithSeveralRelevantDocuments(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		pairs []pair
+		want  string
+		says  string
+	}{
+		// The two further queries are as large as those that there are: of 1, they
+		// would hold back every candidate of a search that finds a tenth.
+		{"every query finds a tenth, as before", shares(70, 0.1, 0.1), pass, "[-0.0039, +0.0039]"},
+		{"and with none found", shares(70, 0, 0), cannotTell, "[-0.0394, +0.0394]"},
+		// Six queries lose two of five, all that they had, while the others gain one.
+		{"few lose all, the average rises", shares(6, 0.4, 0, 94, 0.4, 0.6), fail, "lost every relevant document from the top 10: 6, against 0"},
+		{"few lose half, the average rises", shares(6, 1, 0.5, 94, 0.4, 0.6), pass, "0 lost every relevant document"},
+	} {
+		rep := compare(c.pairs, nil, nil, nil, nil, recallOptions(t, 10))
+		if summary := summaryText(rep); rep.Verdict != c.want || !strings.Contains(summary, c.says) {
+			t.Errorf("%s: %s, want %s and %q\n%s", c.name, rep.Verdict, c.want, c.says, summary)
+		}
+	}
+	// A query without results fails the candidate that had two of its five
+	// documents there, below the 0.5 of nDCG's rule.
+	pairs := shares(1, 0.4, 0, 99, 0.6, 0.8)
+	if rep := compare(pairs, nil, nil, []string{"q000"}, nil, recallOptions(t, 10)); rep.Verdict != fail || !strings.Contains(rep.Failures[0], "none in the candidate's: 1, q000; each had a relevant document in the top 10") {
+		t.Errorf("a query without results: %s, %q", rep.Verdict, rep.Failures)
+	}
+	// -max-drops counts the queries that lost all.
+	opt := recallOptions(t, 10)
+	opt.countRule, opt.maxDrops = true, 0
+	if rep := compare(pairs, nil, nil, nil, nil, opt); rep.Verdict != fail || rep.Failures[0] != "searches that lost every relevant document from the top 10: 1, more than -max-drops 0" {
+		t.Errorf("-max-drops 0: %s, %q", rep.Verdict, rep.Failures)
+	}
+}
+
+// With one relevant document a query the interval is Bonett and Price's for a
+// difference of paired shares, in its form with t in place of the normal quantile.
+func TestRecallIntervalIsBonettAndPrices(t *testing.T) {
+	pairs := shares(5, 1, 0, 9, 0, 1, 70, 1, 1, 16, 0, 0)
+	s := summarize(pairs, lostAll, level)
+	const n, lost, gained = 102.0, 6 / 102.0, 10 / 102.0
+	half := 1.98373 * math.Sqrt((lost+gained-(gained-lost)*(gained-lost))/(n-1)) // the 0.975 quantile of t with 101 degrees of freedom
+	if math.Abs(s.Interval[0]-(gained-lost-half)) > 1e-5 || math.Abs(s.Interval[1]-(gained-lost+half)) > 1e-5 || s.Change != s.Candidate-s.Baseline || math.Abs(s.Change-0.04) > 1e-12 {
+		t.Fatalf("change %v, interval %v, want +0.04 and %v to %v", s.Change, s.Interval, gained-lost-half, gained-lost+half)
+	}
+}
+
+func TestMetricFlag(t *testing.T) {
+	q, r := answers(8, 20, at(nil, 1, 1, 8))
+	f := files(t, map[string]string{"qrels": q, "baseline": r, "candidate": r})
+	for _, c := range []struct {
+		args []string
+		says string
+	}{
+		{[]string{"-metric", "ndcg@10"}, "want recall@ and a depth, such as recall@20"},
+		{[]string{"-metric", "recall"}, "want recall@ and a depth"},
+		{[]string{"-metric", "recall@0"}, "want recall@ and a depth"},
+		{[]string{"-metric", "recall@20", "-k", "5"}, "-k and -drop are for nDCG"},
+		{[]string{"-drop", "0.3", "-metric", "recall@20"}, "-k and -drop are for nDCG"},
+		{[]string{"-drop", "0"}, "-drop 0 is not in (0, 1]"},
+	} {
+		if code, _, summary := gateRun(t, f, c.args...); code != 1 || !strings.Contains(summary, c.says) {
+			t.Errorf("%v: exit %d, want 1 and %q\n%s", c.args, code, c.says, summary)
+		}
+	}
+	// Without the flag the report does not name a measure.
+	_, rep, _ := gateRun(t, f)
+	if rep.Metric != "" || rep.Drop != 0.5 {
+		t.Errorf("without -metric: %q, drop %v", rep.Metric, rep.Drop)
+	}
+}
+
+// A run that was cut above k says nothing about Recall@k, whichever run it is.
+// One whose lists have many lengths, as where passages were merged into their
+// documents, counts with a line that says so.
+func TestRunsShorterThanK(t *testing.T) {
+	q, whole := answers(40, 20, at(nil, 5, 1, 40))
+	_, cut := answers(40, 10, at(nil, 5, 1, 40))
+	const says = "run holds 10 documents for 40 of the 40 queries it answers and more for none, so it was cut there and Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@10"
+	f := files(t, map[string]string{"qrels": q, "whole.run": whole, "cut.run": cut})
+	for _, runs := range [][3]string{{"cut.run", "whole.run", "whole.run"}, {"whole.run", "cut.run", "whole.run"}, {"whole.run", "whole.run", "cut.run"}} {
+		g := map[string]string{"qrels": f["qrels"], "baseline": f[runs[0]], "candidate": f[runs[1]]}
+		if code, _, summary := gateRun(t, g, "-baseline", f[runs[2]], "-metric", "recall@20"); code != 1 || !strings.Contains(summary, says) {
+			t.Errorf("%v: exit %d, want 1 and %q\n%s", runs, code, says, summary)
+		}
+	}
+	if code, _, summary := gateRun(t, map[string]string{"qrels": f["qrels"], "baseline": f["cut.run"], "candidate": f["whole.run"]}, "-metric", "recall@10"); code == 1 || strings.Contains(summary, "fewer than") {
+		t.Errorf("recall@10: exit %d\n%s", code, summary)
+	}
+	var merged strings.Builder
+	for line := range strings.Lines(whole) {
+		var query, place int
+		if _, err := fmt.Sscanf(line, "q%d Q0 %s %d", &query, new(string), &place); err != nil {
+			t.Fatal(err)
+		}
+		if place <= 8+query%12 {
+			merged.WriteString(line)
+		}
+	}
+	f = files(t, map[string]string{"qrels": q, "baseline": whole, "candidate": merged.String()})
+	if code, _, summary := gateRun(t, f, "-metric", "recall@20"); code == 1 || !strings.Contains(summary, "gate: queries with fewer than 20 results: 0 in the baseline run, 40 in the candidate's; what they leave out counts as not found\n") {
+		t.Errorf("lists of many lengths: exit %d\n%s", code, summary)
+	}
+}
+
+// Where Recall@k cannot reach 1 the summary says how high it can, and the share
+// missed counts from there.
+func TestHighestRecallOfTheQrels(t *testing.T) {
+	q, r := answers(80, 5, at(nil, 1, 1, 72))
+	q = strings.ReplaceAll(q, "q080 0 d80 1", "q080 0 d80 0") // no relevant document
+	for i := range 9 {                                        // 10 of them, of which 5 can be found
+		q += fmt.Sprintf("q001 0 more%d 1\n", i)
+	}
+	code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": r, "candidate": r}), "-metric", "recall@5")
+	// 71 queries find their one, q001 one of ten: 71.1 of 78.5.
+	if code != 0 || math.Abs(rep.Baseline-71.1/80) > 1e-12 ||
+		!strings.Contains(summary, "gate: Recall@5 can be at most 0.9812 here: 1 queries have no relevant document in the qrels, and 1 have more than 5\n") ||
+		!strings.Contains(summary, "rise from 0.0925 to 0.1369\n") {
+		t.Fatalf("exit %d, %v\n%s", code, rep.Baseline, summary)
+	}
+}
+
+// A new way to cut the documents gives new IDs, and the qrels fit one run alone.
+// The gate then says so last, whichever run it is, and does not where two searches
+// differ as much on one index, or where both find the answers.
+func TestDocumentIDsThatChanged(t *testing.T) {
+	q, old := answers(100, 10, at(nil, 2, 1, 90))
+	renamed := func(found int) string {
+		var b strings.Builder
+		for line := range strings.Lines(old) {
+			var query int
+			var doc, rest string
+			if _, err := fmt.Sscanf(line, "q%d Q0 %s %s", &query, &doc, &rest); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasPrefix(doc, "d") || query > found {
+				line = strings.Replace(line, " Q0 ", " Q0 new-", 1)
+			}
+			b.WriteString(line)
+		}
+		return b.String()
+	}
+	_, weak := answers(100, 10, at(nil, 2, 1, 10))
+	const says = "gate: one Recall is less than half of the other, and %d%% of the candidate's top 10 are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; docs/OWN-DATA.md says how to judge answers in place of chunks\n"
+	for _, c := range []struct {
+		name, base, cand string
+		code             int
+		says             string
+	}{
+		{"new IDs", old, renamed(10), 2, fmt.Sprintf(says, 1, "baseline")},
+		{"qrels of the new IDs", renamed(10), old, 0, fmt.Sprintf(says, 1, "candidate")},
+		{"one index", old, weak, 2, ""},
+		{"new IDs, answers judged", old, renamed(90), 0, ""},
+	} {
+		code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": c.base, "candidate": c.cand}), "-metric", "recall@10")
+		if code != c.code || !strings.HasSuffix(summary, c.says) || c.says == "" && strings.Contains(summary, "IDs changed") {
+			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
+		}
+	}
+}
+
+// Where the baseline's top k is judged, a document that nobody judged counts as
+// much as the judged ones at its place are found relevant, whatever their grades:
+// twenty queries lose a document of a high grade from the first place to an
+// unjudged one.
+func TestRecallLostToUnjudgedDocuments(t *testing.T) {
+	q, base := answers(40, 5, at(nil, 1, 1, 40))
+	for line := range strings.Lines(base) {
+		if f := strings.Fields(line); strings.HasPrefix(f[2], "x") {
+			q += f[0] + " 0 " + f[2] + " 0\n"
+		}
+	}
+	cand := base
+	for i := 1; i <= 20; i++ {
+		q = strings.Replace(q, fmt.Sprintf(" 0 d%d 1\n", i), fmt.Sprintf(" 0 d%d 100\n", i), 1)
+		cand = strings.Replace(cand, fmt.Sprintf(" d%d 1 ", i), " new 1 ", 1)
+	}
+	code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": cand}), "-metric", "recall@5")
+	if code != 3 || len(rep.ToJudge) != 20 || !strings.Contains(summary, "the candidate's top 5 lacks 20 of the 40 relevant ones in the baseline's; to_judge in the report lists 20: judge them and gate again\n") {
+		t.Fatalf("exit %d, %d to judge\n%s", code, len(rep.ToJudge), summary)
+	}
+	// Once they are judged not relevant the candidate fails.
+	for i := 1; i <= 20; i++ {
+		q += fmt.Sprintf("q%03d 0 new 0\n", i)
+	}
+	if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": cand}), "-metric", "recall@5"); code != 2 {
+		t.Fatalf("judged: exit %d\n%s", code, summary)
+	}
+}

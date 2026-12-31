@@ -2,6 +2,17 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.7.0 - DATE
+
+Changes since gate-v0.6.0. **Nothing changes without the new option:** every verdict, line and report on the same files is the same.
+
+### Added
+
+- **`-metric recall@20` judges whether the right results are among the first 20, whatever their place,** or among as many as you name. It is for passages that go into the prompt of a language model and for a first stage before a reranker. nDCG@10 fails a candidate there that only changes the order, and can pass one that loses the passage at place 8. A query breaks when it loses every relevant document from its top k ([D105](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#recall-in-place-of-ndcg) has its rules, and how often each verdict comes.
+- With it, the gate says when a run was cut above k, when Recall cannot reach 1 by your judgements, and when the document IDs may have changed, as they do after the documents were cut into other passages ([D107 and D108](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) turns a list of questions and answers into the files of the gate. They judge the answer and not the passage, so they stay right when the passages change.
+- The report has `metric`, with `-metric` alone.
+
 ## gate-v0.6.0 - DATE
 
 Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when the qrels judge at least 80% of the serving run's top 10 and its loss may come from documents that they do not judge. Where they judge less of it, nothing changes, and so it is with most qrels that list relevant documents alone, such as purchases or clicks. The second line of the summary shows the unjudged share. Every candidate that passed on the same files still passes.

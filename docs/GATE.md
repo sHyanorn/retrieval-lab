@@ -7,7 +7,7 @@
 With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
 ```
 
 Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
@@ -45,6 +45,7 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 | `-must` |  | queries whose top k must keep a relevant document |
 | `-queries` |  | the text of the queries. A run that answers an `_msearch` needs it, in the order the searches were sent |
 | `-out` |  | file for the [JSON report](#the-json-report), which goes to stdout without it |
+| `-metric` |  | `recall@20`, or with another depth: judge [Recall](#recall-in-place-of-ndcg) in place of nDCG |
 | `-k` | `10` | the depth of nDCG |
 | `-drop` | `0.5` | the change in a query's nDCG@k that counts as large, above 0 and at most 1 |
 | `-max-drops` |  | the number of large drops allowed; without it, the sign test judges them |
@@ -155,6 +156,32 @@ These pairs are whole systems, which move many queries far in both directions. A
 
 **Judge 100 queries or more.** A candidate that moves few queries, some of them far, can hide its loss from a small draw. On this repository's runs the pair that hides it best is more than 5% worse and passes in 14% of the draws of 25 queries, 5.8% of 50, 3.8% of 100 and 1.6% of 300. On WANDS two of the 8 pairs that lose more than 5% pass more often than the 2.5% that the interval stands for: from hybrid to dense in 4.2% of the draws of 25 queries, and from hybrid-all to titleclass in 3.5% of those of 50. With 100 and 300 queries the highest rates are 2.9% and 2.6%, no more than chance makes of 2.5%.
 
+## Recall in place of nDCG
+
+**When the place of a result hardly matters,** as for passages that go into the prompt of a language model, or for a first stage before a reranker, gate on Recall:
+
+```bash
+gate -metric recall@20 -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
+```
+
+Recall@20 is the share of a query's relevant documents, those of any grade above 0, in the top 20, as trec_eval's `recall.20`. With one right passage a query it is the hit rate@20. nDCG@10 fails a candidate that finds the same passages in another order, and can pass one that loses those at place 8 while others rise. [OWN-DATA.md](OWN-DATA.md#judge-a-list-of-questions-with-answers) makes the judged file from a list of questions and answers.
+
+The rules are those above, with these differences:
+
+- **A query breaks when it loses every relevant document from its top k.** The sign test holds these against the queries that found a first one. `-max-drops` counts them, and a query without results fails the candidate when it had a relevant document. With one right passage each loss is such a break, and the sign test and the interval say the same. With several the test finds the queries that lost everything while the average rose. `-drop` and `-k` are errors with `-metric`.
+- **The interval allows for what has not happened yet.** With one right passage most queries do not change, and an interval of the few that do is too narrow. It is therefore taken as if two more queries had been judged, one that lost all it had and one that gained as much ([D105](DECISIONS.md)). Where Recall is 0.9, a candidate that changes nothing passes with 62 queries, and with 30 none does, not even one that finds everything.
+- **The last line gives the loss in misses too.** At a Recall of 0.95 the accepted 5% nearly doubles what is missed, from 0.0500 to 0.0975. Where that is too much, write `-max-loss 0.02`, which takes two to five times as many queries. At a Recall of 0.3 the 5% are 1.5 queries in 100, too few to tell from chance: judge 300, or accept more.
+
+The summary has a line where one of these holds:
+
+- **Some queries have no relevant document in the qrels, or more than k.** Recall@k then cannot reach 1, and the line says how high it can. The first kind scores 0 in every run and changes no verdict.
+- **Some queries have fewer than k results.** What a run leaves out counts as not found. A run that was cut above k for all queries is an [error](#exit-status-and-errors).
+- **The document IDs may have changed,** the last line. One Recall is less than half of the other, and less than a third of the candidate's top k is in the baseline's. That is so where one search is far worse, and after the documents were cut into other passages. The qrels then fit one of the two runs alone, and the verdict, a pass too, says nothing about the search. Judge [answers in place of passages](OWN-DATA.md#judge-a-list-of-questions-with-answers). The line may not come where the passages changed only a little.
+
+**A passage that nobody judged counts as wrong,** though it may hold the same answer. The [rule on such documents](#documents-that-nobody-has-judged) helps where the first k results of the serving run are judged, the wrong ones too, and most teams list the right ones alone. A passage judged under two IDs, its own and its document's, halves each Recall and changes no verdict, as long as each run holds one of the two.
+
+How often each verdict comes with Recall is measured as [D110](DECISIONS.md) says, and the table will stand here.
+
 ## Groups
 
 A class of queries that breaks while the others improve can pass every rule on the whole. Name the classes that must not break, such as part numbers, questions or a language, in a `-groups` file, and a candidate that breaks one fails:
@@ -208,6 +235,7 @@ It is an error when:
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
 | a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score; where a higher score is better, list the documents from the highest score to the lowest |
 | every line of most of a run's queries has the same score and the order is in the rank column, or a JSON file's own order, alone | write a score that falls with the rank, such as the negated rank |
+| with `-metric`, a run holds the same number of documents for most queries, fewer than k, and more for none | write k results for each query into every run, or give the depth that the run has. Where the new prompt takes fewer and longer passages than the old one, fill the places left with lines of made-up documents, such as `empty-6` |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
 | `-min-change` is given | write what the error says: `-max-loss 0.02` for `-min-change -0.02`, or `-max-loss 5%` if you do not know how large 0.02 is beside your scores, nothing for 0, and `-max-loss 0` where a gain was asked for |
@@ -291,7 +319,7 @@ jobs:
         with:
           go-version: '1.27.3'
           cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
       - run: search/run-queries.sh > candidate.run
       - name: Gate
         run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
@@ -350,7 +378,8 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `to_judge` | with "cannot tell" for [documents that nobody has judged](#documents-that-nobody-has-judged), those to judge: the `qid`, the `query` that `-queries` gives, the `document`, and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it; else empty |
 | `max_loss` | the [accepted loss](#what-a-pass-takes) in the mean nDCG@k: the number of `-max-loss`, or its share of `baseline`, or what the rebuilds lose if that is more |
 | `more_queries` | with "cannot tell", about how many more judged queries like these would settle the verdict, at most 1,000,000; 0 with the other verdicts, where more would probably not pass the candidate, with fewer than 6 queries, and where documents are to be judged |
-| `k`, `drop`, `max_drops` | the values of `-k`, `-drop` and `-max-drops`; `max_drops` is −1 when `-max-drops` is not given |
+| `metric` | the value of `-metric`, and only with it. Every nDCG@k below is then Recall@k, and a query is worse or better by `drop` when it lost every relevant document from its top k or found a first one |
+| `k`, `drop`, `max_drops` | the values of `-k`, `-drop` and `-max-drops`; `max_drops` is −1 when `-max-drops` is not given. With `-metric` its depth and 0 |
 | `drop_rule` | the rule that judged the large drops, `sign-test` or, with `-max-drops`, `max-drops` |
 | `rebuild_floor` | with more than one `-baseline` only: the most queries worse by at least `-drop` from one baseline run to another, `worse_by_drop`, from the run `from` to the run `to`, and the most negative change in the mean, `change`, from `change_from` to `change_to` |
 | `queries` | the number of queries of the qrels |

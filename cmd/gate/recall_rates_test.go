@@ -740,7 +740,7 @@ var recallHeld = []string{"nq", "wands", "esci"}
 
 // missedRecall are the criteria of D108 to D111 that the counts miss, which
 // docs/GATE.md and docs/DECISIONS.md name.
-var missedRecall = map[string]bool{}
+var missedRecall = map[string]bool{"D110, criterion 4, two to five, 1000": true}
 
 // meets requires a registered criterion to be met, or to be one of missedRecall.
 func meets(t *testing.T, criterion string, met bool) {
@@ -769,9 +769,7 @@ func TestStatedRecallIDs(t *testing.T) {
 // TestStatedRecallRates holds the tables of docs/GATE.md and docs/DECISIONS.md to
 // the counts of D110, and these to its criteria.
 func TestStatedRecallRates(t *testing.T) {
-	if _, err := os.Stat(filepath.Join(recallResults, "nq.tsv")); err != nil {
-		t.Skip("D110 is not measured yet")
-	}
+	goodFails := map[string]float64{} // the highest share of the draws of a candidate as good that fail
 	for _, s := range strata {
 		of := func(kinds func(string) bool, n string) recallCount {
 			return recallRates(t, recallHeld, func(stratum, _, kind, queries string) bool {
@@ -790,6 +788,7 @@ func TestStatedRecallRates(t *testing.T) {
 				line += fmt.Sprintf(" %s, %s, %s |", c.passes(0), c.open(0), c.fails(0))
 				before += fmt.Sprintf(" %s, %s, %s |", c.passes(1), c.open(1), c.fails(1))
 				passed, failed := c.n[1]/c.n[0], c.n[2]/c.n[0]
+				goodFails[row.name] = max(goodFails[row.name], failed)
 				switch row.name {
 				case "5% worse":
 					worst = max(worst, passed)
@@ -811,13 +810,18 @@ func TestStatedRecallRates(t *testing.T) {
 					meets(t, "D110, criterion 3, equal, "+s.name+", "+n, failed <= 0.05)
 				}
 			}
-			says(t, "docs/GATE.md", line+"\n")
+			if row.name != "as good, two systems mixed" {
+				says(t, "docs/GATE.md", line+"\n")
+			}
+			says(t, "docs/DECISIONS.md", "  "+line+"\n")
 			says(t, "docs/DECISIONS.md", before+"\n")
 		}
 		all := of(smaller, "")
+		says(t, "docs/DECISIONS.md", fmt.Sprintf("%s in the group %s", share(all.most, 1), s.name))
 		meets(t, "D110, criterion 1 over all, "+s.name, all.n[1] <= 0.025*all.n[0])
 		meets(t, "D110, criterion 1 at each, "+s.name, worst <= 0.04)
 	}
+	says(t, "docs/GATE.md", fmt.Sprintf("in at most %s of the tries where few queries change, and in %s where the results of two systems are mixed", share(goodFails["as good, 4% of the queries change"], 1), share(goodFails["as good, two systems mixed"], 1)))
 }
 
 // TestStatedRecallUnjudged holds the table of D109 to the counts and these to the

@@ -26,13 +26,14 @@ Ask both searches every question. Save the passages that go into each prompt, al
  "q2": []}
 ```
 
-This Python writes the files of the gate. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
+Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
 
 Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`. It stops at quotes that are no list, at one without a letter or digit, and at passages of a question that share an ID:
 
 ```python
 import json
 import re
+import subprocess
 import sys
 
 PROMPT = {"serving": 5, "candidate": 5}  # the most passages that go into the prompt
@@ -65,6 +66,8 @@ write("qrels.json", {q: {"answer": 1} for q in questions})
 for name, n in PROMPT.items():
     with open(name + ".json", encoding="utf-8") as f:
         found = json.load(f)
+    if lacks := [q for q in questions if q not in found]:
+        sys.exit(f"{name}.json lacks {len(lacks)} of the questions: {', '.join(lacks[:5])}; run the search on them, and write [] only where it ran and found nothing")
     if (most := max(len(found[q]) for q in questions)) != n:
         sys.exit(f"{name}.json has up to {most} passages for a question, and PROMPT says {n}: save the passages that go into the prompt and no others, and write their number into PROMPT")
     run = {}
@@ -77,19 +80,22 @@ for name, n in PROMPT.items():
         answer = min(right, key=str, default=None)  # the same one in any order of the passages
         run[q] = {"answer" if x == answer else x: -i for i, x in enumerate(ids)}
     write(name + "-run.json", run)
-    print(f"{name}: questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none")
-with open("metric.txt", "w", encoding="utf-8") as f:
-    f.write(f"recall@{max(PROMPT.values())}")
+    print(f"{name}: questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none", file=sys.stderr)
+files = ["-qrels", "qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
+try:
+    sys.exit(subprocess.run(["gate", *files, *sys.argv[1:], "-metric", f"recall@{max(PROMPT.values())}"]).returncode)
+except FileNotFoundError:
+    sys.exit("gate is not on the PATH: https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#install says how to install it; go install puts it into the folder bin of go env GOPATH")
 ```
 
-`metric.txt` holds the depth to judge at, the larger number of `PROMPT`, such as `recall@5`:
+It judges [Recall](GATE.md#recall-in-place-of-ndcg) at the larger number of `PROMPT`, passes the gate's other [flags](GATE.md#flags) on, and ends with [its exit status](GATE.md#exit-status-and-errors):
 
 ```bash
-gate -metric "$(cat metric.txt)" -qrels qrels.json -baseline serving-run.json -candidate candidate-run.json -out report.json
+python3 judge.py -out report.json
 ```
 
 - **The files stay right when you cut the documents in another way,** since they judge the answer and not the passage. Qrels that name passages do not: after such a change they name others, or none.
-- **In a CI job,** run the Python and then this command, in the step `Gate` of [the workflow](GATE.md#in-ci) and with its `2> summary.txt`. Do not write the depth there, or it stays when `PROMPT` changes.
+- **In a CI job,** this command takes the place of the gate's in the step `Gate` of [the workflow](GATE.md#in-ci), with the `2> summary.txt` after it.
 - **`answer from place 2 to none` in the summary** says that the answer is not in the candidate's prompt any more. The search may still find it further down.
 - **Any passage with a quote is called `answer`,** so where the gate says that every query holds the same documents, one such passage may have taken the place of another. No answer is lost by that.
 - **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning.

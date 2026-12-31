@@ -11,8 +11,8 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def execute(tmp_path, files, first="import csv", prompt=None):
-    """Run the document's Python that starts with first on files, with prompt as its PROMPT if given."""
+def execute(tmp_path, files, first="import csv", prompt=None, args=(), gate="#!/bin/sh\n"):
+    """Run the document's Python that starts with first on files, with prompt as its PROMPT if given, and with this script as the only gate, or none."""
     with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
         [block] = re.findall(rf"(?ms)^```python\n({first}\n.*?)^```$", f.read())
     if prompt:
@@ -20,7 +20,11 @@ def execute(tmp_path, files, first="import csv", prompt=None):
         assert n == 1
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    return subprocess.run([sys.executable, "-c", block], cwd=tmp_path, check=False, capture_output=True, text=True)
+    (tmp_path / "bin").mkdir()
+    if gate:
+        (tmp_path / "bin" / "gate").write_text(gate, encoding="utf-8")
+        (tmp_path / "bin" / "gate").chmod(0o755)
+    return subprocess.run([sys.executable, "-c", block, *args], cwd=tmp_path, env={**os.environ, "PATH": str(tmp_path / "bin")}, check=False, capture_output=True, text=True)
 
 
 def test_csv(tmp_path):
@@ -55,19 +59,20 @@ def test_answers(tmp_path):
     }
     candidate = serving | {"q2": []}
     done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json", {"serving": 3, "candidate": 3})
-    assert (done.returncode, done.stdout) == (0, "serving: questions without a quote in the prompt: q3\ncandidate: questions without a quote in the prompt: q2, q3\n"), done.stderr
+    assert (done.returncode, done.stderr) == (0, "serving: questions without a quote in the prompt: q3\ncandidate: questions without a quote in the prompt: q2, q3\n")
     written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
     assert written["qrels"] == {q: {"answer": 1} for q in questions}
     assert written["serving-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {"answer": 0}, "q3": {}}
     assert written["candidate-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {}, "q3": {}}
 
 
-def runs(tmp_path, serving, candidate, prompt):
+def runs(tmp_path, serving, candidate, prompt, code=0, **how):
     """Run it on questions whose passages have these IDs, a text for each question, those in capitals with a quote. Return what it did and the two runs."""
     found = {n: {f"q{q}": [{"id": i, "text": "within 30 days" if i.isupper() else "wool"} for i in ids] for q, ids in enumerate(each)} for n, each in (("serving", serving), ("candidate", candidate))}
     files = found | {"questions": {q: {"question": "?", "quotes": ["within 30 days"]} for q in found["serving"]}}
-    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", prompt)
-    return done, *(done.returncode or json.loads((tmp_path / (n + "-run.json")).read_text(encoding="utf-8")) for n in found)
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", prompt, **how)
+    assert done.returncode == code, done.stderr
+    return done, *(code or json.loads((tmp_path / (n + "-run.json")).read_text(encoding="utf-8")) for n in found)
 
 
 # The gate passes the same documents in any order. Another passage with a quote is another document where one stays.
@@ -87,19 +92,28 @@ def test_a_prompt_of_fewer_passages(tmp_path):
 # The most passages of a question are those that PROMPT names. Else a loss could hide.
 @pytest.mark.parametrize("most, number", [(3, 5), (8, 3), (2, 3)], ids=["PROMPT not changed", "too many saved", "too few saved"])
 def test_other_passages_than_the_prompt_takes(tmp_path, most, number):
-    done, *_ = runs(tmp_path, ["abcdE"] * 2, ["abcdefgh"[:most], "a"], {"serving": 5, "candidate": number})
-    assert (done.returncode, done.stderr) == (1, f"candidate.json has up to {most} passages for a question, and PROMPT says {number}: save the passages that go into the prompt and no others, and write their number into PROMPT\n")
+    done, *_ = runs(tmp_path, ["abcdE"] * 2, ["abcdefgh"[:most], "a"], {"serving": 5, "candidate": number}, code=1)
+    assert done.stderr.endswith(f"candidate.json has up to {most} passages for a question, and PROMPT says {number}: save the passages that go into the prompt and no others, and write their number into PROMPT\n")
 
 
-# The document's command takes the depth from the Python: 4 passages against 2, where the answers of 20 of 40 questions stand last.
-def test_command_judges_at_the_depth_of_the_prompt(tmp_path):
-    with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
-        [command] = re.findall(r"(?m)^gate -metric .*$", f.read())
-    subprocess.run(["go", "build", "-o", str(tmp_path / "gate"), "./cmd/gate"], cwd=REPO, check=True)
-    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2})
-    assert done.returncode == 0, done.stderr
-    judged = subprocess.run(["bash", "-c", command], cwd=tmp_path, env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}, check=False, capture_output=True, text=True)
-    assert judged.returncode == 2 and "Recall@4 1.0000 to 0.5000" in judged.stderr, judged.stderr
+def test_questions_that_a_file_lacks(tmp_path):
+    files = {"questions": {q: {"question": "?", "quotes": ["wool"]} for q in ("q1", "q2", "q3")}, "serving": {"q1": [], "q2": [{"id": "a", "text": "wool"}]}}
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", {"serving": 1, "candidate": 1})
+    assert (done.returncode, done.stderr) == (1, "serving.json lacks 1 of the questions: q3; run the search on them, and write [] only where it ran and found nothing\n")
+
+
+# The Python runs the gate: 4 passages against 2, where the answers of 20 of 40 questions stand last. The depth is the prompt's, whatever the flags say.
+def test_runs_the_gate_at_the_depth_of_the_prompt(tmp_path):
+    subprocess.run(["go", "build", "-o", str(tmp_path / "real"), "./cmd/gate"], cwd=REPO, check=True)
+    gate = f'#!/bin/sh\nexec "{tmp_path / "real"}" "$@"\n'
+    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json", "-metric", "recall@2"], gate=gate, code=2)
+    assert "Recall@4 1.0000 to 0.5000" in done.stderr and done.stdout == "", done.stderr
+    assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["verdict"] == "fail"
+
+
+def test_without_the_gate(tmp_path):
+    done, *_ = runs(tmp_path, ["a"], ["a"], {"serving": 1, "candidate": 1}, gate=None, code=1)
+    assert done.stderr.splitlines()[-1].startswith("gate is not on the PATH: https://") and "Traceback" not in done.stderr, done.stderr
 
 
 @pytest.mark.parametrize("quote, without, holds", [
@@ -115,7 +129,7 @@ def test_command_judges_at_the_depth_of_the_prompt(tmp_path):
 ], ids=["longer number", "longer word", "sign", "decimals", "point", "space", "Cyrillic", "Chinese number", "Chinese"])
 def test_words_of_a_quote(tmp_path, quote, without, holds):
     done, run = answers(tmp_path, [quote], without, holds)
-    assert run == {"a": 0, "answer": -1} and "serving: questions without a quote in the prompt: none\n" in done.stdout, done.stderr
+    assert run == {"a": 0, "answer": -1} and "serving: questions without a quote in the prompt: none\n" in done.stderr, done.stderr
 
 
 @pytest.mark.parametrize("quotes", ["free", [], [""], ["within 30 days", "€"], [30]], ids=["text", "none", "empty", "sign alone", "number"])

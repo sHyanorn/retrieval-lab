@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -80,9 +81,6 @@ func TestRecallVerdicts(t *testing.T) {
 			"gate: cannot tell: the average search changed by +0.0200, the 95% interval reaches down to -0.0678, and a loss of at most 0.0450 is accepted (5% of 0.9000, the default of -max-loss), which lets the share missed rise from 0.1000 to 0.1450; about 130 more judged queries like these would settle it either way", ""},
 		// docs/GATE.md: too few for a candidate that finds the answer of every one.
 		{"30 queries, all found", 30, 27, 0, 3, 3, "", "", "[-0.0469, +0.2344]"},
-		// Without a change the t interval is a point at every number of queries.
-		{"nothing changes, 60 queries", 60, 54, 0, 0, 3, "", "", "[-0.0460, +0.0460]"},
-		{"nothing changes, 70 queries", 70, 63, 0, 0, 0, "", "", "[-0.0394, +0.0394]"},
 	} {
 		before := at(nil, 3, 1, c.found)
 		after := at(at(before, 0, 1, c.lost), 7, c.found+1, c.found+c.gained)
@@ -157,7 +155,7 @@ func TestRecallIntervalIsBonettAndPrices(t *testing.T) {
 // query.
 func TestRecallOfAQueryWithoutResults(t *testing.T) {
 	q, base := answers(140, 10, at(nil, 9, 1, 140))
-	lacks := base[:strings.Index(base, "q140 ")]
+	lacks, _, _ := strings.Cut(base, "q140 ")
 	for _, c := range []struct {
 		name, cand string
 		code       int
@@ -197,36 +195,87 @@ func TestMetricFlag(t *testing.T) {
 	}
 }
 
-// A run that was cut above k says nothing about Recall@k, whichever run it is.
-// One whose lists have many lengths, as where passages were merged into their
-// documents, counts with a line that says so.
+// A candidate that finds the same documents passes however few the queries, in
+// another order too, and says why. With one other document it needs as many as the
+// interval asks for, though no Recall changed.
+func TestTheSameDocuments(t *testing.T) {
+	q, base := answers(60, 20, at(nil, 3, 1, 54))
+	_, again := answers(60, 20, at(nil, 3, 1, 54))
+	var turned strings.Builder
+	for line := range strings.Lines(base) {
+		f := strings.Fields(line)
+		place, err := strconv.Atoi(f[3])
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&turned, "%s Q0 %s %d %d t\n", f[0], f[2], 21-place, place)
+	}
+	few := func(text string) string { head, _, _ := strings.Cut(text, "q006 "); return head }
+	fewQrels := strings.Join(strings.SplitAfter(q, "\n")[:5], "")
+	const same = "gate: pass: the top 20 of every query holds the same documents in both runs\n"
+	for _, c := range []struct {
+		name, qrels, base, cand string
+		code                    int
+		last                    string
+	}{
+		{"again", q, base, again, 0, same},
+		{"in another order", q, base, turned.String(), 0, same},
+		{"one other document", q, base, strings.Replace(base, " x8 ", " y8 ", 1), 3, "[-0.0460, +0.0460]"},
+		{"one document less", q, base, strings.Replace(base, "q001 Q0 x27 20 980 t\n", "", 1), 3, ""},
+		// As nDCG@10 has it for two runs that are the same.
+		{"five queries", fewQrels, few(base), few(base), 3, "gate: cannot tell: 5 queries are too few for a pass; judge 100 or more\n"},
+	} {
+		code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": c.qrels, "baseline": c.base, "candidate": c.cand}), "-metric", "recall@20")
+		if code != c.code || rep.Pass != (code == 0) || !strings.Contains(summary, c.last) || code == 0 && rep.MoreQueries != 0 || code != 0 && strings.Contains(summary, "holds the same documents") {
+			t.Errorf("%s: exit %d, want %d and %q, %d more queries\n%s", c.name, code, c.code, c.last, rep.MoreQueries, summary)
+		}
+	}
+}
+
+// A run that holds k documents for no query was cut above k, or is of a search that
+// never gives as many, and says nothing about Recall@k, whichever run it is. One in
+// which some lists are shorter counts, with a line that says how many.
 func TestRunsShorterThanK(t *testing.T) {
 	q, whole := answers(40, 20, at(nil, 5, 1, 40))
 	_, cut := answers(40, 10, at(nil, 5, 1, 40))
-	const says = "run holds 10 documents for 40 of the 40 queries it answers and more for none, so it was cut there and Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@10"
-	f := files(t, map[string]string{"qrels": q, "whole.run": whole, "cut.run": cut})
-	for _, runs := range [][3]string{{"cut.run", "whole.run", "whole.run"}, {"whole.run", "cut.run", "whole.run"}, {"whole.run", "whole.run", "cut.run"}} {
-		g := map[string]string{"qrels": f["qrels"], "baseline": f[runs[0]], "candidate": f[runs[1]]}
-		if code, _, summary := gateRun(t, g, "-baseline", f[runs[2]], "-metric", "recall@20"); code != 1 || !strings.Contains(summary, says) {
-			t.Errorf("%v: exit %d, want 1 and %q\n%s", runs, code, says, summary)
+	// upTo leaves each query from least to least+spread-1 of its documents, as a
+	// limit on the score does.
+	upTo := func(least, spread int) string {
+		var out strings.Builder
+		for line := range strings.Lines(whole) {
+			var query, place int
+			if _, err := fmt.Sscanf(line, "q%d Q0 %s %d", &query, new(string), &place); err != nil {
+				t.Fatal(err)
+			}
+			if place < least+query%spread+1 {
+				out.WriteString(line)
+			}
+		}
+		return out.String()
+	}
+	says := func(most int) string {
+		return fmt.Sprintf("holds at most %[1]d documents for a query, as a run does that was cut there, so Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@%[1]d", most)
+	}
+	f := files(t, map[string]string{"qrels": q, "whole": whole, "cut": cut, "limit": upTo(8, 10), "some": upTo(8, 13)})
+	for _, c := range []struct {
+		base, cand, rebuild string
+		code                int
+		says                string
+	}{
+		{"cut", "whole", "whole", 1, says(10)},
+		{"whole", "cut", "whole", 1, says(10)},
+		{"whole", "whole", "cut", 1, says(10)},
+		{"whole", "limit", "whole", 1, says(17)},
+		{"whole", "some", "whole", 3, "gate: queries with fewer than 20 results: 0 in the baseline run, 37 in the candidate's; what they leave out counts as not found\n"},
+	} {
+		g := map[string]string{"qrels": f["qrels"], "baseline": f[c.base], "candidate": f[c.cand]}
+		if code, _, summary := gateRun(t, g, "-baseline", f[c.rebuild], "-metric", "recall@20"); code != c.code || !strings.Contains(summary, c.says) {
+			t.Errorf("%s, %s, %s: exit %d, want %d and %q\n%s", c.base, c.cand, c.rebuild, code, c.code, c.says, summary)
 		}
 	}
-	if code, _, summary := gateRun(t, map[string]string{"qrels": f["qrels"], "baseline": f["cut.run"], "candidate": f["whole.run"]}, "-metric", "recall@10"); code == 1 || strings.Contains(summary, "fewer than") {
+	// The depth that the error names works.
+	if code, _, summary := gateRun(t, map[string]string{"qrels": f["qrels"], "baseline": f["cut"], "candidate": f["whole"]}, "-metric", "recall@10"); code != 0 || strings.Contains(summary, "fewer than") {
 		t.Errorf("recall@10: exit %d\n%s", code, summary)
-	}
-	var merged strings.Builder
-	for line := range strings.Lines(whole) {
-		var query, place int
-		if _, err := fmt.Sscanf(line, "q%d Q0 %s %d", &query, new(string), &place); err != nil {
-			t.Fatal(err)
-		}
-		if place <= 8+query%12 {
-			merged.WriteString(line)
-		}
-	}
-	f = files(t, map[string]string{"qrels": q, "baseline": whole, "candidate": merged.String()})
-	if code, _, summary := gateRun(t, f, "-metric", "recall@20"); code == 1 || !strings.Contains(summary, "gate: queries with fewer than 20 results: 0 in the baseline run, 40 in the candidate's; what they leave out counts as not found\n") {
-		t.Errorf("lists of many lengths: exit %d\n%s", code, summary)
 	}
 }
 
@@ -238,7 +287,7 @@ func TestHighestRecallOfTheQrels(t *testing.T) {
 	for i := range 9 {                                        // 10 of them, of which 5 can be found
 		q += fmt.Sprintf("q001 0 more%d 1\n", i)
 	}
-	code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": r, "candidate": r}), "-metric", "recall@5")
+	code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": r, "candidate": strings.Replace(r, " x16 ", " other ", 1)}), "-metric", "recall@5")
 	// 71 queries find their one, q001 one of ten: 71.1 of 78.5.
 	if code != 0 || math.Abs(rep.Baseline-71.1/80) > 1e-12 ||
 		!strings.Contains(summary, "gate: Recall@5 can be at most 0.9812 here: 1 queries have no relevant document in the qrels, and 1 have more than 5\n") ||

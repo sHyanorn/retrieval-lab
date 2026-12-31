@@ -1,0 +1,133 @@
+dataset	order	queries	run	qrels	lists	A	B	C
+nfcorpus	alphabet	30	half random	given	120	3	3	6
+nfcorpus	alphabet	30	half random	top 10	720	2	2	4
+nfcorpus	alphabet	30	one for 10	given	120	5	5	13
+nfcorpus	alphabet	30	one for 10	top 10	720	4	4	18
+nfcorpus	alphabet	30	one for 2	given	120	3	3	13
+nfcorpus	alphabet	30	one for 2	top 10	720	5	3	18
+nfcorpus	alphabet	30	random	given	120	4	4	3
+nfcorpus	alphabet	30	random	top 10	720	4	4	2
+nfcorpus	alphabet	30	same	given	120	3	3	3
+nfcorpus	alphabet	30	same	top 10	720	4	4	6
+nfcorpus	alphabet	30	whole	given	120	2	2	8
+nfcorpus	alphabet	30	whole	top 10	720	2	2	4
+nfcorpus	alphabet	323	half random	given	6	3	3	6
+nfcorpus	alphabet	323	half random	top 10	36	2	2	4
+nfcorpus	alphabet	323	one for 10	given	6	5	5	19
+nfcorpus	alphabet	323	one for 10	top 10	36	4	4	22
+nfcorpus	alphabet	323	one for 2	given	6	3	3	12
+nfcorpus	alphabet	323	one for 2	top 10	36	7	3	16
+nfcorpus	alphabet	323	random	given	6	4	4	5
+nfcorpus	alphabet	323	random	top 10	36	3	3	1
+nfcorpus	alphabet	323	same	given	6	5	5	5
+nfcorpus	alphabet	323	same	top 10	36	4	4	6
+nfcorpus	alphabet	323	whole	given	6	2	2	8
+nfcorpus	alphabet	323	whole	top 10	36	2	2	4
+nfcorpus	alphabet	50	half random	given	120	3	3	8
+nfcorpus	alphabet	50	half random	top 10	720	3	3	4
+nfcorpus	alphabet	50	one for 10	given	120	3	3	14
+nfcorpus	alphabet	50	one for 10	top 10	720	4	4	23
+nfcorpus	alphabet	50	one for 2	given	120	3	3	12
+nfcorpus	alphabet	50	one for 2	top 10	720	5	3	17
+nfcorpus	alphabet	50	random	given	120	4	4	5
+nfcorpus	alphabet	50	random	top 10	720	4	4	1
+nfcorpus	alphabet	50	same	given	120	5	5	5
+nfcorpus	alphabet	50	same	top 10	720	4	4	6
+nfcorpus	alphabet	50	whole	given	120	2	2	8
+nfcorpus	alphabet	50	whole	top 10	720	2	2	4
+nfcorpus	near	30	half random	given	120	4	4	9
+nfcorpus	near	30	half random	top 10	720	3	2	5
+nfcorpus	near	30	one for 10	given	120	9	9	27
+nfcorpus	near	30	one for 10	top 10	720	8	7	27
+nfcorpus	near	30	one for 2	given	120	9	5	16
+nfcorpus	near	30	one for 2	top 10	720	5	3	22
+nfcorpus	near	30	random	given	120	4	4	5
+nfcorpus	near	30	random	top 10	720	3	3	2
+nfcorpus	near	30	same	given	120	3	3	3
+nfcorpus	near	30	same	top 10	720	6	5	5
+nfcorpus	near	30	whole	given	120	3	2	9
+nfcorpus	near	30	whole	top 10	720	2	2	5
+nfcorpus	near	50	half random	given	120	6	4	9
+nfcorpus	near	50	half random	top 10	720	3	3	5
+nfcorpus	near	50	one for 10	given	120	9	9	27
+nfcorpus	near	50	one for 10	top 10	720	9	9	30
+nfcorpus	near	50	one for 2	given	120	9	5	18
+nfcorpus	near	50	one for 2	top 10	720	7	3	22
+nfcorpus	near	50	random	given	120	4	4	4
+nfcorpus	near	50	random	top 10	720	3	3	2
+nfcorpus	near	50	same	given	120	3	3	4
+nfcorpus	near	50	same	top 10	720	6	6	7
+nfcorpus	near	50	whole	given	120	3	2	9
+nfcorpus	near	50	whole	top 10	720	3	2	5
+nfcorpus	sent	30	half random	given	120	3	3	6
+nfcorpus	sent	30	half random	top 10	720	2	2	4
+nfcorpus	sent	30	one for 10	given	120	4	4	9
+nfcorpus	sent	30	one for 10	top 10	720	3	3	13
+nfcorpus	sent	30	one for 2	given	120	3	3	9
+nfcorpus	sent	30	one for 2	top 10	720	3	2	17
+nfcorpus	sent	30	random	given	120	4	3	5
+nfcorpus	sent	30	random	top 10	720	3	3	2
+nfcorpus	sent	30	same	given	120	4	4	5
+nfcorpus	sent	30	same	top 10	720	4	4	5
+nfcorpus	sent	30	whole	given	120	2	2	6
+nfcorpus	sent	30	whole	top 10	720	2	2	4
+nfcorpus	sent	323	half random	given	6	4	4	7
+nfcorpus	sent	323	half random	top 10	36	2	2	4
+nfcorpus	sent	323	one for 10	given	6	3	3	9
+nfcorpus	sent	323	one for 10	top 10	36	2	2	10
+nfcorpus	sent	323	one for 2	given	6	3	3	9
+nfcorpus	sent	323	one for 2	top 10	36	3	2	17
+nfcorpus	sent	323	random	given	6	4	4	4
+nfcorpus	sent	323	random	top 10	36	3	3	2
+nfcorpus	sent	323	same	given	6	4	4	5
+nfcorpus	sent	323	same	top 10	36	4	4	5
+nfcorpus	sent	323	whole	given	6	2	2	6
+nfcorpus	sent	323	whole	top 10	36	2	2	4
+nfcorpus	sent	50	half random	given	120	3	3	6
+nfcorpus	sent	50	half random	top 10	720	3	3	3
+nfcorpus	sent	50	one for 10	given	120	4	4	16
+nfcorpus	sent	50	one for 10	top 10	720	3	3	15
+nfcorpus	sent	50	one for 2	given	120	3	3	10
+nfcorpus	sent	50	one for 2	top 10	720	2	2	11
+nfcorpus	sent	50	random	given	120	4	4	6
+nfcorpus	sent	50	random	top 10	720	4	4	2
+nfcorpus	sent	50	same	given	120	4	4	5
+nfcorpus	sent	50	same	top 10	720	4	4	4
+nfcorpus	sent	50	whole	given	120	2	2	6
+nfcorpus	sent	50	whole	top 10	720	2	2	3
+nfcorpus	topic	30	half random	given	120	4	3	9
+nfcorpus	topic	30	half random	top 10	720	3	2	5
+nfcorpus	topic	30	one for 10	given	120	5	5	26
+nfcorpus	topic	30	one for 10	top 10	720	8	8	30
+nfcorpus	topic	30	one for 2	given	120	6	4	18
+nfcorpus	topic	30	one for 2	top 10	720	5	3	17
+nfcorpus	topic	30	random	given	120	3	3	4
+nfcorpus	topic	30	random	top 10	720	3	3	1
+nfcorpus	topic	30	same	given	120	3	3	4
+nfcorpus	topic	30	same	top 10	720	9	9	8
+nfcorpus	topic	30	whole	given	120	4	3	9
+nfcorpus	topic	30	whole	top 10	720	3	2	5
+nfcorpus	topic	323	half random	given	6	3	3	9
+nfcorpus	topic	323	half random	top 10	36	3	2	5
+nfcorpus	topic	323	one for 10	given	6	6	6	14
+nfcorpus	topic	323	one for 10	top 10	36	9	7	30
+nfcorpus	topic	323	one for 2	given	6	9	5	16
+nfcorpus	topic	323	one for 2	top 10	36	7	3	22
+nfcorpus	topic	323	random	given	6	3	3	4
+nfcorpus	topic	323	random	top 10	36	3	3	2
+nfcorpus	topic	323	same	given	6	3	3	4
+nfcorpus	topic	323	same	top 10	36	9	9	8
+nfcorpus	topic	323	whole	given	6	4	3	9
+nfcorpus	topic	323	whole	top 10	36	3	2	5
+nfcorpus	topic	50	half random	given	120	4	3	9
+nfcorpus	topic	50	half random	top 10	720	3	3	5
+nfcorpus	topic	50	one for 10	given	120	9	9	26
+nfcorpus	topic	50	one for 10	top 10	720	8	8	28
+nfcorpus	topic	50	one for 2	given	120	9	5	18
+nfcorpus	topic	50	one for 2	top 10	720	7	3	22
+nfcorpus	topic	50	random	given	120	5	5	5
+nfcorpus	topic	50	random	top 10	720	3	3	1
+nfcorpus	topic	50	same	given	120	3	3	4
+nfcorpus	topic	50	same	top 10	720	9	9	8
+nfcorpus	topic	50	whole	given	120	4	3	9
+nfcorpus	topic	50	whole	top 10	720	3	2	5

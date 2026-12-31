@@ -1,0 +1,133 @@
+dataset	order	queries	run	qrels	lists	A	B	C
+arguana	alphabet	1406	half random	given	6	2	2	0
+arguana	alphabet	1406	half random	top 10	36	3	3	6
+arguana	alphabet	1406	one for 10	given	6	6	6	0
+arguana	alphabet	1406	one for 10	top 10	36	12	10	53
+arguana	alphabet	1406	one for 2	given	6	5	5	0
+arguana	alphabet	1406	one for 2	top 10	36	5	3	40
+arguana	alphabet	1406	random	given	6	1	1	0
+arguana	alphabet	1406	random	top 10	36	3	3	1
+arguana	alphabet	1406	same	given	6	2	2	0
+arguana	alphabet	1406	same	top 10	36	10	10	16
+arguana	alphabet	1406	whole	given	6	4	4	0
+arguana	alphabet	1406	whole	top 10	36	4	2	10
+arguana	alphabet	30	half random	given	120	2	2	0
+arguana	alphabet	30	half random	top 10	720	3	2	7
+arguana	alphabet	30	one for 10	given	120	4	4	0
+arguana	alphabet	30	one for 10	top 10	720	10	7	43
+arguana	alphabet	30	one for 2	given	120	4	4	0
+arguana	alphabet	30	one for 2	top 10	720	5	3	29
+arguana	alphabet	30	random	given	120	1	1	0
+arguana	alphabet	30	random	top 10	720	3	3	2
+arguana	alphabet	30	same	given	120	2	2	0
+arguana	alphabet	30	same	top 10	720	8	8	5
+arguana	alphabet	30	whole	given	120	4	4	0
+arguana	alphabet	30	whole	top 10	720	4	2	10
+arguana	alphabet	50	half random	given	120	2	2	0
+arguana	alphabet	50	half random	top 10	720	3	2	4
+arguana	alphabet	50	one for 10	given	120	5	5	0
+arguana	alphabet	50	one for 10	top 10	720	12	9	64
+arguana	alphabet	50	one for 2	given	120	4	4	0
+arguana	alphabet	50	one for 2	top 10	720	5	4	25
+arguana	alphabet	50	random	given	120	2	2	0
+arguana	alphabet	50	random	top 10	720	3	3	1
+arguana	alphabet	50	same	given	120	1	1	0
+arguana	alphabet	50	same	top 10	720	8	8	12
+arguana	alphabet	50	whole	given	120	4	4	0
+arguana	alphabet	50	whole	top 10	720	4	2	10
+arguana	near	30	half random	given	120	2	2	0
+arguana	near	30	half random	top 10	720	4	2	5
+arguana	near	30	one for 10	given	120	5	5	0
+arguana	near	30	one for 10	top 10	720	17	14	78
+arguana	near	30	one for 2	given	120	4	4	0
+arguana	near	30	one for 2	top 10	720	6	3	46
+arguana	near	30	random	given	120	1	1	0
+arguana	near	30	random	top 10	720	3	3	1
+arguana	near	30	same	given	120	2	2	0
+arguana	near	30	same	top 10	720	12	10	24
+arguana	near	30	whole	given	120	4	4	0
+arguana	near	30	whole	top 10	720	4	2	8
+arguana	near	50	half random	given	120	2	2	0
+arguana	near	50	half random	top 10	720	4	3	8
+arguana	near	50	one for 10	given	120	5	5	0
+arguana	near	50	one for 10	top 10	720	21	17	93
+arguana	near	50	one for 2	given	120	3	3	0
+arguana	near	50	one for 2	top 10	720	7	3	38
+arguana	near	50	random	given	120	2	2	0
+arguana	near	50	random	top 10	720	3	3	1
+arguana	near	50	same	given	120	1	1	0
+arguana	near	50	same	top 10	720	12	10	21
+arguana	near	50	whole	given	120	3	3	0
+arguana	near	50	whole	top 10	720	4	2	8
+arguana	sent	1406	half random	given	6	2	2	1
+arguana	sent	1406	half random	top 10	36	3	2	12
+arguana	sent	1406	one for 10	given	6	9	9	0
+arguana	sent	1406	one for 10	top 10	36	82	56	242
+arguana	sent	1406	one for 2	given	6	3	3	0
+arguana	sent	1406	one for 2	top 10	36	9	4	22
+arguana	sent	1406	random	given	6	1	1	0
+arguana	sent	1406	random	top 10	36	3	3	1
+arguana	sent	1406	same	given	6	1	1	0
+arguana	sent	1406	same	top 10	36	14	12	21
+arguana	sent	1406	whole	given	6	3	3	0
+arguana	sent	1406	whole	top 10	36	5	3	11
+arguana	sent	30	half random	given	120	3	3	0
+arguana	sent	30	half random	top 10	720	3	3	8
+arguana	sent	30	one for 10	given	120	5	5	0
+arguana	sent	30	one for 10	top 10	720	15	13	63
+arguana	sent	30	one for 2	given	120	3	3	0
+arguana	sent	30	one for 2	top 10	720	7	3	16
+arguana	sent	30	random	given	120	1	1	0
+arguana	sent	30	random	top 10	720	3	3	1
+arguana	sent	30	same	given	120	1	1	0
+arguana	sent	30	same	top 10	720	9	9	20
+arguana	sent	30	whole	given	120	3	3	0
+arguana	sent	30	whole	top 10	720	3	3	9
+arguana	sent	50	half random	given	120	2	2	0
+arguana	sent	50	half random	top 10	720	4	3	13
+arguana	sent	50	one for 10	given	120	7	7	0
+arguana	sent	50	one for 10	top 10	720	18	16	82
+arguana	sent	50	one for 2	given	120	3	3	0
+arguana	sent	50	one for 2	top 10	720	7	4	21
+arguana	sent	50	random	given	120	2	2	0
+arguana	sent	50	random	top 10	720	3	3	1
+arguana	sent	50	same	given	120	1	1	0
+arguana	sent	50	same	top 10	720	14	10	9
+arguana	sent	50	whole	given	120	3	3	0
+arguana	sent	50	whole	top 10	720	5	3	9
+arguana	topic	1406	half random	given	6	2	2	1
+arguana	topic	1406	half random	top 10	36	3	3	10
+arguana	topic	1406	one for 10	given	6	7	7	0
+arguana	topic	1406	one for 10	top 10	36	55	23	104
+arguana	topic	1406	one for 2	given	6	5	5	0
+arguana	topic	1406	one for 2	top 10	36	8	4	58
+arguana	topic	1406	random	given	6	1	1	0
+arguana	topic	1406	random	top 10	36	2	2	1
+arguana	topic	1406	same	given	6	2	2	0
+arguana	topic	1406	same	top 10	36	15	12	24
+arguana	topic	1406	whole	given	6	4	4	0
+arguana	topic	1406	whole	top 10	36	5	3	9
+arguana	topic	30	half random	given	120	2	2	0
+arguana	topic	30	half random	top 10	720	4	3	6
+arguana	topic	30	one for 10	given	120	6	6	0
+arguana	topic	30	one for 10	top 10	720	13	11	49
+arguana	topic	30	one for 2	given	120	3	3	0
+arguana	topic	30	one for 2	top 10	720	7	4	30
+arguana	topic	30	random	given	120	1	1	0
+arguana	topic	30	random	top 10	720	3	3	1
+arguana	topic	30	same	given	120	2	2	0
+arguana	topic	30	same	top 10	720	12	11	24
+arguana	topic	30	whole	given	120	4	4	0
+arguana	topic	30	whole	top 10	720	4	2	9
+arguana	topic	50	half random	given	120	2	2	0
+arguana	topic	50	half random	top 10	720	4	3	11
+arguana	topic	50	one for 10	given	120	8	8	0
+arguana	topic	50	one for 10	top 10	720	21	19	87
+arguana	topic	50	one for 2	given	120	4	4	0
+arguana	topic	50	one for 2	top 10	720	6	4	30
+arguana	topic	50	random	given	120	2	2	0
+arguana	topic	50	random	top 10	720	3	3	1
+arguana	topic	50	same	given	120	2	2	0
+arguana	topic	50	same	top 10	720	12	10	21
+arguana	topic	50	whole	given	120	4	4	0
+arguana	topic	50	whole	top 10	720	4	3	9

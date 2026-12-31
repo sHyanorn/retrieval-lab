@@ -1,0 +1,133 @@
+dataset	order	queries	run	qrels	lists	A	B	C
+fiqa	alphabet	30	half random	given	120	1	1	1
+fiqa	alphabet	30	half random	top 10	720	2	2	3
+fiqa	alphabet	30	one for 10	given	120	2	2	3
+fiqa	alphabet	30	one for 10	top 10	720	2	2	10
+fiqa	alphabet	30	one for 2	given	120	2	2	3
+fiqa	alphabet	30	one for 2	top 10	720	3	2	10
+fiqa	alphabet	30	random	given	120	2	2	0
+fiqa	alphabet	30	random	top 10	720	2	2	1
+fiqa	alphabet	30	same	given	120	1	1	1
+fiqa	alphabet	30	same	top 10	720	3	3	2
+fiqa	alphabet	30	whole	given	120	1	1	1
+fiqa	alphabet	30	whole	top 10	720	1	1	3
+fiqa	alphabet	50	half random	given	120	1	1	1
+fiqa	alphabet	50	half random	top 10	720	2	2	6
+fiqa	alphabet	50	one for 10	given	120	2	2	3
+fiqa	alphabet	50	one for 10	top 10	720	3	3	24
+fiqa	alphabet	50	one for 2	given	120	2	2	4
+fiqa	alphabet	50	one for 2	top 10	720	3	2	14
+fiqa	alphabet	50	random	given	120	1	1	0
+fiqa	alphabet	50	random	top 10	720	2	2	0
+fiqa	alphabet	50	same	given	120	1	1	0
+fiqa	alphabet	50	same	top 10	720	4	4	3
+fiqa	alphabet	50	whole	given	120	1	1	1
+fiqa	alphabet	50	whole	top 10	720	2	1	6
+fiqa	alphabet	648	half random	given	6	1	1	0
+fiqa	alphabet	648	half random	top 10	36	1	1	3
+fiqa	alphabet	648	one for 10	given	6	2	2	4
+fiqa	alphabet	648	one for 10	top 10	36	4	4	30
+fiqa	alphabet	648	one for 2	given	6	1	1	6
+fiqa	alphabet	648	one for 2	top 10	36	2	2	10
+fiqa	alphabet	648	random	given	6	1	1	0
+fiqa	alphabet	648	random	top 10	36	2	2	1
+fiqa	alphabet	648	same	given	6	1	1	1
+fiqa	alphabet	648	same	top 10	36	4	4	3
+fiqa	alphabet	648	whole	given	6	1	1	1
+fiqa	alphabet	648	whole	top 10	36	2	2	6
+fiqa	near	30	half random	given	120	2	2	2
+fiqa	near	30	half random	top 10	720	3	3	6
+fiqa	near	30	one for 10	given	120	3	3	4
+fiqa	near	30	one for 10	top 10	720	8	8	29
+fiqa	near	30	one for 2	given	120	3	3	4
+fiqa	near	30	one for 2	top 10	720	4	3	17
+fiqa	near	30	random	given	120	2	2	0
+fiqa	near	30	random	top 10	720	2	2	0
+fiqa	near	30	same	given	120	1	1	1
+fiqa	near	30	same	top 10	720	5	5	6
+fiqa	near	30	whole	given	120	2	2	2
+fiqa	near	30	whole	top 10	720	4	3	3
+fiqa	near	50	half random	given	120	2	2	1
+fiqa	near	50	half random	top 10	720	2	2	2
+fiqa	near	50	one for 10	given	120	3	3	3
+fiqa	near	50	one for 10	top 10	720	8	8	22
+fiqa	near	50	one for 2	given	120	3	3	3
+fiqa	near	50	one for 2	top 10	720	5	3	16
+fiqa	near	50	random	given	120	1	1	0
+fiqa	near	50	random	top 10	720	2	2	1
+fiqa	near	50	same	given	120	1	1	1
+fiqa	near	50	same	top 10	720	5	5	6
+fiqa	near	50	whole	given	120	2	2	1
+fiqa	near	50	whole	top 10	720	3	3	2
+fiqa	sent	30	half random	given	120	1	1	0
+fiqa	sent	30	half random	top 10	720	1	1	1
+fiqa	sent	30	one for 10	given	120	1	1	4
+fiqa	sent	30	one for 10	top 10	720	2	2	13
+fiqa	sent	30	one for 2	given	120	1	1	6
+fiqa	sent	30	one for 2	top 10	720	2	2	9
+fiqa	sent	30	random	given	120	1	1	0
+fiqa	sent	30	random	top 10	720	2	2	1
+fiqa	sent	30	same	given	120	1	1	1
+fiqa	sent	30	same	top 10	720	4	4	3
+fiqa	sent	30	whole	given	120	1	1	1
+fiqa	sent	30	whole	top 10	720	2	1	1
+fiqa	sent	50	half random	given	120	1	1	0
+fiqa	sent	50	half random	top 10	720	2	2	3
+fiqa	sent	50	one for 10	given	120	2	2	6
+fiqa	sent	50	one for 10	top 10	720	2	2	10
+fiqa	sent	50	one for 2	given	120	1	1	6
+fiqa	sent	50	one for 2	top 10	720	2	2	9
+fiqa	sent	50	random	given	120	1	1	0
+fiqa	sent	50	random	top 10	720	3	3	1
+fiqa	sent	50	same	given	120	1	1	1
+fiqa	sent	50	same	top 10	720	4	4	2
+fiqa	sent	50	whole	given	120	1	1	0
+fiqa	sent	50	whole	top 10	720	1	1	3
+fiqa	sent	648	half random	given	6	1	1	1
+fiqa	sent	648	half random	top 10	36	2	2	3
+fiqa	sent	648	one for 10	given	6	1	1	4
+fiqa	sent	648	one for 10	top 10	36	2	2	10
+fiqa	sent	648	one for 2	given	6	1	1	6
+fiqa	sent	648	one for 2	top 10	36	2	2	9
+fiqa	sent	648	random	given	6	1	1	0
+fiqa	sent	648	random	top 10	36	2	2	0
+fiqa	sent	648	same	given	6	1	1	1
+fiqa	sent	648	same	top 10	36	4	4	3
+fiqa	sent	648	whole	given	6	1	1	1
+fiqa	sent	648	whole	top 10	36	2	1	3
+fiqa	topic	30	half random	given	120	1	1	2
+fiqa	topic	30	half random	top 10	720	3	3	6
+fiqa	topic	30	one for 10	given	120	2	2	2
+fiqa	topic	30	one for 10	top 10	720	7	7	19
+fiqa	topic	30	one for 2	given	120	3	3	6
+fiqa	topic	30	one for 2	top 10	720	5	3	17
+fiqa	topic	30	random	given	120	1	1	0
+fiqa	topic	30	random	top 10	720	2	2	0
+fiqa	topic	30	same	given	120	1	1	0
+fiqa	topic	30	same	top 10	720	4	4	2
+fiqa	topic	30	whole	given	120	2	2	3
+fiqa	topic	30	whole	top 10	720	4	3	6
+fiqa	topic	50	half random	given	120	2	2	3
+fiqa	topic	50	half random	top 10	720	3	3	6
+fiqa	topic	50	one for 10	given	120	3	3	4
+fiqa	topic	50	one for 10	top 10	720	7	7	25
+fiqa	topic	50	one for 2	given	120	3	3	4
+fiqa	topic	50	one for 2	top 10	720	5	4	17
+fiqa	topic	50	random	given	120	1	1	0
+fiqa	topic	50	random	top 10	720	2	2	1
+fiqa	topic	50	same	given	120	1	1	1
+fiqa	topic	50	same	top 10	720	8	8	6
+fiqa	topic	50	whole	given	120	2	2	3
+fiqa	topic	50	whole	top 10	720	4	3	6
+fiqa	topic	648	half random	given	6	2	2	3
+fiqa	topic	648	half random	top 10	36	2	2	5
+fiqa	topic	648	one for 10	given	6	3	3	6
+fiqa	topic	648	one for 10	top 10	36	8	8	27
+fiqa	topic	648	one for 2	given	6	3	3	6
+fiqa	topic	648	one for 2	top 10	36	5	4	17
+fiqa	topic	648	random	given	6	2	2	0
+fiqa	topic	648	random	top 10	36	2	2	1
+fiqa	topic	648	same	given	6	1	1	1
+fiqa	topic	648	same	top 10	36	8	8	6
+fiqa	topic	648	whole	given	6	2	2	3
+fiqa	topic	648	whole	top 10	36	3	3	6

@@ -1451,3 +1451,10 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | wands.title, 20 | 0.12 | 406 | 0.0% | 5.0% | 0.4% | 96% |
 
 - How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`. At that number about half of the draws pass, and nearly all with a quarter more, so docs/GATE.md says to judge 70 divided by the Recall and 100 at least. On WANDS, whose Recall is below 0.13 at k 10 and 20, no query finds all that it has, and fewer do
+
+## D119 The line of a pass says how many queries may still change where none did
+- Date: 2026-12-31
+- Decision: where the top k of every judged query holds the same documents in both runs and the candidate passes, the last line says so and goes on with the share of all queries that may still get others: `with 30 judged queries, up to 9.5% of all queries may still get others (95% confidence)`. For nDCG and for Recall. The verdict, the exit status and the report stay
+- The share: where p of all queries change, none of n drawn from them does with the chance (1 - p)^n. That is 5% at p = 1 - 0.05^(1/n), the upper end of the exact interval for none of n. It is 9.5% for 30 queries, 3.0% for 100 and 1.0% for 300. It takes the judged queries as a sample of all, so that several wordings of one question make it too small
+- Why: a pass of such a candidate reads like proof that the search is as good. By the counts of D113 with this rule, a worse candidate whose loss falls on few queries passes in up to 84% of the draws of 50 queries. nDCG has passed such draws since gate-v0.5.0, since the interval of no change is a point
+- Not taken: `cannot tell` in place of the pass, with which every change that leaves the search as it is would turn a small team's job red (D105); a field in the report, since it follows from the number of queries

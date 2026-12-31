@@ -15,6 +15,7 @@ Changes since gate-v0.6.0. **A candidate that found nothing for a query no longe
 ### Changed
 
 - **A query with an empty answer in the candidate's run scores 0,** where one that had scored 0.5 or more failed the candidate. The last line says how many such queries there are and names the first five: `; the candidate found nothing for 2 queries that scored above 0 in the baseline run: q7, q9`. The more queries a team judged, the more good candidates failed for a single one ([D112](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- **The line of a pass says what the queries leave open where none of them got another document,** by nDCG too: `; the top 10 of every query holds the same documents in both runs; with 30 judged queries, up to 9.5% of all queries may still get others (95% confidence)`. Such a candidate passed before as well, and the verdict, the exit status and the report stay ([D119](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The failure for queries that the candidate's run lacks says to run them again if they were left out or the search failed, and which line to write where it ran and found nothing.
 
 ### Added

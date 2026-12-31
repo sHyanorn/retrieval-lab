@@ -2,7 +2,7 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
-## gate-v0.7.0 - DATE
+## gate-v0.7.0 - 2027-01-14
 
 Changes since gate-v0.6.0. **A candidate that found nothing for a query no longer fails for that alone.** It scores 0 there, as with results that are not relevant, and the interval and the large drops judge it. On files without such queries every verdict stays without the new option.
 
@@ -23,7 +23,7 @@ Changes since gate-v0.6.0. **A candidate that found nothing for a query no longe
 
 - **`-metric recall@20` judges whether the right results are among the first 20, whatever their place,** or among as many as you name. It is for passages that go into the prompt of a language model and for a first stage before a reranker. nDCG@10 fails a candidate there that only changes the order, and can pass one that loses the passage at place 8. A query counts as lost when no relevant document is left in its top k ([D105](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#recall-in-place-of-ndcg) has its rules, and how often each verdict comes.
 - With it, a candidate that finds the same documents for every query passes, and the gate says when a run was cut above k, when Recall cannot reach 1 by your judgements, and when the document IDs may have changed, as they do after the documents were cut into other passages ([D107 and D108](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
-- [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) turns a list of questions and answers into the files of the gate. They judge the answer and not the passage, so they stay right when the passages change, and when one prompt takes fewer passages than the other ([D122](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) has `judge.py`, which judges a list of questions with answers and runs the gate on it. It judges the answer and not the passage, so the judgements stay right when the passages change, and when one prompt takes fewer passages than the other ([D122](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The report has `metric`, with `-metric` alone.
 
 ## gate-v0.6.0 - 2027-01-07

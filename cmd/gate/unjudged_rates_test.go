@@ -181,14 +181,19 @@ list:
 	return out
 }
 
-// verdictOf is the gate's verdict on the two runs' scores of a draw.
-func verdictOf(draw []taken, score func(q taken) [2]float64) (string, float64) {
+// reportOf is the gate's report on the two runs' scores of a draw.
+func reportOf(draw []taken, score func(q taken) [2]float64) report {
 	pairs := make([]pair, len(draw))
 	for i, q := range draw {
 		s := score(q)
 		pairs[i] = pair{drawIDs[i], s[0], s[1]}
 	}
-	rep := compare(pairs, nil, nil, nil, nil, defaults())
+	return compare(pairs, nil, nil, nil, nil, defaults())
+}
+
+// verdictOf is the verdict of reportOf, and the change in the mean.
+func verdictOf(draw []taken, score func(q taken) [2]float64) (string, float64) {
+	rep := reportOf(draw, score)
 	return rep.Verdict, rep.Change
 }
 
@@ -203,16 +208,16 @@ var unjudgedRules = []func(draw []taken) bool{
 		v, _ := verdictOf(draw, func(q taken) [2]float64 { return q.only })
 		return v != fail
 	},
-	func(draw []taken) bool { return turnsByPlace(draw, false) },
+	func(draw []taken) bool { return byPlace(draw, false) != fail },
 	func(draw []taken) bool {
 		v, _ := verdictOf(draw, func(q taken) [2]float64 { return q.relevant })
 		return v != fail
 	},
 }
 
-// turnsByPlace is rule D, or with every rule D3, whose average at a place is over
-// every document of the serving run there.
-func turnsByPlace(draw []taken, every bool) bool {
+// byPlace is the verdict of rule D's second comparison, or with every of D3's,
+// whose average at a place is over every document of the serving run there.
+func byPlace(draw []taken, every bool) string {
 	var sum, n [10]float64
 	for _, q := range draw {
 		for i, g := range q.gains[0] {
@@ -227,7 +232,7 @@ func turnsByPlace(draw []taken, every bool) bool {
 	v, _ := verdictOf(draw, func(q taken) [2]float64 {
 		return q.supposed(func(i int) float64 { return sum[i] / max(n[i], 1) })
 	})
-	return v != fail
+	return v
 }
 
 // servingShare is the share of the serving run's top 10 that is unjudged, as the
@@ -695,13 +700,13 @@ func TestUnjudgedGiven(t *testing.T) {
 	c := readCollection(t, dir)
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
 	count := func(draw []taken, counts []int) {
-		if turnsByPlace(draw, false) {
+		if byPlace(draw, false) != fail {
 			counts[0]++
 			if servingShare(draw) <= mostUnjudged {
 				counts[1]++
 			}
 		}
-		if turnsByPlace(draw, true) {
+		if byPlace(draw, true) != fail {
 			counts[2]++
 		}
 	}
@@ -739,7 +744,7 @@ func TestUnjudgedRule(t *testing.T) {
 	c := readCollection(t, dir)
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
 	count := func(draw []taken, counts []int) {
-		if servingShare(draw) > mostUnjudged || !turnsByPlace(draw, false) {
+		if servingShare(draw) > mostUnjudged || byPlace(draw, false) == fail {
 			return
 		}
 		counts[0]++

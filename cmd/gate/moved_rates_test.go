@@ -159,7 +159,7 @@ func readLists(t *testing.T, dir string) lists {
 // seed is a random source for a part of a count.
 func seed(parts ...any) *rand.Rand {
 	h := fnv.New64a()
-	fmt.Fprint(h, parts...)
+	fmt.Fprint(h, parts...) //nolint:errcheck // a hash takes every write
 	return rand.New(rand.NewPCG(115, h.Sum64()))
 }
 

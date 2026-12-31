@@ -1168,6 +1168,54 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Limit: `_clusters` is there only for a search over several clusters. A filter that leaves it out and keeps the other two is not seen, and docs/OWN-DATA.md says so
 - Alternatives: a sentence in docs/OWN-DATA.md alone that the two have to be in the answer. The gate would still take a run without them and say nothing
 
+## D115 An `_msearch` recorded before the list of queries changed, registered
+- Date: 2026-12-31
+- Question: a query is taken out of `-queries` or put into it, and the serving run is not recorded again. If the number of queries stays the same, each answer after that place goes to a neighbour's query. The serving run loses there, and a worse candidate can pass. D104 stops a run only when more than 85% of its answers fit another query better. This entry says what is tried and what decides, and was committed before anything was counted
+- Known before it: on a user's 120 queries with the serving run's top 10 judged, 60 answers had moved, a worse candidate passed, and none of the 60 held a document judged for its own query. All of the other 60 did. The user's files are not in this repository. A candidate that spoils the search had no such document for 61 of 120 queries in place, so that number alone says nothing of a candidate. The shares of D104 are known too
+- The check that is tried, for every run that answers an `_msearch`: for each d from 1 to 10, forward and back, the gate walks along the list and adds up how well the first 10 documents of each answer fit the query d places on, against its own query. The highest sum over any stretch of the list is the score. An answer without a document that the qrels list for any query is left out. At a score of T or more the run is an error. d ends at 10, since the limit T has to be higher for a wider range, and a list with more than 10 queries replaced at one place should be rare
+- Three ways to add up are tried, each with a T of its own. With o documents listed for the other query and w for its own:
+
+  | Way | Each answer adds |
+  |---|---|
+  | A | 1 if o is above w, else -1 |
+  | B | 1 if o is more than twice w, else -1 |
+  | C | o - w - 1 |
+
+- T for each way: one and a half times the highest score that any list in the right order has on the five datasets of D100, rounded up
+- The runs: the six of each dataset, and five broken forms of each: random documents for every query; the same for every other query; the same 10 documents for every query, those that stand most often in the run's first 10; and one answer, that of the first, for every 10 neighbours of the list and for every 2. The random documents are from those that any of the six runs holds
+- The qrels: those of the dataset, and the top 10 judged of each of the six runs. So 36 runs and 7 qrels, 252 conditions
+- The lists in the right order: the order of `queries.json`, the alphabet of the texts, and by topic, where each query is followed by the one left that shares the most documents with it in the first 100 of the dense run. Each whole list, and 20 stretches of 30 and 20 of 50 neighbours from each order, at random places. As a fourth order, near synonyms such as "sofa" and "sofas": the 20 stretches of each length of the order by topic whose neighbours share the most. That is 3 whole lists and 160 stretches, in 252 conditions each: 41,076 lists for each dataset
+- The lists that changed: n neighbours of one of the first three orders, one query taken out and one put in, the one that comes first in the list being either, with exactly m answers between them that now stand one place off. n is 30, 50 and 100, m is 5, 10, 15, 20, 30, 40, 50 and 80 where it is at most n - 5, and there are 50 lists for each order, n, m and run. The run is the serving run and its own top 10 is judged. Reported besides, without a threshold: the qrels of the dataset; a candidate, with the top 10 of another run judged; and 3 and 10 queries in place of one, for m of 20
+- The choice: the way that finds the largest share of the changed lists of 50 and 100 queries on the five datasets with the serving run's top 10 judged, each m, n, order, run and dataset with the same weight. Where ways are within one percentage point of the most, the first in the table
+- Criterion 1, on WANDS and ESCI, which have no part in T or in the choice: no list in the right order has a score of T or more. These are 82,152 lists
+- Criterion 2: on each of the seven datasets, with the serving run's top 10 judged, the check finds at least 90% of the changed lists of 50 and 100 queries with m of 20 or more. The shares for m of 5, 10 and 15 are reported and stand in the page
+- The check is added if both criteria hold and it takes at most 30 lines. Else no other way and no other T is tried, and docs/OWN-DATA.md shows how to save the answers with the IDs of their queries. In either case that page says to record the serving run again when `queries.json` has changed
+- What the number of lists does not show: no false alarm in 3,000 independent lists would put the true rate below 0.1%, at 95%. These lists are not independent. Those of one dataset share its queries, its qrels and its six runs, and one stretch stands in 252 conditions. The separate stretches are 160 for each dataset
+- The error names the file, the first query from which on the answers fit another, how many places off, and how many of the answers do. It says that a query was taken out or put in after the run was recorded, and to record it again. For a list in the right order the way out is that of D104, a JSON run that names its queries
+
+## D116 What to judge first when the queries cannot tell, registered
+- Date: 2026-12-31
+- Question: D100 lists the documents to judge only where a failure may come from them. After the first 300 are judged, the failure is often gone and the verdict is `cannot tell`. Then `to_judge` is empty, though documents in both top 10s are unjudged, and the last line asks for more queries. A user judged some 2,000 documents for these without a verdict, where the 139 left would have passed the candidate. The user's files are not in this repository. This entry says what is tried and what decides, and was committed before anything was counted. No verdict changes, only the list and the last line
+- When it applies: the verdict is `cannot tell` with 6 queries or more, documents of the two top 10s are unjudged, and the qrels judge at least 80% of the serving run's top 10, the condition of D2 (D100)
+- The lines that are tried:
+
+  | Line | What it asks for |
+  |---|---|
+  | today | more queries, as many as `more_queries` says |
+  | left first | judge the documents that are left, the first 300 if there are more, and gate again; more queries once none is left |
+  | left if it decides | the same where the gate would pass or fail the candidate with each unjudged document at the average gain of the judged ones at its place, as D has it; else more queries |
+
+- The data: the five datasets of D100, and WANDS and ESCI held out, each ordered pair of the six systems, with runs of 100 documents a query. Draws of 50 and of 100 queries with replacement, 100 for each pair and number. A query drawn twice counts as two
+- The start: the serving run's top 10 judged by the dataset's qrels. The gate is asked, and as long as it lists documents for a failure, the first 300 of the list are judged and it is asked again. A draw counts from the first `cannot tell` that this entry is about, and the three lines go on from there with the same new queries in the same order
+- More queries: as many as the line says are drawn from the same dataset, and both top 10s are judged for them. The team stops at 1,000 queries in all: where the line asks for more, it judges up to that number and asks the gate once more. It also stops where the line says that more queries would probably not pass the candidate
+- Counted: the documents judged from the start of the count until the verdict is pass or fail, or until the team stops. A new query costs the documents of its two top 10s, each once
+- Where a draw ends, by the change in nDCG@10 over all queries of the dataset with its full qrels. Right is a pass where the loss is at most 5% of the serving run's mean, and a failure where the mean falls. Wrong is any other pass or failure. A draw that stops at `cannot tell` is neither and has a column of its own. The share that ends right is over all draws that count
+- Criterion 1, for a line in place of today's: in each dataset the share that ends right is at most one percentage point lower than today's
+- Criterion 2: in each dataset the documents judged for each draw that ends right, all documents over the number of draws that end right, are fewer than with today's line
+- The choice, on the five datasets: of the two lines, those that meet both criteria. If both do, "left first", which needs no second comparison and one sentence in the page, unless "left if it decides" needs more than 10% fewer documents for each draw that ends right, over the five together. If none does, today's line stays
+- WANDS and ESCI are counted for the line chosen by the same two criteria. If it misses one there, today's line stays, and docs/GATE.md tells how to find the unjudged documents
+- Reported without a threshold: the median and the mean of the documents judged, and how many draws end wrong
+
 ## D117 Two runs cut at different depths show, and the page names one depth
 - Date: 2026-12-31
 - Known: a user of the gate saved one search with 100 documents a query and again with 10. One way round it passed, and the other way the queries could not tell. In nearly every query documents of the first 10 had equal scores. The gate puts these in trec_eval's order, by document ID, over all that the file holds, so the two files had other documents in the first 10

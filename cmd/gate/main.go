@@ -80,9 +80,9 @@
 // {"q1": {"d1": 0.9}}, or the answer to an _msearch saved with its queries in the
 // order sent, {"queries": {"q1": "text"}, "responses": [...]}, and qrels may be
 // {"q1": {"d1": 1}} (D099, D115). Two files that give a query two texts are an
-// error, since one of the runs is from before the text changed. So are two runs of
-// which one is cut at fewer documents a query than the other, where as many in both
-// change the verdict (D119). A file compressed
+// error, since one of the runs is from before the text changed. So are runs of
+// which one was cut at fewer documents a query than another holds, where as many of
+// each change the verdict (D119). A file compressed
 // with gzip reads as the file it holds, and one compressed with bzip2, xz or
 // zstd, a file in UTF-16, a run or qrels file in CSV and two files
 // joined that each start with a UTF-8 byte order mark are errors.
@@ -296,7 +296,7 @@ type report struct {
 	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
-	depths           [2]int       // the documents of a typical query in the first baseline and the candidate, where these differ, for the summary alone
+	note             string       // on runs that were saved to different depths, for the summary alone
 	known, lost      int          // where ToJudge may explain a loss, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
@@ -514,8 +514,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
 		slices.Sort(depths)
-		s.depth = depths[len(depths)/2]
-		s.cut = 2*len(slices.DeleteFunc(depths, func(d int) bool { return d != s.depth })) >= len(depths)
+		s.cut, s.most = cutAt(depths, opt.k), depths[len(depths)-1]
 		return s, nil
 	}
 	var runs []scored // the baselines, and the candidate last
@@ -617,22 +616,14 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return rep
 	}
 	rep := judge(runs)
-	// Documents with equal scores take other places where a run holds more of them, so
-	// two runs saved to different depths are judged again to the same one, unless a
-	// top k would lose documents by it, as where a search finds few (D119).
-	short, long := 0, len(basePaths)
-	if runs[short].depth > runs[long].depth {
-		short, long = long, short
-	}
-	if n := runs[short].depth; runs[short].cut && runs[long].depth > n && runs[long].depth >= opt.k {
-		rep.depths = [2]int{base.depth, cand.depth}
-		same := slices.Clone(runs)
-		for i := range same {
-			same[i] = same[i].first(n, qids, qrels, opt.k)
+	if rep.note, err = depthNote(rep, runs, append(slices.Clone(basePaths), candPath), opt.k, func(n int) report {
+		first := slices.Clone(runs)
+		for i := range first {
+			first[i] = first[i].first(n, qids, qrels, opt.k)
 		}
-		if again := judge(same); n >= opt.k && again.Verdict != rep.Verdict {
-			return report{}, fmt.Errorf("%s has %d documents for a typical query and %s has %d, and the verdict turns on that: %q as they are, %q with the first %d of each; documents with equal scores change places where a run holds more of them, so save as many in both", basePaths[0], base.depth, candPath, cand.depth, rep.Verdict, again.Verdict, n)
-		}
+		return judge(first)
+	}); err != nil {
+		return report{}, err
 	}
 	var judgedPairs []pair
 	for i, qid := range qids {
@@ -716,8 +707,7 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
 // nDCG@k in the order of the query IDs, the same on judged documents only, its
-// unjudged share, and the number of documents of a typical query, the median, and
-// whether the run is cut there, as half of the queries or more have exactly as many.
+// unjudged share, the number of documents that it is cut at, and the most of a query.
 // own is what its top k comes from: the documents in the order of the run, by score
 // and then by place, down to the last with the score of place k.
 type scored struct {
@@ -725,8 +715,7 @@ type scored struct {
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
-	depth     int
-	cut       bool
+	cut, most int
 }
 
 // first returns the run as it would be had it been saved with n documents a query.
@@ -748,6 +737,67 @@ func (s scored) first(n int, qids []string, qrels eval.Qrels, k int) scored {
 	}
 	s.unjudged /= float64(len(qids))
 	return s
+}
+
+// cutAt returns the number of documents a query that a run was cut at when it was
+// saved, from the sorted numbers that its queries have, or 0: a fifth of the queries
+// or more, 2 at least, have exactly as many, and no more of them have more. A search that finds
+// fewer for the rest is cut there too. Of two such numbers it is the least from k up,
+// or else the highest below k (D119).
+func cutAt(depths []int, k int) int {
+	at := 0
+	for i := 0; i < len(depths) && at < k; {
+		more := len(depths) - i
+		for i < len(depths) && depths[i] == depths[len(depths)-more] {
+			i++
+		}
+		if same := more - (len(depths) - i); same > 1 && 5*same >= len(depths) && len(depths)-i <= same {
+			at = depths[i-1]
+		}
+	}
+	return at
+}
+
+// depthNote looks at how many documents a query the runs hold, the baselines and
+// the candidate last. Documents with equal scores take other places where a run holds
+// more of them, so where one is cut at fewer than another holds, first judges them
+// again with the first n of each. Another verdict is an error. Below k a cut takes
+// documents out of a top k. A search may also find that few, so there the note says
+// what the difference does, and only a rebuild of a search that finds more is an
+// error (D119).
+func depthNote(rep report, runs []scored, paths []string, k int, first func(n int) report) (string, error) {
+	last := len(runs) - 1
+	short, most := 0, 0
+	for i, run := range runs {
+		if 0 < i && i < last && 0 < run.cut && run.cut < k && runs[0].cut >= k {
+			return "", fmt.Errorf("%s is cut at %d documents a query, below -k %d, and %s is not, though both are of one search: what it lacks would count as a loss that a rebuild makes and that the candidate may make too; save as many in both", paths[i], run.cut, k, paths[0])
+		}
+		if run.cut >= k && (runs[short].cut < k || run.cut < runs[short].cut) {
+			short = i
+		}
+		most = max(most, run.most)
+	}
+	b, c := runs[0].cut, runs[last].cut
+	if n := min(b, c); 0 < n && n < k && b != c {
+		longer, as := "candidate", "gain"
+		if c < b {
+			longer, as = "baseline", "loss"
+		}
+		return fmt.Sprintf("a typical query has %d documents in the baseline run and %d in the candidate run, and -k is %d: what the %s lists below place %d counts as a %s; save at least %d in both, or give -k %d, unless the shorter is all that its search finds", b, c, k, longer, n, as, k, n), nil
+	}
+	n := runs[short].cut
+	if n < k || most <= n {
+		return "", nil
+	}
+	const why = "documents with equal scores change places where a run holds more of them"
+	ways := fmt.Sprintf("save as many in every run, or only the first %d of each", n)
+	switch again := first(n); {
+	case again.Verdict != rep.Verdict:
+		return "", fmt.Errorf("%s is cut at %d documents a query where another run holds more, and the verdict turns on that: %q as they are, %q with the first %d of each; %s, so %s", paths[short], n, rep.Verdict, again.Verdict, n, why, ways)
+	case again.summary != rep.summary:
+		return fmt.Sprintf("%s is cut at %d documents a query where another run holds more, which moves the scores and not the verdict; %s: %s", paths[short], n, why, ways), nil
+	}
+	return "", nil
 }
 
 // fell returns the relevant documents of base, a query's top k in the baseline,
@@ -1589,8 +1639,8 @@ func summaryText(rep report) string {
 	if n := len(rep.unknown); n > 0 && n <= rep.Queries {
 		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, listed(rep.unknown, 5))
 	}
-	if b, c := rep.depths[0], rep.depths[1]; b != c {
-		fmt.Fprintf(&w, "gate: a typical query has %d documents in the baseline run and %d in the candidate run; save as many in both, or documents with equal scores can change the verdict\n", b, c)
+	if rep.note != "" {
+		fmt.Fprintf(&w, "gate: %s\n", rep.note)
 	}
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))

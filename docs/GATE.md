@@ -15,7 +15,7 @@ Name a version, as here: `@latest` follows the main branch, where the rules can 
 | System | File |
 |---|---|
 | Linux x86-64 | `gate-linux-amd64` |
-| Linux on 64-bit Arm, not in `gate-v0.1.0` | `gate-linux-arm64` |
+| Linux on 64-bit Arm | `gate-linux-arm64` |
 | macOS on Apple silicon | `gate-darwin-arm64` |
 | Windows x86-64 | `gate-windows-amd64.exe` |
 
@@ -27,7 +27,7 @@ Rename the file to `gate`, or `gate.exe` on Windows. On Linux and macOS make it 
 
 - The runs and the qrels are TREC files, or JSON: `{"q1": {"d1": 0.9}}` with a score for each document of a run, and `{"q1": {"d1": 1}}` with a grade for each of the qrels. An ID with a space needs JSON. BEIR's `qrels/test.tsv`, three columns under a header, reads as TREC qrels with iteration 0.
 - A run may be the answer of Elasticsearch or OpenSearch to an `_msearch`, saved whole [with its queries](OWN-DATA.md#convert-a-json-or-csv-file).
-- `-groups` takes lines of query ID, tab and group name. Spaces around the name do not count. A query may be in several groups.
+- `-groups` takes lines of query ID, tab and group name. Spaces around the name do not count.
 - `-must` takes one query ID per line. Each needs a relevant document in the qrels.
 - Each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it.
 
@@ -59,7 +59,7 @@ The candidate fails when any of these holds, with the default flags:
 1. **A `-must` query is lost.** It has a relevant document in the serving run's top 10 and none in the candidate's.
 2. **Large drops outnumber large gains.** The queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain 0.5 or more, by a one-sided exact sign test with p at most 0.025. With `-max-drops N`, more than N queries lose 0.5 or more.
 3. **The mean falls.** The paired t 95% interval of the change in the mean lies wholly below 0. With `-max-loss`, it lies wholly below minus that loss.
-4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, so an export script may write that line for either run, unless the qrels judge a document of that ID; the line of any other document counts as an answer.
+4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, unless the qrels judge a document of that ID.
 
 A failure by rule 2 or 3 becomes `cannot tell` where it may come from [documents that nobody has judged](#documents-that-nobody-has-judged). Rules 1 and 4 fail the candidate in any case.
 
@@ -113,7 +113,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 ## How often each verdict comes
 
-Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags, and every document that the qrels do not list counts as not relevant. The rule on [unjudged documents](#documents-that-nobody-has-judged) is not in these tables: it makes some of their failures `cannot tell`, and no other verdict changes. It was tried last on ESCI (D102): with 100 queries and only the serving run's top 10 judged, gate-v0.5.0 fails 91% of the better candidates and the gate now none, nor any that is worse, and with all of ESCI's judgements every failure stays.
+Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags, and every document that the qrels do not list counts as not relevant. The rule on [unjudged documents](#documents-that-nobody-has-judged) is not in these tables: it makes some of their failures `cannot tell`, and no other verdict changes. It was tried last on ESCI (D102): with 100 queries and only the serving run's top 10 judged, gate-v0.5.0 fails 91% of the better candidates and the gate now none, nor any that is worse.
 
 - **WANDS** is Wayfair's: 480 queries, 42,994 products and 233,448 judgements, under the [MIT licence](https://github.com/wayfair/WANDS). The rule and what it had to reach were [written down](DECISIONS.md) before the data was downloaded (D096).
 - **ESCI** is Amazon's: the 22,458 US queries of the test set of its [Shopping Queries Dataset](https://github.com/amazon-science/esci-data), with 360,873 products, under the Apache licence 2.0. It was looked at when the rule was made (D095), so it does not test the rule as WANDS does.
@@ -184,14 +184,14 @@ Groups that say nothing, with each query put into one of 4 or of 10 at random, f
 | 2 | fail |
 | 3 | cannot tell: [too few queries](#what-a-pass-takes), or [too few judged documents](#documents-that-nobody-has-judged) |
 
-It is an error, with the line or the flag named, when:
+It is an error, with the line or flag named, when:
 
 | Error | What to do |
 |---|---|
 | the serving run lacks a query with a relevant document that the candidate's run holds, as when the query is new to the qrels or the run was cut short | run production on the query and add the results to the serving run. Only for a query that production was run on and found nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document, or `"q7": {}` in JSON. It scores the query 0 in production, so on a query that production was never run on it hides what the candidate loses |
 | the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
 | a run or qrels file is CSV, or JSON of another form | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
-| one run holds more documents a query than the other, and as many in both give another verdict | save [as many documents](OWN-DATA.md#gate-a-change-on-your-own-queries) in both |
+| one run was cut at fewer documents a query than another holds, and that changes the verdict, or a rebuild's run was cut below `-k` | save [as many documents](OWN-DATA.md#gate-a-change-on-your-own-queries) in every run, or as few |
 | the answer to an `_msearch` lacks its queries, or two files differ in the text of a query | [save the queries](OWN-DATA.md#convert-a-json-or-csv-file) in the script that sends the searches, and record each run with the old text again |
 | a search of an `_msearch` failed, timed out or lost a shard or a cluster | send it again, once every shard is assigned and every cluster is reached |
 | an answer of an `_msearch` lacks `timed_out` or the total of `_shards`, as with a `filter_path` | send the searches again without the filter and save the answer whole |
@@ -210,7 +210,7 @@ It is an error, with the line or the flag named, when:
 | every line of most of a run's queries has the same score and the order is in the rank column, or a JSON file's own order, alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
-| `-min-change` is given | write what the error says, such as `-max-loss 0.02` for `-min-change -0.02`, or `-max-loss 5%` if you do not know how large 0.02 is beside your scores |
+| `-min-change` is given | write the `-max-loss` that the error names |
 | an argument has no flag, as when the shell expands `-baseline rebuild-*.run` | give each run its own `-baseline` |
 
 ## The summary
@@ -303,11 +303,11 @@ jobs:
         with: {name: gate-report, path: report.json, if-no-files-found: ignore}
 ```
 
-The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. The run's page has the whole summary and the [report](#the-json-report), in the file `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. The run's page has the whole summary and the [report](#the-json-report) as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
 **When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
 
-`search/groups.txt` names the [classes of searches](#groups) that must not break, which you write by hand. Without the file, leave `-groups` out.
+`search/groups.txt` names the [classes of searches](#groups) that must not break. Without the file, leave `-groups` out.
 
 `search/serving.run` is what the same script prints for the search in production. Commit it beside the qrels, and replace it with `candidate.run` when that candidate is released, never before: a serving run taken from a candidate that failed hides what it lost. Run the script on production again as well when its documents or the judged queries change, so that both runs search the same documents.
 

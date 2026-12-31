@@ -1202,6 +1202,16 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Where the qrels list right passages alone, as most teams' do, D2 does not apply, and nothing in the files tells a passage with the same answer from a wrong one. docs/OWN-DATA.md therefore judges answers by their words
 - Measured by `TestRecallUnjudged` on the five datasets of D100, by its criteria 1 to 3, at 100 queries and k 10 and 20: with the baseline's top k judged, at most 2.5% of the draws of better candidates and 5% of those of equal ones fail in each dataset; with the qrels as they are, at least 90% of the draws of worse ones that failed without the rule still fail
 - If one is missed, the rule does not apply with `-metric`, and every failure stays
+- Result, counted once on 2026-12-31 by the code of 017d232, in `results/gate-recall/unjudged-*.tsv`. All criteria are met, so the rule applies with `-metric`. The draws of 100 queries that fail without the rule and with it, in the dataset where the rule does worst. For worse candidates the second number is the share of these failures that stay:
+
+  | Qrels, k | Better | Equal | Worse | Random documents |
+  |---|---|---|---|---|
+  | the baseline's top k, 10 | 100%, 0.1% | 78%, 0.0% | 100%, 0.0% | 100%, 0.0% |
+  | the baseline's top k, 20 | 31%, 0.0% | 67%, 0.0% | 100%, 0.0% | 100%, 0.0% |
+  | as they are, 10 | 0.1%, 0.1% | 2.7%, 2.7% | 33%, 100% | 100%, 100% |
+  | as they are, 20 | 0.1%, 0.1% | 2.7%, 2.7% | 47%, 100% | 100%, 100% |
+
+- What it costs is what it costs for nDCG (D100): where the baseline's top k alone is judged, a worse candidate and a broken search get `cannot tell` too, until the list is judged
 
 ## D110 How often each verdict comes with Recall, registered
 - Date: 2026-12-31

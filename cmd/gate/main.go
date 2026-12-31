@@ -80,7 +80,9 @@
 // {"q1": {"d1": 0.9}}, or the answer to an _msearch saved with its queries in the
 // order sent, {"queries": {"q1": "text"}, "responses": [...]}, and qrels may be
 // {"q1": {"d1": 1}} (D099, D115). Two files that give a query two texts are an
-// error, since one of the runs is from before the text changed. A file compressed
+// error, since one of the runs is from before the text changed. So are two runs of
+// which one is cut at half the other's documents a query or fewer, where as many in
+// both change the verdict (D119). A file compressed
 // with gzip reads as the file it holds, and one compressed with bzip2, xz or
 // zstd, a file in UTF-16, a run or qrels file in CSV and two files
 // joined that each start with a UTF-8 byte order mark are errors.

@@ -10,7 +10,7 @@ Changes since gate-v0.6.0. **A candidate that found nothing for a query no longe
 
 - **If your runs are TREC files,** let the export write the line `q7 Q0 none 1 0 none` for a query that was run and found nothing, and end with an error where a search failed. A run without a line for it still fails, since it may have been cut short, and the failure now says what to write. In JSON it is `"q7": {}`. Never write it for a search that failed: a candidate that is the serving run but for 2% of failed searches passes in 53% of the tries of 300 queries, where 4.5% passed before ([the table](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#rules)).
 - **If no query may come back empty,** add a step after the gate's: `jq -e '.missing_from_candidate == []' report.json`. No option does it for all queries. `-must` does for those that you list, and `-max-drops 0` for those that scored 0.5 or more.
-- **If you copied the workflow,** add its new step `Warn on the pull request`. A green job then says on the pull request's page for which queries the candidate found nothing, and that a release was let through though the queries cannot tell.
+- **If you copied the workflow,** add its new step `Warn on the pull request`. A green job then says on the pull request's page for which queries the candidate found nothing, how many queries the serving run holds nothing for, and that a release was let through though the queries cannot tell. Copy the step `Keep the report` too: it now keeps the candidate's run, which becomes the serving run with the release.
 
 ### Changed
 

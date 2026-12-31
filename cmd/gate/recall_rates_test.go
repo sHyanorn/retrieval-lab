@@ -846,6 +846,9 @@ func TestStatedRecallRates(t *testing.T) {
 				kept += fmt.Sprintf(" %s, %s, %s |", share(c.n[5], c.n[0]), share(c.n[0]-c.n[5]-c.n[2], c.n[0]), c.fails(0))
 				passed, failed := c.n[1]/c.n[0], c.n[2]/c.n[0]
 				goodFails[row.name] = max(goodFails[row.name], failed)
+				if says100 := map[string]string{"as good, two systems mixed": "%s of those from one search system to another", "as good, 4% of the queries change": "%s of those that change 4%% of the questions"}[row.name]; s.name == "one" && n == "100" && says100 != "" {
+					says(t, "docs/OWN-DATA.md", fmt.Sprintf(says100, c.open(0)))
+				}
 				switch row.name {
 				case "5% worse":
 					worst = max(worst, passed)

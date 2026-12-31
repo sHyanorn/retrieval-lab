@@ -1452,7 +1452,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 - How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`, on the ten searches of this entry and on FiQA's LSA, with which it passes least often. At that number about 49% of the draws pass or more, with a quarter more about 99%, and with 70 divided by the Recall about 99%, so docs/GATE.md says to judge that many and 100 at least. On WANDS at k 10 and 20 no query finds all that it has, and fewer do
 
-## D119 The line of a pass says how many queries may still change where none did
+## D121 The line of a pass says how many queries may still change where none did
 - Date: 2026-12-31
 - Decision: where the top k of every judged query holds the same documents in both runs and the candidate passes, the last line says so and goes on with the share of all queries that may still get others: `with 30 judged queries, up to 9.5% of all queries may still get others (95% confidence)`. For nDCG and for Recall. The verdict, the exit status and the report stay
 - The share: where p of all queries change, none of n drawn from them does with the chance (1 - p)^n. That is 5% at p = 1 - 0.05^(1/n), the upper end of the exact interval for none of n. It is 9.5% for 30 queries, 3.0% for 100 and 1.0% for 300. It takes the judged queries as a sample of all, so that several wordings of one question make it too small

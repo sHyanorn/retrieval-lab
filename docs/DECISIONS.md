@@ -1286,7 +1286,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the summary has a line when the two runs are cut at different depths. A run is cut at the most documents of a query, where half of the queries or more have that many. A search that finds fewer documents ends at another number for each query and has no line
 - Decision, the depths differ clearly when one is at least twice the other, and the larger reaches `-k`. Below that every document of both runs is in the top k. No verdict reads this, since the same search may be saved in both ways without a loss
 - Decision, docs/GATE.md says that the places in `fell` are trec_eval's where scores are equal
-- Amended 2026-12-31 (D119): the depth is the median number of documents of a query, where half of the queries or more have exactly as many. One query with 100 documents beside others with 10 hid the depth of 10. The deeper run may have uneven numbers, since only the shorter has to be cut. And where the depths change the verdict, that is an error now
+- Amended 2026-12-31 (D119): the depth is the median number of documents of a query, where half of the queries or more have exactly as many. One query with 100 documents beside others with 10 hid the depth of 10. The deeper run may have uneven numbers, since only the shorter has to be cut. Any difference counts, where it had to be twice as many. And where the depths change the verdict, that is an error now
 
 ## D118 The workflow keeps the report, and small repairs
 - Date: 2026-12-31
@@ -1299,12 +1299,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 ## D119 Two runs of different depths that change the verdict are an error
 - Date: 2026-12-31
 - Known: a user saved one search with 100 documents a query as the serving run and with 10 as the candidate, and the mean rose far enough that a candidate that is worse could have passed. D117 had a line in the summary for it, and the exit status was 0
-- Decision: where one of the two runs has at least twice the documents of the other for a typical query, and the shorter is cut there (D117), the gate judges a second time, with every run cut to the depth of the shorter. Another verdict is an error that names both verdicts and asks to save as many in both. The same verdict stays as it is, with the line of D117
+- Decision: where one of the two runs has more documents than the other for a typical query, and the shorter is cut there (D117), the gate judges a second time, with every run cut to the depth of the shorter. Another verdict is an error that names both verdicts and asks to save as many in both. The same verdict stays as it is, with the line of D117
 - Decision, a run is cut in its own order, by score and then by place in the file, as the engine would have sent it. trec_eval's order would keep other documents among those with equal scores, which is what the second judgement has to undo
 - Decision, only where the shorter run has `-k` documents or more. Below that the cut takes documents out of the other run's top k. A search that finds one document for most queries, as one for part numbers does, looks the same as a run cut there, and its error would have no way out, since it cannot be saved with more. It keeps the line
 - Decision, a run with uneven numbers of documents is never the shorter one, since it was not cut. Where a search always returns the same number, the way out is to save as many of the other
 - Why not judge every such pair by the shorter depth alone: the verdict would change on files that D119 leaves alone, and the relevant documents that fell to place 11 and below would be lost to the report
-- Limit: with `-k 20` and a run cut at 10, the line alone says that something is wrong. A difference of less than twice is not looked at
+- Limit: with `-k 20` and a run cut at 10, the line alone says that something is wrong
+- Amended 2026-12-31, any difference in depth: as first written the longer run had to have at least twice the documents. A user then gated three candidates that lose 5.9%, 6.0% and 7.4% on 120 queries of WANDS, with the serving run saved to 12, 15 or 19 documents and the candidate to 10, and each passed without a word. With 10 in both or with 100 in both each fails. One search against itself changed the mean by +0.031, +0.049, +0.066 and +0.073 with 11, 12, 15 and 19 documents against 10, and by +0.073 with 25, so most of the effect is there before twice as many. That search has equal scores in most queries. The user's files are not in this repository
 
 ## D120 What a workflow that lets status 3 through lets through
 - Date: 2026-12-31

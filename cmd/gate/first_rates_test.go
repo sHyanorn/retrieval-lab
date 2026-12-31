@@ -2,10 +2,12 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -240,5 +242,43 @@ func TestStatedFirstToJudge(t *testing.T) {
 	}
 	if row := row("the first five", drawn, five); !strings.Contains(doc, row) {
 		t.Errorf("docs/DECISIONS.md does not say %q", row)
+	}
+}
+
+// TestStatedFirstByLoss holds D116's table of the draws by the candidate's true loss
+// to the files: today's line beside "left first".
+func TestStatedFirstByLoss(t *testing.T) {
+	doc := strings.ReplaceAll(string(document(t, "docs/DECISIONS.md")), "\r\n", "\n")
+	parts := []struct {
+		name     string
+		from, to float64 // the change as a share of the serving run's mean, at least from and below to
+	}{{"a loss above 8%", -1, -0.08}, {"a loss of 5% to 8%", -0.08, -0.05}, {"both, a loss above 5%", -1, -0.05}, {"a loss up to 5%", -0.05, 0}, {"better", 0, math.Inf(1)}}
+	for name, sets := range map[string][]string{"the first five": fiveSets, "WANDS and ESCI": {"wands", "esci"}} {
+		for _, part := range parts {
+			drawn, sum := 0, [8]int{} // right, wrong, "cannot tell" and documents, by today's line and by the other
+			for _, set := range sets {
+				for _, f := range table(t, "first-"+set+".tsv") {
+					if f[1] == "all" {
+						continue
+					}
+					base, err := strconv.ParseFloat(f[3], 64)
+					change, err2 := strconv.ParseFloat(f[4], 64)
+					if err != nil || err2 != nil {
+						t.Fatal(err, err2)
+					}
+					if share := change / base; share >= part.from && share < part.to {
+						drawn += count(t, f[7])
+						for j := range sum {
+							sum[j] += count(t, f[8+j])
+						}
+					}
+				}
+			}
+			share := func(n int) float64 { return 100 * float64(n) / float64(drawn) }
+			if row := fmt.Sprintf("  | %s, %s | %d | %.1f%%, %.1f%% | %d, %d | %.0f, %.0f |\n", name, part.name, drawn, share(sum[0]), share(sum[4]), sum[1], sum[5],
+				float64(sum[3])/float64(sum[0]), float64(sum[7])/float64(sum[4])); !strings.Contains(doc, row) {
+				t.Errorf("docs/DECISIONS.md does not say %q", row)
+			}
+		}
 	}
 }

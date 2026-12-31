@@ -1261,6 +1261,23 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What it costs: with today's line more draws stop without a verdict, many of them at once, since the line says there that more queries would probably not pass the candidate. A median of 0 is that. With "left first" more draws reach a verdict, and so the wrong ones rise too, on NFCorpus from 3.6% to 4.7%
 - In the gate: the last line gives the interval as before and then asks to judge the documents, the first 300 if there are more, before queries are added. `more_queries` is 0 until none is left. A round of judging makes the list shorter by what was judged, since the runs stay the same, so it always ends
 - What it changes for a workflow: `jq -e '.to_judge == []'` in docs/GATE.md lets fewer releases through than with D100 alone, since it stops at each `cannot tell` with documents left to judge
+- Added 2026-12-31, after all counts above were read: the draws split by how much the candidate truly loses, from the same files. Nobody had registered this split, and no criterion and no choice changes by it. Each pair of numbers is today's line and "left first". Wrong is a pass for a loss above 5% and a failure for a better candidate:
+
+  | Candidates | Draws | Right | Wrong, draws | Documents for each that ends right |
+  |---|---|---|---|---|
+  | the first five, a loss above 8% | 1436 | 9.2%, 25.7% | 0, 6 | 13110, 13347 |
+  | the first five, a loss of 5% to 8% | 1486 | 24.9%, 50.5% | 5, 43 | 12283, 13177 |
+  | the first five, both, a loss above 5% | 2922 | 17.2%, 38.3% | 5, 49 | 12501, 13233 |
+  | the first five, a loss up to 5% | 1854 | 39.2%, 65.4% | 0, 0 | 12548, 11225 |
+  | the first five, better | 11096 | 57.5%, 94.4% | 122, 163 | 9462, 3016 |
+  | WANDS and ESCI, a loss above 8% | 307 | 14.0%, 26.1% | 0, 0 | 14472, 13927 |
+  | WANDS and ESCI, a loss of 5% to 8% | 142 | 36.6%, 80.3% | 1, 6 | 8130, 9861 |
+  | WANDS and ESCI, both, a loss above 5% | 449 | 21.2%, 43.2% | 1, 6 | 11001, 11538 |
+  | WANDS and ESCI, a loss up to 5% | 916 | 53.5%, 84.0% | 0, 0 | 10846, 9555 |
+  | WANDS and ESCI, better | 2673 | 74.5%, 98.5% | 4, 3 | 8399, 2651 |
+
+- What the split shows: the halved number of documents comes from the better candidates. For those that lose more than 5% it is no smaller, and more of them pass, 49 of 2922 draws in place of 5 on the first five, and 6 of 449 in place of 1 on WANDS and ESCI. The criteria above took all candidates together, so neither the criteria nor the tables above them could show it
+- What it leaves open: how many of these candidates pass where all documents are judged before the first verdict. Today's line leaves the documents of the candidate alone unjudged for the first queries, which holds back every candidate, the better and the worse, so its 5 may be low for that reason
 
 ## D117 Two runs cut at different depths show, and the page names one depth
 - Date: 2026-12-31

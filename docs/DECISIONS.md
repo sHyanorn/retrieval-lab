@@ -1157,15 +1157,16 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale, the interval: with one relevant document most queries do not change. The t interval of those that do is too narrow, and with none it is a point, which passes at 6 queries. In the draws below, a candidate that loses the documents of one query in twenty passed by nDCG's rule in 24% of the draws of 50 queries
 - Rationale, large losses: with one relevant document every loss is one, by 0.5 and by this rule alike. The sign test is then McNemar's exact test and says what the interval says, so it neither adds a failure of another kind nor hides one. It counts with several relevant documents, where an average can rise while some queries lose all. There 0.5 is no measure: two found of five that are both lost are a change of 0.4, and one of two lost is a change of 0.5 though the prompt still has the other
 - What it costs: a candidate that finds other documents and changes no query's Recall needs 62 judged queries to pass where Recall is 0.9, and 69 where it is 0.8
-- The numbers of this entry come from the data that the rule was made on: the six runs of D100 on SciFact, ArguAna, FiQA, SCIDOCS and NFCorpus, in `results/gate-recall`, by `TestRecallQueries` and `TestRecallRates` with the candidates that D110 describes. The draws that pass by the rule taken, and after it by nDCG's, over the three depths, by the first count. It is counted again for 30 queries, for `few` and for the queries without results:
+- The numbers of this entry come from the data that the rule was made on: the six runs of D100 on SciFact, ArguAna, FiQA, SCIDOCS and NFCorpus, in `results/gate-recall`, by `TestRecallQueries` and `TestRecallRates` with the candidates that D110 describes. The draws that pass by the rule taken, and after it by nDCG's, over the three depths:
 
-  | Candidate | 50 queries | 100 queries | 300 queries | 1,000 queries |
-  |---|---|---|---|---|
-  | 5% worse, one query in twenty loses all | 0.0%, 24% | 1.7%, 15% | 2.2%, 2.9% | 0.1%, 0.2% |
-  | 5% worse, one document in twenty is gone | 0.0%, 13% | 0.1%, 6.5% | 0.6%, 0.8% | 0.1%, 0.1% |
-  | 5% worse, part of the queries from a worse system | 0.3%, 12% | 1.3%, 6.9% | 2.4%, 3.5% | 0.6%, 0.7% |
-  | equal, two systems mixed | 5.3%, 12% | 14%, 19% | 32%, 35% | 57%, 63% |
-  | 5% better, part of the queries from a better system | 12%, 60% | 50%, 76% | 89%, 96% | 97%, 100% |
+  | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|
+  | 5% worse, one query in twenty loses all | 0.0%, 38% | 0.0%, 24% | 1.7%, 15% | 2.2%, 2.9% | 0.1%, 0.2% |
+  | 5% worse, one document in twenty is gone | 0.0%, 21% | 0.0%, 13% | 0.1%, 6.5% | 0.6%, 0.8% | 0.1%, 0.1% |
+  | 5% worse, part of the queries from a worse system | 0.0%, 19% | 0.3%, 12% | 1.3%, 6.9% | 2.5%, 3.5% | 0.7%, 0.7% |
+  | as good, two systems mixed | 1.8%, 13% | 5.3%, 12% | 15%, 19% | 34%, 35% | 63%, 63% |
+  | as good, 4% of the queries change | 0.1%, 52% | 3.0%, 48% | 29%, 58% | 81%, 83% | 94%, 94% |
+  | 5% better, part of the queries from a better system | 1.6%, 52% | 12%, 60% | 50%, 76% | 90%, 96% | 98%, 100% |
 
 - Alternatives: the two further queries at 1 for all data, with which a search that finds a tenth of many relevant documents passes nothing; at the average Recall of the queries that found something, which let through more of the losses on NFCorpus and SCIDOCS; the exact interval of each side for one relevant document, which has no form for several; the bootstrap, which has no width either where nothing changes
 
@@ -1211,6 +1212,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Criterion 1, a candidate that is 5% worse, of the three kinds together, in each group: at most 2.5% of the draws pass over the five numbers of queries, and at most 4% at each of them. The numbers of lost documents are whole, so the rate jumps from one number of queries to the next: by the exact chances, a candidate that only loses passes in up to 5.7% at 100 queries and a Recall of 0.9
 - Criterion 2, one that is 5% better: in each group at least half of the draws of 100 queries pass, the number that docs/GATE.md asks for, and at least four fifths of those of 300. It is a line for what the gate is worth to its user. On FiQA, whose Recall is low, the rule missed it: 5% of a Recall of 0.3 is 1.5 queries in 100
 - Criterion 3: at most 5% of the draws of equal candidates and 1% of those of better ones fail, in each group at each number of queries
+- Criterion 3 amended 2026-12-31, after the second count of the data of D105 and before any on the data of this entry: the 1% holds for the better candidates with which no smaller share of the queries has a relevant document in the top k, by all queries of the group. The others find more on average and leave more queries with nothing, which is what the rule of D105 on lost queries is for. On NFCorpus they are 10 of 33, and 12% of their draws of 300 queries and 36% of those of 1,000 fail, against 0.1% and 0.0% of the 23 others. They are reported apart
 - Criterion 4, a good candidate that is stopped: of the draws of `few`, at most 2.5% fail, in each group at each number of queries. This is what a small team meets most. How many of them pass and how many get `cannot tell` is reported, and docs/GATE.md says from about how many queries on most of them pass
 - What follows: the rule stays. A criterion that is missed stands in docs/GATE.md with its rate, and if criterion 2 is missed the page asks for as many queries as meet it
 - Reported without a threshold: the same draws by nDCG's rule, and the highest rate of a single candidate that is 5% worse

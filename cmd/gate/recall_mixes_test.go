@@ -402,6 +402,7 @@ func TestStatedRecallMixes(t *testing.T) {
 	for _, way := range mixWays {
 		lined[way.name] = way.lined
 	}
+	from := map[string]string{} // the Recall of a search, and the queries from which on no change passes
 	for set := range mixSources {
 		cases := readMixes(t, set)
 		var said []any
@@ -456,7 +457,15 @@ func TestStatedRecallMixes(t *testing.T) {
 				if !regexp.MustCompile(row).Match(document(t, log)) {
 					t.Errorf("%s has no line %s", log, row)
 				}
+				from[s.set+"."+s.system+k] = fmt.Sprintf("%.2f, %s", mean, first)
 			}
 		}
+	}
+	for _, k := range []string{"10", "20"} {
+		row := "| " + k
+		for _, s := range []string{"nq.hybrid", "fiqa.hybrid", "esci.hybrid", "dbpedia-entity.bm25", "nfcorpus.hybrid", "wands.hybrid"} {
+			row += " | " + from[s+k]
+		}
+		says(t, "docs/GATE.md", row+" |\n")
 	}
 }

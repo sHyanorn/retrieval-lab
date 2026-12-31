@@ -599,7 +599,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		if opt.metric != "" {
 			if n, of := cutAt(lengths, opt.k); n < opt.k {
-				return scored{}, fmt.Errorf("%s holds at most %d documents for %d of its %d queries, as a run does that was cut there, so Recall@%d cannot be told from it; write %[5]d for each query into every run, or judge what it holds with -metric recall@%[2]d", path, n, of, len(s.places), opt.k)
+				return scored{}, fmt.Errorf("%s holds at most %d documents for %d of its %d queries, as a run does that was cut there, so Recall@%d cannot be told from it; write %[5]d for each query into every run; if this search uses no more than %[2]d on purpose, as a prompt with longer passages does, fill each query up to %[5]d with made-up documents below its own, such as empty-%[6]d; -metric recall@%[2]d is right only where both searches use no more than %[2]d, and else hides what the other one finds below place %[2]d", path, n, of, len(s.places), opt.k, n+1)
 			}
 		}
 		return s, nil

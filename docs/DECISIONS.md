@@ -1181,7 +1181,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 ## D107 What stands beside Recall@k, and a run that was cut above k
 - Date: 2026-12-31
 - Decision, runs cut above k: a run that has k documents for no query is an error, which names its longest list. Recall@20 of ten documents is Recall@10, and a baseline cut there would let a candidate through that finds as much in twenty. At the depth that the error names the run counts. Where one query has k documents, as with a limit on the score that leaves many with fewer, the run counts, and a line says how many queries of each run have fewer than k results
-- Decision, the highest Recall: a line says how high the mean can be where a query has no relevant document in the qrels or more than k of them, and how many of each there are. Both stay in, as `trec_eval -c` has them, so that the number is the one that other tools print. A query without a relevant document scores 0 in every run and changes neither the verdict's change nor the two further queries of D105
+- Decision, the highest Recall: a line says how high the mean can be where a query has no relevant document in the qrels or more than k of them, and how many of each there are. Both stay in, as `trec_eval -c` has them, so that the number is the one that other tools print. A query without a relevant document scores 0 in every run. It makes the change, its interval and the accepted loss smaller by the same factor, so it hardly moves a verdict
 - One right passage judged under two IDs, such as a passage and its document: where a run returns one of the two, each Recall is half as high, and so are the change, the accepted loss and the two further queries, so the verdict is the same. Where one run returns the passage and the other its document, both count as found
 - Alternatives: an error only where most queries have the same highest number, which misses a run that was cut at 10 and then filtered; `cannot tell` for a run that was cut, which more questions would not settle; the smaller of k and the relevant documents as the divisor, which is no Recall that another tool prints
 
@@ -1228,6 +1228,48 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What follows: the rule stays. A criterion that is missed stands in docs/GATE.md with its rate, and if criterion 2 is missed the page asks for as many queries as meet it
 - Reported without a threshold: the same draws by nDCG's rule, and the highest rate of a single candidate that is 5% worse
 - Amended 2026-12-31, before anything was counted on the data of this entry: the draws take a query for which a system found nothing as one with that answer, not as one that was not run (D112); `few`, criterion 4 and the draws of 30 queries are new. The data of D105 was counted again for it
+- Result, counted once on 2026-12-31 by the code of 58d010c, after that commit was pushed, in `results/gate-recall/nq.tsv`, `wands.tsv` and `esci.tsv`. NQ has 2,786 queries with one relevant document and 666 with two to five, ESCI 133, 654 and 21,671 with more, and WANDS 472 with more. The Recall of the systems lies between 0.35 and 0.95 with one relevant document, 0.35 and 0.91 with two to five, and 0.06 and 0.65 with more
+- Result, criteria: 1, 2 and 3 are met in each group at each number of queries. Criterion 4 is missed once, with two to five relevant documents and 1,000 queries: 2.6% of the draws of a candidate that is as good fail, where 2.5% was the most. The sign test and the interval each have the level of 2.5%, and with several relevant documents they do not always fail the same draws. The rule stays, and docs/GATE.md has the rate
+- Result, the shares that pass, cannot tell and fail:
+
+  | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|---|
+  | one | 5% worse | 0.0%, 100%, 0.2% | 0.2%, 98%, 1.7% | 2.2%, 82%, 16% | 2.5%, 22%, 75% | 0.5%, 3.3%, 96% |
+  | one | as good, two systems mixed | 1.6%, 98%, 0.3% | 5.0%, 94%, 0.7% | 19%, 80%, 1.5% | 41%, 57%, 2.0% | 76%, 21%, 2.3% |
+  | one | as good, 4% of the queries change | 0.1%, 100%, 0.0% | 4.9%, 95%, 0.0% | 30%, 70%, 0.2% | 74%, 25%, 1.5% | 96%, 2.3%, 2.2% |
+  | one | 5% better | 2.4%, 98%, 0.0% | 22%, 78%, 0.0% | 69%, 31%, 0.0% | 94%, 5.5%, 0.0% | 100%, 0.2%, 0.0% |
+  | two to five | 5% worse | 0.0%, 100%, 0.4% | 0.1%, 96%, 3.4% | 1.5%, 67%, 32% | 1.2%, 6.4%, 92% | 0.2%, 0.4%, 99% |
+  | two to five | as good, two systems mixed | 2.1%, 97%, 0.6% | 5.7%, 93%, 1.3% | 22%, 76%, 2.2% | 50%, 47%, 3.0% | 86%, 10%, 3.4% |
+  | two to five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 3.5%, 97%, 0.0% | 54%, 46%, 0.1% | 98%, 1.5%, 0.9% | 97%, 0.0%, 2.6% |
+  | two to five | 5% better | 4.2%, 96%, 0.0% | 35%, 65%, 0.0% | 83%, 17%, 0.1% | 99%, 1.2%, 0.0% | 100%, 0.0%, 0.0% |
+  | more than five | 5% worse | 0.0%, 100%, 0.2% | 0.0%, 98%, 2.1% | 0.8%, 64%, 36% | 0.6%, 5.5%, 94% | 0.1%, 0.0%, 100% |
+  | more than five | as good, two systems mixed | 0.9%, 99%, 0.1% | 4.0%, 96%, 0.4% | 21%, 78%, 1.0% | 69%, 29%, 2.3% | 94%, 2.2%, 3.4% |
+  | more than five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 0.1%, 100%, 0.0% | 56%, 44%, 0.0% | 100%, 0.2%, 0.0% | 99%, 0.0%, 0.5% |
+  | more than five | 5% better | 4.0%, 96%, 0.0% | 30%, 70%, 0.0% | 81%, 19%, 0.0% | 100%, 0.2%, 0.3% | 99%, 0.0%, 1.0% |
+
+- Reported, the highest rate at which a single candidate that is 5% worse passes: 5.8% in the group one, 5.4% in the group two to five and 4.1% in the group more than five
+- Reported, the better candidates that criterion 3 leaves out, all of them with more than five relevant documents a query:
+  - more than five, 30 queries: 0.0% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
+  - more than five, 50 queries: 0.1% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
+  - more than five, 100 queries: 0.2% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
+  - more than five, 300 queries: 1.9% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.1% of those of the 43 others
+  - more than five, 1000 queries: 11% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.1% of those of the 43 others
+- Reported, the same draws by nDCG's rule on the same numbers. It passes a candidate that is 5% worse in 14% to 27% of the draws of 30 queries and in 6% to 7% of those of 100:
+
+  | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|---|
+  | one | 5% worse | 27%, 70%, 3.4% | 14%, 75%, 12% | 7.1%, 55%, 38% | 2.8%, 16%, 81% | 0.5%, 3.2%, 96% |
+  | one | as good, two systems mixed | 19%, 79%, 1.8% | 18%, 80%, 2.0% | 23%, 75%, 2.2% | 42%, 55%, 2.3% | 77%, 21%, 2.4% |
+  | one | as good, 4% of the queries change | 44%, 56%, 0.2% | 35%, 64%, 0.7% | 44%, 54%, 2.0% | 77%, 21%, 2.2% | 96%, 2.0%, 2.4% |
+  | one | 5% better | 55%, 45%, 0.1% | 65%, 35%, 0.1% | 78%, 22%, 0.1% | 95%, 4.9%, 0.0% | 100%, 0.2%, 0.0% |
+  | two to five | 5% worse | 16%, 75%, 9.4% | 11%, 63%, 26% | 6.4%, 34%, 60% | 1.2%, 6.1%, 93% | 0.2%, 0.4%, 99% |
+  | two to five | as good, two systems mixed | 16%, 82%, 2.1% | 19%, 78%, 2.4% | 27%, 70%, 2.7% | 52%, 45%, 2.9% | 87%, 10%, 3.1% |
+  | two to five | as good, 4% of the queries change | 57%, 42%, 0.1% | 66%, 33%, 0.4% | 81%, 17%, 1.4% | 97%, 0.7%, 2.4% | 97%, 0.0%, 2.9% |
+  | two to five | 5% better | 61%, 39%, 0.1% | 75%, 25%, 0.1% | 89%, 11%, 0.1% | 99%, 1.1%, 0.0% | 100%, 0.0%, 0.0% |
+  | more than five | 5% worse | 14%, 51%, 35% | 9.6%, 47%, 44% | 6.2%, 31%, 63% | 0.9%, 4.7%, 94% | 0.1%, 0.0%, 100% |
+  | more than five | as good, two systems mixed | 19%, 79%, 2.1% | 26%, 72%, 2.3% | 40%, 58%, 2.4% | 72%, 25%, 2.5% | 95%, 2.1%, 3.0% |
+  | more than five | as good, 4% of the queries change | 88%, 12%, 0.0% | 92%, 8.2%, 0.1% | 97%, 2.9%, 0.5% | 98%, 0.0%, 1.7% | 98%, 0.0%, 2.2% |
+  | more than five | 5% better | 60%, 40%, 0.1% | 74%, 26%, 0.1% | 91%, 9.2%, 0.0% | 100%, 0.1%, 0.0% | 100%, 0.0%, 0.0% |
 - Not taken: MS MARCO, whose terms allow research that is not commercial alone, and HotpotQA, whose 5.2 million passages take hours to encode
 
 ## D111 Twelve small collections as teams have them, registered

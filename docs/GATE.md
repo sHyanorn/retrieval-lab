@@ -174,13 +174,27 @@ The rules are those above, with these differences:
 
 The summary has a line where one of these holds:
 
-- **Some queries have no relevant document in the qrels, or more than k.** Recall@k then cannot reach 1, and the line says how high it can. The first kind scores 0 in every run and changes no verdict.
+- **Some queries have no relevant document in the qrels, or more than k.** Recall@k then cannot reach 1, and the line says how high it can. The first kind scores 0 in every run and hardly moves a verdict.
 - **Some queries have fewer than k results,** as with a limit on the score. What a run leaves out counts as not found. A run that has k results for no query is an [error](#exit-status-and-errors).
 - **The document IDs may have changed,** the last line. One Recall is less than half of the other, and less than a third of the candidate's top k is in the baseline's. That is so where one search is far worse, and after the documents were cut into other passages. The qrels then fit one of the two runs alone, and the verdict, a pass too, says nothing about the search. Judge [answers in place of passages](OWN-DATA.md#judge-a-list-of-questions-with-answers). The line may not come where the passages changed only a little.
 
 **A passage that nobody judged counts as wrong,** though it may hold the same answer. The [rule on such documents](#documents-that-nobody-has-judged) helps where the first k results of the serving run are judged, the wrong ones too, and most teams list the right ones alone. A passage judged under two IDs, its own and its document's, halves each Recall and changes no verdict, as long as each run holds one of the two.
 
-How often each verdict comes with Recall is measured as [D110](DECISIONS.md) says, and the table will stand here.
+**How many queries to judge.** With 30 or 50 nearly every change gets `cannot tell`, unless the search finds the same documents. With 100 most candidates pass that find 5% more, and with about 300 most small changes that do no harm. A candidate that is as good as the serving run seldom fails, at any number of queries: in at most 2.6% of the tries where few queries change, and in 3.4% where the results of two systems are mixed. These are the shares that pass, cannot tell and fail, on NQ, WANDS and ESCI, which had no part in the making of the rule ([D110](DECISIONS.md)):
+
+| Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+|---|---|---|---|---|---|---|
+| one | 5% worse | 0.0%, 100%, 0.2% | 0.2%, 98%, 1.7% | 2.2%, 82%, 16% | 2.5%, 22%, 75% | 0.5%, 3.3%, 96% |
+| one | as good, 4% of the queries change | 0.1%, 100%, 0.0% | 4.9%, 95%, 0.0% | 30%, 70%, 0.2% | 74%, 25%, 1.5% | 96%, 2.3%, 2.2% |
+| one | 5% better | 2.4%, 98%, 0.0% | 22%, 78%, 0.0% | 69%, 31%, 0.0% | 94%, 5.5%, 0.0% | 100%, 0.2%, 0.0% |
+| two to five | 5% worse | 0.0%, 100%, 0.4% | 0.1%, 96%, 3.4% | 1.5%, 67%, 32% | 1.2%, 6.4%, 92% | 0.2%, 0.4%, 99% |
+| two to five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 3.5%, 97%, 0.0% | 54%, 46%, 0.1% | 98%, 1.5%, 0.9% | 97%, 0.0%, 2.6% |
+| two to five | 5% better | 4.2%, 96%, 0.0% | 35%, 65%, 0.0% | 83%, 17%, 0.1% | 99%, 1.2%, 0.0% | 100%, 0.0%, 0.0% |
+| more than five | 5% worse | 0.0%, 100%, 0.2% | 0.0%, 98%, 2.1% | 0.8%, 64%, 36% | 0.6%, 5.5%, 94% | 0.1%, 0.0%, 100% |
+| more than five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 0.1%, 100%, 0.0% | 56%, 44%, 0.0% | 100%, 0.2%, 0.0% | 99%, 0.0%, 0.5% |
+| more than five | 5% better | 4.0%, 96%, 0.0% | 30%, 70%, 0.0% | 81%, 19%, 0.0% | 100%, 0.2%, 0.3% | 99%, 0.0%, 1.0% |
+
+A candidate that is 5% worse has a Recall 5% below that of the serving run, whose own lay between 0.06 and 0.95. In the rows between, half of the queries that change get better. A verdict takes fewer queries where Recall is high, since 5% of it is then more of them.
 
 ## Groups
 

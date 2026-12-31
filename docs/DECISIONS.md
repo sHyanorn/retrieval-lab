@@ -1450,7 +1450,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | wands.title, 10 | 0.06 | 587 | 0.0% | 0.6% | 0.0% | 28% |
   | wands.title, 20 | 0.12 | 406 | 0.0% | 5.0% | 0.4% | 96% |
 
-- How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`. At that number about half of the draws pass, and nearly all with a quarter more, so docs/GATE.md says to judge 70 divided by the Recall and 100 at least. On WANDS, whose Recall is below 0.13 at k 10 and 20, no query finds all that it has, and fewer do
+- How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`, on the ten searches of this entry and on FiQA's LSA, with which it passes least often. At that number about 49% of the draws pass or more, with a quarter more about 99%, and with 70 divided by the Recall about 99%, so docs/GATE.md says to judge that many and 100 at least. On WANDS at k 10 and 20 no query finds all that it has, and fewer do
 
 ## D119 The line of a pass says how many queries may still change where none did
 - Date: 2026-12-31

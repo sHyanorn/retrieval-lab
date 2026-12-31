@@ -1150,11 +1150,20 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Date: 2026-12-31
 - Decision: `-metric recall@20` judges the share of a query's relevant documents in the top 20, trec_eval's recall.20: every grade above 0 counts the same, and all relevant documents divide. Without it nothing changes. `-k` and `-drop` are errors beside it, since the depth is in its name and its large loss is another. It takes no `ndcg@10`, which is what the gate does without it
 - Decision, the interval: for Recall it is the t interval of the changes and of two more queries, one that lost all it had and one that gained as much. With one relevant document a query this is the interval of Bonett and Price for a difference of paired shares (Journal of Educational and Behavioral Statistics 37, 2012, 479-488), with t in place of the normal quantile. The size of the two is the baseline's Recall averaged over its found documents: 1 with one relevant document a query, and little where a query has hundreds, of which few fit into the top k
-- Decision, large losses: a query has one when the baseline's top k held a relevant document and the candidate's holds none. The sign test, `-max-drops`, the floor of the rebuilds and the rule for missing results count these. `drop` in the report is then 0
-- Rationale, the interval: with one relevant document most queries do not change. The t interval of those that do is too narrow, and with none it is a point, which passes at 6 queries. The count below has how often a candidate that loses the documents of one query in twenty passes by nDCG's rule
+- Decision, large losses: a query has one when the baseline's top k held a relevant document and the candidate's holds none. The sign test, `-max-drops` and the floor of the rebuilds count these. `drop` in the report is then 0
+- Decision, queries without results, made after the first count on NFCorpus and before any on the data of D110: only a query that the candidate's run does not hold fails it, when the baseline's top k has a relevant document for it. One with the line of the document `none`, or `{}` in JSON, is lost like any other. By nDCG's rule for both, a single such query fails a candidate. Of two equal systems mixed, NFCorpus then failed 55% of the draws of 1,000 queries, since TF-IDF and LSA find nothing for 25 of its 323. To the reader of an answer it is the same whether the passage is missing among ten others or among none. A run that was cut short still fails, and the failure says which line to write
+- Rationale, the interval: with one relevant document most queries do not change. The t interval of those that do is too narrow, and with none it is a point, which passes at 6 queries. In the draws below, a candidate that loses the documents of one query in twenty passed by nDCG's rule in 24% of the draws of 50 queries
 - Rationale, large losses: with one relevant document every loss is one, by 0.5 and by this rule alike. The sign test is then McNemar's exact test and says what the interval says, so it neither adds a failure of another kind nor hides one. It counts with several relevant documents, where an average can rise while some queries lose all. There 0.5 is no measure: two found of five that are both lost are a change of 0.4, and one of two lost is a change of 0.5 though the prompt still has the other
 - What it costs: a candidate that changes no query needs 62 judged queries to pass where Recall is 0.9, and 69 where it is 0.8
-- The numbers of this entry come from the data that the rule was made on: the six runs of D100 on SciFact, ArguAna, FiQA, SCIDOCS and NFCorpus, in `results/gate-recall`, by `TestRecallQueries` and `TestRecallRates` with the candidates that D110 describes. The table of the draws that pass by the rule taken and by nDCG's follows with the count on NFCorpus, which is not finished. Nothing is counted on the data of D110 before it
+- The numbers of this entry come from the data that the rule was made on: the six runs of D100 on SciFact, ArguAna, FiQA, SCIDOCS and NFCorpus, in `results/gate-recall`, by `TestRecallQueries` and `TestRecallRates` with the candidates that D110 describes. The draws that pass by the rule taken, and after it by nDCG's, over the three depths:
+
+  | Candidate | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|
+  | 5% worse, one query in twenty loses all | 0.0%, 24% | 1.7%, 15% | 2.2%, 2.9% | 0.1%, 0.2% |
+  | 5% worse, one document in twenty is gone | 0.0%, 13% | 0.1%, 6.5% | 0.6%, 0.8% | 0.1%, 0.1% |
+  | 5% worse, part of the queries from a worse system | 0.3%, 12% | 1.3%, 6.9% | 2.4%, 3.5% | 0.6%, 0.7% |
+  | equal, two systems mixed | 5.3%, 12% | 14%, 19% | 32%, 35% | 57%, 63% |
+  | 5% better, part of the queries from a better system | 12%, 60% | 50%, 76% | 89%, 96% | 97%, 100% |
 
 - Alternatives: the two further queries at 1 for all data, with which a search that finds a tenth of many relevant documents passes nothing; at the average Recall of the queries that found something, which let through more of the losses on NFCorpus and SCIDOCS; the exact interval of each side for one relevant document, which has no form for several; the bootstrap, which has no width either where nothing changes
 
@@ -1202,6 +1211,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Criterion 3: at most 5% of the draws of equal candidates and 1% of those of better ones fail, in each group at each number of queries
 - What follows: the rule stays. A criterion that is missed stands in docs/GATE.md with its rate, and if criterion 2 is missed the page asks for as many queries as meet it
 - Reported without a threshold: the same draws by nDCG's rule, and the highest rate of a single candidate that is 5% worse
+- Amended 2026-12-31, before anything was counted on the data of this entry: the draws take a query for which a system found nothing as one with that answer, not as one that was not run (D105). NFCorpus was counted again for it
 - Not taken: MS MARCO, whose terms allow research that is not commercial alone, and HotpotQA, whose 5.2 million passages take hours to encode
 
 ## D111 Twelve small collections as teams have them, registered

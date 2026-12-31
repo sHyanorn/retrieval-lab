@@ -1806,7 +1806,7 @@ func reason(rep report) string {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
 	}
 	same := ""
-	if rep.same { // of n queries none changed, which happens in 5% of the draws where this share of all does (D119)
+	if rep.same { // of n queries none changed, which happens in 5% of the draws where this share of all does (D121)
 		same = fmt.Sprintf("the top %d of every query holds the same documents in both runs; with %d judged queries, up to %.1f%% of all queries may still get others (95%% confidence)", rep.K, rep.Queries, 100*(1-math.Pow(0.05, 1/float64(rep.Queries))))
 		if rep.Metric != "" {
 			return same

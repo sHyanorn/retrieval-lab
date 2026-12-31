@@ -91,6 +91,9 @@ func TestRecallVerdicts(t *testing.T) {
 		if code != c.code || c.first != "" && lines[0] != c.first || c.last != "" && lines[len(lines)-1] != c.last || !strings.Contains(summary, c.elsewhere) {
 			t.Errorf("%s: exit %d, want %d\n%s", c.name, code, c.code, summary)
 		}
+		if c.name == "pass" { // the example of docs/GATE.md
+			says(t, "docs/GATE.md", "\n"+c.first+"\n"+c.last+"\n")
+		}
 		if rep.Metric != "recall@20" || rep.K != 20 || rep.Drop != 0 || rep.WorseByDrop != c.lost || rep.BetterByDrop != c.gained {
 			t.Errorf("%s: report %+v", c.name, rep)
 		}

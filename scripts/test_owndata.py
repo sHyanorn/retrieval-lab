@@ -61,7 +61,8 @@ def test_answers(tmp_path):
     }
     candidate = serving | {"q2": []}
     done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json", {"serving": 3, "candidate": 3})
-    assert (done.returncode, done.stderr) == (0, "serving: questions without a quote in the prompt: q3\ncandidate: questions without a quote in the prompt: q2, q3\n")
+    assert (done.returncode, done.stderr) == (0, "serving: 20 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q3\n"
+                                              "candidate: 18 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q2, q3\n")
     written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
     assert written["qrels"] == {"q1": {"answer": 1, "a": 0, "c": 0}, "q2": {"answer": 1}, "q3": {"answer": 1}}
     assert written["serving-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {"answer": 0}, "q3": {}}
@@ -154,7 +155,7 @@ def test_without_the_gate(tmp_path):
 ], ids=["longer number", "longer word", "sign", "decimals", "point", "space", "Cyrillic", "Chinese number", "Chinese"])
 def test_words_of_a_quote(tmp_path, quote, without, holds):
     done, run = answers(tmp_path, [quote], without, holds)
-    assert run == {"a": 0, "answer": -1} and "serving: questions without a quote in the prompt: none\n" in done.stderr, done.stderr
+    assert run == {"a": 0, "answer": -1} and "; questions without a quote in the prompt: none\ncandidate: " in done.stderr, done.stderr
 
 
 @pytest.mark.parametrize("quotes", ["free", [], [""], ["within 30 days", "€"], [30]], ids=["text", "none", "empty", "sign alone", "number"])

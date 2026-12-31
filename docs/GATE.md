@@ -191,6 +191,7 @@ It is an error, with the line or the flag named, when:
 | the serving run lacks a query with a relevant document that the candidate's run holds, as when the query is new to the qrels or the run was cut short | run production on the query and add the results to the serving run. Only for a query that production was run on and found nothing for, write the line `q7 Q0 none 1 0 none`, with `none` as the document, or `"q7": {}` in JSON. It scores the query 0 in production, so on a query that production was never run on it hides what the candidate loses |
 | the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
 | a run or qrels file is CSV, or JSON of another form | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
+| one run holds at least twice as many documents a query as the other, and as many in both give another verdict | save [as many documents](OWN-DATA.md#gate-a-change-on-your-own-queries) in both |
 | the answer to an `_msearch` lacks its queries, or two files differ in the text of a query | [save the queries](OWN-DATA.md#convert-a-json-or-csv-file) in the script that sends the searches, and record each run with the old text again |
 | a search of an `_msearch` failed, timed out or lost a shard or a cluster | send it again, once every shard is assigned and every cluster is reached |
 | an answer of an `_msearch` lacks `timed_out` or the total of `_shards`, as with a `filter_path` | send the searches again without the filter and save the answer whole |

@@ -8,7 +8,7 @@ The gate needs no corpus, only the judged queries and a run of each system on th
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
 ```
 
-**Save the first 100 documents of each query, in both runs.** With more in one run than in the other, documents with equal scores can change places at the cut, and the verdict with them.
+**Save the first 100 documents of each query, in both runs.** With more in one run than in the other, documents with equal scores can change places at the cut, and the verdict with them. When you record a run anew with more documents, such changes can bring documents that nobody has judged into its first 10. Judge these first.
 
 The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 

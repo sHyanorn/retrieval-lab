@@ -294,7 +294,7 @@ type report struct {
 	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
-	depths           [2]int       // how many documents a query the first baseline and the candidate are cut at, for the summary alone
+	depths           [2]int       // the documents of a typical query in the first baseline and the candidate, where these differ clearly, for the summary alone
 	known, lost      int          // where ToJudge may explain a loss, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
@@ -477,8 +477,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			return scored{}, err
 		}
 		unknown[path] = others
-		s, judged := scored{top: eval.Run{}, places: map[string]map[string]int{}, all: make([]float64, len(qids)), only: make([]float64, len(qids))}, false
-		full := 0 // the queries with s.depth documents, the most so far
+		s, depths := scored{own: eval.Run{}, places: map[string]map[string]int{}, only: make([]float64, len(qids))}, []int{}
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -486,62 +485,49 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			}
 			if len(hits) == 0 {
 				if held {
-					s.top[qid] = nil
+					s.own[qid] = nil
 				}
-				s.unjudged++
 				continue
 			}
-			if len(hits) > s.depth {
-				s.depth, full = len(hits), 0
-			}
-			if len(hits) == s.depth {
-				full++
-			}
+			depths = append(depths, len(hits))
 			ranked := eval.Ranked(hits)
-			s.top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
+			slices.SortStableFunc(hits, func(a, b eval.Hit) int { return cmp.Compare(b.Score, a.Score) })
+			n := len(hits)
+			for hits[n-1].Score < ranked[min(opt.k, n)-1].Score {
+				n--
+			}
+			s.own[qid] = slices.Clone(hits[:n])
 			s.places[qid] = map[string]int{}
 			for j, h := range ranked {
 				if qrels[qid][h.DocID] > 0 {
 					s.places[qid][h.DocID] = j + 1
 				}
 			}
-			s.all[i] = eval.NDCG(qrels[qid], s.top[qid], opt.k)
 			s.only[i] = eval.NDCG(qrels[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
 				g, ok := qrels[qid][h.DocID]
 				return !ok || g < 0
 			}), opt.k)
-			u := unjudgedShare(qrels[qid], s.top[qid])
-			s.unjudged += u
-			judged = judged || u < 1
 		}
-		s.unjudged /= float64(len(qids))
-		if 2*full < len(qids) {
-			s.depth = 0
-		}
-		if !judged {
+		if s = s.first(math.MaxInt, qids, qrels, opt.k); s.unjudged == 1 {
 			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
+		slices.Sort(depths)
+		s.depth = depths[len(depths)/2]
+		s.cut = 2*len(slices.DeleteFunc(depths, func(d int) bool { return d != s.depth })) >= len(depths)
 		return s, nil
 	}
-	var base scored
-	var baseScores [][]float64
-	for i, path := range basePaths {
+	var runs []scored // the baselines, and the candidate last
+	for i, path := range append(slices.Clone(basePaths), candPath) {
 		run, err := cut(path)
 		if err != nil {
 			return report{}, err
 		}
-		if i == 0 {
-			base = run
-		}
-		if lacks := lacking(qrels, run.top, base.top); len(lacks) > 0 {
+		runs = append(runs, run)
+		if lacks := lacking(qrels, run.top, runs[0].top); i < len(basePaths) && len(lacks) > 0 {
 			return report{}, lacksQueries(path, basePaths[0], "the rebuild", lacks)
 		}
-		baseScores = append(baseScores, run.all)
 	}
-	cand, err := cut(candPath)
-	if err != nil {
-		return report{}, err
-	}
+	base, cand := runs[0], runs[len(runs)-1]
 	// A query the first baseline lacks would score 0 there, as in a run cut
 	// short, and hide what the candidate loses on the others (D074).
 	if lacks := lacking(qrels, base.top, cand.top); len(lacks) > 0 {
@@ -571,61 +557,88 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			return report{}, err
 		}
 	}
-	var mustLost []string
+	var must []string
 	if mustPath != "" {
-		must, err := read(mustPath, func(r io.Reader) ([]string, error) { return readMust(r, qrels) })
-		if err != nil {
+		if must, err = read(mustPath, func(r io.Reader) ([]string, error) { return readMust(r, qrels) }); err != nil {
 			return report{}, err
 		}
-		mustLost = lost(qrels, base.top, cand.top, must, opt.k)
-	}
-	var pairs, judgedPairs []pair
-	for i, qid := range qids {
-		pairs = append(pairs, pair{qid, base.all[i], cand.all[i]})
-		judgedPairs = append(judgedPairs, pair{qid, base.only[i], cand.only[i]})
-	}
-	var rebuilds *baselines
-	if len(basePaths) > 1 {
-		rebuilds = &baselines{basePaths, baseScores}
 	}
 	lacks := unanswered(qrels, cand.top)
-	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
-	list := []unseen{}
-	if rep.Verdict != pass && printed(base.unjudged) <= printed(mostUnjudged) {
-		list = toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
-	}
-	if rep.Verdict == cannotTell && len(list) > 0 && !tooFew(rep.Queries, level) {
-		rep.ToJudge, rep.MoreQueries = list, 0
-	}
-	if rep.Verdict == fail && len(list) > 0 {
-		supposed := supposing(qrels, base.top, list, opt.k)
+	judge := func(runs []scored) report {
+		base, cand := runs[0], runs[len(basePaths)]
+		mustLost := lost(qrels, base.top, cand.top, must, opt.k)
+		var pairs []pair
 		for i, qid := range qids {
-			// A query without results keeps its scores: no judgement gives it any.
-			if _, found := slices.BinarySearch(lacks, qid); found {
-				continue
-			}
-			pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
+			pairs = append(pairs, pair{qid, base.all[i], cand.all[i]})
 		}
-		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
-			rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
-			for qid, hits := range base.top {
-				for _, h := range hits {
-					if qrels[qid][h.DocID] > 0 {
-						rep.known++
-						if !slices.ContainsFunc(cand.top[qid], func(c eval.Hit) bool { return c.DocID == h.DocID }) {
-							rep.lost++
+		var rebuilds *baselines
+		if len(basePaths) > 1 {
+			rebuilds = &baselines{paths: basePaths}
+			for _, run := range runs[:len(basePaths)] {
+				rebuilds.scores = append(rebuilds.scores, run.all)
+			}
+		}
+		rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
+		list := []unseen{}
+		if rep.Verdict != pass && printed(base.unjudged) <= printed(mostUnjudged) {
+			list = toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
+		}
+		if rep.Verdict == cannotTell && len(list) > 0 && !tooFew(rep.Queries, level) {
+			rep.ToJudge, rep.MoreQueries = list, 0
+		}
+		if rep.Verdict == fail && len(list) > 0 {
+			supposed := supposing(qrels, base.top, list, opt.k)
+			for i, qid := range qids {
+				// A query without results keeps its scores: no judgement gives it any.
+				if _, found := slices.BinarySearch(lacks, qid); found {
+					continue
+				}
+				pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
+			}
+			if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
+				rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
+				for qid, hits := range base.top {
+					for _, h := range hits {
+						if qrels[qid][h.DocID] > 0 {
+							rep.known++
+							if !slices.ContainsFunc(cand.top[qid], func(c eval.Hit) bool { return c.DocID == h.DocID }) {
+								rep.lost++
+							}
 						}
 					}
 				}
-			}
-			for i := range rep.Groups {
-				rep.Groups[i].Pass = true
+				for i := range rep.Groups {
+					rep.Groups[i].Pass = true
+				}
 			}
 		}
+		return rep
+	}
+	rep := judge(runs)
+	// Documents with equal scores take other places where a run holds more of them, so
+	// two runs saved to different depths are judged again to the same one, unless a
+	// top k would lose documents by it, as where a search finds few (D119).
+	short, long := 0, len(basePaths)
+	if runs[short].depth > runs[long].depth {
+		short, long = long, short
+	}
+	if n := runs[short].depth; runs[short].cut && runs[long].depth >= max(opt.k, 2*n) {
+		rep.depths = [2]int{base.depth, cand.depth}
+		same := slices.Clone(runs)
+		for i := range same {
+			same[i] = same[i].first(n, qids, qrels, opt.k)
+		}
+		if again := judge(same); n >= opt.k && again.Verdict != rep.Verdict {
+			return report{}, fmt.Errorf("%s has %d documents for a typical query and %s has %d, and the verdict turns on that: %q as they are, %q with the first %d of each; documents with equal scores change places where a run holds more of them, so save as many in both", basePaths[0], base.depth, candPath, cand.depth, rep.Verdict, again.Verdict, n)
+		}
+	}
+	var judgedPairs []pair
+	for i, qid := range qids {
+		judgedPairs = append(judgedPairs, pair{qid, base.only[i], cand.only[i]})
 	}
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
-	rep.Unjudged, rep.depths = unjudged{base.unjudged, cand.unjudged}, [2]int{base.depth, cand.depth}
+	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	for i, r := range rep.Worst {
@@ -701,14 +714,38 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
 // nDCG@k in the order of the query IDs, the same on judged documents only, its
-// unjudged share, and the most documents of a query where half of the queries or
-// more have as many, as in a run that is cut there, or 0.
+// unjudged share, and the number of documents of a typical query, the median, and
+// whether the run is cut there, as half of the queries or more have exactly as many.
+// own is what its top k comes from: the documents in the order of the run, by score
+// and then by place, down to the last with the score of place k.
 type scored struct {
-	top       eval.Run
+	own, top  eval.Run
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
 	depth     int
+	cut       bool
+}
+
+// first returns the run as it would be had it been saved with n documents a query.
+func (s scored) first(n int, qids []string, qrels eval.Qrels, k int) scored {
+	s.top, s.all, s.unjudged = eval.Run{}, make([]float64, len(qids)), 0
+	for i, qid := range qids {
+		own, held := s.own[qid]
+		if len(own) == 0 {
+			if held {
+				s.top[qid] = nil
+			}
+			s.unjudged++
+			continue
+		}
+		top := eval.Ranked(own[:min(n, len(own))])
+		s.top[qid] = slices.Clip(top[:min(k, len(top))])
+		s.all[i] = eval.NDCG(qrels[qid], s.top[qid], k)
+		s.unjudged += unjudgedShare(qrels[qid], s.top[qid])
+	}
+	s.unjudged /= float64(len(qids))
+	return s
 }
 
 // fell returns the relevant documents of base, a query's top k in the baseline,
@@ -1550,8 +1587,8 @@ func summaryText(rep report) string {
 	if n := len(rep.unknown); n > 0 && n <= rep.Queries {
 		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, listed(rep.unknown, 5))
 	}
-	if b, c := rep.depths[0], rep.depths[1]; max(b, c) >= max(rep.K, 2*min(b, c)) && min(b, c) > 0 {
-		fmt.Fprintf(&w, "gate: the baseline run is cut at %d documents a query and the candidate run at %d; save as many in both, or documents with equal scores can change the verdict\n", b, c)
+	if b, c := rep.depths[0], rep.depths[1]; b != c {
+		fmt.Fprintf(&w, "gate: a typical query has %d documents in the baseline run and %d in the candidate run; save as many in both, or documents with equal scores can change the verdict\n", b, c)
 	}
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))

@@ -305,7 +305,7 @@ jobs:
 
 The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. The run's page has the whole summary and the [report](#the-json-report), in the file `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
-**When the queries cannot tell,** the job is red too, and the last line says how many documents to judge, or about how many more queries. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged) and where more queries [would probably not pass](#what-a-pass-takes) the candidate. `|| [ $? -eq 3 ]` alone lets both through.
+**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
 
 `search/groups.txt` names the [classes of searches](#groups) that must not break, which you write by hand. Without the file, leave `-groups` out.
 

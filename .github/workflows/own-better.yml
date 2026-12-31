@@ -1,0 +1,35 @@
+name: own-better
+on: push
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp -r cases/own-better/. .
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@1c340697ad19e744587abcf1b1877bce0d79b68b
+      - run: search/run-queries.sh
+      - name: Gate
+        run: python3 judge.py -out report.json 2> summary.txt
+      - name: Say why on the pull request
+        if: failure()
+        run: "{ grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } 2> /dev/null | sed 's/^/::error::/'"
+      - name: Warn on the pull request
+        run: sed -n '/cannot tell\|missing from the baseline run\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
+      - name: Show the gate's summary
+        if: always()
+        run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-report
+          path: |
+            report.json
+            candidate.*
+          if-no-files-found: ignore

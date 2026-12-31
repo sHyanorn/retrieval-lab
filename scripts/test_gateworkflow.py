@@ -72,12 +72,16 @@ def installed(tmp_path_factory):
     (20, True, False, 2, "gate: fail: searches that got much worse: 20, "),
     (1, True, False, 3, "gate: cannot tell: the average "),
     (1, True, True, 0, "gate: cannot tell: the average "),
+    (3, True, True, 1, "gate: cannot tell: the average "),
     (20, True, True, 1, "gate: fail: searches that got much worse: 20, "),
     (20, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 0 of the 20 relevant ones in the baseline's; to_judge in the report lists 40: "),
     (20, False, True, 1, "gate: cannot tell: the loss may come from documents that nobody has judged; "),
-], ids=["passes", "fails", "cannot tell", "let through", "fails even so", "unjudged", "unjudged even so"])
+], ids=["passes", "fails", "cannot tell", "let through", "would probably not pass", "fails even so", "unjudged", "unjudged even so"])
 def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdict):
-    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others that the serving run lacks, judged or not."""
+    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others that the serving run lacks, judged or not.
+
+    With one lost, more queries can settle it. With 3 the mean itself loses more than is accepted, though no rule fails.
+    """
     steps, tag, env = installed
     if let_through:
         with open(os.path.join(REPO, "docs", "GATE.md"), encoding="utf-8") as f:
@@ -99,9 +103,13 @@ def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdic
     done = run_job(steps, search.parent, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
     assert done.pop("Gate")[0] == status and {code for code, _ in done.values()} == {0} and "Show the gate's summary" in done
     text = summary.read_text(encoding="utf-8")
-    # A red job has the summary's last line as its annotation, and a green one none.
+    # A red job has every reason for a failure as an annotation, or else the summary's last line, and a green one none.
     said = done.get("Say why on the pull request", (0, ""))[1]
-    assert said == ("" if status == 0 else "::error::" + text.splitlines()[-1].removeprefix("    ") + "\n")
+    lines = text.replace("    gate: ", "gate: ").splitlines()
+    reasons = [x for x in lines if x.startswith("gate: fail: ")] or lines[-1:]
+    assert said == ("" if status == 0 else "".join(f"::error::{x}\n" for x in reasons))
+    assert (len(reasons) > 1) == (lost == 20 and judged)
+    assert (lost == 3) == lines[-1].endswith("; more judged queries like these would probably not pass it")
     # The documents that the last line asks to judge are in the file that the run keeps.
     assert len(json.loads(done["Keep the report"][1])["to_judge"]) == (40 if "documents that nobody has judged" in verdict else 0)
     assert "    " + verdict in text and "    gate: group part numbers: 8 queries, " in text

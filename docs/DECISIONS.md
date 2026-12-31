@@ -1277,6 +1277,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, where the script of the searches fails, the two steps on the summary do nothing. They wrote an empty `::error::` and complaints about a missing file, beside the script's own error
 - Decision, an `_msearch` with an `_id` that is no text is an error that names the query and shows what to write. The engines send text, so this comes from a script that wrote the answer anew. It is not read as text: a number may have lost its leading zeros (D086)
 - Decision, docs/GATE.md names a sign of a misspelt field name: the relevant documents that fell are nearly all in no place of the candidate's run. Such a candidate fails too once the list is judged, but a look at the query costs less
+- Amended 2026-12-31: the step `Say why on the pull request` writes each `gate: fail:` line as an error of its own, and the last line of the summary where there is none. The last reason alone could hide the first, such as the queries for which the candidate found nothing
 
 ## D119 Two runs of different depths that change the verdict are an error
 - Date: 2026-12-31
@@ -1287,3 +1288,10 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, a run with uneven numbers of documents is never the shorter one, since it was not cut. Where a search always returns the same number, the way out is to save as many of the other
 - Why not judge every such pair by the shorter depth alone: the verdict would change on files that D119 leaves alone, and the relevant documents that fell to place 11 and below would be lost to the report
 - Limit: with `-k 20` and a run cut at 10, the line alone says that something is wrong. A difference of less than twice is not looked at
+
+## D120 What a workflow that lets status 3 through lets through
+- Date: 2026-12-31
+- Known: the line of docs/GATE.md with `jq -e '.to_judge == []'` let a candidate through whose last line said that more queries would probably not pass it. Its loss was larger than the accepted one
+- Decision: the line asks for `.to_judge == [] and .more_queries > 0`. Of the verdicts `cannot tell`, it lets through the one where more queries may pass the candidate. It stops where documents are left to judge, where the mean change itself loses more than is accepted, and with fewer than 6 queries, for all of which `more_queries` is 0
+- Decision, docs/GATE.md says what to do with such a candidate: to treat it as a failure, or to release it knowing the loss with a larger `-max-loss` for that release alone. The page still says that a loss raised after a red result makes the green one worth nothing. The flag then writes down who accepted what, and proves nothing
+- Alternatives: a verdict of its own for these candidates. In D095's draws some of them pass once more queries are judged, so it is no failure, and a fifth exit status would be one more to learn

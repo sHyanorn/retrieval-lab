@@ -288,9 +288,6 @@ func TestRecallCases(t *testing.T) {
 // TestStatedRecallCases holds the counts of D111 to its lines, and the table of
 // docs/DECISIONS.md to the counts.
 func TestStatedRecallCases(t *testing.T) {
-	if _, err := os.Stat(filepath.Join(recallResults, "cases.tsv")); err != nil {
-		t.Skip("D111 is not measured yet")
-	}
 	rows, at := recallTable(t, "cases.tsv")
 	type tally struct {
 		verdicts, ndcg map[string]int

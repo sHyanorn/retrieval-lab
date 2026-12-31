@@ -1,0 +1,253 @@
+case	metric	collection	queries	baseline	change	verdict	ndcg_verdict	says	ids
+the same search again	recall@10	Normans	30	0.8036	+0.0000	pass	pass	-	no
+the same search again	recall@10	Packet_switching	30	0.6887	+0.0000	pass	pass	-	no
+the same search again	recall@10	Oxygen	50	0.8866	+0.0000	pass	pass	-	no
+the same search again	recall@10	Pharmacy	50	0.7597	+0.0000	pass	pass	-	no
+the same search again	recall@10	Kenya	75	0.7965	+0.0000	pass	pass	-	no
+the same search again	recall@10	Geology	100	0.9138	+0.0000	pass	pass	-	no
+the same search again	recall@10	Warsaw	100	0.9069	+0.0000	pass	pass	-	no
+the same search again	recall@10	Steam_engine	100	0.9302	+0.0000	pass	pass	-	no
+the same search again	recall@10	Huguenot	150	0.7696	+0.0000	pass	pass	-	no
+the same search again	recall@10	European_Union_law	200	0.8765	+0.0000	pass	pass	-	no
+the same search again	recall@10	Rhine	250	0.8419	+0.0000	pass	pass	-	no
+the same search again	recall@10	Doctor_Who	300	0.7524	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	Normans	30	0.8036	+0.0000	cannot tell	cannot tell	-	no
+one question lost, another found	recall@10	Packet_switching	30	0.6887	+0.0000	cannot tell	cannot tell	-	no
+one question lost, another found	recall@10	Oxygen	50	0.8866	+0.0000	cannot tell	cannot tell	-	no
+one question lost, another found	recall@10	Pharmacy	50	0.7597	+0.0000	cannot tell	cannot tell	-	no
+one question lost, another found	recall@10	Kenya	75	0.7965	+0.0000	cannot tell	cannot tell	-	no
+one question lost, another found	recall@10	Geology	100	0.9138	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	Warsaw	100	0.9069	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	Steam_engine	100	0.9302	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	Huguenot	150	0.7696	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	European_Union_law	200	0.8765	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	Rhine	250	0.8419	+0.0000	pass	pass	-	no
+one question lost, another found	recall@10	Doctor_Who	300	0.7524	+0.0000	pass	pass	-	no
+embeddings added to words	recall@5	Normans	30	0.7143	+0.0268	cannot tell	cannot tell	-	no
+embeddings added to words	recall@5	Packet_switching	30	0.6132	+0.0377	cannot tell	cannot tell	-	no
+embeddings added to words	recall@5	Oxygen	50	0.8097	+0.0000	cannot tell	cannot tell	-	no
+embeddings added to words	recall@5	Pharmacy	50	0.7132	+0.0388	cannot tell	cannot tell	-	no
+embeddings added to words	recall@5	Kenya	75	0.7359	+0.0260	cannot tell	cannot tell	-	no
+embeddings added to words	recall@5	Geology	100	0.8793	+0.0172	pass	fail	-	no
+embeddings added to words	recall@5	Warsaw	100	0.9150	-0.0324	cannot tell	fail	-	no
+embeddings added to words	recall@5	Steam_engine	100	0.9070	-0.0372	cannot tell	cannot tell	-	no
+embeddings added to words	recall@5	Huguenot	150	0.6406	+0.0369	pass	pass	-	no
+embeddings added to words	recall@5	European_Union_law	200	0.8354	-0.0041	cannot tell	fail	-	no
+embeddings added to words	recall@5	Rhine	250	0.8660	-0.0825	fail	fail	-	no
+embeddings added to words	recall@5	Doctor_Who	300	0.6959	-0.0125	cannot tell	fail	-	no
+embeddings in place of words	recall@10	Normans	30	0.8214	-0.1339	cannot tell	cannot tell	-	no
+embeddings in place of words	recall@10	Packet_switching	30	0.6415	-0.0283	cannot tell	cannot tell	-	no
+embeddings in place of words	recall@10	Oxygen	50	0.8543	-0.0486	cannot tell	cannot tell	-	no
+embeddings in place of words	recall@10	Pharmacy	50	0.7287	+0.0078	cannot tell	cannot tell	-	no
+embeddings in place of words	recall@10	Kenya	75	0.7792	-0.0736	fail	fail	-	no
+embeddings in place of words	recall@10	Geology	100	0.9052	-0.0431	cannot tell	fail	-	no
+embeddings in place of words	recall@10	Warsaw	100	0.9352	-0.1417	fail	fail	-	no
+embeddings in place of words	recall@10	Steam_engine	100	0.9256	-0.0651	fail	fail	-	no
+embeddings in place of words	recall@10	Huguenot	150	0.7005	-0.0230	cannot tell	cannot tell	-	no
+embeddings in place of words	recall@10	European_Union_law	200	0.8683	-0.0700	fail	fail	-	no
+embeddings in place of words	recall@10	Rhine	250	0.8900	-0.1478	fail	fail	-	no
+embeddings in place of words	recall@10	Doctor_Who	300	0.7712	-0.1630	fail	fail	-	no
+words alone in place of both	recall@20	Normans	30	0.8482	-0.0089	cannot tell	cannot tell	-	no
+words alone in place of both	recall@20	Packet_switching	30	0.7170	-0.0472	cannot tell	cannot tell	-	no
+words alone in place of both	recall@20	Oxygen	50	0.9352	-0.0324	cannot tell	cannot tell	-	no
+words alone in place of both	recall@20	Pharmacy	50	0.8062	-0.0388	cannot tell	cannot tell	-	no
+words alone in place of both	recall@20	Kenya	75	0.8615	-0.0260	cannot tell	cannot tell	-	no
+words alone in place of both	recall@20	Geology	100	0.9224	-0.0172	cannot tell	pass	-	no
+words alone in place of both	recall@20	Warsaw	100	0.9271	+0.0162	pass	pass	-	no
+words alone in place of both	recall@20	Steam_engine	100	0.9581	-0.0186	cannot tell	pass	-	no
+words alone in place of both	recall@20	Huguenot	150	0.8571	-0.0783	fail	fail	-	no
+words alone in place of both	recall@20	European_Union_law	200	0.9177	-0.0206	pass	pass	-	no
+words alone in place of both	recall@20	Rhine	250	0.9347	-0.0172	cannot tell	pass	-	no
+words alone in place of both	recall@20	Doctor_Who	300	0.8621	-0.0188	cannot tell	pass	-	no
+words in place of embeddings	recall@5	Normans	30	0.6339	+0.0804	cannot tell	cannot tell	-	no
+words in place of embeddings	recall@5	Packet_switching	30	0.5755	+0.0377	cannot tell	cannot tell	-	no
+words in place of embeddings	recall@5	Oxygen	50	0.7287	+0.0810	cannot tell	cannot tell	-	no
+words in place of embeddings	recall@5	Pharmacy	50	0.6589	+0.0543	cannot tell	cannot tell	-	no
+words in place of embeddings	recall@5	Kenya	75	0.6234	+0.1126	pass	pass	-	no
+words in place of embeddings	recall@5	Geology	100	0.8103	+0.0690	pass	pass	-	no
+words in place of embeddings	recall@5	Warsaw	100	0.7490	+0.1660	pass	pass	-	no
+words in place of embeddings	recall@5	Steam_engine	100	0.8000	+0.1070	pass	pass	-	no
+words in place of embeddings	recall@5	Huguenot	150	0.6083	+0.0323	cannot tell	pass	-	no
+words in place of embeddings	recall@5	European_Union_law	200	0.7490	+0.0864	pass	pass	-	no
+words in place of embeddings	recall@5	Rhine	250	0.6907	+0.1753	pass	pass	-	no
+words in place of embeddings	recall@5	Doctor_Who	300	0.5329	+0.1630	pass	pass	-	no
+5% of the passages missing	recall@10	Normans	30	0.8036	-0.0625	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Packet_switching	30	0.6887	-0.0660	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Oxygen	50	0.8866	-0.0405	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Pharmacy	50	0.7597	-0.0233	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Kenya	75	0.7965	-0.0303	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Geology	100	0.9138	-0.0603	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Warsaw	100	0.9069	-0.0405	cannot tell	cannot tell	-	no
+5% of the passages missing	recall@10	Steam_engine	100	0.9302	-0.0093	pass	pass	-	no
+5% of the passages missing	recall@10	Huguenot	150	0.7696	-0.0461	fail	fail	-	no
+5% of the passages missing	recall@10	European_Union_law	200	0.8765	-0.0206	pass	pass	-	no
+5% of the passages missing	recall@10	Rhine	250	0.8419	-0.0172	cannot tell	fail	-	no
+5% of the passages missing	recall@10	Doctor_Who	300	0.7524	-0.0313	fail	fail	-	no
+20% of the passages missing	recall@10	Normans	30	0.8036	-0.1607	cannot tell	fail	-	no
+20% of the passages missing	recall@10	Packet_switching	30	0.6887	-0.1321	cannot tell	cannot tell	-	no
+20% of the passages missing	recall@10	Oxygen	50	0.8866	-0.1619	fail	fail	-	no
+20% of the passages missing	recall@10	Pharmacy	50	0.7597	-0.1240	cannot tell	fail	-	no
+20% of the passages missing	recall@10	Kenya	75	0.7965	-0.1602	fail	fail	-	no
+20% of the passages missing	recall@10	Geology	100	0.9138	-0.1810	fail	fail	-	no
+20% of the passages missing	recall@10	Warsaw	100	0.9069	-0.1984	fail	fail	-	no
+20% of the passages missing	recall@10	Steam_engine	100	0.9302	-0.1721	fail	fail	-	no
+20% of the passages missing	recall@10	Huguenot	150	0.7696	-0.1429	fail	fail	-	no
+20% of the passages missing	recall@10	European_Union_law	200	0.8765	-0.1564	fail	fail	-	no
+20% of the passages missing	recall@10	Rhine	250	0.8419	-0.1031	fail	fail	-	no
+20% of the passages missing	recall@10	Doctor_Who	300	0.7524	-0.1254	fail	fail	-	no
+passages that overlap	recall@10	Normans	30	0.6786	+0.1741	pass	pass	-	no
+passages that overlap	recall@10	Packet_switching	30	0.7547	+0.1085	pass	pass	-	no
+passages that overlap	recall@10	Oxygen	50	0.8239	+0.0567	cannot tell	cannot tell	-	no
+passages that overlap	recall@10	Pharmacy	50	0.8643	+0.0310	cannot tell	pass	-	no
+passages that overlap	recall@10	Kenya	75	0.7316	+0.0866	pass	pass	-	no
+passages that overlap	recall@10	Geology	100	0.9052	+0.0690	pass	pass	-	no
+passages that overlap	recall@10	Warsaw	100	0.8117	+0.1174	pass	pass	-	no
+passages that overlap	recall@10	Steam_engine	100	0.8372	+0.0837	pass	pass	-	no
+passages that overlap	recall@10	Huguenot	150	0.6636	+0.0576	pass	pass	-	no
+passages that overlap	recall@10	European_Union_law	200	0.8477	+0.0741	pass	pass	-	no
+passages that overlap	recall@10	Rhine	250	0.7595	+0.1254	pass	pass	-	no
+passages that overlap	recall@10	Doctor_Who	300	0.6411	+0.1332	pass	pass	-	no
+longer passages, IDs by number	recall@10	Normans	30	0.8036	-0.7054	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Packet_switching	30	0.6887	-0.5566	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Oxygen	50	0.8866	-0.7530	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Pharmacy	50	0.7597	-0.5814	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Kenya	75	0.7965	-0.7489	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Geology	100	0.9138	-0.7759	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Warsaw	100	0.9069	-0.8502	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Steam_engine	100	0.9302	-0.8744	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Huguenot	150	0.7696	-0.6959	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	European_Union_law	200	0.8765	-0.7819	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Rhine	250	0.8419	-0.7113	fail	fail	yes	yes
+longer passages, IDs by number	recall@10	Doctor_Who	300	0.7524	-0.6959	fail	fail	yes	yes
+longer passages, IDs from the text	recall@10	Normans	30	0.8036	-0.8036	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Packet_switching	30	0.6887	-0.6887	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Oxygen	50	0.8866	-0.8866	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Pharmacy	50	0.7597	-0.7597	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Kenya	75	0.7965	-0.7965	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Geology	100	0.9138	-0.9138	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Warsaw	100	0.9069	-0.9069	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Steam_engine	100	0.9302	-0.9302	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Huguenot	150	0.7696	-0.7696	error	error	yes	yes
+longer passages, IDs from the text	recall@10	European_Union_law	200	0.8765	-0.8765	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Rhine	250	0.8419	-0.8419	error	error	yes	yes
+longer passages, IDs from the text	recall@10	Doctor_Who	300	0.7524	-0.7524	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Normans	30	0.0000	+0.8036	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Packet_switching	30	0.0000	+0.8019	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Oxygen	50	0.0000	+0.8502	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Pharmacy	50	0.0000	+0.8682	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Kenya	75	0.0000	+0.7316	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Geology	100	0.0000	+0.9310	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Warsaw	100	0.0000	+0.8057	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Steam_engine	100	0.0000	+0.7814	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Huguenot	150	0.0000	+0.7189	error	error	yes	yes
+longer passages, the new ones judged	recall@10	European_Union_law	200	0.0000	+0.8272	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Rhine	250	0.0000	+0.9072	error	error	yes	yes
+longer passages, the new ones judged	recall@10	Doctor_Who	300	0.0000	+0.7524	error	error	yes	yes
+longer passages, answers judged	recall@10	Normans	30	0.8036	+0.0000	cannot tell	cannot tell	-	no
+longer passages, answers judged	recall@10	Packet_switching	30	0.6887	+0.1132	pass	cannot tell	-	no
+longer passages, answers judged	recall@10	Oxygen	50	0.8866	-0.0364	cannot tell	cannot tell	-	no
+longer passages, answers judged	recall@10	Pharmacy	50	0.7597	+0.1085	pass	cannot tell	-	no
+longer passages, answers judged	recall@10	Kenya	75	0.7965	-0.0649	cannot tell	cannot tell	-	no
+longer passages, answers judged	recall@10	Geology	100	0.9138	+0.0172	cannot tell	cannot tell	-	no
+longer passages, answers judged	recall@10	Warsaw	100	0.9069	-0.1012	cannot tell	fail	-	no
+longer passages, answers judged	recall@10	Steam_engine	100	0.9302	-0.1488	fail	fail	-	no
+longer passages, answers judged	recall@10	Huguenot	150	0.7696	-0.0507	cannot tell	fail	-	no
+longer passages, answers judged	recall@10	European_Union_law	200	0.8765	-0.0494	cannot tell	fail	-	no
+longer passages, answers judged	recall@10	Rhine	250	0.8419	+0.0653	pass	fail	-	no
+longer passages, answers judged	recall@10	Doctor_Who	300	0.7524	+0.0000	cannot tell	cannot tell	-	no
+a run cut at 5	recall@10	Normans	30	0.8036	-0.0625	error	pass	yes	no
+a run cut at 5	recall@10	Packet_switching	30	0.6887	-0.0377	error	pass	yes	no
+a run cut at 5	recall@10	Oxygen	50	0.8866	-0.0769	error	pass	yes	no
+a run cut at 5	recall@10	Pharmacy	50	0.7597	-0.0078	error	pass	yes	no
+a run cut at 5	recall@10	Kenya	75	0.7965	-0.0346	error	fail	yes	no
+a run cut at 5	recall@10	Geology	100	0.9138	-0.0172	error	pass	yes	no
+a run cut at 5	recall@10	Warsaw	100	0.9069	-0.0243	error	pass	yes	no
+a run cut at 5	recall@10	Steam_engine	100	0.9302	-0.0605	error	fail	yes	no
+a run cut at 5	recall@10	Huguenot	150	0.7696	-0.0922	error	fail	yes	no
+a run cut at 5	recall@10	European_Union_law	200	0.8765	-0.0453	error	fail	yes	no
+a run cut at 5	recall@10	Rhine	250	0.8419	-0.0584	error	fail	yes	no
+a run cut at 5	recall@10	Doctor_Who	300	0.7524	-0.0690	error	fail	yes	no
+a limit on the score	recall@10	Normans	30	0.8036	-0.0446	cannot tell	pass	yes	no
+a limit on the score	recall@10	Packet_switching	30	0.6887	-0.0283	cannot tell	cannot tell	yes	no
+a limit on the score	recall@10	Oxygen	50	0.8866	-0.0648	cannot tell	pass	yes	no
+a limit on the score	recall@10	Pharmacy	50	0.7597	-0.0233	cannot tell	pass	yes	no
+a limit on the score	recall@10	Kenya	75	0.7965	-0.0303	cannot tell	pass	yes	no
+a limit on the score	recall@10	Geology	100	0.9138	-0.0345	cannot tell	fail	yes	no
+a limit on the score	recall@10	Warsaw	100	0.9069	-0.0283	cannot tell	pass	yes	no
+a limit on the score	recall@10	Steam_engine	100	0.9302	-0.0465	cannot tell	fail	yes	no
+a limit on the score	recall@10	Huguenot	150	0.7696	-0.1014	fail	fail	yes	no
+a limit on the score	recall@10	European_Union_law	200	0.8765	-0.0535	fail	fail	yes	no
+a limit on the score	recall@10	Rhine	250	0.8419	-0.0550	fail	fail	yes	no
+a limit on the score	recall@10	Doctor_Who	300	0.7524	-0.0627	fail	fail	yes	no
+questions without an answer	recall@10	Normans	30	0.6518	+0.0000	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Packet_switching	30	0.4811	+0.0377	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Oxygen	50	0.6599	+0.0202	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Pharmacy	50	0.5814	+0.0310	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Kenya	75	0.6234	+0.0216	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Geology	100	0.6983	+0.0086	pass	fail	yes	no
+questions without an answer	recall@10	Warsaw	100	0.7692	-0.0283	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Steam_engine	100	0.7349	+0.0047	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Huguenot	150	0.5438	+0.0691	pass	pass	yes	no
+questions without an answer	recall@10	European_Union_law	200	0.7037	+0.0000	cannot tell	cannot tell	yes	no
+questions without an answer	recall@10	Rhine	250	0.7079	-0.0481	cannot tell	fail	yes	no
+questions without an answer	recall@10	Doctor_Who	300	0.6270	-0.0063	cannot tell	fail	yes	no
+passage and article both judged	recall@10	Normans	30	0.4107	-0.0089	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Packet_switching	30	0.3208	+0.0236	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Oxygen	50	0.4271	+0.0162	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Pharmacy	50	0.3643	+0.0155	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Kenya	75	0.3896	+0.0087	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Geology	100	0.4526	+0.0043	pass	fail	-	no
+passage and article both judged	recall@10	Warsaw	100	0.4676	-0.0142	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Steam_engine	100	0.4628	+0.0023	cannot tell	cannot tell	-	no
+passage and article both judged	recall@10	Huguenot	150	0.3502	+0.0346	pass	pass	-	no
+passage and article both judged	recall@10	European_Union_law	200	0.4342	+0.0041	pass	fail	-	no
+passage and article both judged	recall@10	Rhine	250	0.4450	-0.0241	cannot tell	fail	-	no
+passage and article both judged	recall@10	Doctor_Who	300	0.3856	-0.0094	cannot tell	fail	-	no
+another order of the first 100	recall@100	Normans	30	0.9196	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Packet_switching	30	0.7642	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Oxygen	50	0.9717	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Pharmacy	50	0.8450	+0.0000	pass	fail	-	no
+another order of the first 100	recall@100	Kenya	75	0.9221	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Geology	100	0.9310	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Warsaw	100	0.9636	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Steam_engine	100	0.9767	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Huguenot	150	0.9309	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	European_Union_law	200	0.9424	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Rhine	250	0.9691	+0.0000	pass	error	-	no
+another order of the first 100	recall@100	Doctor_Who	300	0.9373	+0.0000	pass	fail	-	no
+places 6 to 10 lost, the others first	recall@10	Normans	30	0.8036	-0.0625	cannot tell	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Packet_switching	30	0.6887	-0.0377	pass	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Oxygen	50	0.8866	-0.0769	cannot tell	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Pharmacy	50	0.7597	-0.0078	pass	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Kenya	75	0.7965	-0.0346	cannot tell	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Geology	100	0.9138	-0.0172	cannot tell	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Warsaw	100	0.9069	-0.0243	cannot tell	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Steam_engine	100	0.9302	-0.0605	fail	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Huguenot	150	0.7696	-0.0922	fail	pass	-	no
+places 6 to 10 lost, the others first	recall@10	European_Union_law	200	0.8765	-0.0453	fail	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Rhine	250	0.8419	-0.0584	fail	pass	-	no
+places 6 to 10 lost, the others first	recall@10	Doctor_Who	300	0.7524	-0.0690	fail	pass	-	no
+names lost, the others found	recall@10	Normans	30	0.8036	-0.1607	cannot tell	cannot tell	-	no
+names lost, the others found	recall@10	Packet_switching	30	0.6887	-0.1415	fail	fail	-	no
+names lost, the others found	recall@10	Oxygen	50	0.8866	-0.2186	fail	fail	-	no
+names lost, the others found	recall@10	Pharmacy	50	0.7597	-0.1628	fail	fail	-	no
+names lost, the others found	recall@10	Kenya	75	0.7965	-0.1385	fail	fail	-	no
+names lost, the others found	recall@10	Geology	100	0.9138	-0.2931	fail	fail	-	no
+names lost, the others found	recall@10	Warsaw	100	0.9069	-0.2227	fail	fail	-	no
+names lost, the others found	recall@10	Steam_engine	100	0.9302	-0.2651	fail	fail	-	no
+names lost, the others found	recall@10	Huguenot	150	0.7696	-0.1244	fail	fail	-	no
+names lost, the others found	recall@10	European_Union_law	200	0.8765	-0.2181	fail	fail	-	no
+names lost, the others found	recall@10	Rhine	250	0.8419	-0.1787	fail	fail	-	no
+names lost, the others found	recall@10	Doctor_Who	300	0.7524	-0.0690	fail	fail	-	no
+a question of -must lost	recall@10	Normans	30	0.8036	-0.0089	fail	fail	yes	no
+a question of -must lost	recall@10	Packet_switching	30	0.6887	-0.0094	fail	fail	yes	no
+a question of -must lost	recall@10	Oxygen	50	0.8866	-0.0040	fail	fail	yes	no
+a question of -must lost	recall@10	Pharmacy	50	0.7597	-0.0078	fail	fail	yes	no
+a question of -must lost	recall@10	Kenya	75	0.7965	-0.0043	fail	fail	yes	no
+a question of -must lost	recall@10	Geology	100	0.9138	-0.0086	fail	fail	yes	no
+a question of -must lost	recall@10	Warsaw	100	0.9069	-0.0040	fail	fail	yes	no
+a question of -must lost	recall@10	Steam_engine	100	0.9302	-0.0047	fail	fail	yes	no
+a question of -must lost	recall@10	Huguenot	150	0.7696	-0.0046	fail	fail	yes	no
+a question of -must lost	recall@10	European_Union_law	200	0.8765	-0.0041	fail	fail	yes	no
+a question of -must lost	recall@10	Rhine	250	0.8419	-0.0034	fail	fail	yes	no
+a question of -must lost	recall@10	Doctor_Who	300	0.7524	-0.0031	fail	fail	yes	no

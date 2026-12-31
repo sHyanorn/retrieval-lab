@@ -1193,6 +1193,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Known before: on chunks of the first 40 articles of SQuAD's training set (`scripts/gate-chunks.py`), over nine pairs of systems with 30, 100 and 300 questions, at k 10 and 20, the line came in 97200 of 97200 draws with other chunks, whether the IDs are numbers, hashes of the text or places, and in 2 of 16200 with the same chunks (`TestRecallIDs`, `results/gate-recall/ids-*.tsv`)
 - Measured on data that had no part in it, SQuAD's development set. Criterion 1: the line comes in at least 95% of the draws with other chunks, for each of the three kinds of IDs. Criterion 2: with the same chunks it comes in at most 1%. Reported for WANDS and ESCI, where no ID changed
 - If criterion 1 is missed docs/GATE.md says for which IDs. If criterion 2 is, it gives the rate
+- Result, counted once on 2026-12-31 by the code of 58d010c. Both criteria are met. With other chunks the line came in 32395 of 32400 draws where the IDs are numbers, 32400 of 32400 where they are hashes of the text and 32400 of 32400 where they are places, and with the same chunks in 5 of 16200. It came in 0 of 9000 on WANDS and 0 of 9000 on ESCI
 - Limit: chunks that change little, as from 800 characters to 820, keep many numbers, and the line may not come
 
 ## D109 The rule on unjudged documents with Recall, registered

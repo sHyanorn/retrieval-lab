@@ -84,7 +84,10 @@ const linedLosses = 4 // the first of mixLosses
 
 // singleLine is the highest share of the draws of one candidate that may pass, by
 // its loss (D113).
-var singleLine = map[float64]float64{0.05: 0.06, 0.06: 0.035}
+var singleLine = map[float64]float64{0.05: 0.07, 0.06: 0.04}
+
+// decided is how many draws decide where the first 1,000 are above the line.
+const decided = 20000
 
 // pools returns the queries of the searches of a set of mixSources, by their names.
 // A mix has 20,000 of them.
@@ -97,7 +100,7 @@ func pools(t *testing.T, set string, depth int) (names []string, queries map[str
 	}
 	for _, p := range mixSources[set].pairs {
 		one, others := readSource(t, p[0], depth), readSource(t, p[1], depth)
-		for _, share := range []int{10, 30, 50, 70, 90} {
+		for _, share := range []int{1, 3, 10, 30, 50, 70, 90} {
 			var pool []mixed
 			for i := range 200 * share {
 				pool = append(pool, one[i%len(one)])
@@ -140,7 +143,7 @@ func TestRecallMixes(t *testing.T) {
 	if set == "" {
 		t.Skip("set RL_RECALL_MIXES to made or held to measure the rates of D113")
 	}
-	const draws, again = 1000, 20000
+	const draws = 1000
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
 	for depth, k := range recallDepths {
 		opt := recallOptions(t, k)
@@ -176,7 +179,7 @@ func TestRecallMixes(t *testing.T) {
 							}
 							out := []int{draws, count(draws), 0, 0}
 							if w < linedLosses && float64(out[1]) > singleLine[loss]*draws {
-								out[2], out[3] = again, count(again)
+								out[2], out[3] = decided, count(decided)
 							}
 							return out
 						})
@@ -307,8 +310,9 @@ func oneRelevantPeak(t *testing.T, recall, loss float64) (chance float64, querie
 	return chance, queries
 }
 
-// The lines of D113 are no wider than what a candidate reaches where every query
-// has one relevant document, for which the rule is to stay as it is.
+// The lines of D113 are what a candidate reaches where every query has one relevant
+// document, for which the rule is to stay as it is, and three standard errors of the
+// draws that decide, as a whole percent.
 func TestLinesOfOneCandidate(t *testing.T) {
 	var peaks []string
 	for _, loss := range []float64{0.05, 0.06} {
@@ -318,8 +322,8 @@ func TestLinesOfOneCandidate(t *testing.T) {
 			t.Logf("loss %g, Recall %g: %.4f at %d queries", loss, recall, chance, n)
 			most = max(most, chance)
 		}
-		if singleLine[loss] > most+0.002 {
-			t.Errorf("the line for a loss of %g is %g, above the highest chance %g", loss, singleLine[loss], most)
+		if line := math.Round(100*(most+3*math.Sqrt(most*(1-most)/decided))) / 100; line != singleLine[loss] {
+			t.Errorf("the line for a loss of %g is %g, and the highest chance %g makes it %g", loss, singleLine[loss], most, line)
 		}
 		peaks = append(peaks, share(most, 1))
 	}

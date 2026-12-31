@@ -47,6 +47,11 @@ def run_job(steps, cwd, env):
     return done
 
 
+def file_of(name, pattern):
+    with open(os.path.join(REPO, "docs", name), encoding="utf-8") as f:
+        return re.search(pattern, f.read())[1]
+
+
 def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
 
@@ -111,9 +116,9 @@ def test_workflow(tmp_path, installed, lost, empty, judged, let_through, status,
     assert said == ("" if status == 0 else "".join(f"::error::{x}\n" for x in reasons))
     assert (len(reasons) > 1) == (lost == 20 and judged)
     assert (lost == 3) == lines[-1].endswith("; more judged queries like these would probably not pass it")
-    # A green job warns of the queries for which the candidate found nothing.
+    # A green job warns of the queries for which the candidate found nothing, and of a release that was let through.
     warned = done.get("Warn on the pull request", (0, None))[1]
-    assert warned == (None if status else f"::warning::{lines[-1]}\n" if empty else "")
+    assert warned == (None if status else f"::warning::{lines[-1]}\n" if empty or let_through else "")
     assert not empty or warned.endswith("; the candidate found nothing for 1 queries that scored above 0 in the baseline run: q20\n")
     # The documents that the last line asks to judge are in the file that the run keeps.
     assert len(json.loads(done["Keep the report"][1])["to_judge"]) == (40 if "documents that nobody has judged" in verdict else 0)
@@ -133,3 +138,28 @@ def test_searches_fail(tmp_path, installed):
     done = run_job(steps, tmp_path, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
     assert done.pop("search/run-queries.sh > candidate.run") == (7, "no engine\n") and "Gate" not in done and not summary.exists()
     assert [done[name] for name in ("Say why on the pull request", "Show the gate's summary", "Keep the report")] == [(0, "")] * 3
+
+
+@pytest.mark.parametrize("lost, status, verdict", [(0, 0, "gate: pass: "), (30, 2, "gate: fail: ")], ids=["passes", "fails"])
+def test_workflow_of_a_list_of_questions(tmp_path, installed, lost, status, verdict):
+    """The two steps of docs/OWN-DATA.md in place of the workflow's, on 100 questions of which the candidate loses the first lost."""
+    steps, _, env = installed
+    own = {s.get("name"): s for s in yaml.safe_load(file_of("OWN-DATA.md", r"(?ms)^```yaml\n(.*?)^```$"))}
+    script = next(s["run"] for s in steps if "run-queries.sh" in s.get("run", ""))
+    steps = [own[s.get("name")] if s.get("name") == "Gate" or s.get("run") == script else s for s in steps]
+    repo, summary = tmp_path / "repo", tmp_path / "step-summary.md"
+    (repo / "search").mkdir(parents=True)
+
+    def found(lost):
+        return json.dumps({f"q{q}": [{"id": f"{q}-{i}", "text": "within 30 days" if i == 3 and q > lost else "wool"} for i in range(5)] for q in range(1, 101)})
+
+    (repo / "judge.py").write_text(file_of("OWN-DATA.md", r"(?ms)^```python\n(import json\n.*?)^```$"), encoding="utf-8")
+    (repo / "questions.json").write_text(json.dumps({f"q{q}": {"question": "?", "quotes": ["within 30 days"]} for q in range(1, 101)}))
+    (repo / "serving.json").write_text(found(0))
+    (repo / "search" / "run-queries.sh").write_text(f"#!/bin/sh\ncat > candidate.json <<'END'\n{found(lost)}\nEND\n")
+    (repo / "search" / "run-queries.sh").chmod(0o755)
+    done = run_job(steps, repo, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
+    assert done.pop("Gate")[0] == status and {code for code, _ in done.values()} == {0}
+    assert "    " + verdict in summary.read_text(encoding="utf-8") and "Recall@5" in summary.read_text(encoding="utf-8")
+    assert ("::error::" + verdict in done.get("Say why on the pull request", (0, ""))[1]) == (status != 0)
+    assert json.loads((repo / "report.json").read_text(encoding="utf-8"))["metric"] == "recall@5"

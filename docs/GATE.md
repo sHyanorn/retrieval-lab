@@ -359,7 +359,7 @@ jobs:
         if: failure()
         run: "{ grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } 2> /dev/null | sed 's/^/::error::/'"
       - name: Warn on the pull request
-        run: sed -n '/the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
+        run: sed -n '/cannot tell\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
       - name: Show the gate's summary
         if: always()
         run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
@@ -371,7 +371,7 @@ jobs:
 
 The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. A green job says there, as a warning, for which queries the candidate found nothing and when the document IDs may have changed. The run's page has the whole summary and the [report](#the-json-report) as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
-**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
+**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, with its last line as a warning on the pull request's page, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
 
 `search/groups.txt` names the [classes of searches](#groups) that must not break. Without the file, leave `-groups` out.
 

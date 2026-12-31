@@ -766,7 +766,15 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	if opt.metric != "" {
-		rep.recall = recallNotes{short: [2]int{base.short, cand.short}, otherIDs: otherIDs(rep.summary, base.top, cand.top, opt.k)}
+		rep.recall = recallNotes{short: [2]int{base.short, cand.short}}
+		// IDs that changed are not in the qrels, so a run that they judge whole has none.
+		low := cand.top
+		if rep.Candidate > rep.Baseline {
+			low = base.top
+		}
+		if slices.ContainsFunc(qids, func(qid string) bool { return len(low[qid]) > 0 && unjudgedShare(qrels[qid], low[qid]) > 0 }) {
+			rep.recall.otherIDs = otherIDs(rep.summary, base.top, cand.top, opt.k)
+		}
 		for _, qid := range qids {
 			all := 0
 			for _, g := range gains[qid] {
@@ -817,7 +825,7 @@ func otherIDs(s summary, base, cand eval.Run, k int) string {
 	if s.Candidate > s.Baseline {
 		fits = "candidate"
 	}
-	return fmt.Sprintf("one Recall is less than half of the other, and %.0f%% of the candidate's top %d are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; docs/OWN-DATA.md says how to judge answers in place of chunks", 100*float64(shared)/float64(of), k, fits)
+	return fmt.Sprintf("one Recall is less than half of the other, and %.0f%% of the candidate's top %d are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers says how to judge answers in place of chunks", 100*float64(shared)/float64(of), k, fits)
 }
 
 // unseen is a document of the top k of the baseline or the candidate that the

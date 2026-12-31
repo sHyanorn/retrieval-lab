@@ -28,7 +28,7 @@ Ask both searches every question. Save the passages that go into each prompt, al
  "q2": []}
 ```
 
-Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
+Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one, and all others count as wrong. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
 
 Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`. It stops at quotes that are no list, at one without a letter or digit, and at passages of a question that share an ID:
 
@@ -64,7 +64,7 @@ for q, question in questions.items():
     quotes = question["quotes"]
     if not isinstance(quotes, list) or not quotes or not all(isinstance(x, str) and re.search(r"[^\W_]", x) for x in quotes):
         sys.exit(f'{q}: "quotes" has to be a list of texts, each with a letter or a digit, such as ["within 30 days"]')
-write("qrels.json", {q: {"answer": 1} for q in questions})
+qrels = {q: {"answer": 1} for q in questions}
 for name, n in PROMPT.items():
     with open(name + ".json", encoding="utf-8") as f:
         found = json.load(f)
@@ -81,8 +81,12 @@ for name, n in PROMPT.items():
         right = [p["id"] for p in passages if any(re.search(pattern(quote), plain(p["text"])) for quote in question["quotes"])]
         answer = min(right, key=str, default=None)  # the same one in any order of the passages
         run[q] = {"answer" if x == answer else x: -i for i, x in enumerate(ids)}
+        qrels[q] = dict.fromkeys(run[q], 0) | qrels[q]  # every other passage was looked at too
+    if not any("answer" in names for names in run.values()):
+        sys.exit(f"{name}.json: no passage holds a quote of its question, so the quotes or the passages are of another text, the passages stand under other questions, or the search finds nothing right")
     write(name + "-run.json", run)
     print(f"{name}: questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none", file=sys.stderr)
+write("qrels.json", qrels)
 files = ["-qrels", "qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
 try:
     sys.exit(subprocess.run(["gate", *files, *sys.argv[1:], "-metric", f"recall@{max(PROMPT.values())}"]).returncode)
@@ -97,13 +101,24 @@ python3 judge.py -out report.json
 ```
 
 - **The files stay right when you cut the documents in another way,** since they judge the answer and not the passage. Qrels that name passages do not: after such a change they name others, or none.
-- **In a CI job,** this command takes the place of the gate's in the step `Gate` of [the workflow](GATE.md#in-ci), with the `2> summary.txt` after it.
-- **`answer from place 2 to none` in the summary** says that the answer is not in the candidate's prompt any more. The search may still find it further down.
+- **`answer from place 2 to none` in the summary** says that the answer is no longer in the prompt. The search may still find it further down.
 - **Any passage with a quote is called `answer`,** so where the gate says that every query holds the same documents, one such passage may have taken the place of another. No answer is lost by that.
-- **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning.
+- **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning, and those beside a number or a single word, which stand in many passages: `within 30 days` and not `30`.
 - **Copy the quotes from the text that your search holds.** The source of a page can have marks between the words that the passages lack, or the other way round, and the quote is then found in none.
-- **Write 100 questions or more,** in the words of those who ask. [How often each verdict comes](GATE.md#recall-in-place-of-ndcg) says what more of them bring. Leave out those that your documents do not answer.
-- **Read the passages of the questions that the Python names,** for both searches. None of these passages holds a quote, and some hold the answer in other words. Add these words to the quotes and run the Python again. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
+- **Write 100 questions or more,** in the words of those who ask, and leave out those that your documents do not answer. After the first run look at the Recall of the search that serves: below 0.7, take [70 divided by it](GATE.md#recall-in-place-of-ndcg), such as 175 at 0.4.
+- **Complete the quotes after the first run. Every list needs it.** For each question that the Python names, read the passages that both searches put into the prompt. None of them holds a quote, and some hold the answer in other words. Add these words to the quotes and run the Python again. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
+
+**With 100 questions most small changes get `cannot tell`:** 70% of those that change 4% of the questions and are as good, by the [table](GATE.md#recall-in-place-of-ndcg). Where the line asks for more questions than you can write, read its interval. `reaches down to -0.0696` says that the candidate may lose up to 7 answers in 100, and you decide whether to release it.
+
+**In CI,** commit `judge.py`, `questions.json` and `serving.json` to the root of your repository. In [the workflow](GATE.md#in-ci) these lines take the place of the script's and of the step `Gate`, and the script writes `candidate.json`:
+
+```yaml
+      - run: search/run-queries.sh
+      - name: Gate
+        run: python3 judge.py -out report.json 2> summary.txt
+```
+
+When the candidate is released, its `candidate.json` becomes `serving.json`, and its number in `PROMPT` that of `serving`.
 
 ## Convert a JSON or CSV file
 

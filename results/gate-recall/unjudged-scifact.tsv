@@ -301,7 +301,7 @@ scifact	hybrid	lsa	worse	0.8736	-0.1438	given	20	100	200	180	0
 scifact	hybrid	lsa	worse	0.8736	-0.1438	given	20	300	200	200	0
 scifact	hybrid	lsa	equal	0.8736	-0.1438	top	20	100	200	195	195
 scifact	hybrid	lsa	equal	0.8736	-0.1438	top	20	300	200	200	200
-scifact	hybrid	lsa	equal	0.8736	-0.1438	given	20	100	200	5	0
+scifact	hybrid	lsa	equal	0.8736	-0.1438	given	20	100	200	4	0
 scifact	hybrid	lsa	equal	0.8736	-0.1438	given	20	300	200	6	0
 scifact	hybrid	mix	worse	0.8736	-0.0397	top	20	100	200	162	162
 scifact	hybrid	mix	worse	0.8736	-0.0397	top	20	300	200	200	200
@@ -314,7 +314,7 @@ scifact	hybrid	mix	equal	0.8736	-0.0397	given	20	300	200	6	0
 scifact	hybrid	tfidf	worse	0.8736	-0.0433	top	20	100	200	185	185
 scifact	hybrid	tfidf	worse	0.8736	-0.0433	top	20	300	200	200	200
 scifact	hybrid	tfidf	worse	0.8736	-0.0433	given	20	100	200	37	0
-scifact	hybrid	tfidf	worse	0.8736	-0.0433	given	20	300	200	116	0
+scifact	hybrid	tfidf	worse	0.8736	-0.0433	given	20	300	200	115	0
 scifact	hybrid	tfidf	equal	0.8736	-0.0433	top	20	100	200	122	122
 scifact	hybrid	tfidf	equal	0.8736	-0.0433	top	20	300	200	200	200
 scifact	hybrid	tfidf	equal	0.8736	-0.0433	given	20	100	200	1	0

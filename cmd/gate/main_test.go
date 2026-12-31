@@ -2408,3 +2408,45 @@ func TestQueriesTheQrelsLack(t *testing.T) {
 		}
 	}
 }
+
+// The summary says so when the two runs are cut at another depth, the most
+// documents of a query, which half of the queries or more have. A run that finds
+// fewer for most queries is not cut, a depth less than twice the other is no clear
+// difference, and neither run is cut below -k that holds fewer (D117).
+func TestRunsCutAtAnotherDepth(t *testing.T) {
+	cut := func(depth func(i int) int) string {
+		var b strings.Builder
+		for i := 1; i <= 6; i++ {
+			fmt.Fprintf(&b, "q%d Q0 r%d 1 100 t\n", i, i)
+			for j := 2; j <= depth(i); j++ {
+				fmt.Fprintf(&b, "q%d Q0 u%d %d %d t\n", i, j, j, 100-j)
+			}
+		}
+		return b.String()
+	}
+	all := func(n int) func(int) int { return func(int) int { return n } }
+	first := func(n, of, rest int) func(int) int {
+		return func(i int) int { return map[bool]int{true: of, false: rest}[i <= n] }
+	}
+	for _, c := range []struct {
+		name                string
+		baseline, candidate func(int) int
+		want                string
+	}{
+		{"30 and 12", all(30), all(12), "30 documents a query and the candidate run at 12"},
+		{"6 and 12", all(6), all(12), "6 documents a query and the candidate run at 12"},
+		{"30 and 16", all(30), all(16), ""},
+		{"4 and 9", all(4), all(9), ""},
+		{"12 for half of the queries", all(30), first(3, 12, 7), "30 documents a query and the candidate run at 12"},
+		{"12 for fewer", all(30), first(2, 12, 7), ""},
+	} {
+		f := files(t, map[string]string{"qrels": qrels(6), "baseline": cut(c.baseline), "candidate": cut(c.candidate)})
+		_, _, summary := gateRun(t, f)
+		if c.want != "" {
+			c.want = "\ngate: the baseline run is cut at " + c.want + "; save as many in both, or documents with equal scores can change the verdict\n"
+		}
+		if strings.Contains(summary, " is cut at ") != (c.want != "") || !strings.Contains(summary, c.want) {
+			t.Errorf("%s: want %q\n%s", c.name, c.want, summary)
+		}
+	}
+}

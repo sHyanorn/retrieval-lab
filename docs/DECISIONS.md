@@ -1147,3 +1147,10 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Limit, time, by the same reader: where 20 documents are judged for each of 5,000 queries, the check takes 20 seconds in place of 0.3. That stays
 - Decision, the reason that an engine gives is put on one line. Elasticsearch's text for an _msearch without its last line end holds one itself, and the annotation on a pull request's page showed only what came after it
 
+## D117 Two runs cut at different depths show, and the page names one depth
+- Date: 2026-12-31
+- Known: a user of the gate saved one search with 100 documents a query and again with 10. One way round it passed, and the other way the queries could not tell. In nearly every query documents of the first 10 had equal scores. The gate puts these in trec_eval's order, by document ID, over all that the file holds, so the two files had other documents in the first 10
+- Decision, docs/OWN-DATA.md says to save the first 100 documents of each query in both runs. With 10, a relevant document that fell to place 11 looks the same as one that is gone, and the change on judged documents only loses it (D077). The rule on unjudged documents was measured with both (D100)
+- Decision, the summary has a line when the two runs are cut at different depths. A run is cut at the most documents of a query, where half of the queries or more have that many. A search that finds fewer documents ends at another number for each query and has no line
+- Decision, the depths differ clearly when one is at least twice the other, and the larger reaches `-k`. Below that every document of both runs is in the top k. No verdict reads this, since the same search may be saved in both ways without a loss
+- Decision, docs/GATE.md says that the places in `fell` are trec_eval's where scores are equal

@@ -289,6 +289,7 @@ type report struct {
 	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
+	depths           [2]int       // how many documents a query the first baseline and the candidate are cut at, for the summary alone
 	known, lost      int          // with ToJudge, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 }
@@ -453,6 +454,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		unknown[path] = others
 		s, judged := scored{top: eval.Run{}, places: map[string]map[string]int{}, all: make([]float64, len(qids)), only: make([]float64, len(qids))}, false
+		full := 0 // the queries with s.depth documents, the most so far
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -464,6 +466,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 				}
 				s.unjudged++
 				continue
+			}
+			if len(hits) > s.depth {
+				s.depth, full = len(hits), 0
+			}
+			if len(hits) == s.depth {
+				full++
 			}
 			ranked := eval.Ranked(hits)
 			s.top[qid] = slices.Clone(ranked[:min(opt.k, len(ranked))])
@@ -483,6 +491,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			judged = judged || u < 1
 		}
 		s.unjudged /= float64(len(qids))
+		if 2*full < len(qids) {
+			s.depth = 0
+		}
 		if !judged {
 			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
@@ -584,7 +595,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	}
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
-	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
+	rep.Unjudged, rep.depths = unjudged{base.unjudged, cand.unjudged}, [2]int{base.depth, cand.depth}
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	for i, r := range rep.Worst {
@@ -659,13 +670,15 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
-// nDCG@k in the order of the query IDs, the same on judged documents only, and
-// its unjudged share.
+// nDCG@k in the order of the query IDs, the same on judged documents only, its
+// unjudged share, and the most documents of a query where half of the queries or
+// more have as many, as in a run that is cut there, or 0.
 type scored struct {
 	top       eval.Run
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
+	depth     int
 }
 
 // fell returns the relevant documents of base, a query's top k in the baseline,
@@ -1506,6 +1519,9 @@ func summaryText(rep report) string {
 	// release (D092).
 	if n := len(rep.unknown); n > 0 && n <= rep.Queries {
 		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, listed(rep.unknown, 5))
+	}
+	if b, c := rep.depths[0], rep.depths[1]; max(b, c) >= max(rep.K, 2*min(b, c)) && min(b, c) > 0 {
+		fmt.Fprintf(&w, "gate: the baseline run is cut at %d documents a query and the candidate run at %d; save as many in both, or documents with equal scores can change the verdict\n", b, c)
 	}
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))

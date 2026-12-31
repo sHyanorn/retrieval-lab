@@ -305,6 +305,82 @@ func TestRunsShorterThanK(t *testing.T) {
 	}
 }
 
+// D119 holds with Recall. Where one run is cut at k or more and another holds more,
+// documents with equal scores change places, and a verdict that turns on it is an
+// error. The same documents count as such in the second look too. Below k a line says
+// what the cut does, without a lower depth, which would hide what the other run finds.
+func TestRecallOfRunsSavedToDifferentDepths(t *testing.T) {
+	const n = 20
+	judged := ""
+	for i := range n {
+		judged += fmt.Sprintf("q%[1]d 0 r 1\nq%[1]d 0 u01 0\n", i)
+	}
+	// saved has r at place 2 of the first with queries, and all below place 1 have one score.
+	saved := func(with int, depth func(i int) int) string {
+		var b strings.Builder
+		for i := range n {
+			for place := 1; place <= depth(i); place++ {
+				doc := fmt.Sprintf("u%02d", place)
+				if place == 2 && i < with {
+					doc = "r"
+				}
+				fmt.Fprintf(&b, "q%d Q0 %s %d %d t\n", i, doc, place, 2-min(place-1, 1))
+			}
+		}
+		return b.String()
+	}
+	all := func(n int) func(int) int { return func(int) int { return n } }
+	old := func(i int) int { return 10 + i/12*i } // 12 queries were saved to 10 documents, and the 8 later ones have 22 to 29
+	const equal = "documents with equal scores change places where a run holds more of them"
+	for name, c := range map[string]struct {
+		baseline, candidate, metric string
+		code                        int
+		want                        string
+	}{
+		"a worse candidate saved to 10": {saved(n, all(30)), saved(n/2, all(10)), "recall@10", 1, `and the verdict turns on that: "pass" as they are, "fail" with the first 10 of each; ` + equal},
+		"the same search twice":         {saved(n, all(30)), saved(n, all(10)), "recall@10", 0, "which moves the scores and not the verdict; " + equal},
+		"below k":                       {saved(n, old), saved(n, all(30)), "recall@20", 2, "gate: the baseline run was cut at 10 documents a query, the candidate run has up to 30, and -metric is recall@20: what the candidate run lists below place 10 counts as a gain; save at least 20 in both, unless the shorter is all that its search finds\n"},
+	} {
+		f := files(t, map[string]string{"qrels": judged, "baseline": c.baseline, "candidate": c.candidate})
+		if code, _, summary := gateRun(t, f, "-metric", c.metric); code != c.code || !strings.Contains(summary, c.want) {
+			t.Errorf("%s: exit %d, want %d and %q\n%s", name, code, c.code, c.want, summary)
+		}
+	}
+}
+
+// D116 holds with Recall: documents that nobody has judged come before more queries,
+// and a candidate that passes with the same documents has none to judge.
+func TestRecallJudgedBeforeMoreQueries(t *testing.T) {
+	var q, base, cand strings.Builder
+	for i := range 20 {
+		fmt.Fprintf(&q, "q%[1]d 0 r 1\nq%[1]d 0 a 0\nq%[1]d 0 b 0\nq%[1]d 0 c 0\n", i)
+		for place, doc := range []string{"r", "a", "b", "c", "x"} {
+			fmt.Fprintf(&base, "q%d Q0 %s %d %d t\n", i, doc, place+1, 9-place)
+			fmt.Fprintf(&cand, "q%d Q0 %s %d %d t\n", i, strings.Replace(doc, "a", "new", 1), place+1, 9-place)
+		}
+	}
+	turned := strings.ReplaceAll(strings.ReplaceAll(base.String(), " r 1 9 ", " r 5 1 "), " x 5 5 ", " x 1 9 ")
+	grades := ""
+	for i := range 20 {
+		grades += fmt.Sprintf("q%[1]d 0 new 0\nq%[1]d 0 x 0\n", i)
+	}
+	for name, c := range map[string]struct {
+		grades, cand string
+		code, list   int
+		more         bool
+		last         string
+	}{
+		"not judged":         {"", cand.String(), 3, 40, false, "to_judge in the report lists 40 documents that nobody has judged: judge them and gate again before you add queries\n"},
+		"judged":             {grades, cand.String(), 3, 0, true, "more judged queries like these would settle it either way\n"},
+		"the same documents": {"", turned, 0, 0, false, "may still get others (95% confidence)\n"},
+	} {
+		f := files(t, map[string]string{"qrels": q.String() + c.grades, "baseline": base.String(), "candidate": c.cand})
+		if code, rep, summary := gateRun(t, f, "-metric", "recall@5"); code != c.code || len(rep.ToJudge) != c.list || (rep.MoreQueries > 0) != c.more || !strings.HasSuffix(summary, c.last) {
+			t.Errorf("%s: exit %d, %d to judge, %d more queries, want %d and %q\n%s", name, code, len(rep.ToJudge), rep.MoreQueries, c.code, c.last, summary)
+		}
+	}
+}
+
 // A prompt that takes 3 longer passages in place of 5 loses what stood at place 4. The
 // first 3 of both runs do not show it, and the places that the error says to fill do.
 func TestFewerPassagesOnPurpose(t *testing.T) {

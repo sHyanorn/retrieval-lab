@@ -84,13 +84,18 @@ func (f failure) reason() string {
 	return strings.Join(strings.Fields(reason), " ")
 }
 
-// answer is one search's part of the answer to an _msearch. Clusters is there
-// for a search over several clusters, which leaves out one that is not reached.
+// answer is one search's part of the answer to an _msearch. Both engines always
+// send timed_out and _shards. OpenSearch does not count a shard that is not
+// assigned as failed. In both a skipped one is successful too (D114).
+// Clusters is there for a search over several clusters, which leaves out one
+// that is not reached.
 type answer struct {
 	Error    *failure `json:"error"`
-	TimedOut bool     `json:"timed_out"`
+	TimedOut *bool    `json:"timed_out"`
 	Shards   struct {
-		Failed int `json:"failed"`
+		Total      *int `json:"total"`
+		Successful int  `json:"successful"`
+		Failed     int  `json:"failed"`
 	} `json:"_shards"`
 	Clusters struct {
 		Skipped int `json:"skipped"`
@@ -111,8 +116,10 @@ func (a answer) failed(qid string) error {
 	switch {
 	case a.Error != nil:
 		return fmt.Errorf("query %s failed: %s", qid, a.Error.reason())
-	case a.TimedOut || a.Shards.Failed > 0:
-		return fmt.Errorf("query %s has only a part of its results, as it timed out or a shard failed: send it again", qid)
+	case a.TimedOut == nil || a.Shards.Total == nil:
+		return fmt.Errorf("the answer for query %s lacks timed_out or the total of _shards, which say whether it is whole: save it without a filter", qid)
+	case *a.TimedOut || a.Shards.Failed > 0 || a.Shards.Successful < *a.Shards.Total:
+		return fmt.Errorf("query %s has only a part of its results, as it timed out or not every shard answered: send it again once they all do", qid)
 	case a.Clusters.Skipped+a.Clusters.Partial+a.Clusters.Failed > 0:
 		return fmt.Errorf("query %s has only a part of its results, as a cluster was skipped or failed: send it again", qid)
 	case a.Hits == nil:

@@ -1100,7 +1100,10 @@ func TestIDsWithSpaces(t *testing.T) {
 // finds nothing, and in msearch-failed.json it does not parse and the third
 // names an index that is not there. The engine calls a search a success that
 // found only what some of the shards hold, and with such a serving run a worse
-// candidate passes, so that is an error too.
+// candidate passes, so that is an error too. The counts of _shards are those of
+// OpenSearch 2.19.3 and Elasticsearch 8.18.0 for four shards. Both count one that
+// is skipped, as it can hold no result, as successful. Where one is not assigned,
+// OpenSearch has none failed (D114).
 func TestAnswerToAnMsearch(t *testing.T) {
 	read := func(name string) string {
 		b, err := os.ReadFile(filepath.Join("testdata", name))
@@ -1132,7 +1135,10 @@ func TestAnswerToAnMsearch(t *testing.T) {
 	}
 	trec += "q1 Q0 none 1 0 none\n"
 	top := hits.Responses[0].Hits.Hits[0].ID
-	f := files(t, map[string]string{"qrels": "q9 0 " + top + " 1\nq1 0 x 1\nq5 0 x 1\n", "baseline": trec, "candidate": whole,
+	const shards = `"_shards":{"total":1,"successful":1,"skipped":0,"failed":0}`
+	skipped := strings.Replace(whole, shards, `"_shards":{"total":4,"successful":4,"skipped":3,"failed":0}`, 1)
+	skipped = strings.Replace(skipped, shards, `"_shards":{"total":4,"successful":4,"skipped":4,"failed":0}`, 1)
+	f := files(t, map[string]string{"qrels": "q9 0 " + top + " 1\nq1 0 x 1\nq5 0 x 1\n", "baseline": trec, "candidate": skipped,
 		"queries": `{"q9": "espresso", "q1": "submarine", "q5": "water coffee"}`, "two": `{"q9": "espresso", "q1": "submarine"}`, "twice": `{"q9": "", "q1": "", "q9": ""}`, "list": `{"q9": ["espresso"]}`})
 	code, rep, summary := gateRun(t, f, "-queries", f["queries"])
 	if code != 3 || rep.Baseline != 1.0/3 || rep.Candidate != 1.0/3 || rep.Unjudged.Baseline != rep.Unjudged.Candidate || !slices.Equal(rep.MissingCandidate, []string{"q1"}) || len(strings.Split(trec, "\n")) != 5 {
@@ -1145,12 +1151,19 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		}
 		return whole[:i] + new + whole[i+len(old):]
 	}
-	const part = "query q5 has only a part of its results, as it timed out or a shard failed: send it again\n"
+	const part = "query q5 has only a part of its results, as it timed out or not every shard answered: send it again once they all do\n"
+	const filtered = "the answer for query q5 lacks timed_out or the total of _shards, which say whether it is whole: save it without a filter\n"
 	const cluster = "query q5 has only a part of its results, as a cluster was skipped or failed: send it again\n"
 	for _, c := range []struct{ name, text, queries, want string }{
 		{"a failed search", failed, "queries", "query q1 failed: Failed to parse query [coffee (hot]\n"},
 		{"timed out", second(`"timed_out":false`, `"timed_out":true`), "queries", part},
-		{"a shard failed", second(`"failed":0`, `"failed":1`), "queries", part},
+		{"a shard not assigned, OpenSearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":0,"failed":0}`), "queries", part},
+		{"a shard not assigned, Elasticsearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":0,"failed":1,"failures":[{"shard":1,"index":"multi","node":null,"reason":{"type":"no_shard_available_action_exception","reason":null}}]}`), "queries", part},
+		{"a shard not assigned and others skipped, OpenSearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":2,"failed":0}`), "queries", part},
+		{"a shard not assigned and others skipped, Elasticsearch", second(shards, `"_shards":{"total":4,"successful":3,"skipped":2,"failed":1}`), "queries", part},
+		{"saved without _shards", second(shards+",", ""), "queries", filtered},
+		{"saved with failed alone", second(shards, `"_shards":{"failed":0}`), "queries", filtered},
+		{"saved without timed_out", second(`"timed_out":false,`, ""), "queries", filtered},
 		{"a document twice", second(`"_id":"4983"`, `"_id":"d3"`), "queries", "document d3 listed twice for query q5\n"},
 		{"a cluster skipped", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":1,"running":0,"partial":0,"failed":0},"status":200`), "queries", cluster},
 		{"a cluster in part", second(`"status":200`, `"_clusters":{"total":2,"successful":1,"skipped":0,"running":0,"partial":1,"failed":0},"status":200`), "queries", cluster},
@@ -1200,7 +1213,7 @@ func TestAnswersInAnotherOrder(t *testing.T) {
 				hits = append(hits, fmt.Sprintf(`{"_id": %q, "_score": %d}`, d, 100-j))
 				docs = append(docs, fmt.Sprintf("%q: %d", d, 100-j))
 			}
-			a = append(a, `{"hits": {"hits": [`+strings.Join(hits, ", ")+`]}}`)
+			a = append(a, `{"timed_out": false, "_shards": {"total": 1, "successful": 1}, "hits": {"hits": [`+strings.Join(hits, ", ")+`]}}`)
 			r = append(r, fmt.Sprintf(`"q%d": {%s}`, i, strings.Join(docs, ", ")))
 			q = append(q, fmt.Sprintf(`"q%d": ""`, i))
 		}

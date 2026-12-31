@@ -51,7 +51,7 @@
 // from its top 20 or found a first one. The interval is that of two more queries,
 // one that lost all it had and one that gained as much (D105). A candidate whose top
 // 20 of every query holds the baseline's documents passes, in any order, and a run
-// that holds 20 for no query is an error (D107). A last line says when the document
+// that seems to have been cut above 20 is an error (D107). A last line says when the document
 // IDs may have changed between the two runs, as they do with new chunks (D108).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
@@ -560,7 +560,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		unknown[path] = others
 		s, judged := scored{top: eval.Run{}, places: map[string]map[string]int{}, all: make([]float64, len(qids)), only: make([]float64, len(qids))}, false
-		longest := 0
+		lengths := map[int]int{} // the number of queries by that of their documents
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -584,7 +584,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			if len(ranked) < opt.k {
 				s.short++
 			}
-			longest = max(longest, len(ranked))
+			lengths[len(ranked)]++
 			s.all[i] = opt.score(gains[qid], s.top[qid])
 			s.only[i] = opt.score(gains[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
 				g, ok := qrels[qid][h.DocID]
@@ -598,8 +598,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		if !judged {
 			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
 		}
-		if opt.metric != "" && longest < opt.k {
-			return scored{}, fmt.Errorf("%s holds at most %d documents for a query, as a run does that was cut there, so Recall@%d cannot be told from it; write %[3]d for each query into every run, or judge what it holds with -metric recall@%[2]d", path, longest, opt.k)
+		if opt.metric != "" {
+			if n, of := cutAt(lengths, opt.k); n < opt.k {
+				return scored{}, fmt.Errorf("%s holds at most %d documents for %d of its %d queries, as a run does that was cut there, so Recall@%d cannot be told from it; write %[5]d for each query into every run, or judge what it holds with -metric recall@%[2]d", path, n, of, len(s.places), opt.k)
+			}
 		}
 		return s, nil
 	}
@@ -740,6 +742,35 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		rep.Worst[i].Query, rep.Worst[i].Fell = queries.Text[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
 	}
 	return rep, nil
+}
+
+// cutAt returns the number of documents at which a run seems to have been cut, or
+// k, and how many queries have no more than that: the longest list where it is
+// shorter than k, or a number below k that more than half of the queries have and no
+// more than a tenth exceed, as where a few queries were run again deeper. A limit on
+// the score leaves lists of many lengths and does neither (D107).
+func cutAt(lengths map[int]int, k int) (n, of int) {
+	all, longest := 0, 0
+	for length, queries := range lengths {
+		all, longest = all+queries, max(longest, length)
+	}
+	if longest < k {
+		return longest, all
+	}
+	for length, queries := range lengths {
+		if length < k && 2*queries > all {
+			more := 0
+			for other, queries := range lengths {
+				if other > length {
+					more += queries
+				}
+			}
+			if 10*more <= all {
+				return length, all - more
+			}
+		}
+	}
+	return k, all
 }
 
 // sameDocuments reports whether a and b, which list no document twice, hold the

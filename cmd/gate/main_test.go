@@ -1160,6 +1160,7 @@ func TestAnswerToAnMsearch(t *testing.T) {
 	}
 	const part = "query q5 has only a part of its results, as it timed out or not every shard answered: send it again once they all do\n"
 	const filtered = "the answer for query q5 lacks timed_out or the total of _shards, which say whether it is whole: save it without a filter\n"
+	const unnamed = "the run file is the answer to an _msearch, which names no query; record it again with a script that saves the queries that it sends, in their order, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f); do not add them to this answer, since the list may have changed after it\n"
 	const cluster = "query q5 has only a part of its results, as a cluster was skipped or failed: send it again\n"
 	for _, c := range []struct{ name, text, queries, want string }{
 		{"a failed search", failed, "three", "query q1 failed: Failed to parse query [coffee (hot]\n"},
@@ -1185,7 +1186,10 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		{"a search failed with line ends in the reason", strings.ReplaceAll(failed, "Failed to parse query [coffee (hot]", `Failed to parse\r\nquery\n[coffee (hot]`), "three", "query q1 failed: Failed to parse query [coffee (hot]\n"},
 		{"no hits", second(`"hits":{`, `"hit":{`), "three", ""},
 		{"no scores", second(`"_score":`, `"_scor":`), "three", ""},
-		{"no queries", whole, "", "the run file is the answer to an _msearch, which names no query; save the queries with it, in the order sent, in the script that sends them, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f)\n"},
+		{"no queries", whole, "", unnamed},
+		{"the queries under another name", `{"query": ` + saved["three"] + ", " + whole[1:], "", unnamed},
+		{"a text for a score", `{"q9": ` + saved["three"] + "}", "", "query q9, document q9: the score \"espresso\" cannot be read as a number; write a point before the decimals and nothing between the digits, as in 1234.5\n"},
+		{"the queries as a list", `{"queries": ["espresso", "submarine", "water coffee"], ` + whole[1:], "", "the queries file is JSON of another form, with [ at \"\"; write it as {\"q1\": \"text of the query\"}\n"},
 		{"two of the queries", whole, "two", "the run file answers 3 searches and holds 2 queries; save the queries that were sent with it, in their order\n"},
 		{"a query twice", whole, "twice", "duplicate object member name \"q9\" within \"/queries\"\n"},
 		{"a query without a text", whole, "list", "query q9 has no text; write the file as {\"q1\": \"text of the query\"}\n"},

@@ -145,6 +145,7 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 		each(qid, fmt.Sprintf("%d.0", len(run[qid])), v)
 		return nil
 	}
+	var text error // of the first score that is a text, as in the queries of an _msearch under another name
 	documents := func(dec *jsontext.Decoder, qid string) error {
 		run[qid] = []Hit{}
 		return members(dec, "run", func(doc string) error {
@@ -152,7 +153,10 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 			if err != nil {
 				return err
 			}
-			return add(qid, doc, t.String())
+			if err = add(qid, doc, t.String()); t.Kind() == '"' {
+				text, err = cmp.Or(text, err), nil
+			}
+			return err
 		})
 	}
 	var answers []answer
@@ -171,7 +175,7 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 				return fmt.Errorf("the run file is the answer to an _msearch that failed: %s", f.reason())
 			}
 			dec = jsontext.NewDecoder(bytes.NewReader(value))
-		case qid == "queries" && kind == '{':
+		case qid == "queries":
 			value, err := dec.ReadValue()
 			asked = value.Clone()
 			return err
@@ -180,21 +184,21 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 		}
 		return documents(dec, qid)
 	}); err != nil {
-		return nil, err
+		return nil, cmp.Or(text, err)
 	}
 	if answers == nil {
 		if asked != nil {
 			if err := documents(jsontext.NewDecoder(bytes.NewReader(asked)), "queries"); err != nil {
-				return nil, err
+				return nil, cmp.Or(text, err)
 			}
 		}
-		return run, nil
+		return run, text
 	}
 	if asked == nil {
-		return nil, errors.New("the run file is the answer to an _msearch, which names no query; save the queries with it, in the order sent, in the script that sends them, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f)")
+		return nil, errors.New("the run file is the answer to an _msearch, which names no query; record it again with a script that saves the queries that it sends, in their order, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f); do not add them to this answer, since the list may have changed after it")
 	}
 	queries, err := ReadQueries(bytes.NewReader(asked))
-	if err != nil {
+	if err = cmp.Or(text, err); err != nil {
 		return nil, err
 	}
 	if len(answers) != len(queries.IDs) {

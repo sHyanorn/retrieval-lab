@@ -49,10 +49,10 @@
 // With -metric recall@20 the measure is Recall@20, trec_eval's recall.20, and a
 // query is worse or better by a large amount when it lost every relevant document
 // from its top 20 or found a first one. The interval is that of two more queries,
-// one that lost all it had and one that gained as much (D105). A run in which most
-// queries have the same number of documents, below 20, and none has more is an error
-// (D107), and a last line says when the document IDs may have changed between the
-// two runs, as they do with new chunks (D108).
+// one that lost all it had and one that gained as much (D105). A candidate whose top
+// 20 of every query holds the baseline's documents passes, in any order, and a run
+// that holds 20 for no query is an error (D107). A last line says when the document
+// IDs may have changed between the two runs, as they do with new chunks (D108).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
@@ -380,13 +380,15 @@ type report struct {
 // recallNotes are what a reader of Recall@k has to know beside it: the highest
 // mean that the qrels allow, and how many queries hold it below 1, since they have
 // no relevant document or more than k of them; how many queries each run answers
-// with fewer than k documents; and otherIDs, the line on document IDs that may
+// with fewer than k documents; whether every query has the same documents in both
+// top k, whatever their order; and otherIDs, the line on document IDs that may
 // have changed, or "" (D107, D108).
 type recallNotes struct {
 	most          float64
 	without, over int
 	short         [2]int
 	otherIDs      string
+	same          bool
 }
 
 // paths is a flag that may be given more than once.
@@ -556,7 +558,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		unknown[path] = others
 		s, judged := scored{top: eval.Run{}, places: map[string]map[string]int{}, all: make([]float64, len(qids)), only: make([]float64, len(qids))}, false
-		longest := map[int]int{} // the number of queries by the number of their documents
+		longest := 0
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -580,7 +582,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			if len(ranked) < opt.k {
 				s.short++
 			}
-			longest[len(ranked)]++
+			longest = max(longest, len(ranked))
 			s.all[i] = opt.score(gains[qid], s.top[qid])
 			s.only[i] = opt.score(gains[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
 				g, ok := qrels[qid][h.DocID]
@@ -591,11 +593,11 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			judged = judged || u < 1
 		}
 		s.unjudged /= float64(len(qids))
-		if n := slices.Max(append(slices.Collect(maps.Keys(longest)), 0)); opt.metric != "" && n < opt.k && 2*longest[n] > len(s.places) {
-			return scored{}, fmt.Errorf("%s holds %d documents for %d of the %d queries it answers and more for none, so it was cut there and Recall@%d cannot be told from it; write %[5]d for each query into every run, or judge what it holds with -metric recall@%[2]d", path, n, longest[n], len(s.places), opt.k)
-		}
 		if !judged {
 			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
+		}
+		if opt.metric != "" && longest < opt.k {
+			return scored{}, fmt.Errorf("%s holds at most %d documents for a query, as a run does that was cut there, so Recall@%d cannot be told from it; write %[3]d for each query into every run, or judge what it holds with -metric recall@%[2]d", path, longest, opt.k)
 		}
 		return s, nil
 	}
@@ -719,11 +721,25 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			}
 			rep.recall.most += float64(min(all, opt.k)) / float64(max(all, 1)) / float64(len(qids))
 		}
+		// The same documents are a fact, which takes no more queries than nDCG's
+		// interval of no change does.
+		rep.recall.same = !slices.ContainsFunc(qids, func(qid string) bool { return !sameDocuments(base.top[qid], cand.top[qid]) })
+		if rep.recall.same && rep.Verdict == cannotTell && !tooFew(rep.Queries, level) {
+			rep.Verdict, rep.Pass, rep.MoreQueries = pass, true, 0
+		}
 	}
 	for i, r := range rep.Worst {
 		rep.Worst[i].Query, rep.Worst[i].Fell = queries.Text[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
 	}
 	return rep, nil
+}
+
+// sameDocuments reports whether a and b, which list no document twice, hold the
+// same ones.
+func sameDocuments(a, b []eval.Hit) bool {
+	return len(a) == len(b) && !slices.ContainsFunc(a, func(h eval.Hit) bool {
+		return !slices.ContainsFunc(b, func(o eval.Hit) bool { return o.DocID == h.DocID })
+	})
 }
 
 // otherIDs is a line for two runs that are hardly of the same documents, or "":
@@ -1752,6 +1768,9 @@ func reason(rep report) string {
 	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
+	}
+	if rep.recall.same {
+		return fmt.Sprintf("the top %d of every query holds the same documents in both runs", rep.K)
 	}
 	out := fmt.Sprintf("the average search changed by %+.4f, the 95%% interval reaches down to %+.4f, and a loss of at most %.4f is accepted (%s)", rep.Change, rep.Interval[0], rep.MaxLoss, rep.accepted)
 	if rep.Metric != "" { // near a Recall of 1 a small loss is a large share of the misses (D106)

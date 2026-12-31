@@ -176,6 +176,8 @@ func recallOptions(t *testing.T, k int) options {
 //     lower with the probability that makes the loss 5%, and else the baseline's
 //   - better: the same with a system whose Recall is at least 5% higher
 //   - equal: the two systems change places for a query with probability 1/2
+//   - few: the same for a part of the queries alone, so that the Recall of 4% of
+//     them changes, half of them up, and else the baseline's results
 //   - lost: a query loses all its relevant documents with probability 5%
 //   - holes: each relevant document is gone with probability 5%, as from an index
 //     that lacks a part of the corpus
@@ -188,7 +190,7 @@ func TestRecallRates(t *testing.T) {
 	if set == "" {
 		t.Skip("set RL_RECALL_RATES to a set of results/gate-recall to measure the rates of D110")
 	}
-	const draws, change = 1000, 0.05
+	const draws, change, few = 1000, 0.05, 0.04
 	rows, at := recallTable(t, set+"-queries.tsv")
 	systems := slices.DeleteFunc(slices.Sorted(maps.Keys(at)), func(s string) bool { return s == "qid" || s == "relevant" })
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
@@ -227,7 +229,7 @@ func TestRecallRates(t *testing.T) {
 				}
 			}
 			measure := func(kind, x, y string, query func(r *rand.Rand, q int) (base, cand float64)) {
-				for _, n := range []int{50, 100, 300, 1000} {
+				for _, n := range []int{30, 50, 100, 300, 1000} {
 					key := fmt.Sprintf("%s\t%s\t%d\t%s\t%s\t%s\t%.4f\t%d\t%d", set, stratum.name, k, kind, x, y, mean[x], n, draws)
 					cells.run(key, func(r *rand.Rand) []int {
 						counts := make([]int, 4)
@@ -265,6 +267,24 @@ func TestRecallRates(t *testing.T) {
 								return recall(x, q), recall(y, q)
 							}
 							return recall(y, q), recall(x, q)
+						})
+						differ := 0.0
+						for q := range relevant {
+							if recall(x, q) != recall(y, q) {
+								differ += 1 / float64(len(relevant))
+							}
+						}
+						if differ < few {
+							continue
+						}
+						measure("few", x, y, func(r *rand.Rand, q int) (float64, float64) {
+							switch u := r.Float64() * differ / few; {
+							case u < 0.5:
+								return recall(x, q), recall(y, q)
+							case u < 1:
+								return recall(y, q), recall(x, q)
+							}
+							return recall(x, q), recall(x, q)
 						})
 					}
 				}
@@ -607,16 +627,18 @@ func says(t *testing.T, path, text string) {
 // TestStatedRecallRule holds the numbers of D105 to the data that the rule was
 // made on.
 func TestStatedRecallRule(t *testing.T) {
-	if _, err := os.Stat(filepath.Join(recallResults, "nfcorpus.tsv")); err != nil {
-		t.Skip("NFCorpus is not counted yet")
+	for _, set := range recallMade {
+		if recallRates(t, []string{set}, func(_, _, kind, _ string) bool { return kind == "few" }).lines == 0 {
+			t.Skip(set + " is not counted again yet")
+		}
 	}
 	const log = "docs/DECISIONS.md"
 	for _, row := range []struct{ kind, name string }{
 		{"lost", "5% worse, one query in twenty loses all"}, {"holes", "5% worse, one document in twenty is gone"}, {"worse", "5% worse, part of the queries from a worse system"},
-		{"equal", "equal, two systems mixed"}, {"better", "5% better, part of the queries from a better system"},
+		{"equal", "as good, two systems mixed"}, {"few", "as good, 4% of the queries change"}, {"better", "5% better, part of the queries from a better system"},
 	} {
 		line := "  | " + row.name + " |"
-		for _, n := range []string{"50", "100", "300", "1000"} {
+		for _, n := range []string{"30", "50", "100", "300", "1000"} {
 			c := recallRates(t, recallMade, func(_, _, kind, queries string) bool { return kind == row.kind && queries == n })
 			line += fmt.Sprintf(" %s, %s |", c.passes(0), c.passes(1))
 			if row.kind == "lost" && n == "50" {
@@ -692,9 +714,9 @@ func TestStatedRecallRates(t *testing.T) {
 		for _, row := range []struct {
 			name  string
 			kinds func(string) bool
-		}{{"5% worse", smaller}, {"no better and no worse", is("equal")}, {"5% better", is("better")}} {
+		}{{"5% worse", smaller}, {"as good, two systems mixed", is("equal")}, {"as good, 4% of the queries change", is("few")}, {"5% better", is("better")}} {
 			line, before := fmt.Sprintf("| %s | %s |", s.name, row.name), fmt.Sprintf("  | %s | %s |", s.name, row.name)
-			for _, n := range []string{"50", "100", "300", "1000"} {
+			for _, n := range []string{"30", "50", "100", "300", "1000"} {
 				c := of(row.kinds, n)
 				line += fmt.Sprintf(" %s, %s, %s |", c.passes(0), c.open(0), c.fails(0))
 				before += fmt.Sprintf(" %s, %s, %s |", c.passes(1), c.open(1), c.fails(1))
@@ -710,6 +732,8 @@ func TestStatedRecallRates(t *testing.T) {
 						meets(t, "D110, criterion 2 at 300, "+s.name, passed >= 0.8)
 					}
 					meets(t, "D110, criterion 3, better, "+s.name+", "+n, failed <= 0.01)
+				case "as good, 4% of the queries change":
+					meets(t, "D110, criterion 4, "+s.name+", "+n, failed <= 0.025)
 				default:
 					meets(t, "D110, criterion 3, equal, "+s.name+", "+n, failed <= 0.05)
 				}

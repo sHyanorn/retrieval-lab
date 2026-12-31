@@ -32,7 +32,8 @@ type change struct {
 	qrels        eval.Qrels
 	base, cand   eval.Run
 	groups       func(qid string) string // a query's group for -groups, or nil
-	must         bool                    // -must with the first five queries that the baseline answers
+	must         bool                    // -must with the first five queries that the baseline answers, of which one is lost
+	inAndOut     bool                    // one query of the collection loses its relevant documents, and one that had none gets one
 	says         string                  // what the summary or the error has to hold
 }
 
@@ -126,6 +127,7 @@ func changes(small, lapped, large chunked) []change {
 	}
 	return []change{
 		{name: "the same search again", metric: "recall@10", qrels: small.qrels, base: hybrid, cand: hybrid},
+		{name: "one question lost, another found", metric: "recall@10", qrels: small.qrels, base: hybrid, cand: hybrid, inAndOut: true},
 		{name: "embeddings added to words", metric: "recall@5", qrels: small.qrels, base: small.runs["bm25"], cand: hybrid},
 		{name: "embeddings in place of words", metric: "recall@10", qrels: small.qrels, base: small.runs["bm25"], cand: small.runs["dense"]},
 		{name: "words alone in place of both", metric: "recall@20", qrels: small.qrels, base: hybrid, cand: small.runs["bm25"]},
@@ -139,8 +141,8 @@ func changes(small, lapped, large chunked) []change {
 		{name: "longer passages, answers judged", metric: "recall@10", qrels: answer, base: answers(small), cand: answers(large)},
 		{name: "a run cut at 5", metric: "recall@10", qrels: small.qrels, base: hybrid, says: cut, cand: each(hybrid, func(_ string, hits []eval.Hit) []eval.Hit { return hits[:5] })},
 		{name: "a limit on the score", metric: "recall@10", qrels: small.qrels, base: hybrid, says: short, cand: each(hybrid, func(qid string, hits []eval.Hit) []eval.Hit {
-			for i := 3; i < 12; i++ {
-				if under(fmt.Sprint(qid, i), 10) {
+			for i := 3; i < 10; i++ {
+				if under(fmt.Sprint(qid, i), 20) {
 					return hits[:i]
 				}
 			}
@@ -209,6 +211,21 @@ func TestRecallCases(t *testing.T) {
 				}
 				cand = maps.Clone(cand)
 				cand[must[2]] = movedTo(c.qrels[must[2]], slices.Clone(cand[must[2]]), 1, 100, 0)
+			}
+			if c.inAndOut {
+				cand = maps.Clone(cand)
+				had := func(qid string) bool { return opt.score(gains[qid], c.base[qid]) > 0 }
+				out, in := qids[slices.IndexFunc(qids, had)], ""
+				for _, qid := range qids {
+					if in == "" && !had(qid) && relevant(c.qrels[qid]) {
+						in = qid
+					}
+				}
+				if in != "" { // else the baseline finds every answer, and nothing changes
+					cand[out] = movedTo(c.qrels[out], slices.Clone(cand[out]), 1, 100, 0)
+					found := eval.Hit{DocID: slices.Min(slices.Collect(maps.Keys(c.qrels[in])))}
+					cand[in] = append([]eval.Hit{found}, movedTo(c.qrels[in], slices.Clone(cand[in]), 1, 100, 0)...)
+				}
 			}
 			var base, change float64
 			for _, qid := range all {
@@ -281,7 +298,7 @@ func TestStatedRecallCases(t *testing.T) {
 	}
 	tallies, order := map[string]*tally{}, []string{}
 	var worse, worsePassed, held, heldFailed int
-	named, unnamed, otherNamed := true, 0, 0
+	named, sameAgain, unnamed, otherNamed := true, true, 0, 0
 	for _, f := range rows {
 		name := f[at["case"]]
 		c := tallies[name]
@@ -293,14 +310,10 @@ func TestStatedRecallCases(t *testing.T) {
 		c.verdicts[f[at["verdict"]]]++
 		c.ndcg[f[at["ndcg_verdict"]]]++
 		var base, change float64
-		var queries int
 		if _, err := fmt.Sscan(f[at["baseline"]], &base); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := fmt.Sscan(f[at["change"]], &change); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := fmt.Sscan(f[at["queries"]], &queries); err != nil {
 			t.Fatal(err)
 		}
 		verdict, ids := f[at["verdict"]], strings.HasPrefix(name, "longer passages") && name != "longer passages, answers judged"
@@ -332,12 +345,13 @@ func TestStatedRecallCases(t *testing.T) {
 			}
 		}
 		if name == "the same search again" {
-			meets(t, "D111, line 5", verdict == pass || verdict == cannotTell && queries < 100)
+			sameAgain = sameAgain && verdict == pass
 		}
 	}
 	meets(t, "D111, line 1", 40*worsePassed <= worse)
 	meets(t, "D111, line 2", 20*heldFailed <= held)
 	meets(t, "D111, line 3", named)
+	meets(t, "D111, line 5", sameAgain)
 	meets(t, "D111, line 4", 10*unnamed <= 36 && otherNamed == 0)
 	const log = "docs/DECISIONS.md"
 	says(t, log, fmt.Sprintf("%d of the %d runs with a true loss above 5%% pass, and %d of the %d without a true loss fail", worsePassed, worse, heldFailed, held))

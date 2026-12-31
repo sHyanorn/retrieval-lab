@@ -2,7 +2,7 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
-## gate-v0.6.0 - DATE
+## gate-v0.6.0 - 2027-01-07
 
 Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when the qrels judge at least 80% of the serving run's top 10 and its loss may come from documents that they do not judge. Where they judge less of it, nothing changes, and so it is with most qrels that list relevant documents alone, such as purchases or clicks. The second line of the summary shows the unjudged share. Every candidate that passed on the same files still passes.
 
@@ -58,7 +58,7 @@ Changes since gate-v0.4.0. **A CI job that was green can now be red with the new
 
 ### Fixed
 
-- **The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) stops at a search of an `_msearch` that timed out or lost a shard,** and names its query. Elasticsearch and OpenSearch send what the other shards found and report no error. A serving run made from that scores too low, and a worse candidate passes. If you kept the answers of earlier runs, convert them again with the new script.
+- **The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) stops at a search of an `_msearch` that timed out or lost a shard or a cluster,** and names its query. Elasticsearch and OpenSearch send what the others found and report no error. A serving run made from that scores too low, and a worse candidate passes. If you kept the answers of earlier runs, convert them again with the new script.
 
 ## gate-v0.4.0 - 2026-12-23
 

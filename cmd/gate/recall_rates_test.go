@@ -885,20 +885,37 @@ func TestStatedRecallRates(t *testing.T) {
 		meets(t, "D110, criterion 1 over all, "+s.name, all.n[1] <= 0.025*all.n[0])
 		meets(t, "D110, criterion 1 at each, "+s.name, worst <= 0.04)
 	}
-	// With one relevant document, the price of the rule on the same documents, and the
-	// counts without it.
-	var lost, worse, good []any
+	// With one relevant document, the price of the rule on the same documents for one
+	// search of a high Recall and one of a low, and the counts without the rule.
+	var lost []any
+	for _, s := range []struct{ set, system, k string }{{"nq", "hybrid", "20"}, {"esci", "alltext", "10"}} {
+		rows, at := recallTable(t, s.set+".tsv")
+		for _, f := range rows {
+			if f[at["stratum"]] != "one" || f[at["kind"]] != "lost" || f[at["baseline"]] != s.system || f[at["k"]] != s.k || !slices.Contains([]string{"30", "50", "100"}, f[at["queries"]]) {
+				continue
+			}
+			var n [3]float64
+			for i, name := range []string{"kept_passed", "draws", "mean"} {
+				var err error
+				if n[i], err = strconv.ParseFloat(f[at[name]], 64); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if lost = append(lost, share(n[0], n[1])); f[at["queries"]] == "100" {
+				lost = append(lost, fmt.Sprintf("%.2f", n[2]))
+			}
+		}
+	}
+	says(t, "docs/GATE.md", fmt.Sprintf("passes in %s of the tries with 30 queries, %s with 50 and %s with 100 where Recall is %s, and in %s, %s and %s where it is %s", lost...))
+	var worse, good []any
 	for _, n := range []string{"30", "50", "100"} {
 		of := func(kinds func(string) bool) recallCount {
 			return recallRates(t, recallHeld, func(stratum, _, kind, queries string) bool {
 				return stratum == "one" && kinds(kind) && queries == n
 			})
 		}
-		c := of(func(kind string) bool { return kind == "lost" })
-		lost = append(lost, share(c.n[5], c.n[0]))
 		worse, good = append(worse, of(smaller).passes(0)), append(good, of(func(kind string) bool { return kind == "few" }).passes(0))
 	}
-	says(t, "docs/GATE.md", fmt.Sprintf("passes in %s of the tries with 30 queries, %s with 50 and %s with 100", lost...))
 	says(t, "docs/GATE.md", fmt.Sprintf("%s, %s and %s of those that are 5%% worse, and %s, %s and %s of those as good", append(worse, good...)...))
 	says(t, "docs/GATE.md", fmt.Sprintf("in at most %s of the tries where few queries change, and in %s where the results of two systems are mixed", share(goodFails["as good, 4% of the queries change"], 1), share(goodFails["as good, two systems mixed"], 1)))
 }

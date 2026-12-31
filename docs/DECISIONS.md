@@ -1378,7 +1378,34 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The data for the choice, `results/gate-recall/mixes-made.tsv`: NFCorpus, SCIDOCS, FiQA, ESCI and NQ as they are, and mixes with 1%, 3%, 10%, 30%, 50%, 70% and 90% queries with one relevant document, of NQ with ESCI's of six or more, of FiQA with NFCorpus's of six or more, and of ArguAna with SCIDOCS's
 - The data for the lines, `mixes-held.tsv`, counted once: WANDS, Quora and DBpedia-Entity of BEIR as they are, with BM25 by `bin/bm25 -k 100` and for WANDS the hybrid search and the BM25 of titles of D096; and the same seven mixes of Quora's queries with one relevant document with DBpedia-Entity's of six or more, with WANDS's of six or more and with Quora's others
 - Why these sets: nobody has read the Recall@k of a query of DBpedia-Entity or Quora here, or counted a candidate on them. Of Quora this study has read nDCG@10 and how many of the exact nearest neighbours an index finds. By their judgements alone, Quora has 7,694 of 10,000 queries with one relevant document and others with up to 75, and of the 400 of DBpedia-Entity 4% have one, 22% two to five, 30% six to twenty and 44% more, up to 1,398, so that the few and the many stand side by side. The zip of DBpedia-Entity is BEIR's, of the host of `scripts/data.sh`, with the SHA-256 e4c13080b5399a19e02b04c908c485f8997ac9e265a06ef5f9f28c3f1134c472. HotpotQA has two for each, TREC-COVID and Touché-2020 have none with few, FEVER is close to Quora with 5.4 million documents, and Climate-FEVER has no more than five. WANDS has been counted by D110, and the second reader has not read it
-- After it D108 to D111 and the counts of D105 are run again with the new rule, and their criteria stay as they are. The counts by the present rule are in ee3b651
+- After it D108 to D111 and the counts of D105 are run again with the new rule, and their criteria stay as they are. The counts by the present rule are in ee3b651, and the entries keep them
 - What it costs is counted and shown: how many candidates that are 5% better, and that are as good, still pass with 100 and with 300 queries, by the groups of D110 and on the sets of this entry, and from how many queries on a candidate passes that changes no Recall. On these sets a better one finds one more document for some of the queries that lack any (`better`), and one that is as good loses 1% of the Recall by queries that lose all and gains 1% so (`even`)
 - If a line is missed, it is published as missed, and the rule is not changed again on these data
 - Not solved by any size, also from the second reader, and said in docs/GATE.md: several wordings of one question, which are lost together; and a passage that stands under two IDs, both judged relevant, of which one run returns both
+- Result for the choice, counted on 2026-12-31 by the code of 7e8b488. On the data for the choice 0 of the 1804 cases with a loss of 5% are above the line, the highest with 5.9%, and 0 of the 1774 with a loss of 6%, the highest with 3.1%. By the size that D105 had first, 134 of 1,808 and 123 of 1,778 are, the highest with 34% and 29%, in the file of c29a694. The ways without a line pass in up to 5.5% of the draws, and by the first size in 24%
+- Result for the lines, counted once on 2026-12-31 by the code of 62352f0, after that commit was pushed. Line 2 is met and line 1 is missed. On the data for the lines 0 of the 1638 cases with a loss of 5% are above the line, the highest with 6.2%, and 2 of the 1632 with a loss of 6%, the highest with 5.8%
+- Result, the case that is missed: in the mix of 1% of Quora's queries with one relevant document and 99% of DBpedia-Entity's with six or more, those few hold 6% of all that is found at k 10, and the candidate loses nearly each of them. Of the draws of 300 queries 6.4% hold none that was answered, and they show no loss. The two cases are this one, since the ways `one` and `highest` take the same queries there. No size taken from the draw can see queries that it does not hold. The rule stays as it is, and docs/GATE.md says so
+- Result, what it costs, on the searches as they are. The first number of a cell is by the size that D105 had first, and the last by the one taken:
+
+  | Search, k | Recall | Queries from which on no change passes | As good, 100 queries | As good, 300 queries | 5% better, 100 queries | 5% better, 300 queries |
+  |---|---|---|---|---|---|---|
+  | nfcorpus.hybrid, 10 | 0.17 | 172, 332 | 0.1%, 0.0% | 80%, 23% | 21%, 0.4% | 100%, 100% |
+  | nfcorpus.hybrid, 20 | 0.21 | 140, 263 | 2.0%, 0.0% | 85%, 56% | 61%, 2.3% | 100%, 100% |
+  | nfcorpus.bm25, 10 | 0.14 | 193, 383 | 0.0%, 0.0% | 78%, 7.3% | 12%, 0.3% | 100%, 93% |
+  | nfcorpus.bm25, 20 | 0.17 | 167, 317 | 0.2%, 0.0% | 80%, 30% | 27%, 0.3% | 100%, 100% |
+  | scidocs.hybrid, 10 | 0.21 | 121, 265 | 17%, 0.0% | 92%, 62% | 96%, 11% | 100%, 100% |
+  | scidocs.hybrid, 20 | 0.28 | 102, 195 | 48%, 0.2% | 96%, 87% | 100%, 41% | 100%, 100% |
+  | fiqa.hybrid, 10 | 0.40 | 110, 139 | 26%, 4.8% | 94%, 92% | 95%, 71% | 100%, 100% |
+  | fiqa.hybrid, 20 | 0.48 | 93, 115 | 53%, 20% | 97%, 96% | 100%, 96% | 100%, 100% |
+  | esci.hybrid, 10 | 0.27 | 90, 203 | 62%, 0.1% | 97%, 88% | 100%, 48% | 100%, 100% |
+  | esci.hybrid, 20 | 0.40 | 83, 140 | 65%, 2.0% | 98%, 96% | 100%, 100% | 100%, 100% |
+  | nq.hybrid, 10 | 0.70 | 77, 79 | 57%, 56% | 99%, 99% | 100%, 100% | 100%, 100% |
+  | nq.hybrid, 20 | 0.81 | 67, 68 | 67%, 66% | 100%, 100% | 100%, 100% | 100%, 100% |
+  | quora.bm25, 10 | 0.89 | 62 | 76% | 98% | 100% | 100% |
+  | quora.bm25, 20 | 0.93 | 60 | 76% | 99% | 100% | 100% |
+  | dbpedia-entity.bm25, 10 | 0.20 | 273 | 0.0% | 59% | 2.0% | 100% |
+  | dbpedia-entity.bm25, 20 | 0.28 | 195 | 0.0% | 86% | 27% | 100% |
+  | wands.hybrid, 10 | 0.06 | 512 | 0.0% | 1.5% | 0.1% | 54% |
+  | wands.hybrid, 20 | 0.12 | 387 | 0.0% | 7.7% | 0.8% | 99% |
+  | wands.title, 10 | 0.06 | 587 | 0.0% | 0.6% | 0.0% | 28% |
+  | wands.title, 20 | 0.12 | 406 | 0.0% | 5.0% | 0.4% | 96% |

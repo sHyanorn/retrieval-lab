@@ -10,6 +10,66 @@ gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report
 
 The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
+## Judge a list of questions with answers
+
+For RAG you need questions, and for each the words of your documents that answer it. Write them as `questions.json`, the quotes as the document has them. Where the answer stands in several places, give a quote of each, since a passage that holds none of them counts as wrong:
+
+```json
+{"q1": {"question": "How long may I return a bag?", "quotes": ["within 30 days of delivery"]},
+ "q2": {"question": "Who pays for sending it back?", "quotes": ["we pay the return", "returns are free"]}}
+```
+
+Ask both searches every question. Save the passages that each finds, the best first, as `serving.json` and `candidate.json`, and at least as many as go into the prompt. `"q2": []` says that nothing was found:
+
+```json
+{"q1": [{"id": "returns-2", "text": "You can return a bag within 30 days of delivery."}, {"id": "bags-7", "text": "Our bags are made of wool."}],
+ "q2": []}
+```
+
+This Python writes the three files of the gate. It takes the first passage with a quote as the document `answer`, the only right one:
+
+```python
+import json
+import re
+
+
+def plain(text):
+    return re.sub(r"\W+", "", text.casefold())
+
+
+def write(name, content):
+    with open(name, "w", encoding="utf-8") as f:
+        json.dump(content, f, ensure_ascii=False)
+
+
+with open("questions.json", encoding="utf-8") as f:
+    questions = json.load(f)
+write("qrels.json", {q: {"answer": 1} for q in questions})
+for name in ("serving", "candidate"):
+    with open(name + ".json", encoding="utf-8") as f:
+        found = json.load(f)
+    run, answered = {}, 0
+    for q, question in questions.items():
+        run[q] = {}
+        for place, passage in enumerate(found[q], 1):
+            right = "answer" not in run[q] and any(plain(quote) in plain(passage["text"]) for quote in question["quotes"])
+            run[q].setdefault("answer" if right else passage["id"], -place)
+        answered += "answer" in run[q]
+    write(name + "-run.json", run)
+    print(f"{name}: a quote in the passages of {answered} of {len(questions)} questions")
+```
+
+With 5 passages in the prompt:
+
+```bash
+gate -metric recall@5 -qrels qrels.json -baseline serving-run.json -candidate candidate-run.json -out report.json
+```
+
+- **The files stay right when you cut the documents in another way,** since they judge the answer and not the passage. Qrels that name passages do not: after such a change they name others, or none.
+- **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does.
+- **Write 100 questions or more,** in the words of those who ask. [How often each verdict comes](GATE.md#recall-in-place-of-ndcg) says what more of them bring. Leave out those that your documents do not answer.
+- **Look at the questions that the gate names** in `worst queries`. A right passage with other words than your quote shows there. Add its words to the quotes and run the Python again.
+
 ## Convert a JSON or CSV file
 
 The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing.

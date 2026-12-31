@@ -70,17 +70,38 @@ func readSource(t *testing.T, s source, depth int) []mixed {
 	return out
 }
 
-// mixLosses are the ways in which D113 makes a candidate worse, by the queries that
-// lose every relevant document: those with one, the others, those that found 80% or
-// more, or any.
-//
-// The ways after these have no line: each relevant document of any query is gone
-// (holes); queries with one lose 3% more, which the others gain (offset); and
-// queries with one lose 2% more, while others with one that found nothing find it
-// (swap).
-var mixLosses = []string{"one", "others", "highest", "any", "holes", "offset", "swap"}
+// mixWay is a way in which D113 changes a candidate: some queries of loses lose
+// every relevant document, and some of gains find one more, so that these gain the
+// share extra of the baseline's Recall and the whole loses one of losses.
+type mixWay struct {
+	name         string
+	lined        bool // the lines of D113 are for it
+	losses       []float64
+	extra        float64
+	loses, gains func(q mixed) bool
+}
 
-const linedLosses = 4 // the first of mixLosses
+// mixWays are those that lose by queries with one relevant document, by the others,
+// by those that found 80% or more, or by any. In holes, which has no loses, each
+// relevant document of any query is gone with the probability of the loss. The last
+// two show what the size costs.
+var mixWays = func() []mixWay {
+	worse := []float64{0.05, 0.06}
+	one := func(q mixed) bool { return q.relevant == 1 }
+	others := func(q mixed) bool { return !one(q) }
+	every := func(mixed) bool { return true }
+	return []mixWay{
+		{"one", true, worse, 0, one, one},
+		{"others", true, worse, 0, others, one},
+		{"highest", true, worse, 0, func(q mixed) bool { return q.recall() >= 0.8 }, one},
+		{"any", true, worse, 0, every, one},
+		{"holes", false, worse, 0, nil, nil},
+		{"offset", false, worse, 0.03, one, others},
+		{"swap", false, worse, 0.02, one, one},
+		{"better", false, []float64{-0.05}, 0.05, every, every},
+		{"even", false, []float64{0}, 0.01, every, every},
+	}
+}()
 
 // singleLine is the highest share of the draws of one candidate that may pass, by
 // its loss (D113).
@@ -130,8 +151,8 @@ func firstPass(pool []mixed, opt options) int {
 
 // TestRecallMixes counts how often a candidate passes that is 5% or 6% worse, where
 // the queries differ in how many relevant documents they have and the loss falls on
-// a part of them (D113). It writes results/gate-recall/mixes-SET.tsv: the queries,
-// of one search or of two, the depth, the way in which the candidate loses, the loss
+// a part of them, and one that is 5% better or as good (D113). It writes results/gate-recall/mixes-SET.tsv: the queries,
+// of one search or of two, the depth, the way of mixWays, the loss
 // as a share of the baseline's Recall, that Recall, the queries of a draw, 1,000
 // draws and those that pass. Where these are more than the line of the loss, 20,000
 // further draws and those that pass follow. One of the numbers of queries is
@@ -155,21 +176,21 @@ func TestRecallMixes(t *testing.T) {
 			if n := firstPass(pool, opt); !slices.Contains(numbers, n) {
 				numbers = append(numbers, n)
 			}
-			for w, way := range mixLosses {
-				for _, loss := range []float64{0.05, 0.06} {
-					worse, ok := worsened(way, loss, pool)
+			for _, way := range mixWays {
+				for _, loss := range way.losses {
+					other, ok := altered(way, loss, pool, k)
 					if !ok {
 						continue
 					}
 					for _, n := range numbers {
-						cells.run(fmt.Sprintf("%s\t%d\t%s\t%g\t%.4f\t%d", name, k, way, loss, recall, n), func(r *rand.Rand) []int {
+						cells.run(fmt.Sprintf("%s\t%d\t%s\t%g\t%.4f\t%d", name, k, way.name, loss, recall, n), func(r *rand.Rand) []int {
 							count := func(draws int) int {
 								passed := 0
 								base, cand := make([]float64, n), make([]float64, n)
 								for range draws {
 									for i := range base {
 										q := pool[r.IntN(len(pool))]
-										base[i], cand[i] = q.recall(), worse(r, q)
+										base[i], cand[i] = q.recall(), other(r, q)
 									}
 									if judgeScores(base, cand, nil, opt).Verdict == pass {
 										passed++
@@ -178,7 +199,7 @@ func TestRecallMixes(t *testing.T) {
 								return passed
 							}
 							out := []int{draws, count(draws), 0, 0}
-							if w < linedLosses && float64(out[1]) > singleLine[loss]*draws {
+							if way.lined && float64(out[1]) > singleLine[loss]*draws {
 								out[2], out[3] = decided, count(decided)
 							}
 							return out
@@ -205,86 +226,75 @@ func meanOf(pool []mixed, value func(q mixed) float64) float64 {
 	return sum / float64(len(pool))
 }
 
-// worsened returns the candidate's Recall of a query for a way of mixLosses that
-// loses the given share of the pool's Recall on average, or false where the queries
-// that it takes cannot hold the loss.
-func worsened(way string, loss float64, pool []mixed) (func(r *rand.Rand, q mixed) float64, bool) {
-	recall := meanOf(pool, mixed.recall)
-	// chance is the probability at which queries that change by value change the
-	// mean by the given share of the Recall.
-	chance := func(change float64, value func(q mixed) float64) float64 {
-		if all := meanOf(pool, value); all > 0 {
-			return change * recall / all
-		}
-		return math.Inf(1)
-	}
-	// among is a query's Recall where in holds, and else 0.
-	among := func(in func(q mixed) bool) func(q mixed) float64 {
-		return func(q mixed) float64 {
-			if in(q) {
-				return q.recall()
-			}
-			return 0
-		}
-	}
-	single := func(q mixed) bool { return q.relevant == 1 }
-	// lost loses every document of the queries of in.
-	lost := func(change float64, in func(q mixed) bool) (func(r *rand.Rand, q mixed) float64, float64) {
-		p := chance(change, among(in))
-		return func(r *rand.Rand, q mixed) float64 {
-			if in(q) && r.Float64() < p {
-				return 0
-			}
-			return q.recall()
-		}, p
-	}
-	// more is what a query gains by one more document, where in holds.
-	more := func(in func(q mixed) bool) func(q mixed) float64 {
-		return func(q mixed) float64 {
-			if in(q) && q.found < q.relevant {
-				return 1 / q.relevant
-			}
-			return 0
-		}
-	}
-	var lose func(r *rand.Rand, q mixed) float64
-	var p float64
-	switch way {
-	case "one":
-		lose, p = lost(loss, single)
-	case "others":
-		lose, p = lost(loss, func(q mixed) bool { return !single(q) })
-	case "any":
-		lose, p = lost(loss, func(mixed) bool { return true })
-	case "highest":
-		lose, p = lost(loss, func(q mixed) bool { return q.recall() >= 0.8 })
-	case "holes":
-		p = loss
+// altered returns the candidate's Recall@k of a query for a way that loses the given
+// share of the pool's Recall on average, or false where the queries that change
+// cannot hold it.
+func altered(way mixWay, loss float64, pool []mixed, k int) (func(r *rand.Rand, q mixed) float64, bool) {
+	if way.loses == nil {
 		return func(r *rand.Rand, q mixed) float64 {
 			left := 0
 			for range int(q.found) {
-				if r.Float64() >= p {
+				if r.Float64() >= loss {
 					left++
 				}
 			}
 			return float64(left) / q.relevant
 		}, true
-	case "offset", "swap":
-		extra, gains := 0.03, func(q mixed) bool { return !single(q) }
-		if way == "swap" {
-			extra, gains = 0.02, single
-		}
-		gain := more(gains)
-		lose, p = lost(loss+extra, single)
-		up := chance(extra, gain)
-		return func(r *rand.Rand, q mixed) float64 {
-			if gain(q) > 0 && r.Float64() < up {
-				return q.recall() + gain(q)
-			}
-			return lose(r, q)
-		}, p <= 1 && up <= 1
 	}
-	return lose, p <= 1
+	lost := func(q mixed) float64 {
+		if way.loses(q) {
+			return q.recall()
+		}
+		return 0
+	}
+	more := func(q mixed) float64 {
+		if way.gains(q) && q.found < min(q.relevant, float64(k)) {
+			return 1 / q.relevant
+		}
+		return 0
+	}
+	recall := meanOf(pool, mixed.recall)
+	down, up := (loss+way.extra)*recall/meanOf(pool, lost), 0.0
+	if way.extra > 0 {
+		up = way.extra * recall / meanOf(pool, more)
+	}
+	return func(r *rand.Rand, q mixed) float64 {
+		switch u := r.Float64(); {
+		case u < up:
+			return q.recall() + more(q)
+		case u >= 1-down:
+			return q.recall() - lost(q)
+		}
+		return q.recall()
+	}, up+down <= 1
+}
+
+// Each way changes the Recall by the share that its name in the table has.
+func TestWaysLoseTheirShare(t *testing.T) {
+	r := rand.New(rand.NewPCG(113, 1))
+	for _, s := range mixSources["made"].whole {
+		pool := readSource(t, s, 0)
+		recall := meanOf(pool, mixed.recall)
+		for _, way := range mixWays {
+			for _, loss := range way.losses {
+				other, ok := altered(way, loss, pool, recallDepths[0])
+				if !ok {
+					continue
+				}
+				const rounds = 200000
+				sum, squares := 0.0, 0.0
+				for range rounds {
+					q := pool[r.IntN(len(pool))]
+					d := (q.recall() - other(r, q)) / recall
+					sum, squares = sum+d, squares+d*d
+				}
+				mean := sum / rounds
+				if off := math.Abs(mean - loss); off > 5*math.Sqrt((squares/rounds-mean*mean)/rounds) {
+					t.Errorf("%s.%s, %s: a loss of %.4f, want %g", s.set, s.system, way.name, mean, loss)
+				}
+			}
+		}
+	}
 }
 
 // oneRelevantPeak is the highest chance, over the numbers of queries, that a

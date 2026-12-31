@@ -70,7 +70,7 @@ for name in ("serving", "candidate"):
         right = [i for i, text in enumerate(texts) if any(re.search(pattern(quote), text) for quote in question["quotes"])]
         run[q] = {"answer" if i in right[:1] else x: -i for i, x in enumerate(ids)}
     write(name + "-run.json", run)
-    print(f"{name}: a quote in the passages of {sum('answer' in r for r in run.values())} of {len(questions)} questions")
+    print(f"{name}: questions without a quote in their passages:", ", ".join(q for q in run if "answer" not in run[q]) or "none")
 ```
 
 With 5 passages in the prompt:
@@ -80,9 +80,10 @@ gate -metric recall@5 -qrels qrels.json -baseline serving-run.json -candidate ca
 ```
 
 - **The files stay right when you cut the documents in another way,** since they judge the answer and not the passage. Qrels that name passages do not: after such a change they name others, or none.
-- **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does.
+- **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning.
+- **Copy the quotes from the text that your search holds.** The source of a page can have marks between the words that the passages lack, or the other way round, and the quote is then found in none.
 - **Write 100 questions or more,** in the words of those who ask. [How often each verdict comes](GATE.md#recall-in-place-of-ndcg) says what more of them bring. Leave out those that your documents do not answer.
-- **Look at the questions that the gate names** in `worst queries`. A right passage with other words than your quote shows there. Add its words to the quotes and run the Python again.
+- **Read the passages of the questions that the Python names,** for both searches. Some hold the answer in other words than your quote. Add these words to the quotes and run the Python again. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
 
 ## Convert a JSON or CSV file
 

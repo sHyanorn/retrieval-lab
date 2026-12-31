@@ -47,6 +47,11 @@ def test_msearch(tmp_path):
     want = [[q, h["_id"], str(h["_score"])] for q, r in zip(queries, json.loads(answer)["responses"]) for h in r["hits"]["hits"]]
     want.insert(1, ["q1", "none", "0"])
     assert [[f[0], f[2], f[4]] for f in lines] == want and len(want) == 4
+    # A shard that is skipped, as it can hold no result, is one of the successful ones: these answers of OpenSearch 2.19.3 and Elasticsearch 8.18.0 are whole.
+    whole = json.loads(answer)
+    whole["responses"][0]["_shards"] = {"total": 4, "successful": 4, "skipped": 3, "failed": 0}
+    whole["responses"][1]["_shards"] = {"total": 4, "successful": 4, "skipped": 4, "failed": 0}
+    assert convert(tmp_path, 0, {"run.json": json.dumps(whole), "queries.json": json.dumps(queries), "qrels.json": "{}"})[0] == run
 
 
 def test_msearch_with_a_failed_search(tmp_path):
@@ -63,14 +68,16 @@ def test_msearch_with_a_failed_search(tmp_path):
 
 
 # The engine calls a search a success that found only what some of the shards or clusters hold. With such a serving run a worse candidate passes.
-@pytest.mark.parametrize("part", [{"timed_out": True}, {"_shards": {"total": 5, "successful": 4, "skipped": 0, "failed": 1}},
+# Where one of four shards is not assigned, OpenSearch 2.19.3 gives none as failed and Elasticsearch 8.18.0 gives one, with others skipped or not.
+@pytest.mark.parametrize("part", [{"timed_out": True},
+                                  *({"_shards": {"total": 4, "successful": 3, "skipped": s, "failed": f}} for s in (0, 2) for f in (0, 1)),
                                   *({"_clusters": {"total": 2, "successful": 1, "skipped": 0, k: 1}} for k in ("skipped", "partial", "failed"))])
 def test_msearch_with_a_part_of_the_results(tmp_path, part):
     with open(MSEARCH, encoding="utf-8") as f:
         answer = json.load(f)
     answer["responses"][2].update(part)
     done = execute(tmp_path, 0, {"run.json": json.dumps(answer), "queries.json": '{"q9": "", "q1": "", "q5": ""}'})
-    assert (done.returncode, done.stderr) == (1, "query q5 has only a part of its results, as it timed out or a shard or cluster failed: send it again\n")
+    assert (done.returncode, done.stderr) == (1, "query q5 has only a part of its results, as it timed out or not every shard and cluster answered: send it again once they all do\n")
     assert not (tmp_path / "run.txt").exists()
 
 

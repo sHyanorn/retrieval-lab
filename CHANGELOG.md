@@ -2,6 +2,10 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## Unreleased
+
+- **The conversion in [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#convert-a-json-or-csv-file) stops at a search of an `_msearch` that missed a shard because it was not assigned.** OpenSearch does not count such a shard as failed (tried with 2.19.3; Elasticsearch 8.18.0 does). The script took the answer as whole, and with such a serving run a worse candidate can pass. If you made a run with the script while a shard was not assigned, record it again. An answer that you kept shows it: `successful` is below `total` in its `_shards`. The gate itself is unchanged.
+
 ## gate-v0.5.0 - 2026-12-31
 
 Changes since gate-v0.4.0. **A CI job that was green can now be red with the new exit status 3, `cannot tell`.** Every candidate that failed on the same files still fails, with exit status 2.

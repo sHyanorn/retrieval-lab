@@ -8,7 +8,7 @@ Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now 
 
 **What to do:**
 
-- **If your workflow lets status 3 through** with `|| [ $? -eq 3 ]`, change that line, or it lets such candidates through as well, a search that returns random results among them. This one stops at them: `|| { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It needs `-out report.json`. It lets fewer through than your line did with gate-v0.5.0, since it stops at every `cannot tell` with documents left to judge.
+- **If your workflow lets status 3 through** with `|| [ $? -eq 3 ]`, change that line, or it lets such candidates through as well, a search that returns random results among them. This one stops at them: `|| { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It needs `-out report.json`. It lets fewer through than your line did with gate-v0.5.0: it stops at every `cannot tell` with documents left to judge, and where the last line says that more queries would probably not pass the candidate.
 - **If you get the new line,** judge the documents of `to_judge` in the report, from the top, add them to the qrels and run the same command again. The candidate then passes, fails, or needs more queries.
 - **If you threw a new search away** because the gate failed it on judgements made from the old one's results, gate it again.
 

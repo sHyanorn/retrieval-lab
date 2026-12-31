@@ -338,4 +338,5 @@ func TestLinesOfOneCandidate(t *testing.T) {
 		peaks = append(peaks, share(most, 1))
 	}
 	says(t, "docs/DECISIONS.md", fmt.Sprintf("its highest value is %s for T = 5%% and %s for T = 6%% (`TestLinesOfOneCandidate`)", peaks[0], peaks[1]))
+	says(t, "docs/GATE.md", fmt.Sprintf("one that loses just the accepted 5%% passes in %s of the tries at the worst number of queries, about 1 in 15, and one that loses 6%% in %s", peaks[0], peaks[1]))
 }

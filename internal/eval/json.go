@@ -99,7 +99,7 @@ type answer struct {
 	} `json:"_clusters"`
 	Hits *struct {
 		Hits []struct {
-			ID    string         `json:"_id"`
+			ID    jsontext.Value `json:"_id"`
 			Score jsontext.Value `json:"_score"`
 		} `json:"hits"`
 	} `json:"hits"`
@@ -170,11 +170,15 @@ func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank strin
 				run[sent[i]] = []Hit{}
 				listed := map[string]bool{}
 				for _, h := range a.Hits.Hits {
-					if listed[h.ID] {
-						return fmt.Errorf("document %s listed twice for query %s", h.ID, sent[i])
+					var id string
+					if h.ID.Kind() != '"' || json.Unmarshal(h.ID, &id) != nil {
+						return fmt.Errorf("query %s has a document whose _id is %s; write it as text, as the engine does, such as \"_id\": \"4983\"", sent[i], cmp.Or(string(h.ID), "missing"))
 					}
-					listed[h.ID] = true
-					if err := add(sent[i], h.ID, string(h.Score)); err != nil {
+					if listed[id] {
+						return fmt.Errorf("document %s listed twice for query %s", id, sent[i])
+					}
+					listed[id] = true
+					if err := add(sent[i], id, string(h.Score)); err != nil {
 						return err
 					}
 				}

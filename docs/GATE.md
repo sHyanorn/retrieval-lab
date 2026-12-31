@@ -110,7 +110,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, with the grade 0 for one that is not relevant, and run the same command again. A document that you leave out stays unjudged, so with the relevant ones alone a bad candidate stays at `cannot tell`.
 
-**A broken search** can get this verdict too, and the last line shows it by the known relevant documents in the serving run's top 10 that the candidate lacks: nearly all of them where every query gets random results, and about half where half of the queries do ([D100 and D102](DECISIONS.md)).
+**A broken search** can get this verdict too, and the last line shows it by the known relevant documents in the serving run's top 10 that the candidate lacks: nearly all of them where every query gets random results, and about half where half of the queries do ([D100 and D102](DECISIONS.md)). A misspelt field name shows in the lines of [relevant documents that fell](#the-summary): nearly all end in `to none`. Look at the query that the search sends before you judge anything.
 
 ## How often each verdict comes
 
@@ -297,13 +297,20 @@ jobs:
         run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
       - name: Say why on the pull request
         if: failure()
-        run: echo "::error::$(tail -n 1 summary.txt)"
+        run: if [ -s summary.txt ]; then echo "::error::$(tail -n 1 summary.txt)"; fi
       - name: Show the gate's summary
         if: always()
-        run: sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
+        run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-report
+          path: report.json
+          if-no-files-found: ignore
 ```
 
-The job fails when the gate exits with 1, 2 or 3. The last line of the summary then stands on the pull request's page as an error, and the whole summary is in the log and on the run's page, which the check links to. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3. The last line of the summary then stands on the pull request's page as an error. The run's page, which the check links to, has the whole summary, and the [report](#the-json-report) with the documents to judge as the file `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
 **When the queries cannot tell,** the job is red too, and the last line says about how many more to judge, or how many documents. Until you have them, somebody can look at the queries that the summary names and decide. To let a release through for which there are too few queries, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == []' report.json; }`. It stops at a loss that [nobody has judged](#documents-that-nobody-has-judged), which failed before gate-v0.6.0. `|| [ $? -eq 3 ]` alone lets that through as well.
 

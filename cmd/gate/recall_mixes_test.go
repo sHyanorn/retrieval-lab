@@ -156,7 +156,9 @@ func firstPass(pool []mixed, opt options) int {
 // of one search or of two, the depth, the way of mixWays, the loss
 // as a share of the baseline's Recall, that Recall, the queries of a draw, 1,000
 // draws and those that pass. Where these are more than the line of the loss, 20,000
-// further draws and those that pass follow. One of the numbers of queries is
+// further draws and those that pass follow. In these every query gets some other
+// document, and the last column has those of the 1,000 that pass where each query
+// whose Recall does not change keeps its documents. One of the numbers of queries is
 // firstPass. A loss that the queries of its part cannot hold has no line:
 //
 //	RL_RECALL_MIXES=made go test -run TestRecallMixes -v ./cmd/gate
@@ -185,23 +187,28 @@ func TestRecallMixes(t *testing.T) {
 					}
 					for _, n := range numbers {
 						cells.run(fmt.Sprintf("%s\t%d\t%s\t%g\t%.4f\t%d", name, k, way.name, loss, recall, n), func(r *rand.Rand) []int {
-							count := func(draws int) int {
-								passed := 0
+							count := func(draws int) (passed, kept int) {
 								base, cand := make([]float64, n), make([]float64, n)
 								for range draws {
 									for i := range base {
 										q := pool[r.IntN(len(pool))]
 										base[i], cand[i] = q.recall(), other(r, q)
 									}
-									if judgeScores(base, cand, nil, opt).Verdict == pass {
+									rep := judgeScores(base, cand, nil, opt)
+									if rep.Verdict == pass {
 										passed++
 									}
+									if passesKept(rep, base, cand) {
+										kept++
+									}
 								}
-								return passed
+								return passed, kept
 							}
-							out := []int{draws, count(draws), 0, 0}
+							passed, kept := count(draws)
+							out := []int{draws, passed, 0, 0, kept}
 							if way.lined && float64(out[1]) > singleLine[loss]*draws {
-								out[2], out[3] = decided, count(decided)
+								out[2] = decided
+								out[3], _ = count(decided)
 							}
 							return out
 						})
@@ -211,7 +218,7 @@ func TestRecallMixes(t *testing.T) {
 		}
 	}
 	cells.wg.Wait()
-	out := "queries_of\tand_of\tk\tway\tloss\tmean\tqueries\tdraws\tpassed\tagain\tagain_passed\n"
+	out := "queries_of\tand_of\tk\tway\tloss\tmean\tqueries\tdraws\tpassed\tagain\tagain_passed\tkept_passed\n"
 	for _, line := range cells.lines {
 		out += *line + "\n"
 	}
@@ -298,6 +305,65 @@ func TestWaysLoseTheirShare(t *testing.T) {
 	}
 }
 
+// TestQueriesToJudge counts how often a candidate passes that brings some other
+// document to every query and changes no Recall, on the searches of mixSources. It
+// writes results/gate-recall/enough.tsv: the search, the depth, its Recall, the
+// queries of a draw, 1,000 draws and those that pass. The queries are firstPass, a
+// quarter more, and 70 divided by the Recall:
+//
+//	RL_QUERIES_TO_JUDGE=1 go test -run TestQueriesToJudge -v ./cmd/gate
+func TestQueriesToJudge(t *testing.T) {
+	if os.Getenv("RL_QUERIES_TO_JUDGE") == "" {
+		t.Skip("set RL_QUERIES_TO_JUDGE to count how many queries a pass takes")
+	}
+	const draws = 1000
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, s := range append(slices.Clone(mixSources["made"].whole), mixSources["held"].whole...) {
+		for depth, k := range recallDepths {
+			opt, pool := recallOptions(t, k), readSource(t, s, depth)
+			recall, first := meanOf(pool, mixed.recall), firstPass(pool, opt)
+			for _, n := range []int{first, first + (first+3)/4, int(math.Ceil(70 / recall))} {
+				cells.run(fmt.Sprintf("%s.%s\t%d\t%.4f\t%d\t%d", s.set, s.system, k, recall, n, draws), func(r *rand.Rand) []int {
+					passed, scores := 0, make([]float64, n)
+					for range draws {
+						for i := range scores {
+							scores[i] = pool[r.IntN(len(pool))].recall()
+						}
+						if judgeScores(scores, scores, nil, opt).Verdict == pass {
+							passed++
+						}
+					}
+					return []int{passed}
+				})
+			}
+		}
+	}
+	cells.wg.Wait()
+	out := "search\tk\trecall\tqueries\tdraws\tpassed\n"
+	for _, line := range cells.lines {
+		out += *line + "\n"
+	}
+	writeRecall(t, "enough.tsv", out)
+}
+
+// docs/GATE.md says how many queries to judge by the counts of TestQueriesToJudge.
+func TestStatedQueriesToJudge(t *testing.T) {
+	rows, _ := recallTable(t, "enough.tsv")
+	least := [3]float64{1, 1, 1} // of firstPass, a quarter more, and 70 divided by the Recall
+	for i, f := range rows {
+		passed, err := strconv.ParseFloat(f[5], 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		least[i%3] = min(least[i%3], passed/1000)
+	}
+	says(t, "docs/GATE.md", fmt.Sprintf("changes no Recall then passes in at least %s of the tries", tenths(least[2])))
+	says(t, "docs/GATE.md", fmt.Sprintf("changes no Recall passes in at least %s of the tries, and with a quarter more in %s", share(least[0], 1), tenths(least[1])))
+}
+
+// tenths is share with a decimal near 100% too.
+func tenths(p float64) string { return fmt.Sprintf("%.1f%%", 100*p) }
+
 // oneRelevantPeak is the highest chance, over the numbers of queries, that a
 // candidate passes that only loses, by the given share of a Recall, where every
 // query has one relevant document. The number of the lost queries is binomial.
@@ -343,10 +409,11 @@ func TestLinesOfOneCandidate(t *testing.T) {
 }
 
 // mixCase is a line of TestRecallMixes, with the share of its draws that pass: of
-// those that decide, where the first are above the line.
+// those that decide, where the first are above the line, and of the first where the
+// queries keep their documents.
 type mixCase struct {
 	name, k, way, loss, queries string
-	mean, passed                float64
+	mean, passed, kept          float64
 }
 
 func readMixes(t *testing.T, set string) []mixCase {
@@ -354,14 +421,14 @@ func readMixes(t *testing.T, set string) []mixCase {
 	rows, at := recallTable(t, "mixes-"+set+".tsv")
 	var out []mixCase
 	for _, f := range rows {
-		var n [4]float64
+		var n [5]float64
 		for i := range n {
 			var err error
 			if n[i], err = strconv.ParseFloat(f[at["draws"]+i], 64); err != nil {
 				t.Fatal(err)
 			}
 		}
-		c := mixCase{f[at["queries_of"]] + "\t" + f[at["and_of"]], f[at["k"]], f[at["way"]], f[at["loss"]], f[at["queries"]], 0, n[1] / n[0]}
+		c := mixCase{f[at["queries_of"]] + "\t" + f[at["and_of"]], f[at["k"]], f[at["way"]], f[at["loss"]], f[at["queries"]], 0, n[1] / n[0], n[4] / n[0]}
 		if n[2] > 0 {
 			c.passed = n[3] / n[2]
 		}
@@ -423,6 +490,32 @@ func TestStatedRecallMixes(t *testing.T) {
 		}
 		says(t, log, map[string]string{"made": "On the data for the choice", "held": "On the data for the lines"}[set]+
 			fmt.Sprintf(" %d of the %d cases with a loss of 5%% are above the line, the highest with %s, and %d of the %d with a loss of 6%%, the highest with %s", said...))
+		// The same with the rule on the same documents, by the queries of a draw.
+		name := map[string]string{"made": "for the choice", "held": "for the lines"}[set]
+		said = nil
+		for _, loss := range []float64{0.05, 0.06} {
+			row, all := fmt.Sprintf("  | %s, a loss of %g%% |", name, 100*loss), [2]int{}
+			highest := 0.0
+			for _, queries := range []string{"50", "100", "150", "300", "1000", ""} {
+				over, n, most := 0, 0, 0.0
+				for _, c := range cases {
+					if lined[c.way] && c.loss == fmt.Sprint(loss) && (queries == "" || c.queries == queries) {
+						n, most = n+1, max(most, c.kept)
+						if c.kept > singleLine[loss] {
+							over++
+						}
+					}
+				}
+				if queries == "" {
+					all, highest = [2]int{over, n}, most
+				} else {
+					row += fmt.Sprintf(" %d of %d, %s |", over, n, share(most, 1))
+				}
+			}
+			says(t, log, row+"\n")
+			said = append(said, all[0], all[1], share(highest, 1))
+		}
+		says(t, log, fmt.Sprintf(name+" %d of the %d cases with a loss of 5%% are then above the line, the highest with %s, and %d of the %d with a loss of 6%%, the highest with %s", said...))
 		if set == "made" {
 			most := 0.0
 			for _, c := range cases {

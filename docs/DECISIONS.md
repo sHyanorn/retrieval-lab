@@ -1179,6 +1179,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | as good, 4% of the queries change | 0.1% | 3.0% | 29% | 81% | 94% |
   | 5% better, part of the queries from a better system | 1.6% | 12% | 50% | 90% | 98% |
 
+- These draws leave out the rule on the same documents, as if every query got some other document. D110 and D113 have counts with it, and docs/GATE.md what it costs with few queries
 - Alternatives: the two further queries at 1 for all data, with which a search that finds a tenth of many relevant documents passes nothing; at the average Recall of the queries that found something, which let through more of the losses on NFCorpus and SCIDOCS; the exact interval of each side for one relevant document, which has no form for several; the bootstrap, which has no width either where nothing changes
 
 ## D106 The accepted loss of Recall stays a share of the mean, and the line says what it means in misses
@@ -1272,6 +1273,11 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | more than five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 0.1%, 100%, 0.0% | 56%, 44%, 0.0% | 100%, 0.2%, 0.0% | 99%, 0.0%, 0.5% |
   | more than five | 5% better | 4.0%, 96%, 0.0% | 30%, 70%, 0.0% | 81%, 19%, 0.0% | 100%, 0.2%, 0.3% | 99%, 0.0%, 1.0% |
 
+- Added on 2026-12-31, after the results, when a second reader held the counts to the command. The counts of this entry leave out the rule of D105 that a candidate passes whose top k holds the same documents for every query, so they are those of a candidate that brings some other document to each query. The same draws were judged with that rule too, where a query whose Recall does not change keeps its documents, in the column `kept_passed`. The criteria and the results above stay as they are. With it criterion 1 is missed with 30 queries in each group, and in the first two with 50 and over all five numbers. These candidates that are 5% worse pass, with 30, 50, 100, 300 and 1,000 queries:
+  - one: 25%, 12%, 3.9%, 2.5% and 0.5%, and 8.9% together
+  - two to five: 12%, 4.3%, 1.2%, 1.1% and 0.2%, and 3.8% together
+  - more than five: 7.2%, 2.8%, 0.3%, 0.2% and 0.1%, and 2.1% together
+- The other criteria come out as above with it, since it only turns `cannot tell` into a pass. docs/GATE.md has the table of the counts with the rule, and names those without it for one relevant document
 - Reported, the highest rate at which a single candidate that is 5% worse passes: 5.8% in the group one, 4.9% in the group two to five and 1.9% in the group more than five
 - Reported, the better candidates that criterion 3 leaves out, all of them with more than five relevant documents a query:
   - more than five, 30 queries: 0.0% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
@@ -1410,6 +1416,15 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Result for the choice, counted on 2026-12-31 by the code of 7e8b488. On the data for the choice 0 of the 1804 cases with a loss of 5% are above the line, the highest with 5.9%, and 0 of the 1774 with a loss of 6%, the highest with 3.1%. By the size that D105 had first, 134 of 1,808 and 123 of 1,778 are, the highest with 34% and 29%, in the file of c29a694. The ways without a line pass in up to 5.5% of the draws, and by the first size in 24%
 - Result for the lines, counted once on 2026-12-31 by the code of 62352f0, after that commit was pushed. Line 2 is met and line 1 is missed. On the data for the lines 0 of the 1638 cases with a loss of 5% are above the line, the highest with 6.2%, and 2 of the 1632 with a loss of 6%, the highest with 5.8%
 - Result, the case that is missed: in the mix of 1% of Quora's queries with one relevant document and 99% of DBpedia-Entity's with six or more, those few hold 6% of all that is found at k 10, and the candidate loses nearly each of them. Of the draws of 300 queries 6.4% hold none that was answered, and they show no loss. The two cases are this one, since the ways `one` and `highest` take the same queries there. No size taken from the draw can see queries that it does not hold. The rule stays as it is, and docs/GATE.md says so
+- Added on 2026-12-31, after the results, when a second reader held the counts to the command. These counts leave out the rule of D105 that a candidate passes whose top k holds the same documents for every query, so they are those of a candidate that brings some other document to each query, as a new model does. A change that touches few queries leaves the documents of the others, and a draw that holds none of the few passes by that rule. The same 1,000 draws of each case were judged so too, in the column `kept_passed`. The lines, the counts above and the rule stay as they are. On the data for the choice 426 of the 1804 cases with a loss of 5% are then above the line, the highest with 73%, and 428 of the 1774 with a loss of 6%, the highest with 69%. On the data for the lines 324 of the 1638 cases with a loss of 5% are then above the line, the highest with 84%, and 335 of the 1632 with a loss of 6%, the highest with 81%. These are the cases above the line and the highest, by the queries of a draw:
+
+  | Data | 50 queries | 100 queries | 150 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|
+  | for the choice, a loss of 5% | 267 of 302, 73% | 85 of 302, 52% | 51 of 302, 39% | 11 of 302, 14% | 0 of 302, 4.9% |
+  | for the choice, a loss of 6% | 265 of 297, 69% | 84 of 297, 44% | 48 of 297, 33% | 11 of 297, 9.7% | 0 of 297, 1.4% |
+  | for the lines, a loss of 5% | 229 of 273, 84% | 48 of 273, 69% | 29 of 273, 60% | 14 of 273, 36% | 0 of 273, 5.0% |
+  | for the lines, a loss of 6% | 231 of 272, 81% | 50 of 272, 67% | 28 of 272, 54% | 14 of 272, 27% | 0 of 272, 2.0% |
+- The highest are mixes in which 1% of the queries hold the whole loss, and most small draws hold none of these. nDCG's rule passes such a draw too, from 6 queries on, since the interval of no change is a point. The gate says in its last line that the documents are the same, and docs/GATE.md says how often a worse candidate gets through so
 - Result, what it costs, on the searches as they are. The first number of a cell is by the size that D105 had first, and the last by the one taken:
 
   | Search, k | Recall | Queries from which on no change passes | As good, 100 queries | As good, 300 queries | 5% better, 100 queries | 5% better, 300 queries |
@@ -1434,3 +1449,5 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | wands.hybrid, 20 | 0.12 | 387 | 0.0% | 7.7% | 0.8% | 99% |
   | wands.title, 10 | 0.06 | 587 | 0.0% | 0.6% | 0.0% | 28% |
   | wands.title, 20 | 0.12 | 406 | 0.0% | 5.0% | 0.4% | 96% |
+
+- How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`. At that number about half of the draws pass, and nearly all with a quarter more, so docs/GATE.md says to judge 70 divided by the Recall and 100 at least. On WANDS, whose Recall is below 0.13 at k 10 and 20, no query finds all that it has, and fewer do

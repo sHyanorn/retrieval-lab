@@ -1283,7 +1283,7 @@ func TestAnswersInAnotherOrder(t *testing.T) {
 
 // The answer to an _msearch holds the texts of its queries, which the report shows
 // without -queries. A text that two files have otherwise is an error that names
-// both, whether the qrels judge the query or not. A list of queries that changed
+// both, where the qrels judge the query. A list of queries that changed
 // after the serving run was recorded is the error for a query that it lacks, where
 // each answer went to a neighbour's query (D115).
 func TestQueriesSavedWithAnMsearch(t *testing.T) {
@@ -1297,8 +1297,8 @@ func TestQueriesSavedWithAnMsearch(t *testing.T) {
 	serving := msearch(`"q1": "red shoes", "q2": "tea", "q3": "lamp"`, "r1", "r2", "r3")
 	for name, c := range map[string]struct{ candidate, queries, want string }{
 		"the same texts":        {msearch(`"q1": "red shoes", "q2": "tea"`, "x", "r2"), `{"q2": "tea"}`, `gate: q1 "red shoes": relevant documents that fell: `},
-		"another text":          {msearch(`"q1": "red shoes", "q2": "green tea"`, "x", "r2"), "", `gate: query q2 is "tea" in BASE and "green tea" in CAND: its text changed after one of the two was written; record each run that has the old text again` + "\n"},
-		"another, not judged":   {msearch(`"q1": "red shoes", "q2": "tea", "q3": "lamps"`, "x", "r2", "r3"), "", `gate: query q3 is "lamp" in BASE and "lamps" in CAND: `},
+		"another text":          {msearch(`"q1": "red shoes", "q2": "green tea"`, "x", "r2"), "", `gate: query q2 is "tea" in BASE and "green tea" in CAND: its text changed after one of the two was written; record each run that has the old text again, or, if the candidate rewrites queries, save the text that the user typed in both` + "\n"},
+		"another, not judged":   {msearch(`"q1": "red shoes", "q2": "tea", "q3": "lamps"`, "x", "r2", "r3"), "", `gate: q1 "red shoes": relevant documents that fell: `},
 		"another in -queries":   {"q1 Q0 x 1 1 t\nq2 Q0 r2 1 1 t\n", `{"q1": "shoes"}`, `gate: query q1 is "shoes" in TEXT and "red shoes" in BASE: `},
 		"one out and one added": {msearch(`"q1": "red shoes", "q3": "lamp", "q4": "rug"`, "r1", "r3", "r4"), "", "gate: BASE lacks 1 queries of the qrels that CAND holds: q4; "},
 	} {

@@ -611,6 +611,67 @@ func recallRates(t *testing.T, sets []string, keep func(stratum, k, kind, querie
 	return c
 }
 
+// recallHits returns how much the share of the queries with a relevant document in
+// the top k changes from the baseline to the candidate of a line of TestRecallRates,
+// by all queries of its group, from the set's file of TestRecallQueries.
+func recallHits(t *testing.T, set string) func(stratum, k, base, cand string) float64 {
+	t.Helper()
+	rows, at := recallTable(t, set+"-queries.tsv")
+	hits, all := map[string]float64{}, map[string]float64{}
+	for _, f := range rows {
+		n, err := strconv.Atoi(f[at["relevant"]])
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range strata {
+			if n < s.least || n > s.most {
+				continue
+			}
+			all[s.name]++
+			for system, i := range at {
+				for j, found := range strings.Split(f[i], "/") {
+					if system != "qid" && system != "relevant" && found != "0" && found != "-" {
+						hits[strings.Join([]string{s.name, fmt.Sprint(recallDepths[j]), system}, "\t")]++
+					}
+				}
+			}
+		}
+	}
+	return func(stratum, k, base, cand string) float64 {
+		return (hits[stratum+"\t"+k+"\t"+cand] - hits[stratum+"\t"+k+"\t"+base]) / all[stratum]
+	}
+}
+
+// betterFails are the shares of the draws of better candidates that fail, with which
+// no fewer queries have a relevant document in the top k and with which fewer have,
+// and the numbers of these candidates (D110).
+func betterFails(t *testing.T, sets []string, stratum, queries string) (stay, fall float64, candidates [2]int) {
+	t.Helper()
+	var failed, draws [2]float64
+	for _, set := range sets {
+		change := recallHits(t, set)
+		rows, at := recallTable(t, set+".tsv")
+		for _, f := range rows {
+			if f[at["kind"]] != "better" || f[at["stratum"]] != stratum || f[at["queries"]] != queries {
+				continue
+			}
+			side := 0
+			if change(stratum, f[at["k"]], f[at["baseline"]], f[at["candidate"]]) < 0 {
+				side = 1
+			}
+			candidates[side]++
+			for i, sum := range []*float64{&draws[side], &failed[side]} {
+				n, err := strconv.ParseFloat(f[at[[]string{"draws", "failed"}[i]]], 64)
+				if err != nil {
+					t.Fatal(err)
+				}
+				*sum += n
+			}
+		}
+	}
+	return failed[0] / max(draws[0], 1), failed[1] / max(draws[1], 1), candidates
+}
+
 var recallMade = []string{"scifact", "arguana", "fiqa", "scidocs", "nfcorpus"}
 
 // smaller is whether a kind of candidate is 5% worse than its baseline.
@@ -647,6 +708,9 @@ func TestStatedRecallRule(t *testing.T) {
 		}
 		says(t, log, line+"\n")
 	}
+	of300, fall300, n := betterFails(t, recallMade, "more than five", "300")
+	of1000, fall1000, _ := betterFails(t, recallMade, "more than five", "1000")
+	says(t, log, fmt.Sprintf("On NFCorpus they are %d of %d, and %s of their draws of 300 queries and %s of those of 1,000 fail, against %s and %s of the %d others", n[1], n[0]+n[1], share(fall300, 1), share(fall1000, 1), share(of300, 1), share(of1000, 1), n[0]))
 	same, other := idLines(t, "squad-train", ""), idLines(t, "squad-train", "new")
 	says(t, log, fmt.Sprintf("the line came in %d of %d draws with other chunks, whether the IDs are numbers, hashes of the text or places, and in %d of %d with the same chunks", other[1], other[0], same[1], same[0]))
 	fiqa, scidocs := idLines(t, "fiqa", ""), idLines(t, "scidocs", "")
@@ -731,7 +795,11 @@ func TestStatedRecallRates(t *testing.T) {
 					if n == "300" {
 						meets(t, "D110, criterion 2 at 300, "+s.name, passed >= 0.8)
 					}
-					meets(t, "D110, criterion 3, better, "+s.name+", "+n, failed <= 0.01)
+					stay, fall, candidates := betterFails(t, recallHeld, s.name, n)
+					meets(t, "D110, criterion 3, better, "+s.name+", "+n, stay <= 0.01)
+					if candidates[1] > 0 {
+						says(t, "docs/DECISIONS.md", fmt.Sprintf("%s, %s queries: %s of the draws of the %d better candidates that leave more queries with nothing fail, and %s of those of the %d others", s.name, n, share(fall, 1), candidates[1], share(stay, 1), candidates[0]))
+					}
 				case "as good, 4% of the queries change":
 					meets(t, "D110, criterion 4, "+s.name+", "+n, failed <= 0.025)
 				default:

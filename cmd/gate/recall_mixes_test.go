@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"os"
+	"regexp"
 	"runtime"
 	"slices"
 	"sort"
@@ -339,4 +340,123 @@ func TestLinesOfOneCandidate(t *testing.T) {
 	}
 	says(t, "docs/DECISIONS.md", fmt.Sprintf("its highest value is %s for T = 5%% and %s for T = 6%% (`TestLinesOfOneCandidate`)", peaks[0], peaks[1]))
 	says(t, "docs/GATE.md", fmt.Sprintf("one that loses just the accepted 5%% passes in %s of the tries at the worst number of queries, about 1 in 15, and one that loses 6%% in %s", peaks[0], peaks[1]))
+}
+
+// mixCase is a line of TestRecallMixes, with the share of its draws that pass: of
+// those that decide, where the first are above the line.
+type mixCase struct {
+	name, k, way, loss, queries string
+	mean, passed                float64
+}
+
+func readMixes(t *testing.T, set string) []mixCase {
+	t.Helper()
+	rows, at := recallTable(t, "mixes-"+set+".tsv")
+	var out []mixCase
+	for _, f := range rows {
+		var n [4]float64
+		for i := range n {
+			var err error
+			if n[i], err = strconv.ParseFloat(f[at["draws"]+i], 64); err != nil {
+				t.Fatal(err)
+			}
+		}
+		c := mixCase{f[at["queries_of"]] + "\t" + f[at["and_of"]], f[at["k"]], f[at["way"]], f[at["loss"]], f[at["queries"]], 0, n[1] / n[0]}
+		if n[2] > 0 {
+			c.passed = n[3] / n[2]
+		}
+		var err error
+		if c.mean, err = strconv.ParseFloat(f[at["mean"]], 64); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// The mix on which D113 misses its line: how much of all that is found its queries
+// with one relevant document hold, and how many draws hold none that was answered.
+func TestStatedMissedMix(t *testing.T) {
+	_, queries := pools(t, "held", 0)
+	pool := queries["1% quora.bm25\tdbpedia-entity.bm25"]
+	of := meanOf(pool, func(q mixed) float64 {
+		if q.relevant == 1 {
+			return q.recall()
+		}
+		return 0
+	})
+	none := share(math.Pow(1-of, 300), 1) // a query with one that was answered has the Recall 1
+	says(t, "docs/DECISIONS.md", fmt.Sprintf("those few hold %.0f%% of all that is found at k 10, and the candidate loses nearly each of them. Of the draws of 300 queries %s hold none that was answered", 100*of/meanOf(pool, mixed.recall), none))
+	for _, c := range readMixes(t, "held") {
+		if c.name == "1% quora.bm25\tdbpedia-entity.bm25" && c.k == "10" && c.way == "one" && c.loss == "0.06" && c.queries == "300" {
+			says(t, "docs/GATE.md", fmt.Sprintf("passes in %s of the tries of 300 queries, since %s of them hold none", share(c.passed, 1), none))
+		}
+	}
+}
+
+// TestStatedRecallMixes holds the result of D113 to its counts, and those of the
+// data for its lines to the lines.
+func TestStatedRecallMixes(t *testing.T) {
+	const log = "docs/DECISIONS.md"
+	lined := map[string]bool{}
+	for _, way := range mixWays {
+		lined[way.name] = way.lined
+	}
+	for set := range mixSources {
+		cases := readMixes(t, set)
+		var said []any
+		for _, loss := range []float64{0.05, 0.06} {
+			n, over, most := 0, 0, 0.0
+			for _, c := range cases {
+				if lined[c.way] && c.loss == fmt.Sprint(loss) {
+					n, most = n+1, max(most, c.passed)
+					if c.passed > singleLine[loss] {
+						over++
+					}
+				}
+			}
+			if set == "held" {
+				meets(t, fmt.Sprintf("D113, a loss of %g", loss), over == 0)
+			}
+			said = append(said, over, n, share(most, 1))
+		}
+		says(t, log, map[string]string{"made": "On the data for the choice", "held": "On the data for the lines"}[set]+
+			fmt.Sprintf(" %d of the %d cases with a loss of 5%% are above the line, the highest with %s, and %d of the %d with a loss of 6%%, the highest with %s", said...))
+		if set == "made" {
+			most := 0.0
+			for _, c := range cases {
+				if !lined[c.way] && slices.Contains([]string{"0.05", "0.06"}, c.loss) {
+					most = max(most, c.passed)
+				}
+			}
+			says(t, log, fmt.Sprintf("The ways without a line pass in up to %s of the draws", share(most, 1)))
+		}
+		// What the size costs, on the searches as they are. The second number of a
+		// cell is of the rule taken, and the first is of the one before.
+		for _, s := range mixSources[set].whole {
+			for _, k := range []string{"10", "20"} {
+				passed, first, mean := map[string]string{}, "", 0.0
+				for _, c := range cases {
+					if c.name != s.set+"."+s.system+"\t-" || c.k != k {
+						continue
+					}
+					passed[c.way+c.queries], mean = share(c.passed, 1), c.mean
+					if !slices.Contains([]string{"50", "100", "150", "300", "1000"}, c.queries) {
+						first = c.queries
+					}
+				}
+				before := `([^ ,|]+, )?`
+				if set == "made" {
+					before = `[^ ,|]+, `
+				}
+				row := fmt.Sprintf(`\| %s\.%s, %s \| %.2f \|`, s.set, s.system, k, mean)
+				for _, now := range []string{first, passed["even100"], passed["even300"], passed["better100"], passed["better300"]} {
+					row += " " + before + regexp.QuoteMeta(now) + ` \|`
+				}
+				if !regexp.MustCompile(row).Match(document(t, log)) {
+					t.Errorf("%s has no line %s", log, row)
+				}
+			}
+		}
+	}
 }

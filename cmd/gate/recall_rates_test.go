@@ -740,9 +740,9 @@ func idLines(t *testing.T, set, chunks string) [2]int {
 // recallHeld are the sets that had no part in the rule (D110).
 var recallHeld = []string{"nq", "wands", "esci"}
 
-// missedRecall are the criteria of D108 to D111 that the counts miss, which
+// missedRecall are the criteria of D108 to D113 that the counts miss, which
 // docs/GATE.md and docs/DECISIONS.md name.
-var missedRecall = map[string]bool{"D110, criterion 4, two to five, 1000": true}
+var missedRecall = map[string]bool{"D110, criterion 4, two to five, 1000": true, "D113, a loss of 0.06": true}
 
 // meets requires a registered criterion to be met, or to be one of missedRecall.
 func meets(t *testing.T, criterion string, met bool) {

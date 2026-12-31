@@ -19,14 +19,14 @@ For RAG you need questions, and for each the words of your documents that answer
  "q2": {"question": "Who pays for sending it back?", "quotes": ["we pay the return", "returns are free"]}}
 ```
 
-Ask both searches every question. Save the passages that each finds, the best first, as `serving.json` and `candidate.json`, and at least as many as go into its prompt. `"q2": []` says that nothing was found:
+Ask both searches every question. Save the passages that go into each prompt, all of them and no others, the best first, as `serving.json` and `candidate.json`. `"q2": []` says that nothing was found:
 
 ```json
 {"q1": [{"id": "returns-2", "text": "You can return a bag within 30 days of delivery."}, {"id": "bags-7", "text": "Our bags are made of wool."}],
  "q2": []}
 ```
 
-This Python writes the three files of the gate. Write into `PROMPT` how many passages each search puts into the prompt. Only these are judged, and one of them that holds a quote is the document `answer`, the only right one. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
+This Python writes the files of the gate. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
 
 Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`. It stops at quotes that are no list, at one without a letter or digit, and at passages of a question that share an ID:
 
@@ -35,7 +35,7 @@ import json
 import re
 import sys
 
-PROMPT = {"serving": 5, "candidate": 5}  # how many passages go into the prompt
+PROMPT = {"serving": 5, "candidate": 5}  # the most passages that go into the prompt
 LETTER = r"[^\W\u0e00-\U0010ffff]"  # or a digit, of a script with spaces between its words
 
 
@@ -65,9 +65,11 @@ write("qrels.json", {q: {"answer": 1} for q in questions})
 for name, n in PROMPT.items():
     with open(name + ".json", encoding="utf-8") as f:
         found = json.load(f)
+    if (most := max(len(found[q]) for q in questions)) != n:
+        sys.exit(f"{name}.json has up to {most} passages for a question, and PROMPT says {n}: save the passages that go into the prompt and no others, and write their number into PROMPT")
     run = {}
     for q, question in questions.items():
-        passages = found[q][:n]
+        passages = found[q]
         ids = [p["id"] for p in passages] + [f"empty-{i + 1}" for i in range(n, max(PROMPT.values())) if passages]
         if len({*ids, "answer"}) <= len(ids):
             sys.exit(f'{name}.json, {q}: every passage needs an ID of its own, other than "answer", such as its document\'s with a number')
@@ -76,23 +78,24 @@ for name, n in PROMPT.items():
         run[q] = {"answer" if x == answer else x: -i for i, x in enumerate(ids)}
     write(name + "-run.json", run)
     print(f"{name}: questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none")
-print(f"judge with -metric recall@{max(PROMPT.values())}")
+with open("metric.txt", "w", encoding="utf-8") as f:
+    f.write(f"recall@{max(PROMPT.values())}")
 ```
 
-Judge at the depth that its last line names, the larger number of `PROMPT`. At a smaller one the gate leaves out the last passages of the prompt and does not say so:
+`metric.txt` holds the depth to judge at, the larger number of `PROMPT`, such as `recall@5`:
 
 ```bash
-gate -metric recall@5 -qrels qrels.json -baseline serving-run.json -candidate candidate-run.json -out report.json
+gate -metric "$(cat metric.txt)" -qrels qrels.json -baseline serving-run.json -candidate candidate-run.json -out report.json
 ```
 
 - **The files stay right when you cut the documents in another way,** since they judge the answer and not the passage. Qrels that name passages do not: after such a change they name others, or none.
-- **A search that saved fewer passages than `PROMPT` says,** for all or most questions, stops the gate, which takes the run for one that was cut. If its prompt takes fewer on purpose, write that number into `PROMPT`. The number in the error counts the made-up passages too.
+- **In a CI job,** run the Python and then this command, in the step `Gate` of [the workflow](GATE.md#in-ci) and with its `2> summary.txt`. Do not write the depth there, or it stays when `PROMPT` changes.
 - **`answer from place 2 to none` in the summary** says that the answer is not in the candidate's prompt any more. The search may still find it further down.
 - **Any passage with a quote is called `answer`,** so where the gate says that every query holds the same documents, one such passage may have taken the place of another. No answer is lost by that.
 - **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning.
 - **Copy the quotes from the text that your search holds.** The source of a page can have marks between the words that the passages lack, or the other way round, and the quote is then found in none.
 - **Write 100 questions or more,** in the words of those who ask. [How often each verdict comes](GATE.md#recall-in-place-of-ndcg) says what more of them bring. Leave out those that your documents do not answer.
-- **Read the passages of the questions that the Python names,** for both searches. None of those in the prompt holds a quote, and some hold the answer in other words. Add these words to the quotes and run the Python again. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
+- **Read the passages of the questions that the Python names,** for both searches. None of these passages holds a quote, and some hold the answer in other words. Add these words to the quotes and run the Python again. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
 
 ## Convert a JSON or CSV file
 

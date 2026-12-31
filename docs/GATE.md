@@ -65,6 +65,14 @@ The candidate fails when any of these holds, with the default flags:
 
 A failure by rule 2 or 3 becomes `cannot tell` where it may come from [documents that nobody has judged](#documents-that-nobody-has-judged). Rules 1 and 4 fail the candidate in any case.
 
+**A search that failed and is written as `none` can pass.** The query then scores 0, and a few of these are less than the accepted loss. Here the candidate is the serving run, the hybrid search on NQ, but for the searches that failed. It passes in these shares of the tries, and passed in the second ones by the rule of gate-v0.6.0, which failed it for a single such query that had scored 0.5 or more ([D112](DECISIONS.md)):
+
+| Searches that failed | 100 queries | 300 queries |
+|---|---|---|
+| 1% | 73%, 60% | 91%, 23% |
+| 2% | 52%, 37% | 53%, 4.5% |
+| 5% | 13%, 7.9% | 1.2%, 0.0% |
+
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
 The sign test needs six large drops to fail a candidate, so five against no gain are left to the mean. Where the loss of a single query matters, give `-must`, or `-max-drops`, which also [stops many gains](#over-many-releases). `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.

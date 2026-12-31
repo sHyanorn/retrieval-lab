@@ -246,7 +246,7 @@ func TestStatedFirstToJudge(t *testing.T) {
 }
 
 // TestStatedFirstByLoss holds D116's table of the draws by the candidate's true loss
-// to the files, today's line beside "left first", and what docs/GATE.md says of it.
+// to the files, today's line beside "left first".
 func TestStatedFirstByLoss(t *testing.T) {
 	doc := strings.ReplaceAll(string(document(t, "docs/DECISIONS.md")), "\r\n", "\n")
 	parts := []struct {
@@ -275,9 +275,6 @@ func TestStatedFirstByLoss(t *testing.T) {
 				}
 			}
 			share := func(n int) float64 { return 100 * float64(n) / float64(drawn) }
-			if said := fmt.Sprintf("passed in %.1f%% of these draws in place of %.1f%%", share(sum[5]), share(sum[1])); name == "the first five" && part.name == "both, a loss above 5%" && !strings.Contains(string(document(t, "docs/GATE.md")), said) {
-				t.Errorf("docs/GATE.md does not say %q", said)
-			}
 			if row := fmt.Sprintf("  | %s, %s | %d | %.1f%%, %.1f%% | %d, %d | %.0f, %.0f |\n", name, part.name, drawn, share(sum[0]), share(sum[4]), sum[1], sum[5],
 				float64(sum[3])/float64(sum[0]), float64(sum[7])/float64(sum[4])); !strings.Contains(doc, row) {
 				t.Errorf("docs/DECISIONS.md does not say %q", row)

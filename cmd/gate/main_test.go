@@ -2532,6 +2532,70 @@ func TestQueriesTheQrelsLack(t *testing.T) {
 	}
 }
 
+// A run is cut at the number of documents that a fifth of its queries or more have
+// exactly, where no more of them have more. A search that finds 1 document for 3 of
+// 10 queries is not cut at 1, nor one with uneven numbers anywhere, though 3 of its
+// 30 queries have 12 by chance (D119).
+func TestDepthThatARunIsCutAt(t *testing.T) {
+	// numbers has the queries' numbers of documents as pairs of a number and how
+	// many queries have it, and then the numbers from from to to, one query each.
+	numbers := func(from, to int, pairs ...int) []int {
+		var out []int
+		for i := 0; i < len(pairs); i += 2 {
+			out = append(out, slices.Repeat([]int{pairs[i]}, pairs[i+1])...)
+		}
+		for n := from; n <= to; n++ {
+			out = append(out, n)
+		}
+		slices.Sort(out)
+		return out
+	}
+	for name, c := range map[string]struct {
+		depths []int
+		want   int
+	}{
+		"1 for 30%, 10 for 20%":           {numbers(1, 0, 1, 30, 2, 15, 3, 12, 5, 13, 7, 10, 10, 20), 10},
+		"3 to 9 for 55%, 10 for the rest": {numbers(1, 0, 3, 8, 4, 8, 5, 8, 6, 8, 7, 8, 8, 8, 9, 7, 10, 45), 10},
+		"100 for one, 10 for the rest":    {numbers(1, 0, 10, 29, 100, 1), 10},
+		"10 for the old, 100 for the new": {numbers(1, 0, 10, 60, 100, 40), 10},
+		"uneven":                          {numbers(3, 100), 0},
+		"uneven, 3 of 30 alike by chance": {numbers(1, 24, 12, 2, 30, 3, 40, 1), 0},
+		"10 for each of 10 queries":       {numbers(1, 0, 10, 10), 10},
+		"few, below k":                    {numbers(1, 0, 1, 12, 2, 10, 5, 8), 5},
+		"10 for each of 9 queries":        {numbers(1, 0, 10, 9), 0},
+	} {
+		if got := cutAt(c.depths, 10); got != c.want {
+			t.Errorf("%s: cut at %d, want %d", name, got, c.want)
+		}
+	}
+}
+
+// D119 says what scripts/gate-cuts.py counted: the pairs of runs, the errors by
+// the gate's way to see a cut and by the other, and the silent wrong ones.
+func TestStatedCuts(t *testing.T) {
+	var uncut, cut [5]int
+	for _, f := range table(t, "cuts.tsv") {
+		sum := &cut
+		if slices.Contains([]string{"few", "uneven", "strict"}, f[0]) {
+			sum = &uncut
+		}
+		for i := range sum {
+			sum[i] += count(t, f[2+i])
+		}
+	}
+	doc := string(document(t, "docs/DECISIONS.md"))
+	for _, want := range []string{
+		fmt.Sprintf("On %d pairs of runs that nothing cut this way gives %d errors and the other %d,", uncut[0], uncut[1], uncut[2]),
+		fmt.Sprintf("On %d pairs with a run cut at 10 documents", cut[0]),
+		fmt.Sprintf("this way gives %d errors and leaves %d pairs without a word", cut[1], cut[3]),
+		fmt.Sprintf("The other gives %d and leaves %d\n", cut[2], cut[4]),
+	} {
+		if !strings.Contains(strings.ReplaceAll(doc, "\r\n", "\n"), want) {
+			t.Errorf("docs/DECISIONS.md does not say %q", want)
+		}
+	}
+}
+
 // Runs that were saved to different depths can hold other documents in their top 10
 // where scores are equal. Here every document of a query but the first has one score,
 // and the relevant r has the lowest ID, so it is in the top 10 of a run with 10
@@ -2567,11 +2631,17 @@ func TestRunsSavedToDifferentDepths(t *testing.T) {
 	but := func(few, of, rest int) func(int) int { // of for the first few queries
 		return func(i int) int { return map[bool]int{true: of, false: rest}[i <= few] }
 	}
+	few := func(most, top int) func(int) int { // most for the most part, 2 for the others and top for one
+		return func(i int) int { return map[bool]int{true: top, false: but(12, most, 2)(i)}[i == n] }
+	}
 	turns := func(run string, n int, was, is string) string {
 		return fmt.Sprintf("gate: %s is cut at %d documents a query where another run holds more, and the verdict turns on that: %q as they are, %q with the first %[2]d of each; documents with equal scores change places where a run holds more of them, so save as many in every run, or only the first %[2]d of each\n", run, n, was, is)
 	}
-	below := func(b, c, k int, longer, as string) string {
-		return fmt.Sprintf("gate: a typical query has %d documents in the baseline run and %d in the candidate run, and -k is %d: what the %s lists below place %d counts as a %s; save at least %[3]d in both, or give -k %[5]d, unless the shorter is all that its search finds\n", b, c, k, longer, min(b, c), as)
+	below := func(short string, n int, long string, most, k int, as string) string {
+		return fmt.Sprintf("gate: the %s run was cut at %d documents a query, the %s run has up to %d, and -k is %d: what the %[3]s run lists below place %[2]d counts as a %[6]s; save at least %[5]d in both, or give -k %[2]d, unless the shorter is all that its search finds\n", short, n, long, most, k, as)
+	}
+	short := func(n, most int) string {
+		return fmt.Sprintf("gate: REBUILD was cut at %d documents a query, below -k 10, and BASE has up to %d, though both are of one search: what it lacks would count as a loss that a rebuild makes and that the candidate may make too; save as many in both\n", n, most)
 	}
 	const moves = "gate: CAND is cut at 10 documents a query where another run holds more, which moves the scores and not the verdict; documents with equal scores change places where a run holds more of them: save as many in every run, or only the first 10 of each\n"
 	for name, c := range map[string]struct {
@@ -2590,13 +2660,17 @@ func TestRunsSavedToDifferentDepths(t *testing.T) {
 		"uneven numbers":                       {saved(n, all(30)), saved(n/2, func(i int) int { return 10 + i - min(i, 5) }), "", 10, 0, ""},
 		"10 for fewer than a fifth":            {saved(n, all(30)), saved(n/2, func(i int) int { return map[bool]int{true: 10, false: 3 + i%7}[i <= 3] }), "", 10, 0, ""},
 		"one depth":                            {saved(n, all(30)), saved(n/2, all(30)), "", 10, 0, ""},
-		"below -k, the baseline shorter":       {saved(n, all(10)), saved(n, all(30)), "", 25, 2, below(10, 30, 25, "candidate", "gain")},
-		"below -k, the candidate shorter":      {saved(n, all(30)), saved(n, all(8)), "", 10, 0, below(30, 8, 10, "baseline", "loss")},
-		"below -k in both":                     {saved(n, all(4)), saved(n, all(8)), "", 10, 2, below(4, 8, 10, "candidate", "gain")},
+		"below -k, the baseline shorter":       {saved(n, all(10)), saved(n, all(30)), "", 25, 2, below("baseline", 10, "candidate", 30, 25, "gain")},
+		"below -k, the candidate shorter":      {saved(n, all(30)), saved(n, all(8)), "", 10, 0, below("candidate", 8, "baseline", 30, 10, "loss")},
+		"below -k, the longer uneven":          {saved(n, all(8)), saved(n, func(i int) int { return 9 + i }), "", 10, 2, below("baseline", 8, "candidate", 29, 10, "gain")},
+		"below -k in both":                     {saved(n, all(4)), saved(n, all(8)), "", 10, 2, below("baseline", 4, "candidate", 8, 10, "gain")},
 		"below -k, one depth":                  {saved(n, all(8)), saved(n, all(8)), "", 10, 0, ""},
-		"a rebuild cut below -k":               {saved(n, all(30)), saved(n, all(30)), saved(n, all(8)), 10, 1, "gate: REBUILD is cut at 8 documents a query, below -k 10, and BASE is not, though both are of one search: "},
+		"a rebuild cut below -k":               {saved(n, all(30)), saved(n, all(30)), saved(n, all(8)), 10, 1, short(8, 30)},
+		"a rebuild cut, the baseline uneven":   {saved(n, func(i int) int { return 20 + i }), saved(n, all(30)), saved(n, all(8)), 10, 1, short(8, 40)},
+		"a rebuild cut, both below -k":         {saved(n, all(8)), saved(n, all(8)), saved(n, all(5)), 10, 1, short(5, 8)},
 		"a rebuild cut at -k":                  {saved(n, all(30)), saved(n, all(30)), saved(n, all(10)), 10, 0, strings.Replace(moves, "CAND", "REBUILD", 1)},
-		"a rebuild of a search that finds few": {saved(n, all(8)), saved(n, all(8)), saved(n, all(7)), 10, 0, ""},
+		"a rebuild of a search that finds few": {saved(n, few(3, 7)), saved(n, few(3, 7)), saved(n, few(4, 6)), 10, 0, ""},
+		"a rebuild that lacks a second find":   {saved(n, but(2, 3, 1)), saved(n, but(2, 3, 1)), saved(n, all(1)), 10, 0, ""},
 	} {
 		f := files(t, map[string]string{"qrels": judged, "baseline": c.baseline, "candidate": c.candidate, "rebuild": c.rebuild})
 		extra := []string{"-k", strconv.Itoa(c.k)}
@@ -2605,7 +2679,7 @@ func TestRunsSavedToDifferentDepths(t *testing.T) {
 		}
 		code, _, summary := gateRun(t, f, extra...)
 		want := strings.NewReplacer("BASE", f["baseline"], "CAND", f["candidate"], "REBUILD", f["rebuild"]).Replace(c.want)
-		if code != c.code || !strings.Contains(summary, want) || want == "" && regexp.MustCompile("typical query|is cut at").MatchString(summary) {
+		if code != c.code || !strings.Contains(summary, want) || want == "" && regexp.MustCompile(" (is|was) cut at ").MatchString(summary) {
 			t.Errorf("%s: exit %d, want %d and %q\n%s", name, code, c.code, want, summary)
 		}
 	}

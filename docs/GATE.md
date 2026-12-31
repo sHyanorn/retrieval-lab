@@ -67,15 +67,7 @@ With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds
 
 The sign test needs six large drops to fail a candidate, so five against no gain are left to the mean. Where the loss of a single query matters, give `-must`, or `-max-drops`, which also [stops many gains](#over-many-releases). `-max-drops 0` is the default rule of gate-v0.1.0, which failed a candidate on a single query that loses 0.5 or more.
 
-[D082](DECISIONS.md) compares the rule of 0 drops with the sign test on 426 pairs of runs of this repository's own systems: every ordered pair of two systems on one dataset, first stages included, so each two runs in both directions. The second run of a pair is better or worse when the interval of rule 3 lies above or below 0:
-
-| Second run | Pairs | Fail with `-max-drops 0` | Fail by default |
-|---|---|---|---|
-| better on the mean | 180 | 109 | 1 |
-| undecided | 66 | 37 | 3 |
-| worse on the mean | 180 | 180 | 180 |
-
-Rule 3 nearly defines the worse pairs, so their count shows little of rule 2: the sign test alone fails 85 of them, and the rule of 0 drops alone 142. [D066](DECISIONS.md) has the reasons for the other rules.
+Of 180 pairs of this repository's own runs in which the second is better on the mean, `-max-drops 0` fails 109 and the default 1. Both fail all 180 in which it is worse ([D082](DECISIONS.md)). [D066](DECISIONS.md) has the reasons for the other rules.
 
 ## What a pass takes
 
@@ -105,7 +97,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 ## Documents that nobody has judged
 
-**When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average. And where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries. In draws from five public collections where the queries could not tell at first, a better candidate then took a third of the judgements for each right verdict that more queries took. One that loses more than 5% took about as many, and passed in 1.7% of these draws in place of 0.2%: documents that only the candidate found had counted as not relevant, which held back the better ones too ([D116](DECISIONS.md)).
+**When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average. And where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries. In draws from five public collections where the queries could not tell at first, a better candidate then took a third of the judgements for each right verdict that more queries took. One that loses more than 5% took about as many ([D116](DECISIONS.md)).
 
 **What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, those that are not relevant with the grade 0, and run the same command again, until the list is empty or the verdict is another. With the relevant ones alone added, a bad candidate stays at `cannot tell`.
 

@@ -708,7 +708,8 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
 // nDCG@k in the order of the query IDs, the same on judged documents only, its
-// unjudged share, the number of documents that it is cut at, and the most of a query.
+// unjudged share, the number of documents that it is cut at, or 0, and the most of a
+// query.
 // own is what its top k comes from: the documents in the order of the run, by score
 // and then by place, down to the last with the score of place k.
 type scored struct {
@@ -742,17 +743,18 @@ func (s scored) first(n int, qids []string, qrels eval.Qrels, k int) scored {
 
 // cutAt returns the number of documents a query that a run was cut at when it was
 // saved, from the sorted numbers that its queries have, or 0: a fifth of the queries
-// or more, 2 at least, have exactly as many, and no more of them have more. A search that finds
+// or more have exactly as many, and no more of them have more. Fewer than 10 queries
+// do not show it. A search that finds
 // fewer for the rest is cut there too. Of two such numbers it is the least from k up,
 // or else the highest below k (D119).
 func cutAt(depths []int, k int) int {
 	at := 0
-	for i := 0; i < len(depths) && at < k; {
+	for i := 0; i < len(depths) && at < k && len(depths) >= 10; {
 		more := len(depths) - i
 		for i < len(depths) && depths[i] == depths[len(depths)-more] {
 			i++
 		}
-		if same := more - (len(depths) - i); same > 1 && 5*same >= len(depths) && len(depths)-i <= same {
+		if same := more - (len(depths) - i); 5*same >= len(depths) && len(depths)-i <= same {
 			at = depths[i-1]
 		}
 	}
@@ -764,27 +766,26 @@ func cutAt(depths []int, k int) int {
 // more of them, so where one is cut at fewer than another holds, first judges them
 // again with the first n of each. Another verdict is an error. Below k a cut takes
 // documents out of a top k. A search may also find that few, so there the note says
-// what the difference does, and only a rebuild of a search that finds more is an
-// error (D119).
+// what the difference does. Only a rebuild with no more for any query is an error,
+// where the search finds more, unless the serving run has mostly as many (D119).
 func depthNote(rep report, runs []scored, paths []string, k int, first func(n int) report) (string, error) {
 	last := len(runs) - 1
 	short, most := 0, 0
 	for i, run := range runs {
-		if 0 < i && i < last && 0 < run.cut && run.cut < k && runs[0].cut >= k {
-			return "", fmt.Errorf("%s is cut at %d documents a query, below -k %d, and %s is not, though both are of one search: what it lacks would count as a loss that a rebuild makes and that the candidate may make too; save as many in both", paths[i], run.cut, k, paths[0])
+		if 0 < i && i < last && 0 < run.cut && run.cut < k && run.most == run.cut && runs[0].cut != run.cut && runs[0].most > run.cut {
+			return "", fmt.Errorf("%s was cut at %d documents a query, below -k %d, and %s has up to %d, though both are of one search: what it lacks would count as a loss that a rebuild makes and that the candidate may make too; save as many in both", paths[i], run.cut, k, paths[0], runs[0].most)
 		}
 		if run.cut >= k && (runs[short].cut < k || run.cut < runs[short].cut) {
 			short = i
 		}
 		most = max(most, run.most)
 	}
-	b, c := runs[0].cut, runs[last].cut
-	if n := min(b, c); 0 < n && n < k && b != c {
-		longer, as := "candidate", "gain"
-		if c < b {
-			longer, as = "baseline", "loss"
-		}
-		return fmt.Sprintf("a typical query has %d documents in the baseline run and %d in the candidate run, and -k is %d: what the %s lists below place %d counts as a %s; save at least %d in both, or give -k %d, unless the shorter is all that its search finds", b, c, k, longer, n, as, k, n), nil
+	less, more, name, other, as := runs[0], runs[last], "baseline", "candidate", "gain"
+	if less.cut == 0 || 0 < more.cut && more.cut < less.cut {
+		less, more, name, other, as = more, less, other, name, "loss"
+	}
+	if n := less.cut; 0 < n && n < k && n != more.cut && more.most > n {
+		return fmt.Sprintf("the %s run was cut at %d documents a query, the %s run has up to %d, and -k is %d: what the %[3]s run lists below place %[2]d counts as a %[6]s; save at least %[5]d in both, or give -k %[2]d, unless the shorter is all that its search finds", name, n, other, more.most, k, as), nil
 	}
 	n := runs[short].cut
 	if n < k || most <= n {

@@ -375,6 +375,7 @@ type report struct {
 	known, lost      int          // with ToJudge, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 	empty            string       // the queries that the candidate answers with nothing and the baseline did not, for the end of the verdict's line
+	same             bool         // whether every query has the same documents in both top k, whatever their order, for the summary alone
 	opt              options      // for the summary alone
 	recall           recallNotes  // with -metric, for the summary alone
 }
@@ -382,15 +383,13 @@ type report struct {
 // recallNotes are what a reader of Recall@k has to know beside it: the highest
 // mean that the qrels allow, and how many queries hold it below 1, since they have
 // no relevant document or more than k of them; how many queries each run answers
-// with fewer than k documents; whether every query has the same documents in both
-// top k, whatever their order; and otherIDs, the line on document IDs that may
-// have changed, or "" (D107, D108).
+// with fewer than k documents; and otherIDs, the line on document IDs that may have
+// changed, or "" (D107, D108).
 type recallNotes struct {
 	most          float64
 	without, over int
 	short         [2]int
 	otherIDs      string
-	same          bool
 }
 
 // paths is a flag that may be given more than once.
@@ -716,6 +715,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
+	rep.same = !slices.ContainsFunc(qids, func(qid string) bool { return !sameDocuments(base.top[qid], cand.top[qid]) })
 	if opt.metric != "" {
 		rep.recall = recallNotes{short: [2]int{base.short, cand.short}, otherIDs: otherIDs(rep.summary, base.top, cand.top, opt.k)}
 		for _, qid := range qids {
@@ -733,8 +733,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		// The same documents are a fact, which takes no more queries than nDCG's
 		// interval of no change does.
-		rep.recall.same = !slices.ContainsFunc(qids, func(qid string) bool { return !sameDocuments(base.top[qid], cand.top[qid]) })
-		if rep.recall.same && rep.Verdict == cannotTell && !tooFew(rep.Queries, level) {
+		if rep.same && rep.Verdict == cannotTell && !tooFew(rep.Queries, level) {
 			rep.Verdict, rep.Pass, rep.MoreQueries = pass, true, 0
 		}
 	}
@@ -1793,7 +1792,8 @@ func summaryText(rep report) string {
 // nearly all where the search is broken, or the lower
 // end of the interval beside the accepted loss, and what more queries would do,
 // or for a pass the group whose interval starts lowest, where that is below the
-// whole's and below 0.
+// whole's and below 0, and what the queries leave open where none got another
+// document.
 func reason(rep report) string {
 	if n := len(rep.ToJudge); n > 0 {
 		first := "judge them"
@@ -1805,8 +1805,13 @@ func reason(rep report) string {
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
 	}
-	if rep.recall.same {
-		return fmt.Sprintf("the top %d of every query holds the same documents in both runs", rep.K)
+	same := ""
+	if rep.same { // of n queries none changed, which happens in 5% of the draws where this share of all does (D119)
+		same = fmt.Sprintf("the top %d of every query holds the same documents in both runs; with %d judged queries, up to %.1f%% of all queries may still get others (95%% confidence)", rep.K, rep.Queries, 100*(1-math.Pow(0.05, 1/float64(rep.Queries))))
+		if rep.Metric != "" {
+			return same
+		}
+		same = "; " + same
 	}
 	out := fmt.Sprintf("the average search changed by %+.4f, the 95%% interval reaches down to %+.4f, and a loss of at most %.4f is accepted (%s)", rep.Change, rep.Interval[0], rep.MaxLoss, rep.accepted)
 	if rep.Metric != "" { // near a Recall of 1 a small loss is a large share of the misses (D106)
@@ -1824,5 +1829,5 @@ func reason(rep report) string {
 			low, inGroup = g.Interval[0], fmt.Sprintf("; in group %s the interval reaches down to %+.4f", g.Name, g.Interval[0])
 		}
 	}
-	return out + inGroup
+	return out + inGroup + same
 }

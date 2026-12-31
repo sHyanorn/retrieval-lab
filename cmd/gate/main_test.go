@@ -207,7 +207,7 @@ func TestPassWhenNothingIsLost(t *testing.T) {
 	if rep.Queries != 6 || rep.Equal != 6 || rep.Change != 0 || rep.Interval != [2]float64{0, 0} {
 		t.Fatalf("got %+v", rep.summary)
 	}
-	if want := "gate: pass: the average search changed by +0.0000, the 95% interval reaches down to +0.0000, and a loss of at most 0.0500 is accepted (5% of 1.0000, the default of -max-loss)\n"; !strings.HasSuffix(summary, want) {
+	if want := "gate: pass: the average search changed by +0.0000, the 95% interval reaches down to +0.0000, and a loss of at most 0.0500 is accepted (5% of 1.0000, the default of -max-loss); the top 10 of every query holds the same documents in both runs; with 6 judged queries, up to 39.3% of all queries may still get others (95% confidence)\n"; !strings.HasSuffix(summary, want) {
 		t.Fatalf("summary:\n%s", summary)
 	}
 }

@@ -218,7 +218,7 @@ func TestTheSameDocuments(t *testing.T) {
 	few := func(text string) string { head, _, _ := strings.Cut(text, "q006 "); return head }
 	less := strings.Replace(base, "q001 Q0 x27 20 980 t\n", "", 1)
 	fewQrels := strings.Join(strings.SplitAfter(q, "\n")[:5], "")
-	const same = "gate: pass: the top 20 of every query holds the same documents in both runs\n"
+	const same = "gate: pass: the top 20 of every query holds the same documents in both runs; with 60 judged queries, up to 4.9% of all queries may still get others (95% confidence)\n"
 	for _, c := range []struct {
 		name, qrels, base, cand string
 		code                    int
@@ -237,6 +237,17 @@ func TestTheSameDocuments(t *testing.T) {
 			t.Errorf("%s: exit %d, want %d and %q, %d more queries\n%s", c.name, code, c.code, c.last, rep.MoreQueries, summary)
 		}
 	}
+	// docs/GATE.md, by the chance that none of n queries is among so many of all.
+	var upTo []any
+	for _, n := range []int{30, 100, 300} {
+		_, after, _ := strings.Cut(reason(report{K: 20, Metric: "recall@20", Verdict: pass, same: true, summary: summary{Queries: n}}), "up to ")
+		share, _, _ := strings.Cut(after, "%")
+		upTo = append(upTo, share, n)
+		if p, err := strconv.ParseFloat(share, 64); err != nil || math.Abs(math.Pow(1-p/100, float64(n))-0.05) > 0.01 {
+			t.Errorf("%d queries: %q, %v", n, after, err)
+		}
+	}
+	says(t, "docs/GATE.md", fmt.Sprintf("up to %s%% with %d judged queries, %s%% with %d and %s%% with %d", upTo...))
 }
 
 // A run that holds k documents for no query, or for a tenth of them while more than

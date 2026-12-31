@@ -688,11 +688,6 @@ func says(t *testing.T, path, text string) {
 // TestStatedRecallRule holds the numbers of D105 to the data that the rule was
 // made on.
 func TestStatedRecallRule(t *testing.T) {
-	for _, set := range recallMade {
-		if recallRates(t, []string{set}, func(_, _, kind, _ string) bool { return kind == "few" }).lines == 0 {
-			t.Skip(set + " is not counted again yet")
-		}
-	}
 	const log = "docs/DECISIONS.md"
 	for _, row := range []struct{ kind, name string }{
 		{"lost", "5% worse, one query in twenty loses all"}, {"holes", "5% worse, one document in twenty is gone"}, {"worse", "5% worse, part of the queries from a worse system"},
@@ -755,18 +750,28 @@ func meets(t *testing.T, criterion string, met bool) {
 	}
 }
 
+// TestStatedRecallIDs holds the counts of D108 to its criteria and its result to
+// them.
+func TestStatedRecallIDs(t *testing.T) {
+	var of []any
+	for _, kind := range chunkIDs {
+		c := idLines(t, "squad-dev", kind)
+		meets(t, "D108, criterion 1, "+kind, float64(c[1]) >= 0.95*float64(c[0]))
+		of = append(of, c[1], c[0])
+	}
+	same := idLines(t, "squad-dev", "")
+	meets(t, "D108, criterion 2", float64(same[1]) <= 0.01*float64(same[0]))
+	wands, esci := idLines(t, "wands", ""), idLines(t, "esci", "")
+	says(t, "docs/DECISIONS.md", fmt.Sprintf("the line came in %d of %d draws where the IDs are numbers, %d of %d where they are hashes of the text and %d of %d where they are places, and with the same chunks in %d of %d. It came in %d of %d on WANDS and %d of %d on ESCI",
+		append(of, same[1], same[0], wands[1], wands[0], esci[1], esci[0])...))
+}
+
 // TestStatedRecallRates holds the tables of docs/GATE.md and docs/DECISIONS.md to
 // the counts of D110, and these to its criteria.
 func TestStatedRecallRates(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(recallResults, "nq.tsv")); err != nil {
-		t.Skip("D108 and D110 are not measured yet")
+		t.Skip("D110 is not measured yet")
 	}
-	for _, kind := range chunkIDs {
-		c := idLines(t, "squad-dev", kind)
-		meets(t, "D108, criterion 1, "+kind, float64(c[1]) >= 0.95*float64(c[0]))
-	}
-	c := idLines(t, "squad-dev", "")
-	meets(t, "D108, criterion 2", float64(c[1]) <= 0.01*float64(c[0]))
 	for _, s := range strata {
 		of := func(kinds func(string) bool, n string) recallCount {
 			return recallRates(t, recallHeld, func(stratum, _, kind, queries string) bool {
@@ -819,9 +824,6 @@ func TestStatedRecallRates(t *testing.T) {
 // criteria of D100: the draws of 100 queries that fail with the rule on unjudged
 // documents, in the dataset where it does worst, after those that fail without it.
 func TestStatedRecallUnjudged(t *testing.T) {
-	if _, err := os.Stat(filepath.Join(recallResults, "unjudged-fiqa.tsv")); err != nil {
-		t.Skip("D109 is not measured yet")
-	}
 	for _, judged := range []string{"top", "given"} {
 		for _, k := range []string{"10", "20"} {
 			line := fmt.Sprintf("  | %s, %s |", map[string]string{"top": "the baseline's top k", "given": "as they are"}[judged], k)

@@ -1,0 +1,7 @@
+set	baseline_chunks	candidate_chunks	ids	qrels_of	k	queries	draws	said
+esci	-	-	-	-	10	30	1500	0
+esci	-	-	-	-	10	100	1500	0
+esci	-	-	-	-	10	300	1500	0
+esci	-	-	-	-	20	30	1500	0
+esci	-	-	-	-	20	100	1500	0
+esci	-	-	-	-	20	300	1500	0

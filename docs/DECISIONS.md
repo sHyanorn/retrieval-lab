@@ -1240,6 +1240,34 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Line 4: other passages are named, by the line of D108 or by the error for a run without a judged document, in at least 90% of the 36 runs with other IDs, and in none of the others
 - Line 5: the same search again passes in every collection
 - Amended 2026-12-31, before any case was run on this data: the case of one question lost and another found is new, the limit on the score leaves most questions short in place of half, and the same search passes with 30 questions too (D105)
+- Result, run once on 2026-12-31 by the code of 58d010c, in `results/gate-recall/cases.tsv`. All five lines are met. In line 1, 1 of the 68 runs with a true loss above 5% pass, and 0 of the 92 without a true loss fail, line 2. In line 4 other passages are named in 36 of 36 runs, and in 0 of the others. The one that passes is Packet switching with 30 questions, where the right passages of places 6 to 10 are lost. The article loses 5.5% by it, and the 30 questions drawn hold the same documents as before
+- Result, how many of the twelve collections pass, cannot tell, fail and are an error, with `-metric` and by nDCG@10 without it:
+
+  | Case | With `-metric` | nDCG@10 |
+  |---|---|---|
+  | the same search again | 12, 0, 0, 0 | 12, 0, 0, 0 |
+  | one question lost, another found | 7, 5, 0, 0 | 7, 5, 0, 0 |
+  | embeddings added to words | 2, 9, 1, 0 | 1, 6, 5, 0 |
+  | embeddings in place of words | 0, 6, 6, 0 | 0, 5, 7, 0 |
+  | words alone in place of both | 2, 9, 1, 0 | 6, 5, 1, 0 |
+  | words in place of embeddings | 7, 5, 0, 0 | 8, 4, 0, 0 |
+  | 5% of the passages missing | 2, 8, 2, 0 | 2, 7, 3, 0 |
+  | 20% of the passages missing | 0, 3, 9, 0 | 0, 1, 11, 0 |
+  | passages that overlap | 10, 2, 0, 0 | 11, 1, 0, 0 |
+  | longer passages, IDs by number | 0, 0, 12, 0 | 0, 0, 12, 0 |
+  | longer passages, IDs from the text | 0, 0, 0, 12 | 0, 0, 0, 12 |
+  | longer passages, the new ones judged | 0, 0, 0, 12 | 0, 0, 0, 12 |
+  | longer passages, answers judged | 3, 8, 1, 0 | 0, 7, 5, 0 |
+  | a run cut at 5 | 0, 0, 0, 12 | 6, 0, 6, 0 |
+  | a limit on the score | 0, 8, 4, 0 | 5, 1, 6, 0 |
+  | questions without an answer | 2, 10, 0, 0 | 1, 8, 3, 0 |
+  | passage and article both judged | 3, 9, 0, 0 | 1, 7, 4, 0 |
+  | another order of the first 100 | 12, 0, 0, 0 | 0, 0, 2, 10 |
+  | places 6 to 10 lost, the others first | 2, 5, 5, 0 | 12, 0, 0, 0 |
+  | names lost, the others found | 0, 1, 11, 0 | 0, 1, 11, 0 |
+  | a question of -must lost | 0, 0, 12, 0 | 0, 0, 12, 0 |
+
+- What follows: the case that Recall is for shows the difference. Where the right passages of places 6 to 10 are lost and all others rise to the first, nDCG@10 passes the candidate in all twelve collections, and Recall@10 in 2. Most changes of a search that moves many passages end with `cannot tell` at these sizes, which docs/GATE.md says
 - Reported: every verdict beside that of nDCG@10
 
 ## D112 A query for which the search found nothing scores 0, and only one that was not run fails a candidate, registered
@@ -1251,3 +1279,42 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Counted again for it: `TestVerdictRates` on WANDS, ESCI and the repository's runs, and `TestSeasonRates`, all with their draws as before. In them a system that found nothing now has the score 0 and no more
 - Criterion 1: on each of the three, at each number of queries, at most 2.5% of the draws of the candidates that lose more than 5% pass, D096's line for WANDS. Criterion 2: the second comparison of D097 still keeps back at least a quarter of the loss that ships at 100 queries, D093's line. If one is missed, nDCG keeps its old rule, and the project's owner is asked
 - Known before: D096, D097 and D093 were first counted without the rule on missing results, so the files of the repository's runs and of the seasons should come out as they were in c5d2829, and WANDS as it is. ESCI has not been counted so
+- Result, counted on 2026-12-31 by the code of 017d232. Both criteria are met, so nDCG takes the rule. The files of the repository's runs, `own.tsv`, and of the slides, `slides.tsv` and `even.tsv`, are those of c5d2829 byte for byte, `wands.tsv` is as it was, and the seasons without a change have D093's counts. The files with the old rule are in d4ec44f
+- Result, criterion 1: the draws of the candidates that lose more than 5% and pass, by the old rule and by the new one:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | WANDS, 8 pairs | 2.0%, 2.0% | 1.4%, 1.4% | 1.0%, 1.0% | 0.6%, 0.6% |
+  | ESCI, 7 pairs | 0.9%, 0.8% | 0.5%, 0.7% | 0.6%, 0.6% | 0.3%, 0.4% |
+  | The six datasets, 119 pairs | 1.1%, 1.2% | 0.6%, 0.6% | 0.3%, 0.3% | 0.1%, 0.1% |
+
+- Result, the candidates that gain more than 5% and fail, by the old rule and by the new one. This is what the change is for:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | WANDS, 8 pairs | 0.1%, 0.1% | 0.0%, 0.0% | 0.0%, 0.0% | 0.0%, 0.0% |
+  | ESCI, 7 pairs | 0.8%, 0.1% | 1.4%, 0.0% | 2.3%, 0.0% | 7.4%, 0.0% |
+  | The six datasets, 120 pairs | 0.1%, 0.1% | 0.0%, 0.0% | 0.0%, 0.0% | 0.1%, 0.1% |
+
+- Result, the three verdicts over all pairs, in place of D098's line and as in D096's first table:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | ESCI, 30 pairs | 19%, 74%, 7.9% | 28%, 60%, 12% | 40%, 42%, 18% | 56%, 17%, 27% |
+
+- Result, the seasons in which nothing changes, with a failure of 3,000, in D093 and now. By the old rule they were 658, 786, 945 and 1,107 without groups, and 679, 917, 1,192 and 1,439 with four:
+
+  | Judged queries | Without groups | With four groups |
+  |---|---|---|
+  | 25 | 625, 625 | 646, 646 |
+  | 50 | 742, 742 | 875, 875 |
+  | 100 | 864, 864 | 1,119, 1,119 |
+  | 300 | 904, 904 | 1,267, 1,267 |
+
+- Result, criterion 2: at 100 queries the second comparison keeps back 39% and 61% of the loss that ships without it, as before. Where each query changes once, the loss that ships, and the releases that change nothing and ship, are those of D097 but for its last line:
+
+  | Judged queries | Loss that ships against the last run, and against the first too | Releases that change nothing and ship |
+  |---|---|---|
+  | 300 | 0.0282 (65.3%), 0.0159 (36.9%) | 96%, 86% |
+
+- The second table of docs/GATE.md on judging again has 1.7%, 2.7% and 5.0% for ESCI, where 2.2%, 3.2% and 5.1% stood. The sentence on the number of `cannot tell` in the section of gate-v0.5.0 of CHANGELOG.md is of the rule of that version, and no test holds it to the new files

@@ -96,8 +96,8 @@ A candidate that no rule fails passes when the queries show that the average los
 | Data | Judged once | A second time, with the number of the line on top | After every 100 more, up to 1,000 |
 |---|---|---|---|
 | WANDS | 1.0% | 1.2% | 1.7% |
-| ESCI | 2.2% | 3.2% | 5.1% |
-| The repository's runs | 1.0% | 1.1% | 1.7% |
+| ESCI | 1.7% | 2.7% | 5.0% |
+| The repository's runs | 1.0% | 1.2% | 1.7% |
 
 **When one week has too few queries,** as the customers of a small shop, judge several weeks together: put the week before each query ID in every file, as in `2026-12-07/c42`, and join the qrels, the serving runs and the candidate runs of the weeks. Three things have to hold:
 
@@ -135,17 +135,17 @@ On ESCI:
 | True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
 |---|---|---|---|---|
 | a loss of more than 10% (5 pairs) | 0.3%, 66%, 33% | 0.2%, 46%, 54% | 0.1%, 24%, 76% | 0.0%, 2.1%, 98% |
-| a loss of 5% to 10% (2 pairs) | 2.5%, 85%, 13% | 1.5%, 78%, 21% | 1.8%, 62%, 36% | 1.1%, 23%, 76% |
-| a loss of less than 5% (8 pairs) | 9.6%, 85%, 5.8% | 13%, 78%, 8.3% | 19%, 68%, 13% | 32%, 38%, 30% |
-| a gain of up to 5% (8 pairs) | 21%, 77%, 1.4% | 35%, 63%, 1.4% | 54%, 45%, 1.4% | 86%, 11%, 2.4% |
-| a gain of more than 5% (7 pairs) | 43%, 57%, 0.8% | 64%, 35%, 1.4% | 85%, 13%, 2.3% | 92%, 0.2%, 7.4% |
+| a loss of 5% to 10% (2 pairs) | 2.0%, 87%, 11% | 2.0%, 80%, 18% | 1.9%, 67%, 31% | 1.4%, 26%, 72% |
+| a loss of less than 5% (8 pairs) | 10%, 85%, 5.0% | 14%, 80%, 6.6% | 20%, 70%, 10% | 35%, 42%, 23% |
+| a gain of up to 5% (8 pairs) | 21%, 77%, 1.3% | 35%, 64%, 1.0% | 55%, 45%, 0.7% | 87%, 12%, 0.6% |
+| a gain of more than 5% (7 pairs) | 43%, 57%, 0.1% | 64%, 36%, 0.0% | 86%, 14%, 0.0% | 100%, 0.2%, 0.0% |
 
 On the repository's runs:
 
 | True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
 |---|---|---|---|---|
-| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 78% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
-| a loss of 5% to 10% (39 pairs) | 3.2%, 81%, 15% | 1.7%, 67%, 31% | 1.0%, 45%, 54% | 0.4%, 11%, 89% |
+| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 77% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
+| a loss of 5% to 10% (39 pairs) | 3.3%, 82%, 15% | 1.7%, 68%, 30% | 1.0%, 46%, 53% | 0.4%, 11%, 89% |
 | a loss of less than 5% (66 pairs) | 21%, 74%, 5.0% | 24%, 66%, 11% | 28%, 51%, 21% | 30%, 25%, 45% |
 | a gain of up to 5% (65 pairs) | 43%, 56%, 0.7% | 57%, 42%, 0.7% | 73%, 27%, 0.6% | 89%, 9.0%, 2.1% |
 | a gain of more than 5% (120 pairs) | 60%, 40%, 0.1% | 81%, 19%, 0.0% | 94%, 5.9%, 0.0% | 99%, 0.6%, 0.1% |
@@ -350,10 +350,10 @@ A verdict on one release can be wrong, and over a season the errors add up. Thes
 
 | Judged queries | By default | With four groups | With `-max-drops 0` |
 |---|---|---|---|
-| 25 | 22% | 23% | 80% |
-| 50 | 26% | 31% | 85% |
-| 100 | 32% | 40% | 91% |
-| 300 | 37% | 48% | 99% |
+| 25 | 21% | 22% | 80% |
+| 50 | 25% | 29% | 85% |
+| 100 | 29% | 37% | 91% |
+| 300 | 30% | 42% | 99% |
 
 **A slow slide can ship.** The accepted loss is that of one release, so eight releases that each lose a little can all pass. Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and only a release that passes ships. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
 

@@ -211,6 +211,7 @@ func TestTheSameDocuments(t *testing.T) {
 		fmt.Fprintf(&turned, "%s Q0 %s %d %d t\n", f[0], f[2], 21-place, place)
 	}
 	few := func(text string) string { head, _, _ := strings.Cut(text, "q006 "); return head }
+	less := strings.Replace(base, "q001 Q0 x27 20 980 t\n", "", 1)
 	fewQrels := strings.Join(strings.SplitAfter(q, "\n")[:5], "")
 	const same = "gate: pass: the top 20 of every query holds the same documents in both runs\n"
 	for _, c := range []struct {
@@ -221,7 +222,8 @@ func TestTheSameDocuments(t *testing.T) {
 		{"again", q, base, again, 0, same},
 		{"in another order", q, base, turned.String(), 0, same},
 		{"one other document", q, base, strings.Replace(base, " x8 ", " y8 ", 1), 3, "[-0.0460, +0.0460]"},
-		{"one document less", q, base, strings.Replace(base, "q001 Q0 x27 20 980 t\n", "", 1), 3, ""},
+		{"one document less", q, base, less, 3, ""},
+		{"one document more", q, less, base, 3, ""},
 		// As nDCG@10 has it for two runs that are the same.
 		{"five queries", fewQrels, few(base), few(base), 3, "gate: cannot tell: 5 queries are too few for a pass; judge 100 or more\n"},
 	} {

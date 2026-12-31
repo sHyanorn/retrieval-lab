@@ -1209,6 +1209,8 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Alternatives: the check for the serving run alone, whose limit would come from the runs as they are, was set aside because the entry above rules out a second line. A sentence in docs/OWN-DATA.md alone, as registered, leaves the wrong pass open for each team that does not read it
 - Limit: queries that are added to a saved answer later can be another list than the one sent, and the gate cannot tell. docs/OWN-DATA.md says to save them in the script that sends the searches
 - Amended 2026-12-31: the error for an answer without its queries asks to record it again, and not to add them to it, for the reason of the limit above. It also comes first where the queries stand under another name, such as `query`. Their texts were read as scores, and the error spoke of a number
+- Amended 2026-12-31: only the queries of the qrels are compared, since no other counts. A candidate that corrects or folds queries writes another text than the serving run, however often both are recorded, so the error names a second way out: to save the text that the user typed in both
+- Limit: a letter such as é can be one code point or two. Two texts that differ in that alone look alike in the error. The gate does not fold them, which would take a table that the standard library does not have
 
 ## D116 What to judge first when the queries cannot tell, registered
 - Date: 2026-12-31

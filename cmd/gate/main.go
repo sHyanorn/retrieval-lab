@@ -443,13 +443,14 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
 	texts, from := map[string]string{}, map[string]string{} // by query, and the file that gave the text
-	// learn takes the texts of the queries in the file at path. A text that another
-	// file has otherwise changed after a run was recorded (D115).
+	// learn takes the texts of the queries in the file at path. For a query of the
+	// qrels, a text that another file has otherwise changed after a run was recorded,
+	// or the search rewrote it (D115).
 	learn := func(path string, queries eval.Queries) error {
 		for _, qid := range queries.IDs {
 			text := queries.Text[qid]
-			if old, ok := texts[qid]; ok && old != text {
-				return fmt.Errorf("query %s is %q in %s and %q in %s: its text changed after one of the two was written; record each run that has the old text again", qid, old, from[qid], text, path)
+			if old, ok := texts[qid]; ok && old != text && qrels[qid] != nil {
+				return fmt.Errorf("query %s is %q in %s and %q in %s: its text changed after one of the two was written; record each run that has the old text again, or, if the candidate rewrites queries, save the text that the user typed in both", qid, old, from[qid], text, path)
 			}
 			texts[qid], from[qid] = text, path
 		}

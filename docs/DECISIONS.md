@@ -1295,7 +1295,6 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What the list does: it lets no worse candidate pass that would not pass with both top 10s judged at the start. In none of the 94,000 draws do the two differ on a pass, once the list is judged or at the end
 - What more queries do: each new look is another chance to pass. SCIDOCS has the highest rate of the six for a loss of 5% to 8%, on two pairs. From 50 queries 2.18% pass at the first look with both top 10s judged, and 3.18% at the end (95% interval 2.53% to 4.00%)
 - What gate-v0.5.0 did: it failed most candidates at the first look, in 73% and 90% of the draws of those that lose 5% to 8%, and in 38% and 45% of those of the better ones. So 37% and 36% of the better ones passed in the end, where 93% and 95% do now
-- Limit: with 85% of each top 10 judged at the start, 0.33% of the draws of worse candidates pass, and 0.27% with both top 10s judged. The two draws between them pass at the first look, before there is a list. This is the second reader's count, by a program that is not in this repository
 
 ## D117 Two runs cut at different depths show, and the page names one depth
 - Date: 2026-12-31

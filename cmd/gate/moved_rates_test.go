@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -364,4 +365,70 @@ func pickAnswers(top [][]int32, list []int) [][]int32 {
 		out[i] = top[q]
 	}
 	return out
+}
+
+// fiveSets are the datasets of D100, on which D115 and D116 choose.
+var fiveSets = []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa"}
+
+// table reads the lines of a file of results/gate-verdicts under its header.
+func table(t *testing.T, name string) [][]string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(verdictResults, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out [][]string
+	for line := range strings.Lines(strings.ReplaceAll(string(b), "\r\n", "\n")) {
+		out = append(out, strings.Split(strings.TrimSuffix(line, "\n"), "\t"))
+	}
+	return out[1:]
+}
+
+// count reads a whole number of such a file.
+func count(t *testing.T, text string) int {
+	t.Helper()
+	n, err := strconv.Atoi(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// TestStatedMovedAnswers holds D115's table to the files.
+func TestStatedMovedAnswers(t *testing.T) {
+	doc := strings.ReplaceAll(string(document(t, "docs/DECISIONS.md")), "\r\n", "\n")
+	for w, way := range []string{"A", "B", "C"} {
+		whole, all, found, of, foundMany, ofMany := 0, 0, 0, 0, 0, 0
+		for _, set := range fiveSets {
+			for _, f := range table(t, "moved-order-"+set+".tsv") {
+				all = max(all, count(t, f[6+w]))
+				if f[3] == "whole" {
+					whole = max(whole, count(t, f[6+w]))
+				}
+			}
+		}
+		limit := (3*all + 1) / 2
+		for _, set := range fiveSets {
+			for _, f := range table(t, "moved-"+set+".tsv") {
+				if f[1] != "serving" || f[3] == "30" || f[4] != "1" {
+					continue
+				}
+				for _, c := range strings.Split(f[6+w], ",") {
+					score, lists, _ := strings.Cut(c, ":")
+					n, hit := count(t, lists), 0
+					if count(t, score) >= limit {
+						hit = n
+					}
+					found, of = found+hit, of+n
+					if count(t, f[5]) >= 20 {
+						foundMany, ofMany = foundMany+hit, ofMany+n
+					}
+				}
+			}
+		}
+		share := func(n, of int) float64 { return 100 * float64(n) / float64(of) }
+		if row := fmt.Sprintf("  | %s | %d | %d | %d | %.1f%% | %.1f%% |\n", way, whole, all, limit, share(found, of), share(foundMany, ofMany)); !strings.Contains(doc, row) {
+			t.Errorf("docs/DECISIONS.md does not say %q", row)
+		}
+	}
 }

@@ -1147,6 +1147,27 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Limit, time, by the same reader: where 20 documents are judged for each of 5,000 queries, the check takes 20 seconds in place of 0.3. That stays
 - Decision, the reason that an engine gives is put on one line. Elasticsearch's text for an _msearch without its last line end holds one itself, and the annotation on a pull request's page showed only what came after it
 
+## D114 An `_msearch` that missed a shard that was not assigned
+- Date: 2026-12-31
+- Known: a reader tried the release with OpenSearch 2.19.3 and an index of two shards, one of them not assigned. Every answer had `"_shards":{"total":2,"successful":1,"skipped":0,"failed":0}` and `timed_out` false, and the gate took it as whole. With a serving run recorded so, a candidate that is 5.9% worse passed. The reader's files are not in this repository
+- What D099 and D103 missed: the gate, as the script before it, looked at `failed` alone. The tests had an answer with a failed shard, written by hand, and none from an engine that had lost one
+- Measured by the same reader through `_msearch`, the `_shards` of an answer from four shards. These two versions were tried, each on a single node, and no other:
+
+  | Case | OpenSearch 2.19.3 | Elasticsearch 8.18.0 |
+  |---|---|---|
+  | a date filter, none lost | 4 successful, 3 skipped, 0 failed | the same |
+  | a filter that no shard matches, none lost | 4 successful, 3 skipped, 0 failed | 4 successful, 4 skipped, 0 failed |
+  | one not assigned | 3 successful, 0 skipped, 0 failed | 3 successful, 0 skipped, 1 failed |
+  | one not assigned, others skipped | 3 successful, 2 skipped, 0 failed | 3 successful, 2 skipped, 1 failed |
+
+- Decision: an answer with `successful` below `total` is an error, as one with `failed` above 0 stays. In the versions tried the gap was open with OpenSearch alone. A skipped shard is in `successful` already, so `skipped` is not added: with it, OpenSearch's answer in the last row would be taken
+- Decision, the error says to send the search again once every shard answers, since the same search gives the same part until then
+- Clusters: the check of `_clusters` stays as it is (D103). By the source of Elasticsearch 9.2.0, `total` is the sum of `successful`, `skipped`, `partial`, `failed` and `running`, where `running` is for a search that has not ended, and in OpenSearch 2.19.3 `skipped` is `total` less `successful`. So no cluster is missing from the counts. A cluster that lost a shard can count as successful in OpenSearch, but `_shards` adds up the shards of all clusters and shows it. No search over several clusters was run for this
+- Decision, an answer without `timed_out` or the total of `_shards`, as one saved with a `filter_path`, is an error. The gate took it without a word. Both engines send the two with every answer, and docs/OWN-DATA.md asks for the answer whole, so no one who follows it meets the error
+- Decision, docs/OWN-DATA.md names `"allow_partial_search_results": false`, for the header line of each search. Both engines then answered a search that missed a shard with a `search_phase_execution_exception` in place of a part. It also helps where a tool leaves `_shards` out
+- Limit: `_clusters` is there only for a search over several clusters. A filter that leaves it out and keeps the other two is not seen, and docs/OWN-DATA.md says so
+- Alternatives: a sentence in docs/OWN-DATA.md alone that the two have to be in the answer. The gate would still take a run without them and say nothing
+
 ## D117 Two runs cut at different depths show, and the page names one depth
 - Date: 2026-12-31
 - Known: a user of the gate saved one search with 100 documents a query and again with 10. One way round it passed, and the other way the queries could not tell. In nearly every query documents of the first 10 had equal scores. The gate puts these in trec_eval's order, by document ID, over all that the file holds, so the two files had other documents in the first 10

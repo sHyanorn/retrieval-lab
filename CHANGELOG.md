@@ -9,12 +9,13 @@ Changes since gate-v0.6.0. **A candidate that found nothing for a query no longe
 **What to do:**
 
 - **If your runs are TREC files,** let the export write the line `q7 Q0 none 1 0 none` for a query that was run and found nothing, and end with an error where a search failed. A run without a line for it still fails, since it may have been cut short, and the failure now says what to write. In JSON it is `"q7": {}`.
-- **If no query may come back empty,** list those that matter with `-must`, or give `-max-drops 0`.
+- **If no query may come back empty,** add a step after the gate's: `jq -e '.missing_from_candidate == []' report.json`. No option does it for all queries. `-must` does for those that you list, and `-max-drops 0` for those that scored 0.5 or more.
+- **If you copied the workflow,** add its new step `Warn on the pull request`. A green job then says on the pull request's page for which queries the candidate found nothing.
 
 ### Changed
 
 - **A query with an empty answer in the candidate's run scores 0,** where one that had scored 0.5 or more failed the candidate. The last line says how many such queries there are and names the first five: `; the candidate found nothing for 2 queries that scored above 0 in the baseline run: q7, q9`. The more queries a team judged, the more good candidates failed for a single one ([D112](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
-- The failure for queries that the candidate's run lacks says to run them if they were left out, and which line to write where the search found nothing.
+- The failure for queries that the candidate's run lacks says to run them again if they were left out or the search failed, and which line to write where it ran and found nothing.
 
 ### Added
 

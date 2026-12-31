@@ -1616,7 +1616,7 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			if opt.metric != "" {
 				each = fmt.Sprintf("had a relevant document in the top %d", opt.k)
 			}
-			f := fmt.Sprintf("searches that the candidate's run lacks, with good results in the baseline's: %d, %s; each %s; run them if they were left out, or, if the search found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON, which scores 0", len(cut), listed(cut, 5), each, cut[0])
+			f := fmt.Sprintf("searches that the candidate's run lacks, with good results in the baseline's: %d, %s; each %s; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON, which scores 0", len(cut), listed(cut, 5), each, cut[0])
 			rep.Failures = append(rep.Failures, f)
 		}
 	}

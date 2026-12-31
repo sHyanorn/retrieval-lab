@@ -1459,6 +1459,16 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Why: a pass of such a candidate reads like proof that the search is as good. By the counts of D113 with this rule, a worse candidate whose loss falls on few queries passes in up to 84% of the draws of 50 queries. nDCG has passed such draws since gate-v0.5.0, since the interval of no change is a point
 - Not taken: `cannot tell` in place of the pass, with which every change that leaves the search as it is would turn a small team's job red (D105); a field in the report, since it follows from the number of queries
 
+## D122 The Python of docs/OWN-DATA.md judges what goes into each prompt, and names the answer by the smallest ID
+- Date: 2026-12-31
+- Known: the Python called the first passage with a quote `answer`. Where two passages of a question hold one, the same passages in another order gave other names. A trial turned the serving top 5 round and got `cannot tell` in place of the pass of D107, with 6 such questions of 100. A candidate whose prompt takes 3 passages and that saved 8 was judged on 5, and one that saved 3 led to recall@3, which hides what the serving prompt finds at places 4 and 5 (D123)
+- Decision: `PROMPT` says how many passages each search puts into the prompt, and the Python judges only these. `answer` is the one with the smallest ID among those that hold a quote, and the others keep their IDs. A prompt that takes fewer is filled with `empty-4` and so on up to the larger number, for each question that found something. The last line gives the depth for the gate
+- Why the smallest ID, and not `answer`, `answer 2` by rank: with A, B and C all holding a quote, a prompt with A and B and one with A and C would have the same names, and the gate would say that they hold the same documents. By the smallest ID the names differ. It has to be sought among the passages that are judged, so it needs `PROMPT`
+- What stays: where the one passage that is called `answer` gives way to another with a quote and all others stay, the names are the same. No answer is lost by it, and docs/OWN-DATA.md says so
+- Only the places between the two numbers are filled, so a run that was cut by mistake stays short and the gate stops, by the rule of D107. The number in its error counts the made-up ones
+- What it costs: the summary does not say any more to which place below the prompt an answer fell
+- Not taken: `answer` as a further first document with every passage under its own ID after it, which tells all cases apart and has the gate judge 5 passages at recall@6
+
 ## D123 The error for a run shorter than k says when to fill it and when to take the smaller depth
 - Date: 2026-12-31
 - Known: a trial of gate-v0.7.0 on a team's own questions compared a prompt of 3 long passages with the serving one of 5. The error asked for 5 for each query or for `-metric recall@3`. At recall@3 both runs were judged on their first 3 passages, and what the serving prompt finds at places 4 and 5 counted for nothing, so the loss did not show. docs/GATE.md had the right way in its table of errors alone

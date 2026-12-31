@@ -11,10 +11,13 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def execute(tmp_path, files, first="import csv"):
-    """Run the document's Python that starts with first on files."""
+def execute(tmp_path, files, first="import csv", prompt=None):
+    """Run the document's Python that starts with first on files, with prompt as its PROMPT if given."""
     with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
         [block] = re.findall(rf"(?ms)^```python\n({first}\n.*?)^```$", f.read())
+    if prompt:
+        block, n = re.subn(r"(?m)^PROMPT = \{.*?\}", f"PROMPT = {prompt}", block)
+        assert n == 1
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
     return subprocess.run([sys.executable, "-c", block], cwd=tmp_path, check=False, capture_output=True, text=True)
@@ -42,7 +45,7 @@ def answers(tmp_path, quotes, *texts, ids=None):
     return done, done.returncode or json.loads((tmp_path / "serving-run.json").read_text(encoding="utf-8"))["q1"]
 
 
-# The first passage that holds a quote is the answer. A later one keeps its ID, so that the places stay.
+# One passage that holds a quote is the answer. Another keeps its ID, so that the places stay.
 def test_answers(tmp_path):
     questions = {"q1": {"question": "?", "quotes": ["within 30 days", "a month"]}, "q2": {"question": "?", "quotes": ["退货免费"]}, "q3": {"question": "?", "quotes": ["x"]}}
     serving = {
@@ -52,11 +55,40 @@ def test_answers(tmp_path):
     }
     candidate = serving | {"q2": []}
     done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json")
-    assert (done.returncode, done.stdout) == (0, "serving: questions without a quote in their passages: q3\ncandidate: questions without a quote in their passages: q2, q3\n"), done.stderr
+    assert (done.returncode, done.stdout) == (0, "serving: questions without a quote in the prompt: q3\ncandidate: questions without a quote in the prompt: q2, q3\njudge with -metric recall@5\n"), done.stderr
     written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
     assert written["qrels"] == {q: {"answer": 1} for q in questions}
     assert written["serving-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {"answer": 0}, "q3": {}}
     assert written["candidate-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {}, "q3": {}}
+
+
+def runs(tmp_path, serving, candidate, prompt=None):
+    """The two runs of one question whose passages have these IDs, those in capitals with a quote, and what it printed."""
+    found = {n: {"q1": [{"id": i, "text": "within 30 days" if i.isupper() else "wool"} for i in ids]} for n, ids in (("serving", serving), ("candidate", candidate))}
+    files = found | {"questions": {"q1": {"question": "?", "quotes": ["within 30 days"]}}}
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", prompt)
+    assert done.returncode == 0, done.stderr
+    return *(json.loads((tmp_path / (n + "-run.json")).read_text(encoding="utf-8"))["q1"] for n in found), done.stdout
+
+
+# The gate passes the same documents in any order. Another passage with a quote is another document where one stays.
+@pytest.mark.parametrize("candidate, same", [("edBcA", True), ("AcCde", False), ("CcBde", False)], ids=["turned", "second", "first"])
+def test_the_same_passages_have_the_same_names(tmp_path, candidate, same):
+    serving, other, _ = runs(tmp_path, "AcBde", candidate)
+    assert "answer" in other and (set(serving) == set(other)) == same
+
+
+# Only what goes into the prompt counts, and a shorter prompt is filled for the places that it lacks. A search that saved less than its prompt takes stays short.
+@pytest.mark.parametrize("saved, run", [
+    ("abcD", {"a": 0, "b": -1, "c": -2, "empty-4": -3, "empty-5": -4}),
+    ("aBcD", {"a": 0, "answer": -1, "c": -2, "empty-4": -3, "empty-5": -4}),
+    ("aB", {"a": 0, "answer": -1, "empty-4": -2, "empty-5": -3}),
+    ("", {}),
+], ids=["below the prompt", "in the prompt", "cut", "nothing found"])
+def test_a_prompt_of_fewer_passages(tmp_path, saved, run):
+    serving, candidate, out = runs(tmp_path, "abcdEF", saved, {"serving": 5, "candidate": 3})
+    assert serving == {"a": 0, "b": -1, "c": -2, "d": -3, "answer": -4} and candidate == run
+    assert out.endswith("\njudge with -metric recall@5\n")
 
 
 @pytest.mark.parametrize("quote, without, holds", [
@@ -72,7 +104,7 @@ def test_answers(tmp_path):
 ], ids=["longer number", "longer word", "sign", "decimals", "point", "space", "Cyrillic", "Chinese number", "Chinese"])
 def test_words_of_a_quote(tmp_path, quote, without, holds):
     done, run = answers(tmp_path, [quote], without, holds)
-    assert run == {"a": 0, "answer": -1} and "serving: questions without a quote in their passages: none\n" in done.stdout, done.stderr
+    assert run == {"a": 0, "answer": -1} and "serving: questions without a quote in the prompt: none\n" in done.stdout, done.stderr
 
 
 @pytest.mark.parametrize("quotes", ["free", [], [""], ["within 30 days", "€"], [30]], ids=["text", "none", "empty", "sign alone", "number"])

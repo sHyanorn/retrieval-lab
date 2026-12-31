@@ -230,6 +230,9 @@ func TestRecallCases(t *testing.T) {
 			for name, run := range map[string]eval.Run{"baseline": c.base, "candidate": cand} {
 				var w strings.Builder
 				for _, qid := range qids {
+					if len(run[qid]) == 0 {
+						fmt.Fprintf(&w, "%s Q0 none 1 0 none\n", qid)
+					}
 					for i, h := range run[qid] {
 						fmt.Fprintf(&w, "%s Q0 %s %d %d t\n", qid, h.DocID, i+1, 1000-i)
 					}

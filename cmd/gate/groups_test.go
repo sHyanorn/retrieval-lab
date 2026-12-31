@@ -130,12 +130,12 @@ var nothing = math.Copysign(0, -1)
 
 // judgeScores compares two scores of each place of a draw, with the places in
 // each group, as the command compares two runs, whose candidate's lacks the
-// queries for which it found nothing.
+// queries for which it found nothing. For Recall these are lost like any other.
 func judgeScores(base, cand []float64, groups map[string][]string, opt options) report {
 	pairs, lacks := make([]pair, len(base)), []string{}
 	for i := range base {
 		pairs[i] = pair{drawIDs[i], base[i], cand[i]}
-		if cand[i] == 0 && math.Signbit(cand[i]) {
+		if cand[i] == 0 && math.Signbit(cand[i]) && opt.metric == "" {
 			lacks = append(lacks, drawIDs[i])
 		}
 	}

@@ -131,12 +131,7 @@ func TestRecallWithSeveralRelevantDocuments(t *testing.T) {
 			t.Errorf("%s: %s, want %s and %q\n%s", c.name, rep.Verdict, c.want, c.says, summary)
 		}
 	}
-	// A query without results fails the candidate that had two of its five
-	// documents there, below the 0.5 of nDCG's rule.
 	pairs := shares(1, 0.4, 0, 99, 0.6, 0.8)
-	if rep := compare(pairs, nil, nil, []string{"q000"}, nil, recallOptions(t, 10)); rep.Verdict != fail || !strings.Contains(rep.Failures[0], "none in the candidate's: 1, q000; each had a relevant document in the top 10") {
-		t.Errorf("a query without results: %s, %q", rep.Verdict, rep.Failures)
-	}
 	// -max-drops counts the queries that lost all.
 	opt := recallOptions(t, 10)
 	opt.countRule, opt.maxDrops = true, 0
@@ -154,6 +149,26 @@ func TestRecallIntervalIsBonettAndPrices(t *testing.T) {
 	half := 1.98373 * math.Sqrt((lost+gained-(gained-lost)*(gained-lost))/(n-1)) // the 0.975 quantile of t with 101 degrees of freedom
 	if math.Abs(s.Interval[0]-(gained-lost-half)) > 1e-5 || math.Abs(s.Interval[1]-(gained-lost+half)) > 1e-5 || s.Change != s.Candidate-s.Baseline || math.Abs(s.Change-0.04) > 1e-12 {
 		t.Fatalf("change %v, interval %v, want +0.04 and %v to %v", s.Change, s.Interval, gained-lost-half, gained-lost+half)
+	}
+}
+
+// A run that lacks a query for which the baseline found a relevant document fails,
+// as one that was cut short does. One that says that it found nothing has lost one
+// query.
+func TestRecallOfAQueryWithoutResults(t *testing.T) {
+	q, base := answers(140, 10, at(nil, 9, 1, 140))
+	lacks := base[:strings.Index(base, "q140 ")]
+	for _, c := range []struct {
+		name, cand string
+		code       int
+		says       string
+	}{
+		{"not run", lacks, 2, "gate: fail: searches that the candidate's run lacks, with a relevant document in the baseline's top 10: 1, q140; run them, or, where the search found nothing, write the line \"q140 Q0 none 1 0 none\", or \"q140\": {} in JSON\n"},
+		{"found nothing", lacks + "q140 Q0 none 1 0 none\n", 0, "gate: 1 queries missing from the candidate run, scored 0\n"},
+	} {
+		if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": c.cand}), "-metric", "recall@10"); code != c.code || !strings.Contains(summary, c.says) {
+			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
+		}
 	}
 }
 

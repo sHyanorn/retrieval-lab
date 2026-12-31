@@ -664,8 +664,14 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	if len(basePaths) > 1 {
 		rebuilds = &baselines{basePaths, baseScores}
 	}
+	// For Recall a query for which the search found nothing is lost like any
+	// other, and only one that the run does not hold fails the candidate (D105).
 	lacks := unanswered(qrels, cand.top)
-	rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
+	unrun := lacks
+	if opt.metric != "" {
+		unrun = missing(qrels, cand.top)
+	}
+	rep := compare(pairs, groups, mustLost, unrun, rebuilds, opt)
 	if rep.Verdict == fail && printed(base.unjudged) <= printed(mostUnjudged) {
 		list := toJudge(qids, qrels, base.top, cand.top, queries.Text, opt.k)
 		supposed := supposing(gains, base.top, list, opt.k)
@@ -676,7 +682,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			}
 			pairs[i].Baseline, pairs[i].Candidate = opt.score(supposed[qid], base.top[qid]), opt.score(supposed[qid], cand.top[qid])
 		}
-		if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); len(list) > 0 && other.Verdict != fail {
+		if other := compare(pairs, groups, mustLost, unrun, rebuilds, opt); len(list) > 0 && other.Verdict != fail {
 			rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
 			for qid, hits := range base.top {
 				for _, h := range hits {
@@ -1582,11 +1588,11 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			}
 		}
 		if len(cut) > 0 {
-			each := "scored" + say.scale
-			if say.scale == "" {
-				each = fmt.Sprintf("had a relevant document in the top %d", opt.k)
+			f := fmt.Sprintf("searches with good results in the baseline run and none in the candidate's: %d, %s; each scored%s", len(cut), listed(cut, 5), say.scale)
+			if opt.metric != "" {
+				f = fmt.Sprintf("searches that the candidate's run lacks, with a relevant document in the baseline's top %d: %d, %s; run them, or, where the search found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON", opt.k, len(cut), listed(cut, 5), cut[0])
 			}
-			rep.Failures = append(rep.Failures, fmt.Sprintf("searches with good results in the baseline run and none in the candidate's: %d, %s; each %s", len(cut), listed(cut, 5), each))
+			rep.Failures = append(rep.Failures, f)
 		}
 	}
 	rep.Failures = append(rep.Failures, rep.failures(level, fl, opt)...)

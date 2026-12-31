@@ -355,8 +355,7 @@ func TestRecallUnjudged(t *testing.T) {
 								}
 								pairs[i] = pair{id, opt.score(gains[id], base[id]), opt.score(gains[id], cand[id])}
 							}
-							lacks := unanswered(gains, cand)
-							if compare(pairs, nil, nil, lacks, nil, opt).Verdict != fail {
+							if compare(pairs, nil, nil, nil, nil, opt).Verdict != fail {
 								continue
 							}
 							counts[0]++
@@ -369,7 +368,7 @@ func TestRecallUnjudged(t *testing.T) {
 									pairs[i].Baseline, pairs[i].Candidate = opt.score(supposed[id], base[id]), opt.score(supposed[id], cand[id])
 								}
 							}
-							if compare(pairs, nil, nil, lacks, nil, opt).Verdict != fail {
+							if compare(pairs, nil, nil, nil, nil, opt).Verdict != fail {
 								counts[1]++
 							}
 						}

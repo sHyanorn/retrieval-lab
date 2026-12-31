@@ -164,6 +164,13 @@ gate -metric recall@20 -qrels qrels.txt -baseline serving.run -candidate candida
 
 Recall@20 is the share of a query's relevant documents, those of any grade above 0, in the top 20, as trec_eval's `recall.20`. With one right passage a query it is the hit rate@20. nDCG@10 fails a candidate that finds the same passages in another order, and can pass one that loses those at place 8 while others rise. [OWN-DATA.md](OWN-DATA.md#judge-a-list-of-questions-with-answers) makes the judged file from a list of questions and answers.
 
+The first line and the last one of 100 queries with one right passage each, of which 2 were lost and 6 found:
+
+```text
+gate: 100 queries, Recall@20 0.8900 to 0.9300, change +0.0400 [-0.0221, +0.1005]; 6 better, 92 equal, 2 worse, 2 lost every relevant document, 6 found a first one
+gate: pass: the average search changed by +0.0400, the 95% interval reaches down to -0.0221, and a loss of at most 0.0445 is accepted (5% of 0.8900, the default of -max-loss), which lets the share missed rise from 0.1100 to 0.1545
+```
+
 The rules are those above, with these differences:
 
 - **A query counts as lost when no relevant document is left in its top k.** The sign test holds the lost queries against those that found a first one, and `-max-drops` counts them. With one right passage the sign test and the interval say the same. With several the test finds the queries that lost everything while the average rose, so a candidate with a higher Recall can fail by it. `-drop` and `-k` are errors with `-metric`.

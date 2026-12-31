@@ -164,7 +164,7 @@ func TestRecallOfAQueryWithoutResults(t *testing.T) {
 		code       int
 		says       string
 	}{
-		{"not run", lacks, 2, "gate: fail: searches that the candidate's run lacks, with good results in the baseline's: 1, q140; each had a relevant document in the top 10; run them if they were left out, or, if the search found nothing, write the line \"q140 Q0 none 1 0 none\", or \"q140\": {} in JSON, which scores 0\n"},
+		{"not run", lacks, 2, "gate: fail: searches that the candidate's run lacks, with good results in the baseline's: 1, q140; each had a relevant document in the top 10; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q140 Q0 none 1 0 none\", or \"q140\": {} in JSON, which scores 0\n"},
 		{"found nothing", lacks + "q140 Q0 none 1 0 none\n", 0, "gate: 1 queries missing from the candidate run, scored 0\n"},
 	} {
 		if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": c.cand}), "-metric", "recall@10"); code != c.code || !strings.Contains(summary, c.says) {

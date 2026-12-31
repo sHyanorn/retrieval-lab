@@ -26,15 +26,25 @@ Ask both searches every question. Save the passages that each finds, the best fi
  "q2": []}
 ```
 
-This Python writes the three files of the gate. It takes the first passage with a quote as the document `answer`, the only right one:
+This Python writes the three files of the gate. It takes the first passage with a quote as the document `answer`, the only right one. Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`. It stops at quotes that are no list, at one without a letter or digit, and at passages of a question that share an ID:
 
 ```python
 import json
 import re
+import sys
+
+LETTER = r"[^\W\u0e00-\U0010ffff]"  # or a digit, of a script with spaces between its words
 
 
 def plain(text):
-    return re.sub(r"\W+", "", text.casefold())
+    return re.sub(r"[*_`]", "", text.casefold())
+
+
+def pattern(quote):
+    """The quote with any space between its parts, and none of its words or numbers within a longer one."""
+    parts = re.findall(rf"{LETTER}+(?:[.,]\d+)*|\S", plain(quote))
+    whole = rf"(?<!{LETTER})(?<!\d[.,])%s(?!{LETTER}|[.,]\d)"
+    return r"\s*".join(whole % re.escape(p) if re.match(LETTER, p) else re.escape(p) for p in parts)
 
 
 def write(name, content):
@@ -44,19 +54,23 @@ def write(name, content):
 
 with open("questions.json", encoding="utf-8") as f:
     questions = json.load(f)
+for q, question in questions.items():
+    quotes = question["quotes"]
+    if not isinstance(quotes, list) or not quotes or not all(isinstance(x, str) and re.search(r"[^\W_]", x) for x in quotes):
+        sys.exit(f'{q}: "quotes" has to be a list of texts, each with a letter or a digit, such as ["within 30 days"]')
 write("qrels.json", {q: {"answer": 1} for q in questions})
 for name in ("serving", "candidate"):
     with open(name + ".json", encoding="utf-8") as f:
         found = json.load(f)
-    run, answered = {}, 0
+    run = {}
     for q, question in questions.items():
-        run[q] = {}
-        for place, passage in enumerate(found[q], 1):
-            right = "answer" not in run[q] and any(plain(quote) in plain(passage["text"]) for quote in question["quotes"])
-            run[q].setdefault("answer" if right else passage["id"], -place)
-        answered += "answer" in run[q]
+        ids, texts = [p["id"] for p in found[q]], [plain(p["text"]) for p in found[q]]
+        if len({*ids, "answer"}) <= len(ids):
+            sys.exit(f'{name}.json, {q}: every passage needs an ID of its own, other than "answer", such as its document\'s with a number')
+        right = [i for i, text in enumerate(texts) if any(re.search(pattern(quote), text) for quote in question["quotes"])]
+        run[q] = {"answer" if i in right[:1] else x: -i for i, x in enumerate(ids)}
     write(name + "-run.json", run)
-    print(f"{name}: a quote in the passages of {answered} of {len(questions)} questions")
+    print(f"{name}: a quote in the passages of {sum('answer' in r for r in run.values())} of {len(questions)} questions")
 ```
 
 With 5 passages in the prompt:

@@ -1404,8 +1404,8 @@ func TestCandidateLackingQueriesOfTheBaseline(t *testing.T) {
 	for _, c := range []struct {
 		from int
 		want string
-	}{{20, "searches that the candidate's run lacks, with good results in the baseline's: 1, q20; each scored at least 0.5 on nDCG@10's scale from 0 to 1; run them if they were left out, or, if the search found nothing, write the line \"q20 Q0 none 1 0 none\", or \"q20\": {} in JSON, which scores 0"},
-		{14, "searches that the candidate's run lacks, with good results in the baseline's: 7, q14, q15, q16, q17, q18 and 2 more; each scored at least 0.5 on nDCG@10's scale from 0 to 1; run them if they were left out, or, if the search found nothing, write the line \"q14 Q0 none 1 0 none\", or \"q14\": {} in JSON, which scores 0"}} {
+	}{{20, "searches that the candidate's run lacks, with good results in the baseline's: 1, q20; each scored at least 0.5 on nDCG@10's scale from 0 to 1; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q20 Q0 none 1 0 none\", or \"q20\": {} in JSON, which scores 0"},
+		{14, "searches that the candidate's run lacks, with good results in the baseline's: 7, q14, q15, q16, q17, q18 and 2 more; each scored at least 0.5 on nDCG@10's scale from 0 to 1; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q14 Q0 none 1 0 none\", or \"q14\": {} in JSON, which scores 0"}} {
 		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": run(20, func(i int) int { return 1 + 2*min(1, i/11) }), "candidate": cut(c.from)})
 		for _, extra := range [][]string{nil, {"-baseline", f["rebuild"]}} {
 			code, rep, summary := gateRun(t, f, append(extra, "-max-loss", "1")...)

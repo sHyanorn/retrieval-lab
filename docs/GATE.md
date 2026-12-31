@@ -105,7 +105,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 ## Documents that nobody has judged
 
-**When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average. And where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries, which cost about twice the judgements for each right verdict ([D116](DECISIONS.md)).
+**When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average. And where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries. In draws from five public collections where the queries could not tell at first, a better candidate then took a third of the judgements for each right verdict that more queries took. One that loses more than 5% took about as many, and passed in 1.7% of these draws in place of 0.2%: documents that only the candidate found had counted as not relevant, which held back the better ones too ([D116](DECISIONS.md)).
 
 **What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, those that are not relevant with the grade 0, and run the same command again, until the list is empty or the verdict is another. With the relevant ones alone added, a bad candidate stays at `cannot tell`.
 

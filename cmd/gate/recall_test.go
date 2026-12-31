@@ -119,9 +119,11 @@ func TestRecallWithSeveralRelevantDocuments(t *testing.T) {
 		want  string
 		says  string
 	}{
-		// The two further queries are as large as those that there are: of 1, they
-		// would hold back every candidate of a search that finds a tenth.
+		// The two further queries are as large as the largest that there is: of 1,
+		// they would hold back every candidate of a search that finds a tenth, and
+		// of the average, let one through that lost its few queries of 1 (D113).
 		{"every query finds a tenth, as before", shares(70, 0.1, 0.1), pass, "[-0.0039, +0.0039]"},
+		{"and one finds all", shares(1, 1, 1, 69, 0.1, 0.1), cannotTell, "[-0.0394, +0.0394]"},
 		{"and with none found", shares(70, 0, 0), cannotTell, "[-0.0394, +0.0394]"},
 		// Six queries lose two of five, all that they had, while the others gain one.
 		{"few lose all, the average rises", shares(6, 0.4, 0, 94, 0.4, 0.6), fail, "lost every relevant document from the top 10: 6, against 0"},
@@ -238,38 +240,35 @@ func TestTheSameDocuments(t *testing.T) {
 }
 
 // A run that holds k documents for no query, or for a tenth of them while more than
-// half of the others have one number, was cut above k, or is of a search that never
-// gives as many, and says nothing about Recall@k, whichever run it is. One in which
+// half have one lower number, was cut above k, or is of a search that never gives as
+// many, and says nothing about Recall@k, whichever run it is. One in which
 // lists of many lengths are shorter counts, with a line that says how many.
 func TestRunsShorterThanK(t *testing.T) {
 	q, whole := answers(40, 20, at(nil, 5, 1, 40))
-	_, cut := answers(40, 10, at(nil, 5, 1, 40))
-	// upTo leaves each query from least to least+spread-1 of its documents, as a
-	// limit on the score does.
-	upTo := func(least, spread int) string {
+	f := files(t, map[string]string{"qrels": q, "whole": whole})
+	for name, depth := range map[string]func(query int) int{
+		"cut":         func(int) int { return 10 },
+		"limit":       func(query int) int { return 10 + query%10 },
+		"some":        func(query int) int { return 8 + query%13 },
+		"four deeper": func(query int) int { return 10 + query/37*10 },
+		"five deeper": func(query int) int { return 10 + query/36*10 },
+		"half":        func(query int) int { return 9 + min((query+3)/20, 1) + query/37*10 },
+	} {
 		var out strings.Builder
 		for line := range strings.Lines(whole) {
 			var query, place int
 			if _, err := fmt.Sscanf(line, "q%d Q0 %s %d", &query, new(string), &place); err != nil {
 				t.Fatal(err)
 			}
-			if place < least+query%spread+1 {
+			if place <= depth(query) {
 				out.WriteString(line)
 			}
 		}
-		return out.String()
+		f[name] = files(t, map[string]string{name: out.String()})[name]
 	}
 	says := func(most, queries int) string {
 		return fmt.Sprintf("holds at most %[1]d documents for %d of its 40 queries, as a run does that was cut there, so Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@%[1]d", most, queries)
 	}
-	// deeper has 20 documents for the last n queries and 10 for the others.
-	deeper := func(n int) string {
-		from := fmt.Sprintf("q%03d ", 41-n)
-		before, _, _ := strings.Cut(cut, from)
-		_, after, _ := strings.Cut(whole, from)
-		return before + from + after
-	}
-	f := files(t, map[string]string{"qrels": q, "whole": whole, "cut": cut, "limit": upTo(8, 10), "some": upTo(8, 13), "four deeper": deeper(4), "five deeper": deeper(5)})
 	for _, c := range []struct {
 		base, cand, rebuild string
 		code                int
@@ -278,9 +277,10 @@ func TestRunsShorterThanK(t *testing.T) {
 		{"cut", "whole", "whole", 1, says(10, 40)},
 		{"whole", "cut", "whole", 1, says(10, 40)},
 		{"whole", "whole", "cut", 1, says(10, 40)},
-		{"whole", "limit", "whole", 1, says(17, 40)},
+		{"whole", "limit", "whole", 1, says(19, 40)},
 		{"four deeper", "whole", "whole", 1, says(10, 36)},
 		{"five deeper", "whole", "whole", 3, "gate: queries with fewer than 20 results: 35 in the baseline run, 0 in the candidate's"},
+		{"half", "whole", "whole", 3, "gate: queries with fewer than 20 results: 36 in the baseline run, 0 in the candidate's"},
 		{"whole", "some", "whole", 3, "gate: queries with fewer than 20 results: 0 in the baseline run, 37 in the candidate's; what they leave out counts as not found\n"},
 	} {
 		g := map[string]string{"qrels": f["qrels"], "baseline": f[c.base], "candidate": f[c.cand]}
@@ -302,11 +302,14 @@ func TestHighestRecallOfTheQrels(t *testing.T) {
 	for i := range 9 {                                        // 10 of them, of which 5 can be found
 		q += fmt.Sprintf("q001 0 more%d 1\n", i)
 	}
+	for i := range 4 { // 5 of them, which can all be found
+		q += fmt.Sprintf("q002 0 more%d 1\n", i)
+	}
 	code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": r, "candidate": strings.Replace(r, " x16 ", " other ", 1)}), "-metric", "recall@5")
-	// 71 queries find their one, q001 one of ten: 71.1 of 78.5.
-	if code != 0 || math.Abs(rep.Baseline-71.1/80) > 1e-12 ||
+	// 70 queries find their one, q001 one of ten and q002 one of five: 70.3 of 78.5.
+	if code != 0 || math.Abs(rep.Baseline-70.3/80) > 1e-12 ||
 		!strings.Contains(summary, "gate: Recall@5 can be at most 0.9812 here: 1 queries have no relevant document in the qrels, and 1 have more than 5\n") ||
-		!strings.Contains(summary, "rise from 0.0925 to 0.1369\n") {
+		!strings.Contains(summary, "rise from 0.1025 to 0.1464\n") {
 		t.Fatalf("exit %d, %v\n%s", code, rep.Baseline, summary)
 	}
 }
@@ -332,6 +335,19 @@ func TestDocumentIDsThatChanged(t *testing.T) {
 		return b.String()
 	}
 	_, weak := answers(100, 10, at(nil, 2, 1, 10))
+	// partly has the IDs of old for the right passages of the first found queries and
+	// for others, so many that shared of the 1,000 results are of old.
+	partly := func(found, shared int) string {
+		var b strings.Builder
+		others := shared - found
+		for line := range strings.Lines(renamed(found)) {
+			if others > 0 && strings.Contains(line, " new-x") {
+				line, others = strings.Replace(line, " new-", " ", 1), others-1
+			}
+			b.WriteString(line)
+		}
+		return b.String()
+	}
 	const says = "gate: one Recall is less than half of the other, and %d%% of the candidate's top 10 are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; docs/OWN-DATA.md says how to judge answers in place of chunks\n"
 	for _, c := range []struct {
 		name, base, cand string
@@ -340,6 +356,9 @@ func TestDocumentIDsThatChanged(t *testing.T) {
 	}{
 		{"new IDs", old, renamed(10), 2, fmt.Sprintf(says, 1, "baseline")},
 		{"qrels of the new IDs", renamed(10), old, 0, fmt.Sprintf(says, 1, "candidate")},
+		{"a third of the results less one", old, partly(44, 333), 2, fmt.Sprintf(says, 33, "baseline")},
+		{"a third of the results", old, partly(44, 334), 2, ""},
+		{"half of the Recall", old, partly(45, 45), 2, ""},
 		{"one index", old, weak, 2, ""},
 		{"new IDs, answers judged", old, renamed(90), 0, ""},
 	} {
@@ -369,6 +388,17 @@ func TestRecallLostToUnjudgedDocuments(t *testing.T) {
 	code, rep, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": cand}), "-metric", "recall@5")
 	if code != 3 || len(rep.ToJudge) != 20 || !strings.Contains(summary, "the candidate's top 5 lacks 20 of the 40 relevant ones in the baseline's; to_judge in the report lists 20: judge them and gate again\n") {
 		t.Fatalf("exit %d, %d to judge\n%s", code, len(rep.ToJudge), summary)
+	}
+	// A query without results in the candidate's run counts by its judgements alone:
+	// six of them, in which the baseline has an unjudged document, are no losses yet.
+	more, moreBase, moreCand := q, base, cand
+	for i := 41; i <= 46; i++ {
+		more += fmt.Sprintf("q%03d 0 d%d 1\n", i, i)
+		moreBase += fmt.Sprintf("q%03d Q0 other 1 1 t\n", i)
+		moreCand += fmt.Sprintf("q%03d Q0 none 1 0 none\n", i)
+	}
+	if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": more, "baseline": moreBase, "candidate": moreCand}), "-metric", "recall@5"); code != 3 {
+		t.Fatalf("six without results: exit %d\n%s", code, summary)
 	}
 	// Once they are judged not relevant the candidate fails.
 	for i := 1; i <= 20; i++ {

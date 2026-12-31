@@ -8,7 +8,7 @@ Changes since gate-v0.6.0. **A candidate that found nothing for a query no longe
 
 **What to do:**
 
-- **If your runs are TREC files,** let the export write the line `q7 Q0 none 1 0 none` for a query that was run and found nothing. A run without a line for it still fails, since it may have been cut short, and the failure now says what to write. In JSON it is `"q7": {}`.
+- **If your runs are TREC files,** let the export write the line `q7 Q0 none 1 0 none` for a query that was run and found nothing, and end with an error where a search failed. A run without a line for it still fails, since it may have been cut short, and the failure now says what to write. In JSON it is `"q7": {}`.
 - **If no query may come back empty,** list those that matter with `-must`, or give `-max-drops 0`.
 
 ### Changed

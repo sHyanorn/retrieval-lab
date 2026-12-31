@@ -1,8 +1,10 @@
-"""Tests of the Python in docs/OWN-DATA.md that writes the gate's files, run as it stands there."""
+"""Tests of the Python and the commands in docs/OWN-DATA.md that write files for the gate, run as they stand there."""
 
+import io
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -142,3 +144,19 @@ def test_quotes_that_would_match_anything(tmp_path, quotes):
 def test_passages_without_an_id_of_their_own(tmp_path, ids):
     done, run = answers(tmp_path, ["within 30 days"], "one", "two", "three", ids=ids)
     assert run == 1 and done.stderr == 'serving.json, q1: every passage needs an ID of its own, other than "answer", such as its document\'s with a number\n', done.stderr
+
+
+def test_msearch(tmp_path):
+    """The two ways to save an _msearch with its queries give the same file, which keeps the queries in the order sent."""
+    with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
+        text = f.read()
+    queries = {"q9": "espresso", "q1": "submarine", "q5": "water coffee"}
+    with open(os.path.join(REPO, "cmd", "gate", "testdata", "msearch.json"), encoding="utf-8") as f:
+        answer = json.load(f)
+    (tmp_path / "queries.json").write_text(json.dumps(queries), encoding="utf-8")
+    (tmp_path / "answer.json").write_text(json.dumps(answer), encoding="utf-8")
+    out = io.StringIO()
+    exec(re.search(r"`(json\.dump\(.*?\))`", text)[1], {"json": json, "queries": queries, "answer": answer, "f": out})
+    jq = subprocess.run(shlex.split(re.search(r"`(jq .*?)`", text)[1]), cwd=tmp_path, check=True, capture_output=True, text=True).stdout
+    saved = [json.loads(x, object_pairs_hook=list) for x in (out.getvalue(), jq)]
+    assert saved[0] == saved[1] and dict(saved[0])["queries"] == list(queries.items()) and "responses" in dict(saved[0])

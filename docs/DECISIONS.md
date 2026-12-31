@@ -7,6 +7,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: go.mod says `go 1.27.3`; the license is MIT; golangci-lint v2.15.0 with the configuration of the sister project recserve
 - Rationale: the same toolchain, lint rules and conventions as recserve, whose HNSW and ONNX code later milestones may reuse
 - Alternatives: none considered
+- Update 2026-12-31: go.mod asks for the toolchain 1.27.5 besides, since the gate now reads JSON and with Go up to 1.27.4 a made-up JSON file can take far more memory and time than its size ([GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)). Go 1.27.3 still builds the repository, and the scripts for rented machines keep it
 
 ## D002 BEIR data from the original zips, verified by SHA-256
 - Date: 2026-11-10
@@ -964,12 +965,12 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - What the held-out set decides: nothing about the rule, which stays. If it misses a criterion there, docs/GATE.md says so with the rate
 - The list to judge holds the unjudged documents of both runs' top 10, ordered by the better of a document's two places, so that a list judged down to any place is a pool of both runs to that depth. Reported without a threshold: the verdicts of the draws that a rule turns into `cannot tell`, after the list is judged from the full qrels down to place 3, 5 and 10; and every share at 50 and 300 queries and with the top 20 judged
 - What the sets cannot show: BEIR's own judgements are sparse, and a good document that the full qrels do not list counts against a candidate here too. A list judged by a person can do better than one judged from them
-- Amended 2026-12-27, before any count was read. The draws on NFCorpus had been counted and committed unread in 255563e, and are counted again with the columns below. The criteria, the rules, the data and the draws stay
+- Amended 2026-12-27, before any count was read. The draws on NFCorpus had been counted and committed unread in bad453f, and are counted again with the columns below. The criteria, the rules, the data and the draws stay
 - Amended, the choice: if no rule from B to E meets both criteria, none is taken, and the project's owner is asked. This replaces the last sentence of the choice above
 - Amended, reported for every rule: how many draws of worse candidates it turns from a failure into `cannot tell`; and after the whole list is judged, how many of the worse ones fail again and how many of the better ones still fail. The second shows whether the way out that the line names leads anywhere. Both are reported for the chosen rule on WANDS too
 - Amended, the length of the list: it can hold a thousand documents, which nobody judges in one go. So the verdicts are counted after its first 100 and its first 300 documents, in place of the places 3 and 5, and after all of it. The last line of the summary says what this shows
 - Amended, limits: better, equal and worse mean by the full judgements of a dataset, which are themselves incomplete. D096 read WANDS with all its judgements: the nDCG@10 of the six systems and the verdicts of the gate on draws. Nobody has looked at it with judgements taken away, nor at its share of unjudged documents, and the choice here does not use it
-- Result, counted once on 2026-12-27 at a04332c, in `results/gate-verdicts/unjudged-*.tsv`. The draws of 100 queries that fail, with the serving run's top 10 judged. For better and equal candidates it is the dataset with the most, for worse ones all five together, each with runs of 100 and of 10 documents a query:
+- Result, counted once on 2026-12-27 at fc52fc3, in `results/gate-verdicts/unjudged-*.tsv`. The draws of 100 queries that fail, with the serving run's top 10 judged. For better and equal candidates it is the dataset with the most, for worse ones all five together, each with runs of 100 and of 10 documents a query:
 
   | Rule | Better, 100 | Better, 10 | Equal, 100 | Equal, 10 | Worse, 100 | Worse, 10 |
   |---|---|---|---|---|---|---|
@@ -1034,7 +1035,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Amended, WANDS: D was measured on it before this amendment, and the columns of the other rules were read. It is no unseen data for D2, whose number does not come from it. The chosen rule is counted there with the qrels as they are, and the result says that it is a second look
 - Amended, reported without a threshold and without a part in the choice: rule D3, which is D with the average at a place taken over all documents that the serving run has there, an unjudged one counting 0. It needs no share. Where the top 10 is judged it is D, and where only relevant documents are listed it supposes as much of an unlisted document as the serving run is known to reach
 - Amended, reported without a threshold, broken candidates: the serving run with random documents in place of the results of every query, and of half of the queries, the documents drawn from those that any of the six runs holds. Counted with the serving run's top 10 judged and with the qrels as they are. Where the verdict is `cannot tell`, the last line has to say how many of the relevant documents in the serving run's top 10 the candidate's lacks, so that a broken search shows
-- Result of the amendment, counted once on 2026-12-27 by the code of de66ef4, in `results/gate-verdicts/unjudged-given-*.tsv`. Of the worse draws of 100 queries that fail by rule A, with the qrels as they are, those that still fail, in the one of the five datasets that keeps the fewest and on WANDS:
+- Result of the amendment, counted once on 2026-12-27 by the code of a6d5715, in `results/gate-verdicts/unjudged-given-*.tsv`. Of the worse draws of 100 queries that fail by rule A, with the qrels as they are, those that still fail, in the one of the five datasets that keeps the fewest and on WANDS:
 
   | Rule | Runs of 100 | Runs of 10 | WANDS, 100 | WANDS, 10 |
   |---|---|---|---|---|
@@ -1042,7 +1043,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | D2 | 100.0% | 100.0% | 43.3% | 46.0% |
   | D3 | 80.6% | 80.8% | 46.3% | 49.4% |
 
-- The choice: D fails criterion 3, D2 meets all three and is taken. D3 would fail it on SciFact. The gate had rule D on this branch from da54a81 to the commit of this result, in no release
+- The choice: D fails criterion 3, D2 meets all three and is taken. D3 would fail it on SciFact. The gate had rule D on this branch from c0a7f17 to the commit of this result, in no release
 - Result, WANDS, a second look: D2 misses there what criterion 3 asks of the five datasets. The qrels of WANDS hold products of grade 0, and 10% to 15% of the serving run's top 10 is unjudged, so the rule applies. Its 11 worse candidates lose 2.9% to 9.8%, and 9 of them hold more unjudged products than the serving run. By these judgements nobody can say what those are worth, and rule A counts them as nothing. So with nearly complete judgements too, a small loss can wait for some more of them
 - Result, broken candidates, the draws of 100 queries that fail by A, D and D2, both ways to break a search together, with runs of 100 documents:
 
@@ -1084,7 +1085,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - If one of the four is missed, the exception is not taken, D2 stays as it is, and the limit is not moved
 - The count is `cmd/gate`'s `TestUnjudgedRule`, with 200 draws a cell as in D100, once, into `results/gate-verdicts/unjudged-rule-SET.tsv`
 - Data held out: ESCI, whose 22,458 queries and six systems D098 describes. It takes the place of WANDS, whose numbers with judgements taken away have been read. D095 and D098 read ESCI with all its judgements. Nobody has looked at it with judgements taken away, at its unjudged shares or at what a candidate lacks there. It is measured once, after the choice above, for the rule chosen, with the serving run's top 10 judged and with the qrels as they are: criteria 1, 2 and 4 with both. After that no rule of this version changes. What is missed there stands in docs/GATE.md with its rate
-- Result, counted once on 2026-12-27 at 5336ba8. The draws of 100 queries that fail with the exception, in the one of the five datasets where it does worst. For worse candidates it is the share of those that fail by rule A:
+- Result, counted once on 2026-12-27 at fc9c154. The draws of 100 queries that fail with the exception, in the one of the five datasets where it does worst. For worse candidates it is the share of those that fail by rule A:
 
   | Qrels, length of the runs | Better | Equal | Worse that still fail | Random documents |
   |---|---|---|---|---|
@@ -1095,7 +1096,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 - Result, the choice: criterion 2 is missed on FiQA with the serving run's top 10 judged, 10.0% and 10.8% where 5% was the most. The other three are met. So the exception is not taken and the gate keeps D2, by which every draw of random documents gets `cannot tell` there. Two searches of FiQA that differ in kind can have less than a quarter of their few known relevant documents in common, though neither is broken
 - Amended 2026-12-27, before ESCI is read: it is read once for D2, by the same `TestUnjudgedRule`, at 100 queries and with both lengths of the runs. Criteria 1 and 2 count with the serving run's top 10 judged, and criterion 3 with the qrels as they are. The candidates with random documents are reported without a threshold, since D2 is known to give them `cannot tell` where the top 10 alone is judged. The result stands here, in D100 and in docs/GATE.md whether the criteria are met or not, and no rule of this version changes after it
-- Result, ESCI, read once on 2026-12-27 by the code of 01bde0a, in `results/gate-verdicts/unjudged-rule-esci.tsv`. The six runs give `esci-queries.tsv` of D098 byte for byte. D2 meets the three criteria. The draws of 100 queries that fail by rule A and by D2, over 15 better, 15 equal and 15 worse candidates and 6 with random documents:
+- Result, ESCI, read once on 2026-12-27 by the code of e187ac3, in `results/gate-verdicts/unjudged-rule-esci.tsv`. The six runs give `esci-queries.tsv` of D098 byte for byte. D2 meets the three criteria. The draws of 100 queries that fail by rule A and by D2, over 15 better, 15 equal and 15 worse candidates and 6 with random documents:
 
   | Qrels, length of the runs | Better | Equal | Worse | Random documents |
   |---|---|---|---|---|
@@ -1124,13 +1125,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The check that is tried: an answer counts as another query's when the qrels list more of its documents for one other query than for its own. When more than half of the answers count, the run is an error
 - Measured by `cmd/gate`'s `TestAnswersOfOtherQueries` on the five datasets of D100, WANDS and ESCI, for each of the six runs, cut at 10 and at 100 documents: the share of answers that count when the order is right, and when the keys were sorted. The qrels are those of the dataset, and the top 10 of each of the six runs
 - What decides: the check is added if no share in the right order is above a half and every share with sorted keys is, and if it takes no more than 25 lines. Else only the sentence in docs/OWN-DATA.md is
-- Result of the half: on NFCorpus, with its own qrels, 65% to 93% of the answers count in the right order, so that check is not added. Its counts on NFCorpus, SciFact, ArguAna and SCIDOCS are in 275026a and e414553. Those of SCIDOCS were not read
+- Result of the half: on NFCorpus, with its own qrels, 65% to 93% of the answers count in the right order, so that check is not added. Its counts on NFCorpus, SciFact, ArguAna and SCIDOCS are in 1422261 and 030f3c4. Those of SCIDOCS were not read
 - Amended 2026-12-27, a second line, in place of the first: an answer is looked at in its first 10 documents, and counts as another query's when the qrels list more of them for one other query than for its own. A tie is its own. Of the answers that hold a document that the qrels list for any query, more than 85% have to count, and at least 3, for the run to be an error
 - Where the line is from: the second reader of D103 set it on five datasets. The highest shares in the right order were 15% on TREC DL, 35% on SciFact, 33% on ArguAna, 77% on FiQA and 84% on NFCorpus. With sorted keys they were 91% and 93% on TREC DL and 98% to 100% on the others. In samples of 50 and 100 queries the line found 94% and 92% of the sorted files and refused none of 8,511 in the right order. That it is one other query and not all others together was read off these numbers: on ArguAna our runs give 17% to 29% in the first way and 83% to 90% in the second
 - It is tried once on data that had no part in it, SCIDOCS, WANDS and ESCI, with each of the six runs, in the right order and with sorted keys, by the qrels of the dataset and by the top 10 of each of the six runs. The files are `results/gate-verdicts/msearch-order-SET.tsv`, by the same test
 - What decides: if a single share in the right order is above 85%, with any of these qrels, the check is not added, only the sentence in docs/OWN-DATA.md stays, and no third line is tried. Nor is it added if it takes more than 25 lines
 - The error has to name both causes, another order than the one sent, and a search that finds mostly what answers other queries, and the way out: a JSON run that names its queries is not checked
-- Result, counted on 2026-12-27 by the code of 87ba275, and for WANDS and ESCI by that of d2b3b85, which allows for qrels that do not keep the lines of a query together. The highest share in the right order over the six runs, by the dataset's qrels and by those of a run's top 10, and the lowest with sorted keys. SCIDOCS, WANDS and ESCI had no part in the line, and the other four are there for comparison:
+- Result, counted on 2026-12-27 by the code of b529e2f, and for WANDS and ESCI by that of 83e9695, which allows for qrels that do not keep the lines of a query together. The highest share in the right order over the six runs, by the dataset's qrels and by those of a run's top 10, and the lowest with sorted keys. SCIDOCS, WANDS and ESCI had no part in the line, and the other four are there for comparison:
 
   | Data | In order, own qrels | In order, top 10 judged | Keys sorted |
   |---|---|---|---|
@@ -1197,6 +1198,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the highest Recall: a line says how high the mean can be where a query has no relevant document in the qrels or more than k of them, and how many of each there are. Both stay in, as `trec_eval -c` has them, so that the number is the one that other tools print. A query without a relevant document scores 0 in every run. It makes the change, its interval and the accepted loss smaller by the same factor, so it hardly moves a verdict
 - One right passage judged under two IDs, such as a passage and its document: where a run returns one of the two, each Recall is half as high, and so are the change, the accepted loss and the two further queries, so the verdict is the same. Where one run returns the passage and the other its document, both count as found
 - Alternatives: an error only where most queries have the same highest number, which misses a run that was cut at 10 and then filtered; `cannot tell` for a run that was cut, which more questions would not settle; the smaller of k and the relevant documents as the divisor, which is no Recall that another tool prints
+- With D119 of gate-v0.6.0, taken in on 2026-12-31: one function says at which number a run was cut, that of D119, and the error of this entry reads it. It comes for the same runs as before. Another cut below k is no error, as where fewer queries stop there or more go on. It has the line of D119, by the limits of that entry. With `-metric` the line leaves out the lower depth as a way out (D123). A cut at k or above is judged a second time as with nDCG, since equal scores change what a top k holds, and there the same documents pass as well
 
 ## D108 Document IDs that changed, registered
 - Date: 2026-12-31
@@ -1226,6 +1228,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | as they are, 20 | 0.1%, 0.1% | 2.6%, 2.6% | 33%, 100% | 100%, 100% |
 
 - What it costs is what it costs for nDCG (D100): where the baseline's top k alone is judged, a worse candidate and a broken search get `cannot tell` too, until the list is judged
+- With D116 of gate-v0.6.0, taken in on 2026-12-31: `cannot tell` with Recall also asks for the documents that nobody has judged before it asks for more queries, where the qrels judge as much. D116 was counted with nDCG@10 alone, and nobody has counted it with Recall. No verdict changes by it
 
 ## D110 How often each verdict comes with Recall, registered
 - Date: 2026-12-31
@@ -1451,6 +1454,210 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | wands.title, 20 | 0.12 | 406 | 0.0% | 5.0% | 0.4% | 96% |
 
 - How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`, on the ten searches of this entry and on FiQA's LSA, with which it passes least often. At that number about 49% of the draws pass or more, with a quarter more about 99%, and with 70 divided by the Recall about 99%, so docs/GATE.md says to judge that many and 100 at least. On WANDS at k 10 and 20 no query finds all that it has, and fewer do
+
+## D114 An `_msearch` that missed a shard that was not assigned
+- Date: 2026-12-31
+- Known: a reader tried the release with OpenSearch 2.19.3 and an index of two shards, one of them not assigned. Every answer had `"_shards":{"total":2,"successful":1,"skipped":0,"failed":0}` and `timed_out` false, and the gate took it as whole. With a serving run recorded so, a candidate that is 5.9% worse passed. The reader's files are not in this repository
+- What D099 and D103 missed: the gate, as the script before it, looked at `failed` alone. The tests had an answer with a failed shard, written by hand, and none from an engine that had lost one
+- Measured by the same reader through `_msearch`, the `_shards` of an answer from four shards. These two versions were tried, each on a single node, and no other:
+
+  | Case | OpenSearch 2.19.3 | Elasticsearch 8.18.0 |
+  |---|---|---|
+  | a date filter, none lost | 4 successful, 3 skipped, 0 failed | the same |
+  | a filter that no shard matches, none lost | 4 successful, 3 skipped, 0 failed | 4 successful, 4 skipped, 0 failed |
+  | one not assigned | 3 successful, 0 skipped, 0 failed | 3 successful, 0 skipped, 1 failed |
+  | one not assigned, others skipped | 3 successful, 2 skipped, 0 failed | 3 successful, 2 skipped, 1 failed |
+
+- Decision: an answer with `successful` below `total` is an error, as one with `failed` above 0 stays. In the versions tried the gap was open with OpenSearch alone. A skipped shard is in `successful` already, so `skipped` is not added: with it, OpenSearch's answer in the last row would be taken
+- Decision, the error says to send the search again once every shard answers, since the same search gives the same part until then
+- Clusters: the check of `_clusters` stays as it is (D103). By the source of Elasticsearch 9.2.0, `total` is the sum of `successful`, `skipped`, `partial`, `failed` and `running`, where `running` is for a search that has not ended, and in OpenSearch 2.19.3 `skipped` is `total` less `successful`. So no cluster is missing from the counts. A cluster that lost a shard can count as successful in OpenSearch, but `_shards` adds up the shards of all clusters and shows it. No search over several clusters was run for this
+- Decision, an answer without `timed_out` or the total of `_shards`, as one saved with a `filter_path`, is an error. The gate took it without a word. Both engines send the two with every answer, and docs/OWN-DATA.md asks for the answer whole, so no one who follows it meets the error
+- Decision, docs/OWN-DATA.md names `"allow_partial_search_results": false`, for the header line of each search. Both engines then answered a search that missed a shard with a `search_phase_execution_exception` in place of a part. It also helps where a tool leaves `_shards` out
+- Limit: `_clusters` is there only for a search over several clusters. A filter that leaves it out and keeps the other two is not seen, and docs/OWN-DATA.md says so
+- Alternatives: a sentence in docs/OWN-DATA.md alone that the two have to be in the answer. The gate would still take a run without them and say nothing
+
+## D115 An `_msearch` recorded before the list of queries changed, registered
+- Date: 2026-12-31
+- Question: a query is taken out of `-queries` or put into it, and the serving run is not recorded again. If the number of queries stays the same, each answer after that place goes to a neighbour's query. The serving run loses there, and a worse candidate can pass. D104 stops a run only when more than 85% of its answers fit another query better. This entry says what is tried and what decides, and was committed before anything was counted
+- Known before it: on a user's 120 queries with the serving run's top 10 judged, 60 answers had moved, a worse candidate passed, and none of the 60 held a document judged for its own query. All of the other 60 did. The user's files are not in this repository. A candidate that spoils the search had no such document for 61 of 120 queries in place, so that number alone says nothing of a candidate. The shares of D104 are known too
+- The check that is tried, for every run that answers an `_msearch`: for each d from 1 to 10, forward and back, the gate walks along the list and adds up how well the first 10 documents of each answer fit the query d places on, against its own query. The highest sum over any stretch of the list is the score. An answer without a document that the qrels list for any query is left out. At a score of T or more the run is an error. d ends at 10, since the limit T has to be higher for a wider range, and a list with more than 10 queries replaced at one place should be rare
+- Three ways to add up are tried, each with a T of its own. With o documents listed for the other query and w for its own:
+
+  | Way | Each answer adds |
+  |---|---|
+  | A | 1 if o is above w, else -1 |
+  | B | 1 if o is more than twice w, else -1 |
+  | C | o - w - 1 |
+
+- T for each way: one and a half times the highest score that any list in the right order has on the five datasets of D100, rounded up
+- The runs: the six of each dataset, and five broken forms of each: random documents for every query; the same for every other query; the same 10 documents for every query, those that stand most often in the run's first 10; and one answer, that of the first, for every 10 neighbours of the list and for every 2. The random documents are from those that any of the six runs holds
+- The qrels: those of the dataset, and the top 10 judged of each of the six runs. So 36 runs and 7 qrels, 252 conditions
+- The lists in the right order: the order of `queries.json`, the alphabet of the texts, and by topic, where each query is followed by the one left that shares the most documents with it in the first 100 of the dense run. Each whole list, and 20 stretches of 30 and 20 of 50 neighbours from each order, at random places. As a fourth order, near synonyms such as "sofa" and "sofas": the 20 stretches of each length of the order by topic whose neighbours share the most. That is 3 whole lists and 160 stretches, in 252 conditions each: 41,076 lists for each dataset
+- The lists that changed: n neighbours of one of the first three orders, one query taken out and one put in, the one that comes first in the list being either, with exactly m answers between them that now stand one place off. n is 30, 50 and 100, m is 5, 10, 15, 20, 30, 40, 50 and 80 where it is at most n - 5, and there are 50 lists for each order, n, m and run. The run is the serving run and its own top 10 is judged. Reported besides, without a threshold: the qrels of the dataset; a candidate, with the top 10 of another run judged; and 3 and 10 queries in place of one, for m of 20
+- The choice: the way that finds the largest share of the changed lists of 50 and 100 queries on the five datasets with the serving run's top 10 judged, each m, n, order, run and dataset with the same weight. Where ways are within one percentage point of the most, the first in the table
+- Criterion 1, on WANDS and ESCI, which have no part in T or in the choice: no list in the right order has a score of T or more. These are 82,152 lists
+- Criterion 2: on each of the seven datasets, with the serving run's top 10 judged, the check finds at least 90% of the changed lists of 50 and 100 queries with m of 20 or more. The shares for m of 5, 10 and 15 are reported and stand in the page
+- The check is added if both criteria hold and it takes at most 30 lines. Else no other way and no other T is tried, and docs/OWN-DATA.md shows how to save the answers with the IDs of their queries. In either case that page says to record the serving run again when `queries.json` has changed
+- What the number of lists does not show: no false alarm in 3,000 independent lists would put the true rate below 0.1%, at 95%. These lists are not independent. Those of one dataset share its queries, its qrels and its six runs, and one stretch stands in 252 conditions. The separate stretches are 160 for each dataset
+- The error names the file, the first query from which on the answers fit another, how many places off, and how many of the answers do. It says that a query was taken out or put in after the run was recorded, and to record it again. For a list in the right order the way out is that of D104, a JSON run that names its queries
+- Result, counted once on 2026-12-31 by the code of b4bf0f4 on the five datasets, in `results/gate-verdicts/moved-order-SET.tsv` and `moved-SET.tsv`. The highest score of a list in the right order, over 41,076 lists for each dataset, the limit that it gives, and the share found of the changed lists of 50 and 100 queries with the serving run's top 10 judged:
+
+  | Way | Highest, the runs as they are | Highest, with the broken forms | T | Found, all m | Found, m of 20 or more |
+  |---|---|---|---|---|---|
+  | A | 5 | 82 | 123 | 0.0% | 0.0% |
+  | B | 4 | 56 | 84 | 0.0% | 0.0% |
+  | C | 11 | 242 | 363 | 12.4% | 21.7% |
+
+- The choice: C finds the most and misses criterion 2 on each dataset, where 90% was asked. The check is not added. WANDS and ESCI are not counted, since nothing is left for them to decide
+- Why: the highest scores are those of a candidate that gives 10 neighbours the answer of the first of them. On ArguAna neighbours are often of one topic, so its answers do fit a query some places before better than their own. By its answers alone such a candidate cannot be told from a run whose queries have moved
+- Decision, in place of the check: the answer to an `_msearch` has to hold the queries that were sent, as the member `queries`, `{"q1": "text"}` in the order sent, before `responses` or after it. Without them it is an error that shows how to save them. The run then names its queries, and a list that changed later cannot move its answers. A serving run that lacks a query added since is the error of D074
+- Decision, texts: two files that give one query different texts are an error that names both files and texts. A query whose text changed after the serving run was recorded was compared with the answer to the old text, and nothing said so. `-queries` counts as such a file
+- Decision, `-queries` gives texts for the summary and the report alone and no order any more, which D099 had it do. The answer to an `_msearch` is new in gate-v0.6.0, so no file of an earlier version is concerned. The check of D104 stays for queries that were saved in another order than sent, with its line and its numbers
+- Decision, a run without `responses` may have a query with the ID `queries`
+- Alternatives: the check for the serving run alone, whose limit would come from the runs as they are, was set aside because the entry above rules out a second line. A sentence in docs/OWN-DATA.md alone, as registered, leaves the wrong pass open for each team that does not read it
+- Limit: queries that are added to a saved answer later can be another list than the one sent, and the gate cannot tell. docs/OWN-DATA.md says to save them in the script that sends the searches
+- Amended 2026-12-31: the error for an answer without its queries asks to record it again, and not to add them to it, for the reason of the limit above. It also comes first where the queries stand under another name, such as `query`. Their texts were read as scores, and the error spoke of a number
+- Amended 2026-12-31: only the queries of the qrels are compared, since no other counts. A candidate that corrects or folds queries writes another text than the serving run, however often both are recorded, so the error names a second way out: to save the text that the user typed in both
+- Limit: a letter such as é can be one code point or two. Two texts that differ in that alone look alike in the error. The gate does not fold them, which would take a table that the standard library does not have
+
+## D116 What to judge first when the queries cannot tell, registered
+- Date: 2026-12-31
+- Question: D100 lists the documents to judge only where a failure may come from them. After the first 300 are judged, the failure is often gone and the verdict is `cannot tell`. Then `to_judge` is empty, though documents in both top 10s are unjudged, and the last line asks for more queries. A user judged some 2,000 documents for these without a verdict, where the 139 left would have passed the candidate. The user's files are not in this repository. This entry says what is tried and what decides, and was committed before anything was counted. No verdict changes, only the list and the last line
+- When it applies: the verdict is `cannot tell` with 6 queries or more, documents of the two top 10s are unjudged, and the qrels judge at least 80% of the serving run's top 10, the condition of D2 (D100)
+- The lines that are tried:
+
+  | Line | What it asks for |
+  |---|---|
+  | today | more queries, as many as `more_queries` says |
+  | left first | judge the documents that are left, the first 300 if there are more, and gate again; more queries once none is left |
+  | left if it decides | the same where the gate would pass or fail the candidate with each unjudged document at the average gain of the judged ones at its place, as D has it; else more queries |
+
+- The data: the five datasets of D100, and WANDS and ESCI held out, each ordered pair of the six systems, with runs of 100 documents a query. Draws of 50 and of 100 queries with replacement, 100 for each pair and number. A query drawn twice counts as two
+- The start: the serving run's top 10 judged by the dataset's qrels. The gate is asked, and as long as it lists documents for a failure, the first 300 of the list are judged and it is asked again. A draw counts from the first `cannot tell` that this entry is about, and the three lines go on from there with the same new queries in the same order
+- More queries: as many as the line says are drawn from the same dataset, and both top 10s are judged for them. The team stops at 1,000 queries in all: where the line asks for more, it judges up to that number and asks the gate once more. It also stops where the line says that more queries would probably not pass the candidate
+- Counted: the documents judged from the start of the count until the verdict is pass or fail, or until the team stops. A new query costs the documents of its two top 10s, each once
+- Where a draw ends, by the change in nDCG@10 over all queries of the dataset with its full qrels. Right is a pass where the loss is at most 5% of the serving run's mean, and a failure where the mean falls. Wrong is any other pass or failure. A draw that stops at `cannot tell` is neither and has a column of its own. The share that ends right is over all draws that count
+- Criterion 1, for a line in place of today's: in each dataset the share that ends right is at most one percentage point lower than today's
+- Criterion 2: in each dataset the documents judged for each draw that ends right, all documents over the number of draws that end right, are fewer than with today's line
+- The choice, on the five datasets: of the two lines, those that meet both criteria. If both do, "left first", which needs no second comparison and one sentence in the page, unless "left if it decides" needs more than 10% fewer documents for each draw that ends right, over the five together. If none does, today's line stays
+- WANDS and ESCI are counted for the line chosen by the same two criteria. If it misses one there, today's line stays, and docs/GATE.md tells how to find the unjudged documents
+- Reported without a threshold: the median and the mean of the documents judged, and how many draws end wrong
+- Result, counted once on 2026-12-31 by the code of 87a8970, in `results/gate-verdicts/first-SET.tsv`, on the first five before WANDS and ESCI. For each line the draws that end right, wrong and at `cannot tell`, and the documents judged for each draw that ends right:
+
+  | Data | Draws | today | left first | left if it decides |
+  |---|---|---|---|---|
+  | SciFact | 3292 | 58.6%, 0.1%, 41.3%, 8567 | 82.3%, 0.5%, 17.2%, 5019 | 81.3%, 0.5%, 18.2%, 4911 |
+  | NFCorpus | 2478 | 43.1%, 3.6%, 53.3%, 11232 | 70.7%, 4.7%, 24.6%, 7561 | 68.3%, 4.5%, 27.2%, 7252 |
+  | ArguAna | 4046 | 47.7%, 0.8%, 51.5%, 9518 | 77.5%, 1.5%, 21.0%, 6031 | 76.7%, 1.5%, 21.8%, 5958 |
+  | SCIDOCS | 3009 | 38.4%, 0.1%, 61.5%, 10648 | 83.9%, 0.4%, 15.7%, 3423 | 83.8%, 0.4%, 15.7%, 3414 |
+  | FiQA | 3047 | 50.2%, 0.0%, 49.8%, 10847 | 87.9%, 0.2%, 11.9%, 2083 | 87.7%, 0.2%, 12.1%, 2057 |
+  | the first five | 15872 | 48.0%, 0.8%, 51.2%, 9956 | 80.7%, 1.3%, 18.0%, 4686 | 79.8%, 1.3%, 18.9%, 4580 |
+  | WANDS | 1562 | 72.9%, 0.3%, 26.9%, 8422 | 96.6%, 0.5%, 2.9%, 3466 | 85.1%, 0.6%, 14.3%, 3037 |
+  | ESCI | 2476 | 58.1%, 0.0%, 41.8%, 9385 | 84.2%, 0.0%, 15.7%, 5433 | 81.6%, 0.0%, 18.3%, 5247 |
+
+- The median of the documents judged with the three lines, in the order of that table, for draws that start with 50 and with 100 queries:
+
+  | Data | 50 queries | 100 queries |
+  |---|---|---|
+  | SciFact | 1113, 1210, 1120 | 4347, 393, 300 |
+  | NFCorpus | 0, 854, 267 | 2097, 2517, 2080 |
+  | ArguAna | 717, 2293, 2149 | 1710, 394, 300 |
+  | SCIDOCS | 0, 300, 300 | 0, 300, 300 |
+  | FiQA | 0, 300, 300 | 2719, 300, 300 |
+  | WANDS | 3209, 1682, 103 | 5393, 212, 199 |
+  | ESCI | 1291, 231, 223 | 3704, 2164, 417 |
+
+- The choice: both lines meet both criteria on each of the five datasets, and "left if it decides" needs 2.3% fewer documents for each draw that ends right. So "left first" is taken. On WANDS and on ESCI, counted after the choice, it meets both too. The other line needs 12.4% and 3.4% fewer documents there, but the choice was for the first five to make
+- What it costs: with today's line more draws stop without a verdict, many of them at once, since the line says there that more queries would probably not pass the candidate. A median of 0 is that. With "left first" more draws reach a verdict, and so the wrong ones rise too, on NFCorpus from 3.6% to 4.7%
+- In the gate: the last line gives the interval as before and then asks to judge the documents, the first 300 if there are more, before queries are added. `more_queries` is 0 until none is left. A round of judging makes the list shorter by what was judged, since the runs stay the same, so it always ends
+- What it changes for a workflow: `jq -e '.to_judge == []'` in docs/GATE.md lets fewer releases through than with D100 alone, since it stops at each `cannot tell` with documents left to judge
+- Added 2026-12-31, after all counts above were read: the draws split by how much the candidate truly loses, from the same files. Nobody had registered this split, and no criterion and no choice changes by it. Each pair of numbers is today's line and "left first". Wrong is a pass for a loss above 5% and a failure for a better candidate:
+
+  | Candidates | Draws | Right | Wrong, draws | Documents for each that ends right |
+  |---|---|---|---|---|
+  | the first five, a loss above 8% | 1436 | 9.2%, 25.7% | 0, 6 | 13110, 13347 |
+  | the first five, a loss of 5% to 8% | 1486 | 24.9%, 50.5% | 5, 43 | 12283, 13177 |
+  | the first five, both, a loss above 5% | 2922 | 17.2%, 38.3% | 5, 49 | 12501, 13233 |
+  | the first five, a loss up to 5% | 1854 | 39.2%, 65.4% | 0, 0 | 12548, 11225 |
+  | the first five, better | 11096 | 57.5%, 94.4% | 122, 163 | 9462, 3016 |
+  | WANDS and ESCI, a loss above 8% | 307 | 14.0%, 26.1% | 0, 0 | 14472, 13927 |
+  | WANDS and ESCI, a loss of 5% to 8% | 142 | 36.6%, 80.3% | 1, 6 | 8130, 9861 |
+  | WANDS and ESCI, both, a loss above 5% | 449 | 21.2%, 43.2% | 1, 6 | 11001, 11538 |
+  | WANDS and ESCI, a loss up to 5% | 916 | 53.5%, 84.0% | 0, 0 | 10846, 9555 |
+  | WANDS and ESCI, better | 2673 | 74.5%, 98.5% | 4, 3 | 8399, 2651 |
+
+- What the split shows: the halved number of documents comes from the better candidates. For those that lose more than 5% it is no smaller, and more of them pass, 49 of 2922 draws in place of 5 on the first five, and 6 of 449 in place of 1 on WANDS and ESCI. The criteria above took all candidates together, so neither the criteria nor the tables above them could show it
+- How often a worse candidate passes, counted on 2026-12-31 by a second reader's program, `scripts/gate-outcomes.py`, with the gate of 6852dd1, in `results/gate-verdicts/outcomes.tsv`. The data are the first five datasets and WANDS, each ordered pair of the six systems. A team starts with 50 or 100 queries, does what the last line asks and stops at 1,000 queries. Each pair and start has 100 draws, or 200 on SciFact, NFCorpus and WANDS, and 1,000 more where the candidate loses 5% to 8%. Each pair weighs the same. The columns are gate-v0.5.0 and "left first" with the serving run's top 10 judged at the start, and between them "left first" with both top 10s judged at the start. Each has the draws that pass and fail at the first look, or once the list is judged, and those that do at the end:
+
+  | Candidates, queries at the start | Pairs | Draws | gate-v0.5.0, first look | gate-v0.5.0, end | both judged, first look | both judged, end | left first, list judged | left first, end |
+  |---|---|---|---|---|---|---|---|---|
+  | a loss above 8%, 50 | 49 | 6500 | 0.00%, 93.24% | 0.00%, 94.01% | 0.12%, 66.78% | 0.15%, 73.87% | 0.12%, 66.93% | 0.15%, 74.02% |
+  | a loss above 8%, 100 | 49 | 6500 | 0.00%, 98.61% | 0.00%, 98.84% | 0.08%, 84.42% | 0.08%, 87.82% | 0.08%, 84.44% | 0.08%, 87.84% |
+  | a loss of 5% to 8%, 50 | 20 | 23400 | 0.10%, 72.80% | 0.15%, 78.86% | 1.19%, 28.25% | 1.67%, 58.95% | 1.19%, 28.29% | 1.67%, 58.98% |
+  | a loss of 5% to 8%, 100 | 20 | 23400 | 0.01%, 89.92% | 0.03%, 93.01% | 0.72%, 47.26% | 0.99%, 72.19% | 0.72%, 47.41% | 0.99%, 72.33% |
+  | a loss up to 5%, 50 | 21 | 3600 | 1.07%, 69.07% | 7.81%, 73.45% | 8.88%, 11.36% | 33.45%, 35.24% | 8.88%, 11.36% | 33.45%, 35.24% |
+  | a loss up to 5%, 100 | 21 | 3600 | 1.19%, 79.02% | 7.81%, 81.88% | 12.48%, 18.95% | 34.88%, 41.90% | 12.48%, 18.95% | 34.88%, 41.90% |
+  | better, 50 | 90 | 13500 | 7.62%, 37.58% | 36.51%, 37.88% | 59.28%, 0.54% | 92.92%, 2.07% | 59.28%, 0.54% | 92.92%, 2.07% |
+  | better, 100 | 90 | 13500 | 11.37%, 45.25% | 35.57%, 45.57% | 75.03%, 0.46% | 95.47%, 1.95% | 75.03%, 0.47% | 95.47%, 1.96% |
+
+- What the list does: it lets no worse candidate pass that would not pass with both top 10s judged at the start. In none of the 94,000 draws do the two differ on a pass, once the list is judged or at the end
+- What more queries do: each new look is another chance to pass. SCIDOCS has the highest rate of the six for a loss of 5% to 8%, on two pairs. From 50 queries 2.18% pass at the first look with both top 10s judged, and 3.18% at the end (95% interval 2.53% to 4.00%)
+- What gate-v0.5.0 did: it failed most candidates at the first look, in 73% and 90% of the draws of those that lose 5% to 8%, and in 38% and 45% of those of the better ones. So 37% and 36% of the better ones passed in the end, where 93% and 95% do now
+
+## D117 Two runs cut at different depths show, and the page names one depth
+- Date: 2026-12-31
+- Known: a user of the gate saved one search with 100 documents a query and again with 10. One way round it passed, and the other way the queries could not tell. In nearly every query documents of the first 10 had equal scores. The gate puts these in trec_eval's order, by document ID, over all that the file holds, so the two files had other documents in the first 10
+- Decision, docs/OWN-DATA.md says to save the first 100 documents of each query in both runs. With 10, a relevant document that fell to place 11 looks the same as one that is gone, and the change on judged documents only loses it (D077). The rule on unjudged documents was measured with both (D100)
+- Decision, the summary has a line when the two runs are cut at different depths. A run is cut at the most documents of a query, where half of the queries or more have that many. A search that finds fewer documents ends at another number for each query and has no line
+- Decision, the depths differ clearly when one is at least twice the other, and the larger reaches `-k`. Below that every document of both runs is in the top k. No verdict reads this, since the same search may be saved in both ways without a loss
+- Decision, docs/GATE.md says that the places in `fell` are trec_eval's where scores are equal
+- Amended 2026-12-31 (D119): the depth is the median number of documents of a query, where half of the queries or more have exactly as many. One query with 100 documents beside others with 10 hid the depth of 10. The amendments of D119 say what counts as cut now. Any difference counts, where it had to be twice as many. And where the depths change the verdict, that is an error now
+
+## D118 The workflow keeps the report, and small repairs
+- Date: 2026-12-31
+- Decision, the workflow of docs/GATE.md uploads `report.json`. The last line of the summary asks to judge the documents of `to_judge`, and the runner's disk goes away with the job. An error of the gate writes no report, and then the step uploads nothing
+- Decision, where the script of the searches fails, the two steps on the summary do nothing. They wrote an empty `::error::` and complaints about a missing file, beside the script's own error
+- Decision, an `_msearch` with an `_id` that is no text is an error that names the query and shows what to write. The engines send text, so this comes from a script that wrote the answer anew. It is not read as text: a number may have lost its leading zeros (D086)
+- Decision, docs/GATE.md names a sign of a misspelt field name: the relevant documents that fell are nearly all in no place of the candidate's run. Such a candidate fails too once the list is judged, but a look at the query costs less
+- Amended 2026-12-31: the step `Say why on the pull request` writes each `gate: fail:` line as an error of its own, and the last line of the summary where there is none. The last reason alone could hide the first, such as the queries for which the candidate found nothing
+
+## D119 Two runs of different depths that change the verdict are an error
+- Date: 2026-12-31
+- Known: a user saved one search with 100 documents a query as the serving run and with 10 as the candidate, and the mean rose far enough that a candidate that is worse could have passed. D117 had a line in the summary for it, and the exit status was 0
+- Decision: where one of the two runs has more documents than the other for a typical query, and the shorter is cut there (D117), the gate judges a second time, with every run cut to the depth of the shorter. Another verdict is an error that names both verdicts and asks to save as many in both. The same verdict stays as it is, with the line of D117
+- Decision, a run is cut in its own order, by score and then by place in the file, as the engine would have sent it. trec_eval's order would keep other documents among those with equal scores, which is what the second judgement has to undo
+- Decision, only where the shorter run has `-k` documents or more. Below that the cut takes documents out of the other run's top k. A search that finds one document for most queries, as one for part numbers does, looks the same as a run cut there, and its error would have no way out, since it cannot be saved with more. It keeps the line
+- Decision, a run with uneven numbers of documents can have been cut as well, as where the search finds fewer than the cut for some queries. The amendment below says how a cut shows
+- Why not judge every such pair by the shorter depth alone: the verdict would change on files that D119 leaves alone, and the relevant documents that fell to place 11 and below would be lost to the report
+- Limit: with `-k 20` and a run cut at 10, the line alone says that something is wrong
+- Limit: where somewhat fewer than half of the queries of a run, about 40% to 45%, stop at a lower number of documents and the others were saved deeper, no cut shows, since more queries have more
+- Limit: with `-k` from 1 to 3 and lists that mostly end after 1 to 3 documents, the error can come though nothing was cut. The first documents of each run alone, as the error offers, end it. With `-k 10` it was not seen
+- Limit: with fewer than 10 queries nothing is taken for a cut
+- Amended 2026-12-31, any difference in depth: as first written the longer run had to have at least twice the documents. A user then gated three candidates that lose 5.9%, 6.0% and 7.4% on 120 queries of WANDS, with the serving run saved to 12, 15 or 19 documents and the candidate to 10, and each passed without a word. With 10 in both or with 100 in both each fails. One search against itself changed the mean by +0.031, +0.049, +0.066 and +0.073 with 11, 12, 15 and 19 documents against 10, and by +0.073 with 25, so most of the effect is there before twice as many. That search has equal scores in most queries. The user's files are not in this repository
+- Amended 2026-12-31, after a second reader attacked this entry on WANDS with six systems, whose program is not in this repository:
+  - The runs of rebuilds count too. From hybrid to alltext with `-k 20`, a candidate that loses 8.5% passed once a rebuild saved to 10 documents stood beside the serving run: what the short run lacks counted as a loss that a rebuild makes, and the accepted loss became 0.2413. The gate now takes the lowest number of all runs, from `-k` up, and judges again with as many of each. A rebuild that has no more than a number of documents below `-k` for any query, while the serving run has more for some, is an error at once, since both are of one search and can be saved alike. Where the serving run mostly has the same number, it is what the search finds, and no error
+  - A run is cut at a number of documents when a fifth of its queries or more have exactly as many and no more of them have more. Fewer than 10 queries do not show it. Before, it took half of the queries, by the median. A candidate cut at 10 went unseen where 55% of its queries find 3 to 9 documents. Where a run has two such numbers, the lowest from `-k` up counts. So old queries saved to 10 documents show beside new ones saved to 100 while they are half of the list or more. Where fewer than a fifth of the queries reach the cut, it can move few of them
+  - `scripts/gate-cuts.py` compares this way to see a cut with another, the greatest number that a tenth of the queries or more have exactly, on SciFact and NFCorpus with the scores cut to 8 steps. The counts are in `results/gate-verdicts/cuts.tsv`. On 3888 pairs of runs that nothing cut this way gives 0 errors and the other 34, since a few queries of a short list have the same number by chance. On 1152 pairs with a run cut at 10 documents for all queries or for the old ones, this way gives 55 errors and leaves 0 pairs without a word on a verdict that neither 10 nor 100 documents in both runs give. The other gives 21 and leaves 13
+  - `scripts/gate-depths.py`, the second reader's program, counts how often two depths change the verdict without a word, on SciFact, NFCorpus and WANDS with the scores cut to 8 and to 20 steps. That gives 174 ordered pairs of runs, 36 of them one search beside itself, without those where a run lacks a query. Silent is a verdict that neither equal depth gives, without the error. The files are `results/gate-verdicts/depths-before.tsv`, with the gate of 8b77927, by this entry as first written, and `depths-after.tsv`, with that of 6fb362f, as amended:
+
+    | Documents a query | Cases | Before: silent, errors | After: silent, errors |
+    |---|---|---|---|
+    | 10 against 15 or 19 | 696 | 20, 0 | 0, 33 |
+    | 10 against 100 | 348 | 0, 25 | 0, 25 |
+    | 10 against 100, where 55% of the queries find 3 to 9 | 348 | 5, 0 | 0, 7 |
+
+  - Of the 20 silent ones 13 are one search beside itself, and 2 are a pass. Of the 5 it is 4 and none
+  - The most frequent number was set aside too: where 30% of the queries find 1 document and 20% are cut at 10, it is 1
+  - The error has a second way out, only the first documents of each run, as for a reranker that gives 10 and no more. So a search that is taken for cut by mistake has a way out too
+  - Below `-k` the line names what happens: with the baseline cut at 10 documents, the candidate at 40 and `-k 50`, a candidate that loses 9.8% gained 0.29 and passed, since what it lists below place 10 has nothing to compare with. The line asks for `-k` documents in both, or for a lower `-k`. It is no error, since the shorter run may be all that its search finds. It looks at the most documents that the other run has for any query, as a run with uneven numbers is cut nowhere. With the serving run cut at 10, an alltext candidate with 25 to 100 documents a query and `-k 20`, a loss of 9.8% in the top 10 showed as a gain of 0.17
+  - Where neither the verdict nor the scores change, the summary has no line on the depth
+
+## D120 What a workflow that lets status 3 through lets through
+- Date: 2026-12-31
+- Known: the line of docs/GATE.md with `jq -e '.to_judge == []'` let a candidate through whose last line said that more queries would probably not pass it. Its loss was larger than the accepted one
+- Decision: the line asks for `.to_judge == [] and .more_queries > 0`. Of the verdicts `cannot tell`, it lets through the one where more queries may pass the candidate. It stops where documents are left to judge, where the mean change itself loses more than is accepted, and with fewer than 6 queries, for all of which `more_queries` is 0
+- Decision, docs/GATE.md says what to do with such a candidate: to treat it as a failure, or to release it knowing the loss with a larger `-max-loss` for that release alone. The page still says that a loss raised after a red result makes the green one worth nothing. The flag then writes down who accepted what, and proves nothing
+- Alternatives: a verdict of its own for these candidates. In D095's draws some of them pass once more queries are judged, so it is no failure, and a fifth exit status would be one more to learn
 
 ## D121 The line of a pass says how many queries may still change where none did
 - Date: 2026-12-31

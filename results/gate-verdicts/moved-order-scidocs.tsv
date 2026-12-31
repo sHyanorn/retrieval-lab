@@ -1,0 +1,133 @@
+dataset	order	queries	run	qrels	lists	A	B	C
+scidocs	alphabet	1000	half random	given	6	2	2	2
+scidocs	alphabet	1000	half random	top 10	36	2	2	2
+scidocs	alphabet	1000	one for 10	given	6	2	2	4
+scidocs	alphabet	1000	one for 10	top 10	36	3	3	17
+scidocs	alphabet	1000	one for 2	given	6	3	3	4
+scidocs	alphabet	1000	one for 2	top 10	36	3	3	15
+scidocs	alphabet	1000	random	given	6	2	2	1
+scidocs	alphabet	1000	random	top 10	36	2	2	1
+scidocs	alphabet	1000	same	given	6	2	2	1
+scidocs	alphabet	1000	same	top 10	36	4	4	6
+scidocs	alphabet	1000	whole	given	6	2	2	2
+scidocs	alphabet	1000	whole	top 10	36	2	1	6
+scidocs	alphabet	30	half random	given	120	2	2	1
+scidocs	alphabet	30	half random	top 10	720	1	1	3
+scidocs	alphabet	30	one for 10	given	120	2	2	3
+scidocs	alphabet	30	one for 10	top 10	720	4	4	14
+scidocs	alphabet	30	one for 2	given	120	3	3	4
+scidocs	alphabet	30	one for 2	top 10	720	3	3	16
+scidocs	alphabet	30	random	given	120	3	3	1
+scidocs	alphabet	30	random	top 10	720	3	3	1
+scidocs	alphabet	30	same	given	120	1	1	1
+scidocs	alphabet	30	same	top 10	720	4	4	6
+scidocs	alphabet	30	whole	given	120	2	2	1
+scidocs	alphabet	30	whole	top 10	720	2	1	3
+scidocs	alphabet	50	half random	given	120	2	2	1
+scidocs	alphabet	50	half random	top 10	720	2	2	3
+scidocs	alphabet	50	one for 10	given	120	2	2	3
+scidocs	alphabet	50	one for 10	top 10	720	2	2	14
+scidocs	alphabet	50	one for 2	given	120	2	2	4
+scidocs	alphabet	50	one for 2	top 10	720	3	2	15
+scidocs	alphabet	50	random	given	120	2	2	1
+scidocs	alphabet	50	random	top 10	720	3	3	1
+scidocs	alphabet	50	same	given	120	1	1	1
+scidocs	alphabet	50	same	top 10	720	3	3	6
+scidocs	alphabet	50	whole	given	120	2	2	1
+scidocs	alphabet	50	whole	top 10	720	1	1	3
+scidocs	near	30	half random	given	120	3	3	2
+scidocs	near	30	half random	top 10	720	3	2	7
+scidocs	near	30	one for 10	given	120	5	5	2
+scidocs	near	30	one for 10	top 10	720	11	9	27
+scidocs	near	30	one for 2	given	120	4	4	4
+scidocs	near	30	one for 2	top 10	720	4	3	16
+scidocs	near	30	random	given	120	3	3	1
+scidocs	near	30	random	top 10	720	2	2	1
+scidocs	near	30	same	given	120	1	1	0
+scidocs	near	30	same	top 10	720	9	9	8
+scidocs	near	30	whole	given	120	3	3	2
+scidocs	near	30	whole	top 10	720	2	2	5
+scidocs	near	50	half random	given	120	3	3	3
+scidocs	near	50	half random	top 10	720	3	3	7
+scidocs	near	50	one for 10	given	120	5	5	5
+scidocs	near	50	one for 10	top 10	720	11	9	27
+scidocs	near	50	one for 2	given	120	4	4	4
+scidocs	near	50	one for 2	top 10	720	5	4	21
+scidocs	near	50	random	given	120	3	3	1
+scidocs	near	50	random	top 10	720	3	3	1
+scidocs	near	50	same	given	120	1	1	0
+scidocs	near	50	same	top 10	720	9	9	8
+scidocs	near	50	whole	given	120	3	3	3
+scidocs	near	50	whole	top 10	720	2	2	5
+scidocs	sent	1000	half random	given	6	3	3	1
+scidocs	sent	1000	half random	top 10	36	2	2	4
+scidocs	sent	1000	one for 10	given	6	2	2	4
+scidocs	sent	1000	one for 10	top 10	36	3	3	14
+scidocs	sent	1000	one for 2	given	6	2	2	4
+scidocs	sent	1000	one for 2	top 10	36	3	3	12
+scidocs	sent	1000	random	given	6	2	2	2
+scidocs	sent	1000	random	top 10	36	2	2	1
+scidocs	sent	1000	same	given	6	2	2	1
+scidocs	sent	1000	same	top 10	36	3	3	7
+scidocs	sent	1000	whole	given	6	2	2	1
+scidocs	sent	1000	whole	top 10	36	1	1	4
+scidocs	sent	30	half random	given	120	2	2	1
+scidocs	sent	30	half random	top 10	720	1	1	3
+scidocs	sent	30	one for 10	given	120	2	2	4
+scidocs	sent	30	one for 10	top 10	720	2	2	10
+scidocs	sent	30	one for 2	given	120	2	2	4
+scidocs	sent	30	one for 2	top 10	720	3	2	9
+scidocs	sent	30	random	given	120	3	3	1
+scidocs	sent	30	random	top 10	720	2	2	1
+scidocs	sent	30	same	given	120	1	1	1
+scidocs	sent	30	same	top 10	720	3	3	5
+scidocs	sent	30	whole	given	120	2	2	0
+scidocs	sent	30	whole	top 10	720	1	1	3
+scidocs	sent	50	half random	given	120	2	2	1
+scidocs	sent	50	half random	top 10	720	2	2	3
+scidocs	sent	50	one for 10	given	120	2	2	4
+scidocs	sent	50	one for 10	top 10	720	3	3	15
+scidocs	sent	50	one for 2	given	120	2	2	4
+scidocs	sent	50	one for 2	top 10	720	3	2	11
+scidocs	sent	50	random	given	120	3	3	1
+scidocs	sent	50	random	top 10	720	3	3	1
+scidocs	sent	50	same	given	120	2	2	1
+scidocs	sent	50	same	top 10	720	3	3	5
+scidocs	sent	50	whole	given	120	2	2	1
+scidocs	sent	50	whole	top 10	720	1	1	4
+scidocs	topic	1000	half random	given	6	2	2	3
+scidocs	topic	1000	half random	top 10	36	2	2	5
+scidocs	topic	1000	one for 10	given	6	5	5	5
+scidocs	topic	1000	one for 10	top 10	36	11	11	32
+scidocs	topic	1000	one for 2	given	6	4	3	4
+scidocs	topic	1000	one for 2	top 10	36	9	4	22
+scidocs	topic	1000	random	given	6	2	2	1
+scidocs	topic	1000	random	top 10	36	2	2	1
+scidocs	topic	1000	same	given	6	2	2	1
+scidocs	topic	1000	same	top 10	36	9	9	11
+scidocs	topic	1000	whole	given	6	3	3	3
+scidocs	topic	1000	whole	top 10	36	3	2	6
+scidocs	topic	30	half random	given	120	3	3	3
+scidocs	topic	30	half random	top 10	720	3	2	4
+scidocs	topic	30	one for 10	given	120	3	3	5
+scidocs	topic	30	one for 10	top 10	720	10	10	31
+scidocs	topic	30	one for 2	given	120	4	3	4
+scidocs	topic	30	one for 2	top 10	720	6	3	14
+scidocs	topic	30	random	given	120	2	2	1
+scidocs	topic	30	random	top 10	720	3	3	1
+scidocs	topic	30	same	given	120	1	1	0
+scidocs	topic	30	same	top 10	720	7	7	6
+scidocs	topic	30	whole	given	120	3	2	3
+scidocs	topic	30	whole	top 10	720	3	2	5
+scidocs	topic	50	half random	given	120	3	3	2
+scidocs	topic	50	half random	top 10	720	3	2	7
+scidocs	topic	50	one for 10	given	120	3	3	4
+scidocs	topic	50	one for 10	top 10	720	11	9	26
+scidocs	topic	50	one for 2	given	120	5	4	4
+scidocs	topic	50	one for 2	top 10	720	7	4	22
+scidocs	topic	50	random	given	120	3	3	1
+scidocs	topic	50	random	top 10	720	2	2	1
+scidocs	topic	50	same	given	120	2	2	1
+scidocs	topic	50	same	top 10	720	9	9	9
+scidocs	topic	50	whole	given	120	3	3	3
+scidocs	topic	50	whole	top 10	720	3	2	6

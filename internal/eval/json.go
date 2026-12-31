@@ -84,13 +84,18 @@ func (f failure) reason() string {
 	return strings.Join(strings.Fields(reason), " ")
 }
 
-// answer is one search's part of the answer to an _msearch. Clusters is there
-// for a search over several clusters, which leaves out one that is not reached.
+// answer is one search's part of the answer to an _msearch. Both engines always
+// send timed_out and _shards. OpenSearch does not count a shard that is not
+// assigned as failed. In both a skipped one is successful too (D114).
+// Clusters is there for a search over several clusters, which leaves out one
+// that is not reached.
 type answer struct {
 	Error    *failure `json:"error"`
-	TimedOut bool     `json:"timed_out"`
+	TimedOut *bool    `json:"timed_out"`
 	Shards   struct {
-		Failed int `json:"failed"`
+		Total      *int `json:"total"`
+		Successful int  `json:"successful"`
+		Failed     int  `json:"failed"`
 	} `json:"_shards"`
 	Clusters struct {
 		Skipped int `json:"skipped"`
@@ -99,7 +104,7 @@ type answer struct {
 	} `json:"_clusters"`
 	Hits *struct {
 		Hits []struct {
-			ID    string         `json:"_id"`
+			ID    jsontext.Value `json:"_id"`
 			Score jsontext.Value `json:"_score"`
 		} `json:"hits"`
 	} `json:"hits"`
@@ -111,8 +116,10 @@ func (a answer) failed(qid string) error {
 	switch {
 	case a.Error != nil:
 		return fmt.Errorf("query %s failed: %s", qid, a.Error.reason())
-	case a.TimedOut || a.Shards.Failed > 0:
-		return fmt.Errorf("query %s has only a part of its results, as it timed out or a shard failed: send it again", qid)
+	case a.TimedOut == nil || a.Shards.Total == nil:
+		return fmt.Errorf("the answer for query %s lacks timed_out or the total of _shards, which say whether it is whole: save it without a filter", qid)
+	case *a.TimedOut || a.Shards.Failed > 0 || a.Shards.Successful < *a.Shards.Total:
+		return fmt.Errorf("query %s has only a part of its results, as it timed out or not every shard answered: send it again once they all do", qid)
 	case a.Clusters.Skipped+a.Clusters.Partial+a.Clusters.Failed > 0:
 		return fmt.Errorf("query %s has only a part of its results, as a cluster was skipped or failed: send it again", qid)
 	case a.Hits == nil:
@@ -121,12 +128,13 @@ func (a answer) failed(qid string) error {
 	return nil
 }
 
-// readJSONRun reads a run of jsonForm, or the answer to an _msearch, whose
-// searches are those of the queries that sent gives, in that order. A query with no
-// documents is in the run without a hit. It calls each as ReadRunEach does, with
-// the place in the file as the rank, written 1.0: a rank that is no integer
-// leaves the order of the lines to the file.
-func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank string, score float64)) (Run, error) {
+// readJSONRun reads a run of jsonForm, or the answer to an _msearch, which holds
+// the queries that were sent, by their IDs and in that order, as the member
+// "queries". It calls sent with these. A query with no documents is in the run
+// without a hit. It calls each as ReadRunEach does, with the place in the file as
+// the rank, written 1.0: a rank that is no integer leaves the order of the lines
+// to the file.
+func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, score float64)) (Run, error) {
 	run := Run{}
 	add := func(qid, doc, score string) error {
 		v, err := parseScore(score)
@@ -137,7 +145,23 @@ func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank strin
 		each(qid, fmt.Sprintf("%d.0", len(run[qid])), v)
 		return nil
 	}
-	err := readObject(r, "run", func(dec *jsontext.Decoder, qid string) error {
+	var text error // of the first score that is a text, as in the queries of an _msearch under another name
+	documents := func(dec *jsontext.Decoder, qid string) error {
+		run[qid] = []Hit{}
+		return members(dec, "run", func(doc string) error {
+			t, err := dec.ReadToken()
+			if err != nil {
+				return err
+			}
+			if err = add(qid, doc, t.String()); t.Kind() == '"' {
+				text, err = cmp.Or(text, err), nil
+			}
+			return err
+		})
+	}
+	var answers []answer
+	var asked jsontext.Value // the queries of an _msearch, or the documents of a query with the ID "queries"
+	if err := readObject(r, "run", func(dec *jsontext.Decoder, qid string) error {
 		switch kind := dec.PeekKind(); {
 		case qid == "took" && kind == '0':
 			return dec.SkipValue()
@@ -151,47 +175,56 @@ func readJSONRun(r io.Reader, queries func() []string, each func(qid, rank strin
 				return fmt.Errorf("the run file is the answer to an _msearch that failed: %s", f.reason())
 			}
 			dec = jsontext.NewDecoder(bytes.NewReader(value))
+		case qid == "queries":
+			value, err := dec.ReadValue()
+			asked = value.Clone()
+			return err
 		case qid == "responses" && kind == '[':
-			var answers []answer
-			if err := json.UnmarshalDecode(dec, &answers); err != nil {
-				return err
+			return json.UnmarshalDecode(dec, &answers)
+		}
+		return documents(dec, qid)
+	}); err != nil {
+		return nil, cmp.Or(text, err)
+	}
+	if answers == nil {
+		if asked != nil {
+			if err := documents(jsontext.NewDecoder(bytes.NewReader(asked)), "queries"); err != nil {
+				return nil, cmp.Or(text, err)
 			}
-			sent := queries()
-			if len(sent) == 0 {
-				return fmt.Errorf("the run file is the answer to an _msearch, which names no query; the gate takes the queries, in the order they were sent, from -queries, a JSON file such as %s", jsonForm["queries"])
-			}
-			if len(answers) != len(sent) {
-				return fmt.Errorf("the run file answers %d searches, and -queries has %d queries; it takes the queries that were sent, in their order", len(answers), len(sent))
-			}
-			for i, a := range answers {
-				if err := a.failed(sent[i]); err != nil {
-					return err
-				}
-				run[sent[i]] = []Hit{}
-				listed := map[string]bool{}
-				for _, h := range a.Hits.Hits {
-					if listed[h.ID] {
-						return fmt.Errorf("document %s listed twice for query %s", h.ID, sent[i])
-					}
-					listed[h.ID] = true
-					if err := add(sent[i], h.ID, string(h.Score)); err != nil {
-						return err
-					}
-				}
-			}
-			return nil
+		}
+		return run, text
+	}
+	if asked == nil {
+		return nil, errors.New("the run file is the answer to an _msearch, which names no query; record it again with a script that saves the queries that it sends, in their order, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f); do not add them to this answer, since the list may have changed after it")
+	}
+	queries, err := ReadQueries(bytes.NewReader(asked))
+	if err = cmp.Or(text, err); err != nil {
+		return nil, err
+	}
+	if len(answers) != len(queries.IDs) {
+		return nil, fmt.Errorf("the run file answers %d searches and holds %d queries; save the queries that were sent with it, in their order", len(answers), len(queries.IDs))
+	}
+	sent(queries)
+	for i, a := range answers {
+		qid := queries.IDs[i]
+		if err := a.failed(qid); err != nil {
+			return nil, err
 		}
 		run[qid] = []Hit{}
-		return members(dec, "run", func(doc string) error {
-			t, err := dec.ReadToken()
-			if err != nil {
-				return err
+		listed := map[string]bool{}
+		for _, h := range a.Hits.Hits {
+			var id string
+			if h.ID.Kind() != '"' || json.Unmarshal(h.ID, &id) != nil {
+				return nil, fmt.Errorf("query %s has a document whose _id is %s; write it as text, as the engine does, such as \"_id\": \"4983\"", qid, cmp.Or(string(h.ID), "missing"))
 			}
-			return add(qid, doc, t.String())
-		})
-	})
-	if err != nil {
-		return nil, err
+			if listed[id] {
+				return nil, fmt.Errorf("document %s listed twice for query %s", id, qid)
+			}
+			listed[id] = true
+			if err := add(qid, id, string(h.Score)); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return run, nil
 }

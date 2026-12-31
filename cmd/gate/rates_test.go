@@ -143,22 +143,6 @@ func TestVerdictRates(t *testing.T) {
 	topup.write(t, set+"-topup.tsv", "dataset\tbaseline\tcandidate\tmean\tchange\tdraws\tpassed_at_100\tpassed_topped_up\tpassed_by_step")
 }
 
-// A draw is judged by every rule of the command: a candidate that found nothing
-// for one of 100 queries, which scored 0.5 in the serving run, fails, and one
-// whose results for it are not relevant does not (D096).
-func TestDrawsLackWhatACandidateDidNotFind(t *testing.T) {
-	base, cand := repeated(0.5, 100), repeated(0.6, 100)
-	for _, c := range []struct {
-		score float64
-		want  string
-	}{{0, pass}, {nothing, fail}} {
-		cand[7] = c.score
-		if rep := judgeScores(base, cand, nil, defaults()); rep.Verdict != c.want {
-			t.Errorf("%g for a query: %s, want %s; %q", c.score, rep.Verdict, c.want, rep.Failures)
-		}
-	}
-}
-
 // readProducts reads the nDCG@10 of each query of WANDS or ESCI for six systems,
 // which scripts/gate-products.py writes, with - where a system found nothing.
 func readProducts(t *testing.T, set string) *groupData {
@@ -172,7 +156,7 @@ func readProducts(t *testing.T, set string) *groupData {
 	for _, line := range lines[1:] {
 		f := strings.Split(line, "\t")
 		for i, s := range d.systems {
-			v := nothing
+			v := 0.0
 			if f[i+1] != "-" {
 				if v, err = strconv.ParseFloat(f[i+1], 64); err != nil {
 					t.Fatal(err)

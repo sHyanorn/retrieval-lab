@@ -70,8 +70,9 @@
 // rebuild's run that lacks a query of the qrels with a relevant document
 // that the first holds is an error, as is the first when it lacks one the
 // candidate holds (D074). The line "q7 Q0 none 1 0 none" says that a run found
-// nothing for q7: the run holds the query, which counts as missing from it in
-// every other way (D087).
+// nothing for q7 (D087): the run holds the query, which scores 0 and is listed with
+// those that it lacks. In the candidate's run no rule but -must fails on it alone,
+// and the last line names it (D112).
 //
 // Qrels that judge no document relevant are an error. A run that writes a
 // query ID of the qrels, or those of some judged documents, without their
@@ -373,6 +374,7 @@ type report struct {
 	accepted         string       // what the accepted loss is, for the summary alone
 	known, lost      int          // with ToJudge, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
+	empty            string       // the queries that the candidate answers with nothing and the baseline did not, for the end of the verdict's line
 	opt              options      // for the summary alone
 	recall           recallNotes  // with -metric, for the summary alone
 }
@@ -666,13 +668,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	if len(basePaths) > 1 {
 		rebuilds = &baselines{basePaths, baseScores}
 	}
-	// For Recall a query for which the search found nothing is lost like any
-	// other, and only one that the run does not hold fails the candidate (D105).
-	lacks := unanswered(qrels, cand.top)
-	unrun := lacks
-	if opt.metric != "" {
-		unrun = missing(qrels, cand.top)
-	}
+	// A query for which the search found nothing scores 0 like any other without a
+	// relevant document, and only one that the run does not hold fails it (D112).
+	lacks, unrun := unanswered(qrels, cand.top), missing(qrels, cand.top)
 	rep := compare(pairs, groups, mustLost, unrun, rebuilds, opt)
 	if rep.Verdict == fail && printed(base.unjudged) <= printed(mostUnjudged) {
 		list := toJudge(qids, qrels, base.top, cand.top, queries.Text, opt.k)
@@ -702,6 +700,16 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 	}
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
+	if empty := slices.DeleteFunc(slices.Clone(lacks), func(qid string) bool {
+		i, _ := slices.BinarySearch(qids, qid)
+		_, held := cand.top[qid]
+		return !held || base.all[i] == 0
+	}); len(empty) > 0 {
+		rep.empty = fmt.Sprintf("; the candidate found nothing for %d queries that scored above 0 in the baseline run: %s", len(empty), listed(empty, 5))
+		if rep.Verdict == fail {
+			rep.Failures[len(rep.Failures)-1] += rep.empty
+		}
+	}
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
 	j := summarize(judgedPairs, opt.drop, level)
@@ -1604,10 +1612,11 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			}
 		}
 		if len(cut) > 0 {
-			f := fmt.Sprintf("searches with good results in the baseline run and none in the candidate's: %d, %s; each scored%s", len(cut), listed(cut, 5), say.scale)
+			each := "scored" + say.scale
 			if opt.metric != "" {
-				f = fmt.Sprintf("searches that the candidate's run lacks, with a relevant document in the baseline's top %d: %d, %s; run them, or, where the search found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON", opt.k, len(cut), listed(cut, 5), cut[0])
+				each = fmt.Sprintf("had a relevant document in the top %d", opt.k)
 			}
+			f := fmt.Sprintf("searches that the candidate's run lacks, with good results in the baseline's: %d, %s; each %s; run them if they were left out, or, if the search found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON, which scores 0", len(cut), listed(cut, 5), each, cut[0])
 			rep.Failures = append(rep.Failures, f)
 		}
 	}
@@ -1743,7 +1752,7 @@ func summaryText(rep report) string {
 		fmt.Fprintln(&w, "gate: fail:", f)
 	}
 	if rep.Verdict != fail {
-		fmt.Fprintf(&w, "gate: %s: %s\n", rep.Verdict, reason(rep))
+		fmt.Fprintf(&w, "gate: %s: %s%s\n", rep.Verdict, reason(rep), rep.empty)
 	}
 	if rep.recall.otherIDs != "" {
 		fmt.Fprintf(&w, "gate: %s\n", rep.recall.otherIDs)

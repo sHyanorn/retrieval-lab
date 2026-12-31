@@ -77,7 +77,7 @@ The candidate fails when one of these holds:
 
 - **Too many queries break.** Those that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain as much (sign test, p at most 0.025).
 - **The average falls.** The 95% interval of its change lies below 0, or with `-max-loss` below that loss.
-- **Results are missing** for a query that scored 0.5 or more in the serving run.
+- **A query was not run,** though it scored 0.5 or more in the serving run. One for which the search [found nothing](docs/GATE.md#rules) scores 0.
 - **A query that must not break does.** One you list with `-must` loses every relevant document from its top 10.
 - **A group breaks** by one of the first two rules. Name your groups with `-groups`, such as part numbers or questions: a group can break unseen while all other queries improve.
 

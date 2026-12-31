@@ -1458,3 +1458,12 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The share: where p of all queries change, none of n drawn from them does with the chance (1 - p)^n. That is 5% at p = 1 - 0.05^(1/n), the upper end of the exact interval for none of n. It is 9.5% for 30 queries, 3.0% for 100 and 1.0% for 300. It takes the judged queries as a sample of all, so that several wordings of one question make it too small
 - Why: a pass of such a candidate reads like proof that the search is as good. By the counts of D113 with this rule, a worse candidate whose loss falls on few queries passes in up to 84% of the draws of 50 queries. nDCG has passed such draws since gate-v0.5.0, since the interval of no change is a point
 - Not taken: `cannot tell` in place of the pass, with which every change that leaves the search as it is would turn a small team's job red (D105); a field in the report, since it follows from the number of queries
+
+## D123 The error for a run shorter than k says when to fill it and when to take the smaller depth
+- Date: 2026-12-31
+- Known: a trial of gate-v0.7.0 on a team's own questions compared a prompt of 3 long passages with the serving one of 5. The error asked for 5 for each query or for `-metric recall@3`. At recall@3 both runs were judged on their first 3 passages, and what the serving prompt finds at places 4 and 5 counted for nothing, so the loss did not show. docs/GATE.md had the right way in its table of errors alone
+- Decision: the error names three cases. A run that was cut is written again with k for each query. A search that uses fewer on purpose has each query filled up to k with made-up documents below its own, such as `empty-4`. The smaller depth is for two searches that both use no more, and the error says what it hides otherwise
+- The rule of D107 for when a run counts as cut stays, and so does every verdict
+- With qrels that judge wrong documents too, the made-up ones are documents that nobody has judged, and D100 can turn the failure into `cannot tell` and list them in `to_judge`. docs/GATE.md therefore says to give them the grade 0
+- Tested: `TestFewerPassagesOnPurpose` has a candidate that loses what stood at place 4 in 10 of 100 queries. It passes at recall@3 and fails at recall@5 once it is filled
+- Not taken: filling a short run in the gate, which would take a run that was cut by mistake for one that is short on purpose

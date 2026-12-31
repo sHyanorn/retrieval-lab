@@ -278,7 +278,7 @@ func TestRunsShorterThanK(t *testing.T) {
 		f[name] = files(t, map[string]string{name: out.String()})[name]
 	}
 	says := func(most, queries int) string {
-		return fmt.Sprintf("holds at most %[1]d documents for %d of its 40 queries, as a run does that was cut there, so Recall@20 cannot be told from it; write 20 for each query into every run, or judge what it holds with -metric recall@%[1]d", most, queries)
+		return fmt.Sprintf("holds at most %[1]d documents for %d of its 40 queries, as a run does that was cut there, so Recall@20 cannot be told from it; write 20 for each query into every run; if this search uses no more than %[1]d on purpose, as a prompt with longer passages does, fill each query up to 20 with made-up documents below its own, such as empty-%[3]d; -metric recall@%[1]d is right only where both searches use no more than %[1]d, and else hides what the other one finds below place %[1]d", most, queries, most+1)
 	}
 	for _, c := range []struct {
 		base, cand, rebuild string
@@ -302,6 +302,35 @@ func TestRunsShorterThanK(t *testing.T) {
 	// The depth that the error names works.
 	if code, _, summary := gateRun(t, map[string]string{"qrels": f["qrels"], "baseline": f["cut"], "candidate": f["whole"]}, "-metric", "recall@10"); code != 0 || strings.Contains(summary, "fewer than") {
 		t.Errorf("recall@10: exit %d\n%s", code, summary)
+	}
+}
+
+// A prompt that takes 3 longer passages in place of 5 loses what stood at place 4. The
+// first 3 of both runs do not show it, and the places that the error says to fill do.
+func TestFewerPassagesOnPurpose(t *testing.T) {
+	q, five := answers(100, 5, at(at(nil, 1, 1, 47), 4, 48, 57))
+	var three, filled strings.Builder
+	for line := range strings.Lines(five) {
+		f := strings.Fields(line)
+		if f[3] > "3" {
+			fmt.Fprintf(&filled, "%s Q0 empty-%s %s %s t\n", f[0], f[3], f[3], f[4])
+			continue
+		}
+		three.WriteString(line)
+		filled.WriteString(line)
+	}
+	for _, c := range []struct {
+		name, cand, metric string
+		code               int
+		says               string
+	}{
+		{"as they are", three.String(), "recall@5", 1, "fill each query up to 5 with made-up documents below its own, such as empty-4; -metric recall@3 is right only where both searches use no more than 3,"},
+		{"the first three", three.String(), "recall@3", 0, "gate: pass: the top 3 of every query holds the same documents"},
+		{"filled", filled.String(), "recall@5", 2, "Recall@5 0.5700 to 0.4700"},
+	} {
+		if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": five, "candidate": c.cand}), "-metric", c.metric); code != c.code || !strings.Contains(summary, c.says) {
+			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
+		}
 	}
 }
 

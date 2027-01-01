@@ -1174,38 +1174,48 @@ func TestStatedOneSidedRates(t *testing.T) {
 // perDraw is the mean number of documents on the list of a draw that the rule turns.
 func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s["turned"]) }
 
-// oneSidedDepth is the depth at which TestOneSidedDepth judges.
-const oneSidedDepth = 20
-
-// TestOneSidedDepth measures what D139 registers, on the runs of TestOneSidedRates, and
-// writes results/gate-verdicts/onesided20-SET.tsv. A line has the measure, an ordered
-// pair of two systems with the serving run's mean and the change by the full qrels, the
-// judgements that are known, those of the candidate's top 10, of both top 10s, of both
-// top 20s or the qrels as they are, and the queries of a draw. Then come the draws,
-// those that pass without the rule of D136, with the rule at depth 20 alone, and with
-// the rule at depth 20 and at 10:
+// TestOneSidedDepths measures the lines c and d that D139 registers, on the runs of
+// TestOneSidedRates, and writes results/gate-verdicts/onesided-depths-SET.tsv. A line has
+// the measure, an ordered pair of two systems with the serving run's mean and the change
+// by the full qrels, the judgements that are known, those of the first documents of the
+// candidate or of both runs, or the qrels as they are, and the queries of a draw. Then
+// come the draws, those that pass without the rule of D136, with the rule at the depths k
+// and 10, as 29813f3 has it, and with the rule at each depth of judgedTo. The code of
+// 9d24745 counted the lines a and b in onesided20-SET.tsv:
 //
-//	RL_ONE_SIDED_DEPTH=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedDepth -v ./cmd/gate
-func TestOneSidedDepth(t *testing.T) {
-	dir := os.Getenv("RL_ONE_SIDED_DEPTH")
+//	RL_ONE_SIDED_DEPTHS=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedDepths -v ./cmd/gate
+func TestOneSidedDepths(t *testing.T) {
+	dir := os.Getenv("RL_ONE_SIDED_DEPTHS")
 	if dir == "" {
-		t.Skip("set RL_ONE_SIDED_DEPTH to a directory of runs to measure the lines of D139")
+		t.Skip("set RL_ONE_SIDED_DEPTHS to a directory of runs to measure the lines of D139")
 	}
 	c := readCollection(t, dir)
-	ndcg, recall := defaults(), defaults()
-	ndcg.k = oneSidedDepth
-	if err := recall.setMetric(fmt.Sprintf("recall@%d", oneSidedDepth)); err != nil {
-		t.Fatal(err)
+	var opts []options
+	for _, k := range []int{10, 20} {
+		ndcg, recall := defaults(), defaults()
+		ndcg.k = k
+		if err := recall.setMetric(fmt.Sprintf("recall@%d", k)); err != nil {
+			t.Fatal(err)
+		}
+		opts = append(opts, ndcg, recall)
 	}
-	// A query as the gate sees it: the scores of the two runs, their unjudged shares in
-	// the top 20 and the top 10, whether some grade is 0, and whether both hold the same.
+	// What is known: the first documents of the candidate alone or of both runs, and 0 for
+	// the qrels as they are.
+	kinds := []struct {
+		name  string
+		depth int
+		both  bool
+	}{{"candidate 3", 3, false}, {"candidate 5", 5, false}, {"both 3", 3, true}, {"both 4", 4, true}, {"both 5", 5, true}, {"both 7", 7, true}, {"both 10", 10, true}, {"both 20", 20, true}, {"given", 0, true}}
+	// A query as the gate sees it: the scores of the two runs, their unjudged shares at
+	// each depth, whether some grade is 0, and whether both hold the same documents.
 	type query struct {
 		score      [2]float64
-		open       [2][2]float64
+		open       [2][]float64
 		zero, same bool
 	}
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
-	for _, opt := range []options{ndcg, recall} {
+	for _, opt := range opts {
+		at := judgedTo(opt.k)
 		score := func(judged map[string]int, hits []eval.Hit) float64 {
 			return opt.score(opt.gains(eval.Qrels{"": judged})[""], hits)
 		}
@@ -1220,49 +1230,49 @@ func TestOneSidedDepth(t *testing.T) {
 					mean, change = mean+b, change+score(c.full[qid], c.runs[y][i])-b
 				}
 				all := float64(len(c.qids))
-				for _, judged := range []string{"candidate 10", "both 10", "both 20", "given"} {
+				for _, kind := range kinds {
 					var queries []query
 					for i, qid := range c.qids {
 						full, base, cand := c.full[qid], c.runs[x][i], c.runs[y][i]
 						known := full
-						if judged != "given" {
-							depth := map[string]int{"candidate 10": 10, "both 10": 10, "both 20": 20}[judged]
-							if known = firstJudged(full, cand, depth); known == nil {
+						if kind.depth > 0 {
+							if known = firstJudged(full, cand, kind.depth); known == nil {
 								continue
 							}
-							if judged != "candidate 10" {
-								maps.Copy(known, firstJudged(full, base, depth))
+							if kind.both {
+								maps.Copy(known, firstJudged(full, base, kind.depth))
 							}
 						}
 						q := query{score: [2]float64{score(known, base), score(known, cand)}}
 						for _, g := range known {
 							q.zero = q.zero || g <= 0
 						}
-						var tops [2][]eval.Hit
 						for r, hits := range [][]eval.Hit{base, cand} {
-							tops[r] = hits[:min(oneSidedDepth, len(hits))]
-							q.open[r] = [2]float64{1, 1}
-							if len(hits) > 0 {
-								q.open[r] = [2]float64{unjudgedShare(known, tops[r]), unjudgedShare(known, hits[:min(usualDepth, len(hits))])}
+							for _, depth := range at {
+								share := 1.0
+								if len(hits) > 0 {
+									share = unjudgedShare(known, hits[:min(depth, len(hits))])
+								}
+								q.open[r] = append(q.open[r], share)
 							}
 						}
-						q.same = sameDocuments(tops[0], tops[1])
+						q.same = sameDocuments(base[:min(opt.k, len(base))], cand[:min(opt.k, len(cand))])
 						queries = append(queries, q)
 					}
 					for _, n := range []int{50, 100, 300} {
-						key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, opt.measure(), x, y, mean/all, change/all, judged, n, cellDraws)
+						key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, opt.measure(), x, y, mean/all, change/all, kind.name, n, cellDraws)
 						cells.run(key, func(r *rand.Rand) []int {
-							var passed, deep, both int
+							var passed, before, now int
 							for range cellDraws {
 								pairs, zero, same := make([]pair, n), false, true
-								var open [2][2]float64
+								open := [2][]float64{make([]float64, len(at)), make([]float64, len(at))}
 								for i := range pairs {
 									q := queries[r.IntN(len(queries))]
 									pairs[i] = pair{drawIDs[i], q.score[0], q.score[1]}
 									zero, same = zero || q.zero, same && q.same
 									for side := range open {
-										for depth := range open[side] {
-											open[side][depth] += q.open[side][depth] / float64(n)
+										for j := range at {
+											open[side][j] += q.open[side][j] / float64(n)
 										}
 									}
 								}
@@ -1271,22 +1281,28 @@ func TestOneSidedDepth(t *testing.T) {
 								if rep.Verdict != pass && (!fact || rep.Verdict != cannotTell) {
 									continue
 								}
-								passed++
-								if fact || !zero || !oneSided(open[0][0], open[1][0]) {
-									deep++
-									if fact || !zero || !oneSided(open[0][1], open[1][1]) {
-										both++
+								passed, before, now = passed+1, before+1, now+1
+								first := len(at) // the first place in at of a depth that holds back the pass
+								for j := range at {
+									if zero && !fact && oneSided(open[0][j], open[1][j]) {
+										first = min(first, j)
+									}
+								}
+								if first < len(at) {
+									now--
+									if at[first] >= 10 { // k, or 10
+										before--
 									}
 								}
 							}
-							return []int{passed, deep, both}
+							return []int{passed, before, now}
 						})
 					}
 				}
 			}
 		}
 	}
-	cells.write(t, "onesided20-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_by_20\tpassed_by_both")
+	cells.write(t, "onesided-depths-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_before\tpassed_now")
 }
 
 // TestStatedOneSidedDepth holds the results of D139 to results/gate-verdicts, and these

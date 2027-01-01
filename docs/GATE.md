@@ -372,7 +372,7 @@ jobs:
         if: always()
         run: "grep '^gate hint: ' summary.txt 2> /dev/null | sed 's/^/::warning::/'"
       - name: Warn on the pull request
-        run: sed -n '/cannot tell\|missing from the baseline run\|without a result in the baseline run\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
+        run: sed -n '/cannot tell\|missing from the baseline run\|without a result in the baseline run\|the candidate found nothing for/s/^/::warning::/p' summary.txt
       - name: Show the gate's summary
         if: always()
         run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi

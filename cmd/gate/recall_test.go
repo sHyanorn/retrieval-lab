@@ -522,7 +522,7 @@ func TestDocumentIDsThatChanged(t *testing.T) {
 		}
 		return b.String()
 	}
-	const says = "gate: one Recall is less than half of the other, and %d%% of the candidate's top 10 are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers says how to judge answers in place of chunks\n"
+	const says = "gate hint: one Recall is less than half of the other, and %d%% of the candidate's top 10 are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers says how to judge answers in place of chunks\n"
 	for _, c := range []struct {
 		name, base, cand string
 		code             int

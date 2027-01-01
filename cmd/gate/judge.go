@@ -187,10 +187,19 @@ func firstRound(basePath, candPath, queriesPath string, opt options) (report, er
 	qids, tops := slices.Sorted(maps.Keys(src.texts)), []eval.Run{{}, {}}
 	for i, run := range runs {
 		if lacks := missing(src.texts, run); len(lacks) > 0 {
-			return report{}, fmt.Errorf("%s lacks %d of the %d queries: %s; run the search on them; only for a query that it was run on and found nothing for, write \"%[5]s\": [], or the line \"%[5]s Q0 none 1 0 none\"", paths[i], len(lacks), len(qids), opt.queries(lacks), lacks[0])
+			wayOut := "run the search on them"
+			if others := missing(run, src.texts); len(others) > 0 {
+				wayOut = fmt.Sprintf("it holds others, such as %s where the queries have %s; write the same IDs in every file, or run the search on those that it lacks", others[0], lacks[0])
+			}
+			return report{}, fmt.Errorf("%s lacks %d of the %d queries: %s; %s; only for a query that it was run on and found nothing for, write \"%[6]s\": [], or the line \"%[6]s Q0 none 1 0 none\"", paths[i], len(lacks), len(qids), opt.queries(lacks), wayOut, lacks[0])
 		}
+		found := 0
 		for _, qid := range qids {
 			tops[i][qid] = topOf(run[qid], opt.k)
+			found += len(tops[i][qid])
+		}
+		if found == 0 {
+			hints = append(hints, paths[i]+" holds no document for any query, so the page has those of the other run alone; check the file before you judge")
 		}
 	}
 	list := src.say(toJudge(qids, nil, tops[0], tops[1], tops, src.texts, opt.k))

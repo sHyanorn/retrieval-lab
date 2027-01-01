@@ -246,6 +246,8 @@ func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
 	for name, c := range map[string]struct{ queries, candidate, want string }{
 		"no texts":      {"", two, "-judge shows each question beside its documents, so give the texts with -queries, "},
 		"a query lacks": {questions(2), one, "CAND lacks 1 of the 2 queries: q2 \"question 2\"; run the search on them; only for a query that it was run on and found nothing for, write \"q2\": [], or the line \"q2 Q0 none 1 0 none\"\n"},
+		"other IDs":     {questions(2), strings.ReplaceAll(two, "\"q", "\"Q"), "CAND lacks 2 of the 2 queries: q1 \"question 1\", q2 \"question 2\"; it holds others, such as Q1 where the queries have q1; write the same IDs in every file, or run the search on those that it lacks; only for a query "},
+		"no result":     {questions(2), `{"q1": [], "q2": []}`, "gate hint: CAND holds no document for any query, so the page has those of the other run alone; check the file before you judge\ngate: cannot tell: "},
 		"distances":     {questions(1), "q1 Q0 a 1 0.1 t\nq1 Q0 b 2 0.2 t\n", "CAND: the score rises with the rank "},
 		"a reranker":    {questions(1), "q1 Q0 a 1 2 t\nq1 Q0 b 2 3 t\nq1 Q0 c 3 1 t\n", "CAND: in 1 of its 1 queries a document has a higher score than one at an earlier rank: query q1 \"question 1\" has a at rank 1 "},
 		"found nothing": {questions(2), "q1 Q0 none 1 0 none\nq2 Q0 b 1 1 t\n", "holds 3 documents of 2 queries"},
@@ -256,7 +258,7 @@ func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
 		if c.queries == "" {
 			f["queries"] = ""
 		}
-		if _, _, summary, _ := withPage(t, f); !strings.Contains(strings.ReplaceAll(summary, f["candidate"], "CAND"), c.want) {
+		if _, _, summary, _ := withPage(t, f); !strings.Contains(strings.ReplaceAll(summary, f["candidate"], "CAND"), c.want) || strings.Contains(summary, "gate hint: ") != (name == "no result") {
 			t.Errorf("%s: want %q in\n%s", name, c.want, summary)
 		}
 	}

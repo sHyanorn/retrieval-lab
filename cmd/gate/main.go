@@ -518,10 +518,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	for i := 0; i < len(args); i++ {
 		name, _, hasValue := strings.Cut(strings.TrimLeft(args[i], "-"), "=")
 		if given[name] && name != "baseline" {
-			more := ""
-			if name == "metric" {
-				more = "; judge.py of docs/OWN-DATA.md gives it itself"
-			}
+			more := map[string]string{"metric": "; judge.py of docs/OWN-DATA.md gives it itself", "out": "; the GitHub action gives it itself", "judge": "; the GitHub action gives it itself"}[name]
 			fmt.Fprintf(stderr, "gate: -%s is given twice, and the last one alone would count; give it once%s\n", name, more) //nolint:errcheck // the exit status reports the error
 			return 1
 		}

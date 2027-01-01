@@ -31,7 +31,7 @@ Rename the file to `gate`, or `gate.exe` on Windows. On Linux and macOS make it 
 - `-must` takes one query ID per line. Each needs a relevant document in the qrels.
 - Each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it.
 
-The gate scores a run as `trec_eval -c` does. It orders a query's documents by score, whatever the rank column says, and scores a query that the run lacks 0. A document the qrels do not judge counts as not relevant. Two scores are equal when they print the same to four decimals.
+The gate scores a run as `trec_eval -c` does. It orders a query's documents by score and scores a query that the run lacks 0. The answer to an `_msearch` with `sort` keeps the order of its hits: where a hit has a higher score than one before it, the whole file is taken in that order, and [the summary](#the-summary) says so. Ranks that say another order than the scores are [an error](#exit-status-and-errors). A document the qrels do not judge counts as not relevant. Two scores are equal when they print the same to four decimals.
 
 ## Flags
 
@@ -77,6 +77,8 @@ A candidate that no rule fails passes when the queries show that the average los
 - **Without the flag, a loss that the queries prove still fails, however small.** `-max-loss 5%` therefore passes more than the default does: you have then said that a loss of 2% is acceptable, even a known one. The sentence of the failure says when it would.
 - **For proof that the candidate is no worse,** write `-max-loss 0`. It passes only when the interval does not reach below 0.
 - **Fewer than 6 queries never pass,** since that few cannot show anything at this level.
+- **Two runs without a relevant document never pass.** Where both means are 0 there is nothing to compare. The last line shows a query ID and a document ID of the qrels and of the serving run, since these may be written in two ways.
+- **A pass needs judgements of both searches.** Where only the new one's results were judged, the verdict is [`cannot tell`](#documents-that-nobody-has-judged).
 - **A group cannot hold back a pass.** It can [fail the candidate](#groups), and the line of a pass names the group whose interval reaches lowest.
 
 **About how many more queries.** The interval narrows with the root of the number of queries. The gate takes the number n at which half the interval's width h would be the distance D from the mean change to the line that it reaches first, the accepted loss for a pass or 0 for a failure. Half of all tries would fall short there, so it doubles the number: 2n(h/D)² queries in all, less those you have. This assumes more queries like the ones you have, with the same mean change and spread. In draws from this repository's runs, the verdict was settled, either way, in 91% of the cases once that many were judged, and on [WANDS](#how-often-each-verdict-comes) in 92%. When the mean change itself loses more than is accepted, the line says that more queries like these would probably not pass the candidate. With the same number added, it still passed in 7.1% and 8.7%. Treat this as a failure. To release it knowing what it loses, write a larger `-max-loss` for it alone.
@@ -105,9 +107,11 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **A broken search** can get this verdict too, and the last line shows it by the known relevant documents in the serving run's top 10 that the candidate lacks: nearly all of them where every query gets random results, and about half where half of the queries do ([D100 and D102](DECISIONS.md)). With a misspelt field name nearly all lines of [relevant documents that fell](#the-summary) end in `to none`: look at the query that the search sends before you judge anything.
 
+**When only the new search's results were judged,** a pass can come from unjudged documents too: what the serving run alone had counts as not relevant, good or bad. Where the qrels hold a grade of 0 or below and judge at least 80% of the candidate's top 10, but less than 80% of the serving run's or a rebuild's, a pass becomes `cannot tell`. `to_judge` then lists the unjudged documents of that run alone. Judge them all. In draws of 50, 100 and 300 queries from six public collections, a candidate that loses 5% or more passed in 50% of the tries when only its own top 10 was judged. Nearly all of these passes are `cannot tell` now, and 0.5% of them pass once the list is judged. Of the candidates that pass with all judgements of the collection, 96% pass again ([D136](DECISIONS.md)). Qrels that list relevant documents alone get the verdict that they got.
+
 ## How often each verdict comes
 
-Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags, and every document that the qrels do not list counts as not relevant. The rule on [unjudged documents](#documents-that-nobody-has-judged) is not in these tables: it makes some of their failures `cannot tell`, and no other verdict changes. It was tried last on ESCI (D102): with 100 queries and only the serving run's top 10 judged, gate-v0.5.0 fails 91% of the better candidates and the gate now none, nor any that is worse.
+Two sets of product searches show it, and this repository's own runs. Each has six or more search systems, and each ordered pair of two is a serving run and a candidate. Queries are drawn from a set at random, 1,000 or 2,000 times for each pair and number of queries, and the whole set gives the truth. The gate judges each draw with the default flags, and every document that the qrels do not list counts as not relevant. The rules on [unjudged documents](#documents-that-nobody-has-judged) are not in these tables. They make some of the failures `cannot tell`, and on WANDS 15% to 17% of the passes too, until the serving run's top 10 is judged. In nine of ten of these the serving run is alltext, which has 20% of its top 10 unjudged (D136). It was tried last on ESCI (D102): with 100 queries and only the serving run's top 10 judged, gate-v0.5.0 fails 91% of the better candidates and the gate now none, nor any that is worse.
 
 - **WANDS** is Wayfair's: 480 queries, 42,994 products and 233,448 judgements, under the [MIT licence](https://github.com/wayfair/WANDS). The rule and what it had to reach were [written down](DECISIONS.md) before the data was downloaded (D096).
 - **ESCI** is Amazon's: the 22,458 US queries of the test set of its [Shopping Queries Dataset](https://github.com/amazon-science/esci-data), with 360,873 products, under the Apache licence 2.0. It was looked at when the rule was made (D095), so it does not test the rule as WANDS does.
@@ -176,7 +180,7 @@ Groups that say nothing, with each query put into one of 4 or of 10 at random, f
 | 0 | pass |
 | 1 | an error, whose cause it prints |
 | 2 | fail |
-| 3 | cannot tell: [too few queries](#what-a-pass-takes), or [too few judged documents](#documents-that-nobody-has-judged) |
+| 3 | cannot tell: [too few queries](#what-a-pass-takes), [too few judged documents](#documents-that-nobody-has-judged), or no relevant document in either run |
 
 It is an error, with the line or flag named, when:
 
@@ -199,12 +203,14 @@ It is an error, with the line or flag named, when:
 | a run writes a query ID of the qrels, or the IDs of 3 or more judged documents, in another way, without the leading zeros or with `.0` after it, as a table does that reads the IDs as numbers | keep the IDs as text in every file, as `dtype=str` does in pandas. Where 7 and 007 are both IDs of yours, the error says what to add |
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
-| a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document |
+| a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document. The error shows an ID of each |
 | a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score; where a higher score is better, list the highest score first |
+| in more than half of a run's queries a document has a higher score than one at an earlier rank, where all ranks are whole numbers and no query has one twice, as when a reranker wrote its rank and left the first search's score | if the ranks are right, write minus the rank as the score; if the scores are right, write 0 as the rank |
 | every line of most of a run's queries has the same score and the order is in the rank column, or a JSON file's own order, alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |
 | `-min-change` is given | write the `-max-loss` that the error names |
+| a flag other than `-baseline` is given twice, of which the last alone would count | give it once; `-must` and `-groups` take one file each, with all lines |
 | an argument has no flag, as when the shell expands `-baseline rebuild-*.run` | give each run its own `-baseline` |
 
 ## The summary
@@ -234,6 +240,8 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **Unjudged share** is the share of each run's top 10 that the qrels do not judge.
 - **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. When it is much higher than the first line's change, the candidate ranks documents that nobody has judged above good ones. When it is lower, the serving run ranks more of them above its relevant ones, and what the candidate gains by dropping them is real only if they are bad. No rule reads this line, since a run cut at 10 documents loses here what it moved below them.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query, q5.
+- **Missing queries** have a line for each run that lacks some, and another for those that the run holds without a result, as `"q7": {}` or the line of the document `none` says. Both score 0.
+- **A line that starts with `gate hint:`** says what may be wrong with the files or the flags. The verdict does not depend on it. There are three: the answer to an `_msearch` was taken in the order of its hits; the qrels hold grades above 1 and none of 0 or below, so that every judged document counts as relevant; and `-max-loss` accepts a loss as large as the serving run's mean, as `-max-loss 1` does where 1% was meant.
 - **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
 - **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it. A line for each then says which relevant documents of the serving run's top 10 it lost or let fall, and from which place to which: `none` when the candidate's run does not hold the document. Equal scores stand in trec_eval's order, by document ID descending, which may not be your engine's. The line names three documents, and the report all. It shows the text of the query where a file gives it.
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or one line `gate: pass:` or `gate: cannot tell:`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries. The line of a pass, and that of `cannot tell` for [too few queries](#what-a-pass-takes), gives the lower end of the interval beside the accepted loss and says where that comes from:
@@ -288,6 +296,9 @@ jobs:
       - name: Say why on the pull request
         if: failure()
         run: "{ grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } 2> /dev/null | sed 's/^/::error::/'"
+      - name: Show hints on the pull request
+        if: always()
+        run: "grep '^gate hint: ' summary.txt 2> /dev/null | sed 's/^/::warning::/'"
       - name: Show the gate's summary
         if: always()
         run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
@@ -297,7 +308,7 @@ jobs:
         with: {name: gate-report, path: report.json, if-no-files-found: ignore}
 ```
 
-The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. The run's page has the whole summary and the [report](#the-json-report) as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors, and [hints](#the-summary) as warnings, also where the job is green. The run's page has the whole summary and the [report](#the-json-report) as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
 **When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
 
@@ -341,7 +352,7 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `verdict` | "pass", "fail" or "cannot tell" |
 | `pass` | true with the verdict "pass" alone |
 | `failures` | a sentence for each rule the candidate or one of its groups fails, as the summary prints it; empty with the other two verdicts |
-| `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it; else empty |
+| `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it, and in both for a document of a rebuild's run alone; else empty |
 | `max_loss` | the [accepted loss](#what-a-pass-takes) in the mean nDCG@k: the number of `-max-loss`, or its share of `baseline`, or what the rebuilds lose if that is more |
 | `more_queries` | with "cannot tell", about how many more judged queries like these would settle the verdict, at most 1,000,000; 0 with the other verdicts, with fewer than 6 queries, where more would probably not pass the candidate, and where `to_judge` comes first |
 | `k`, `drop`, `max_drops` | the values of `-k`, `-drop` and `-max-drops`; `max_drops` is −1 when `-max-drops` is not given |
@@ -356,5 +367,5 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `judged_only` | the mean nDCG@k of the first baseline run, `baseline`, and of the candidate run, `candidate`, their `change` and its paired t 95% `interval`, with the documents the qrels do not judge, or judge below 0, left out of each run before it is ranked, as `trec_eval -J` and ir-measures' `judged_only` score them |
 | `groups` | for each group of `-groups`, in name order, its `name` and the keys from `queries` to `sign_test_p` over its queries, with the 1 − 0.05/G `interval` for G groups; with more than one `-baseline`, the `rebuild_floor` of its queries; `fails_if_all_zero`, false when the group would pass even if every query in it scored 0; and `pass`, false when it fails the candidate |
 | `worst` | up to `-worst` queries worse in the candidate, the largest drop first, each with its `qid`, its `query`, `baseline`, `candidate` and `change`, and `fell`: each relevant `document` of the baseline's top k that stands lower in the candidate, its `grade`, and its place in the two runs, `from` and `to`, 0 when the candidate's run does not hold it |
-| `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks, or answers with the document "none" alone, which score 0 |
+| `missing_from_baseline`, `missing_from_candidate` | the IDs of the queries of the qrels that each run lacks or holds without a result, which score 0 |
 | `must_lost` | the IDs of the `-must` queries whose top k lost every relevant document |

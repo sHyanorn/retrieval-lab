@@ -109,6 +109,7 @@ def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdic
     reasons = [x for x in lines if x.startswith("gate: fail: ")] or lines[-1:]
     assert said == ("" if status == 0 else "".join(f"::error::{x}\n" for x in reasons))
     assert (len(reasons) > 1) == (lost == 20 and judged)
+    assert done["Show hints on the pull request"][1] == ""
     assert (lost == 3) == lines[-1].endswith("; more judged queries like these would probably not pass it")
     # The documents that the last line asks to judge are in the file that the run keeps.
     assert len(json.loads(done["Keep the report"][1])["to_judge"]) == (40 if "documents that nobody has judged" in verdict else 0)
@@ -116,6 +117,25 @@ def test_workflow(tmp_path, installed, lost, judged, let_through, status, verdic
     # go install writes the tag's commit into the binary, which -version prints.
     version = subprocess.run(["gate", "-version"], env=env, check=True, capture_output=True, text=True).stdout
     assert version == f"{tag}, commit {git('-C', REPO, 'rev-parse', 'HEAD')[:12]}\n"
+
+
+@pytest.mark.parametrize("loss, status", [("1", 0), ("0", 3)])
+def test_hints(tmp_path, installed, loss, status):
+    """Each hint of the summary is a warning on the pull request, also where the job is green, and the summary's one reason no hint."""
+    steps, _, env = installed
+    steps = [{**s, "run": s["run"].replace("-out", f"-max-loss {loss} -out").replace("-groups search/groups.txt ", "")} if s.get("name") == "Gate" else s for s in steps]
+    search = tmp_path / "repo" / "search"
+    search.mkdir(parents=True)
+    (search / "qrels.txt").write_text("".join(f"q{q} 0 good 5\nq{q} 0 bad 1\n" for q in range(1, 21)))
+    (search / "serving.run").write_text("".join(f"q{q} Q0 good 1 9 t\nq{q} Q0 bad 2 8 t\n" for q in range(1, 21)))
+    (search / "run-queries.sh").write_text("#!/bin/sh\nsed '1,2s/good/new/; 1,2s/bad/good/; 1,2s/new/bad/' search/serving.run\n")
+    (search / "run-queries.sh").chmod(0o755)
+    done = run_job(steps, search.parent, {**env, "GITHUB_STEP_SUMMARY": str(tmp_path / "step-summary.md")})
+    assert done["Gate"][0] == status, done
+    hints = ["::warning::gate hint: search/qrels.txt has no grade of 0 or below, "] + ["::warning::gate hint: -max-loss 1 accepts a loss of 1.0000 "] * (loss == "1")
+    lines = done["Show hints on the pull request"][1].splitlines()
+    assert len(lines) == len(hints) and all(x.startswith(h) for x, h in zip(lines, hints)), lines
+    assert "gate hint: " not in done.get("Say why on the pull request", (0, ""))[1]
 
 
 def test_searches_fail(tmp_path, installed):
@@ -127,4 +147,4 @@ def test_searches_fail(tmp_path, installed):
     (tmp_path / "search" / "run-queries.sh").chmod(0o755)
     done = run_job(steps, tmp_path, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
     assert done.pop("search/run-queries.sh > candidate.run") == (7, "no engine\n") and "Gate" not in done and not summary.exists()
-    assert [done[name] for name in ("Say why on the pull request", "Show the gate's summary", "Keep the report")] == [(0, "")] * 3
+    assert [done[name] for name in ("Say why on the pull request", "Show hints on the pull request", "Show the gate's summary", "Keep the report")] == [(0, "")] * 4

@@ -2,7 +2,7 @@
 
 ## Gate a change on your own queries
 
-The gate needs no corpus, only the judged queries and a run of each system on them, as TREC files or [as JSON](#convert-a-json-or-csv-file). TREC qrels hold a line of query ID, 0, document ID and grade for each judged document, and a TREC run, which many engines and tools write, a line of query ID, Q0, document ID, rank, score and tag for each document retrieved. With `gate` [installed](GATE.md#install):
+The gate needs no corpus, only the judged queries and a run of each system on them, as TREC files or [as JSON](#convert-a-json-or-csv-file). TREC qrels hold a line of query ID, 0, document ID and grade for each judged document. Every grade above 0 counts as relevant, so write 0 for a useless document, also on a scale from 1 to 5. A TREC run, which many engines and tools write, holds a line of query ID, Q0, document ID, rank, score and tag for each document retrieved. With `gate` [installed](GATE.md#install):
 
 ```bash
 gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
@@ -14,7 +14,7 @@ The gate prints its verdict, pass, fail or cannot tell, with the reason, and wri
 
 ## Convert a JSON or CSV file
 
-The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing.
+The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing. The scores alone order the documents, since a JSON object has no order that the gate could check: give the documents of a reranked list minus their place as the score.
 
 **The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole, with `"size": 100` in each search. It names no query, so save the queries with it, `{"q1": "text of the query"}` in the order sent. In Python that is `json.dump({"queries": queries, **answer}, f)`, and with [jq](https://jqlang.org) `jq -c --slurpfile q queries.json '{queries: $q[0]} + .' answer.json`.
 
@@ -40,7 +40,7 @@ else:
     print("run.txt is written; there is no qrels.csv, so qrels.txt is not")
 ```
 
-The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none. A higher score must mean a better document: for distances, and for nothing else, write the negated distance.
+The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none; the scores of each query then have to fall in the order of its results. A higher score must mean a better document: for distances, and for nothing else, write the negated distance.
 
 ## Run the pipeline on your own corpus
 

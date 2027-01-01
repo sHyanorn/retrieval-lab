@@ -46,7 +46,9 @@
 // judged ones at its place in the baseline's top k, where the qrels judge at least
 // four fifths of that top k. It fails only if it fails then too (D100). Where the
 // queries cannot tell and the qrels judge as much, the documents of the two top k
-// that are not judged come before more queries (D116).
+// that are not judged come before more queries (D116). A pass where the qrels judge
+// as much of the candidate's top k and less of a baseline's is "cannot tell" as well,
+// with the documents of that baseline to judge (D136).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
@@ -75,7 +77,10 @@
 // its document IDs are not the qrels' or because it found none, and a run
 // whose score rises with the rank in most of its queries, as a distance does,
 // or whose lines all have the same score in most of its queries while their
-// ranks differ, since nDCG orders a run by score. BEIR's qrels, a header line
+// ranks differ, or whose ranks say another order than its scores in most of them,
+// since nDCG orders a run by score. The answer to an _msearch whose scores do not
+// fall down its hits, as with sort, has the order of the hits (D135). Two runs whose
+// means are both 0 are "cannot tell" (D137). BEIR's qrels, a header line
 // and three columns, read as TREC qrels with iteration 0. A run may be JSON,
 // {"q1": {"d1": 0.9}}, or the answer to an _msearch saved with its queries in the
 // order sent, {"queries": {"q1": "text"}, "responses": [...]}, and qrels may be
@@ -897,7 +902,8 @@ func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved
 // most of its queries, and one whose lines all have the same score in most of
 // its queries while their ranks differ: nDCG orders a run by score, so it
 // would score a run of distances in reverse, and one ordered by its rank
-// column alone by document ID.
+// column alone by document ID. It is an error too where the ranks of most queries
+// say another order than the scores (D135).
 func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}

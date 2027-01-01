@@ -385,7 +385,8 @@ func TestInputsWithRecall(t *testing.T) {
 
 // A team that judges the first 10 documents of the new search alone and gates at a depth
 // of 20 has judged half of the candidate's top 20, which is too few for the rule at that
-// depth. The top 10 of the two runs show it too. Here both runs have b first, the
+// depth. The top 10 of the two runs show it, and the top 20 where the candidate was
+// judged as deep. Here both runs have b first, the
 // serving run has the relevant a at place 15 and the candidate does not. With the first
 // 10 of both judged the pass stays, and with every document judged the candidate
 // fails (D139).
@@ -404,13 +405,23 @@ func TestJudgedToTenAndGatedDeeper(t *testing.T) {
 	every := both + lines(n, judged1, same("a")) + lines(n, judged0, same(numbered("c", 11, 20)+" "+numbered("s", 11, 14)+" "+numbered("s", 16, 20)))
 	for _, flags := range [][]string{{"-metric", "recall@20"}, {"-k", "20"}} {
 		for name, c := range map[string]struct {
-			qrels string
-			code  int
-		}{"the candidate's first 10": {ten, 3}, "the first 10 of both": {both, 0}, "everything": {every, 2}} {
+			qrels, shares string // the share of the baseline's top k, k, and that of the candidate's
+			list          int    // how many documents to judge for each query
+			code          int
+		}{
+			"the candidate's first 10":                       {ten, "0.9000 10 0.0000", 19, 3},
+			"the candidate's first 20, the other's first 10": {both + lines(n, judged0, same(numbered("c", 11, 20))), "0.5000 20 0.0000", 10, 3},
+			"the first 10 of both":                           {both, "", 0, 0},
+			"everything":                                     {every, "", 0, 2},
+		} {
 			f := files(t, map[string]string{"qrels": c.qrels, "baseline": lines(n, trecLine, same(runs["baseline"])), "candidate": lines(n, trecLine, same(runs["candidate"]))})
 			code, rep, summary := gateRun(t, f, flags...)
-			last := fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: 0.9000 of the top 10 in %s, and 0.0000 in the candidate's; judge all 1900 that to_judge in the report lists, then gate again\n", f["baseline"])
-			if code != c.code || strings.HasSuffix(summary, last) != (code == 3) || code == 3 && len(rep.ToJudge) != 19*n {
+			last := ""
+			if c.shares != "" {
+				s := strings.Fields(c.shares)
+				last = fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: %s of the top %s in %s, and %s in the candidate's; judge all %d that to_judge in the report lists, then gate again\n", s[0], s[1], f["baseline"], s[2], c.list*n)
+			}
+			if code != c.code || !strings.HasSuffix(summary, last) || code == 3 && len(rep.ToJudge) != c.list*n {
 				t.Errorf("%v, %s: exit %d, want %d, %d to judge\n%s", flags, name, code, c.code, len(rep.ToJudge), summary)
 			}
 		}

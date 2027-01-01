@@ -170,22 +170,26 @@ async function load(event) {
 }
 
 merge(sheet.qrels);
-take();
-at = first();
-keep();
-show();
-$("yes").onclick = () => grade(1);
-$("no").onclick = () => grade(0);
-$("back").onclick = () => go(-1);
-$("next").onclick = () => go(1);
-$("save").onclick = save;
-$("load").onchange = load;
-document.onkeydown = e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-  const act = { 1: () => grade(1), 0: () => grade(0), ArrowLeft: () => go(-1), ArrowRight: () => go(1) }[e.key];
-  if (act) { e.preventDefault(); act(); }
-};
-onbeforeunload = e => { if (unsaved) e.preventDefault(); };
+// Chrome now and then cuts a page from disk off from what the browser keeps, without an error,
+// where the page asks for it as it loads. So it waits a moment.
+setTimeout(() => {
+  take();
+  at = first();
+  keep();
+  show();
+  $("yes").onclick = () => grade(1);
+  $("no").onclick = () => grade(0);
+  $("back").onclick = () => go(-1);
+  $("next").onclick = () => go(1);
+  $("save").onclick = save;
+  $("load").onchange = load;
+  document.onkeydown = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const act = { 1: () => grade(1), 0: () => grade(0), ArrowLeft: () => go(-1), ArrowRight: () => go(1) }[e.key];
+    if (act) { e.preventDefault(); act(); }
+  };
+  onbeforeunload = e => { if (unsaved) e.preventDefault(); };
+}, 100);
 </script>
 </body>
 </html>

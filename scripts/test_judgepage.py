@@ -3,7 +3,8 @@ when it is opened again, and texts that are HTML.
 
 Each open appends a script to a copy of the page, which acts as a person would and leaves what it saw in the title.
 The browser is Chrome, GitHub's own on its runners, or another one at CHROME. With BROWSER=firefox or BROWSER=webkit it
-is one of these, through geckodriver or WebKitWebDriver, which needs a display, as xvfb-run gives.
+is one of these, through geckodriver or WebKitWebDriver, which needs a display, as xvfb-run gives. One browser runs for a
+whole test, since one that ends may not have written down yet what a page kept.
 """
 
 import html
@@ -37,11 +38,12 @@ const look = () => seen.push(Object.fromEntries(["question", "text", "document",
 const press = key => document.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
 const asks = () => !dispatchEvent(new Event("beforeunload", { cancelable: true }));
 (async () => {
+  while (!$("yes").onclick) await new Promise(r => setTimeout(r, 10));
   look();
   %s
   look();
   document.title = JSON.stringify({ seen, asks: asks(), elements: document.querySelectorAll("main *").length,
-    saved: await Promise.all(saved.map(async ([name, text]) => [name, JSON.parse(await text)])) });
+    saved: await Promise.all(saved.map(async ([name, text]) => [name, JSON.parse(await text)])) }).replaceAll("  ", " \\\\u0020"); // Chrome's list makes two spaces one
 })();
 </script>"""
 
@@ -53,11 +55,34 @@ def call(url, body=None, method=None):
         return json.load(r)["value"]
 
 
+def ask(what, method="GET"):
+    """One request to Chrome's own list of tabs."""
+    with urllib.request.urlopen(urllib.request.Request(f"{WINDOW}/json/{what}", method=method), timeout=60) as r:
+        return r.read()
+
+
+def until(what):
+    """What it gives as soon as that is true."""
+    for _ in range(300):
+        if got := what():
+            return got
+        time.sleep(0.1)
+    raise TimeoutError
+
+
 @pytest.fixture(autouse=True)
-def session(monkeypatch):
-    """Without Chrome, one window of the browser for a test, in which it keeps what the pages store."""
+def session(monkeypatch, tmp_path):
+    """One browser for a test, in which it keeps what the pages store."""
     if BROWSER == "chrome":
-        yield
+        profile = tmp_path / "profile"
+        chrome = subprocess.Popen([CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={profile}", "--remote-debugging-port=0", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            port = until(lambda: (profile / "DevToolsActivePort").exists() and (profile / "DevToolsActivePort").read_text().split("\n")[0])
+            monkeypatch.setitem(globals(), "WINDOW", f"http://127.0.0.1:{port}")
+            yield
+        finally:
+            chrome.terminate()
+            chrome.wait()
         return
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -80,19 +105,26 @@ def session(monkeypatch):
         driver.wait()
 
 
-def title(url, profile):
-    """The title that the page at url ends with."""
+def open_tab(url):
     if BROWSER == "chrome":
-        done = subprocess.run([CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={profile}", "--virtual-time-budget=5000", "--dump-dom", url],
-                              check=True, capture_output=True, text=True, encoding="utf-8", timeout=60)
-        return html.unescape(re.search(r"(?s)<title>(.*?)</title>", done.stdout)[1])
+        return json.loads(ask("new?" + url.replace("#", "%23"), "PUT"))["id"]
+    tab = call(WINDOW + "/window/new", {"type": "tab"})["handle"]
+    call(WINDOW + "/window", {"handle": tab})
     call(WINDOW + "/url", {"url": url})
-    for _ in range(100):
-        said = call(WINDOW + "/execute/sync", {"script": "return document.querySelector('title').textContent", "args": []})
-        if said.startswith("{"):
-            break
-        time.sleep(0.1)
-    return said
+    return tab
+
+
+def says(tab):
+    """The title of the page in a tab."""
+    if BROWSER == "chrome":
+        return html.unescape(next(t["title"] for t in json.loads(ask("list")) if t["id"] == tab))
+    call(WINDOW + "/window", {"handle": tab})
+    return call(WINDOW + "/execute/sync", {"script": "return document.querySelector('title').textContent", "args": []})
+
+
+def saw(tab):
+    """What the script in a tab leaves in the title once it is done."""
+    return json.loads(until(lambda: (said := says(tab)).startswith("{") and said))
 
 
 @pytest.fixture(scope="module")
@@ -116,63 +148,25 @@ def page(tmp_path, gate, name, texts, questions=("q1", "q2"), qrels=None):
 
 
 def visit(path, act="", keeps=True):
-    """Open the page in one profile for the whole test, act, and return what was seen and saved. keeps is whether the browser has storage."""
+    """Open the page in a tab, act, and return what was seen and saved. keeps is whether the browser has storage."""
     copy = path.with_suffix(".acted.html")
     text = path.read_text(encoding="utf-8")
     if not keeps:
         text = text.replace('"use strict";', '"use strict"; Object.defineProperty(window, "localStorage", { get() { throw new Error("denied"); } });', 1)
     copy.write_text(text.replace("</body>", ACT % act + "</body>"), encoding="utf-8")
-    return json.loads(title(copy.as_uri(), path.parent / "profile"))
-
-
-def until(what):
-    """What it gives as soon as that is true."""
-    for _ in range(300):
-        if got := what():
-            return got
-        time.sleep(0.1)
-    raise TimeoutError
+    return saw(open_tab(copy.as_uri()))
 
 
 def two_tabs(path, first, second):
     """Open the page in two tabs of one browser. At SECOND the first waits until the second, opened then, has acted. Return what each saw and saved."""
-    wait = "document.title = 'first'; while (!localStorage.getItem('second')) await new Promise(r => setTimeout(r, 50));"
+    wait = "await new Promise(done => { onstorage = e => { if (e.key === 'second') done(); }; document.title = 'first'; });"  # browsers slow the timers of a tab behind another
     act = f"if (location.hash === '#1') {{ {first.replace('SECOND', wait)} }} else {{ {second} localStorage.setItem('second', 1); }}"
-    copy, profile = path.with_suffix(".acted.html"), path.parent / "profile"
+    copy, tabs = path.with_suffix(".acted.html"), []
     copy.write_text(path.read_text(encoding="utf-8").replace("</body>", ACT % act + "</body>"), encoding="utf-8")
-    urls, tabs = [f"{copy.as_uri()}#{n}" for n in (1, 2)], []
-    if BROWSER == "chrome":
-        chrome = subprocess.Popen([CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={profile}", "--remote-debugging-port=0", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        port = until(lambda: (profile / "DevToolsActivePort").exists() and (profile / "DevToolsActivePort").read_text().split("\n")[0])
-
-        def ask(what, method="GET"):
-            with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/json/{what}", method=method), timeout=60) as r:
-                return json.load(r)
-
-        def open_tab(url):
-            return ask("new?" + url.replace("#", "%23"), "PUT")["id"]
-
-        def says(tab):
-            return html.unescape(next(t["title"] for t in ask("list") if t["id"] == tab))
-    else:
-        def open_tab(url):
-            tab = call(WINDOW + "/window/new", {"type": "tab"})["handle"]
-            call(WINDOW + "/window", {"handle": tab})
-            call(WINDOW + "/url", {"url": url})
-            return tab
-
-        def says(tab):
-            call(WINDOW + "/window", {"handle": tab})
-            return call(WINDOW + "/title")
-    try:
-        for url in urls:
-            tabs.append(open_tab(url))
-            until(lambda: says(tabs[0]) == "first" or says(tabs[-1]).startswith("{"))
-        return [json.loads(until(lambda: (t := says(tab)).startswith("{") and t)) for tab in tabs]
-    finally:
-        if BROWSER == "chrome":
-            chrome.terminate()
-            chrome.wait()
+    for n in (1, 2):
+        tabs.append(open_tab(f"{copy.as_uri()}#{n}"))
+        until(lambda: says(tabs[0]) == "first" or says(tabs[-1]).startswith("{"))
+    return [saw(tab) for tab in tabs]
 
 
 def load(content):
@@ -246,6 +240,13 @@ def test_a_tab_that_does_something_else_first(tmp_path, gate, act):
     _, then, kept, _ = first["seen"]
     assert kept == [1, 0, 1, 0] and then["progress"].startswith("2 of 2 questions done")
     assert all(len(saved[q]) == 2 for _, saved in first["saved"] for q in ("q1", "q2"))
+
+
+def test_asks_for_the_grades_late(tmp_path, gate):
+    """Asked as the page loads, Chrome now and then answers with nothing and drops what the page keeps from then on."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    path.write_text(path.read_text(encoding="utf-8").replace('"use strict";', '"use strict"; const kept = localStorage, loaded = performance.now(), asked = []; Object.defineProperty(window, "localStorage", { get() { asked.push(performance.now() - loaded); return kept; } });', 1), encoding="utf-8")
+    assert visit(path, "seen.push(asked[0]);")["seen"][1] >= 99
 
 
 def test_a_browser_that_is_full(tmp_path, gate):

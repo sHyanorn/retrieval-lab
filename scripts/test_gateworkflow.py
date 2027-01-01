@@ -114,6 +114,9 @@ def test_verdicts(tmp_path, release, lost, empty, lacks, judged, status, verdict
     # A red job has every reason for a failure as an annotation, or else the summary's last line, and a green one none.
     lines = summary.replace("    gate: ", "gate: ").splitlines()
     reasons = [x for x in lines if x.startswith("gate: fail: ")] or lines[-1:]
+    if status == 2:
+        reasons[0] += '; the queries that lost the most: q1 "what is 1", q10 "what is 10", q11 "what is 11"'
+    reasons[-1] = reasons[-1].replace("judge.html holds", "judge.html, in the file gate-report that this run keeps, holds")
     assert annotations(log, "error") == ([] if status == 0 else reasons) and (len(reasons) > 1) == (status == 2)
     # A green one names the queries that the candidate did not run.
     assert annotations(log, "warning") == (['gate: 1 queries missing from the candidate run, scored 0: q60 "what is 60"'] if lacks else [])
@@ -144,8 +147,8 @@ def test_without_qrels(tmp_path, release):
     repo.mkdir()
     for name, c in {"queries": {"q1": "what"}, "baseline": {"q1": [{"id": "a", "text": "A"}]}, "candidate": {"q1": [{"id": "b", "text": "B"}]}}.items():
         (repo / name).write_text(json.dumps(c))
-    status, log, _, (_, kept) = run_action(tmp_path, release, {n: n for n in ("queries", "baseline", "candidate")})
-    assert status == 3 and annotations(log, "error") == ["gate: cannot tell: nobody has judged a document yet; judge.html holds 2 documents of 1 queries to judge, in a browser"]
+    status, log, _, (_, kept) = run_action(tmp_path, release, {"name": "first look"} | {n: n for n in ("queries", "baseline", "candidate")})
+    assert status == 3 and annotations(log, "error") == ["gate: cannot tell: nobody has judged a document yet; judge.html, in the file first look that this run keeps, holds 2 documents of 1 queries to judge, in a browser"]
     assert '"text":"A"' in kept["judge.html"]
 
 

@@ -1712,7 +1712,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 ## D126 From two files of results to judgements, with a page
 - Date: 2027-01-01
 - Known: a team without judgements got an error from the gate, and the documents told it to write 100 questions with their answers by hand
-- Decision: `-judge judge.html` writes a page that one person clicks through in a browser. Without `-qrels` it holds the first k documents of both runs for each query, each document once, and the verdict is `cannot tell`. With them it holds what the last line asks for: the first 300 documents of `to_judge`, or else the queries that have a text and no judgement
+- Decision: `-judge judge.html` writes a page that one person clicks through in a browser. Without `-qrels` it holds the first k documents of both runs for each query, each document once, and the verdict is `cannot tell`. With them it holds what the last line asks for: the first 300 documents of `to_judge`, or else, where the gate asks for more queries, those that have a text and no judgement
 - A run may be `{"q1": [{"id": "d1", "text": "text of the document"}]}`, the best first, the form that judge.py reads. The text then comes with the run. The gate took this form for an error before, so no verdict changes
 - The order of the queries, and that of the documents of each, is that of their SHA-256. It gives neither run nor place away, the first 50 queries are a sample of all, and the same runs give the same page, so that a browser finds its grades again
 - A document without a grade counts as not relevant to the gate. So the file that the page saves leaves out the new grades of each query of which a document is not graded, and says how many these are
@@ -1796,6 +1796,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `action.yml` at the root, a composite action of bash steps. It fetches the released binary of its own version for the runner's system, checks it against SHA256SUMS, runs the gate, writes the errors and warnings for the pull request and the summary of the run, keeps the report, the candidate's run and the page of D126, and ends with the gate's status. The one action that it calls, `actions/upload-artifact`, is pinned by commit
 - The long workflow leaves docs/GATE.md, since action.yml shows each step. Another CI has three lines of shell there
 - The version stands in action.yml, and a test holds it to that of CHANGELOG.md's newest section. Who pins the action by commit gives no version, and a branch is none
+- The line of the pull request names the three queries that lost the most, and the file of the run that has the page. The gate knows nothing of that file, so the action writes it
 - The flags and the command are split at their spaces, without a shell, so no file name and no text is run
 - The log holds the texts of queries, so the summary stands between `::stop-commands::` and its end, and the other lines that the action prints start with a command of their own
 - A release is let through where the queries cannot tell by a step after the gate's, which reads the report. The action has no input for it

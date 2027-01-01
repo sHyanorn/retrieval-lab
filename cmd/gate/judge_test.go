@@ -240,6 +240,25 @@ func TestPageSaysThatTheQrelsHaveHigherGrades(t *testing.T) {
 	}
 }
 
+// Where the last line says to treat the candidate as failed, the page does not ask for
+// more queries: of 20 judged ones 3 fall from place 1 to 3, and 5 have no judgement.
+func TestPageOfACandidateToTreatAsFailed(t *testing.T) {
+	f := files(t, map[string]string{"queries": questions(25), "baseline": results(25, func(int) string { return "good bad worse" }), "candidate": results(25, func(q int) string {
+		if q <= 3 {
+			return "bad worse good"
+		}
+		return "good bad worse"
+	})})
+	var qrels strings.Builder
+	for q := 1; q <= 20; q++ {
+		fmt.Fprintf(&qrels, "q%[1]d 0 good 1\nq%[1]d 0 bad 0\nq%[1]d 0 worse 0\n", q)
+	}
+	f["qrels"] = files(t, map[string]string{"q": qrels.String()})["q"]
+	if code, _, summary, s := withPage(t, f); code != 3 || !strings.HasSuffix(summary, ", so treat this as a failure\n") || len(s.Questions) != 0 {
+		t.Errorf("exit %d, %d queries on the page\n%s", code, len(s.Questions), summary)
+	}
+}
+
 // A text that holds a script's end, HTML and the page's own placeholder stays data: the
 // page has the same tags as one of harmless texts.
 func TestTextsOnThePageAreData(t *testing.T) {

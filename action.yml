@@ -57,6 +57,7 @@ runs:
         MUST: ${{ inputs.must }}
         FLAGS: ${{ inputs.flags }}
         COMMAND: ${{ inputs.command }}
+        NAME: ${{ inputs.name }}
       run: |
         rm -f report.json judge.html summary.txt
         set -f # the flags and the command are split at their spaces and nothing else
@@ -76,7 +77,14 @@ runs:
         "${call[@]}" -out report.json $FLAGS 2> summary.txt || status=$?
         echo "status=$status" >> "$GITHUB_OUTPUT"
         if [ "$status" -ne 0 ]; then
-          { grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } | sed 's/^/::error::/'
+          # The first reason of a failure names the three queries that lost the most, which have a line each.
+          most=$(sed -n 's/^gate: \(.*\): relevant documents that fell: .*/\1/p' summary.txt | awk 'NR <= 3 { printf "%s%s", (NR == 1 ? "" : ", "), $0 }')
+          more=
+          if [ "$status" -eq 2 ] && [ -n "$most" ]; then more="; the queries that lost the most: $most"; fi
+          { grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } | while IFS= read -r line; do
+            echo "::error::${line/judge.html holds/judge.html, in the file $NAME that this run keeps, holds}$more"
+            more=
+          done
         else
           warn='missing from the (baseline|candidate) run|the candidate found nothing for|the document IDs changed|another text in another run'
           { grep -E "$warn" summary.txt || true; } | sed 's/^/::warning::/'

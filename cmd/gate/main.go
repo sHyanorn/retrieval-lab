@@ -48,14 +48,15 @@
 // queries cannot tell and the qrels judge as much, the documents of the two top k
 // that are not judged come before more queries (D116). A pass where the qrels judge
 // as much of the candidate's top k and less of a baseline's is "cannot tell" as well,
-// with the documents of that baseline to judge (D136).
+// with the documents of that baseline to judge (D136), and so it is by the top 10 where
+// k is more (D139).
 //
 // With -metric recall@20 the measure is Recall@20, trec_eval's recall.20, and a
 // query is worse or better by a large amount when it lost every relevant document
 // from its top 20 or found a first one. The interval is that of two more queries,
 // one that lost all it had and one that gained as much (D105). A candidate whose top
 // 20 of every query holds the baseline's documents passes, in any order, and a run
-// that seems to have been cut above 20 is an error (D107). A last line says when the document
+// that seems to have been cut above 20 is an error (D107). A line says when the document
 // IDs may have changed between the two runs, as they do with new chunks (D108).
 //
 // Each of the G groups of -groups is judged by the sign test and the interval
@@ -258,6 +259,10 @@ const level = 0.025
 // documents alone have a higher share in most searches, and would make every
 // document that they do not list a relevant one (D100).
 const mostUnjudged = 0.2
+
+// usualDepth is how many documents a query teams judge most often, whatever k is: by
+// the top 20 alone a search of which 10 were judged looks as if it had not been (D139).
+const usualDepth = 10
 
 func defaults() options {
 	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, maxLoss: loss{text: "5%", value: 0.05, share: true}}
@@ -754,9 +759,13 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		if rep.Verdict == pass && lowest <= 0 && !fact {
 			var from []eval.Run
 			for i, run := range runs[:len(basePaths)] {
-				if oneSided(run.unjudged, cand.unjudged) {
+				k, share, other := opt.k, run.unjudged, cand.unjudged
+				if !oneSided(share, other) {
+					k, share, other = min(opt.k, usualDepth), run.near, cand.near
+				}
+				if oneSided(share, other) {
 					from = append(from, run.top)
-					rep.oneSided = cmp.Or(rep.oneSided, fmt.Sprintf("%.4f of the top %d in %s", run.unjudged, opt.k, basePaths[i]))
+					rep.oneSided = cmp.Or(rep.oneSided, fmt.Sprintf("%.4f of the top %d in %s, and %.4f in the candidate's", share, k, basePaths[i], other))
 				}
 			}
 			if rep.ToJudge = toJudge(qids, qrels, base.top, cand.top, from, texts, opt.k); len(rep.ToJudge) > 0 {
@@ -966,7 +975,7 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
 // measure in the order of the query IDs, the same on judged documents only, its
-// unjudged share, the number of documents that it is cut at, or 0, the most of a
+// unjudged share and near, that of its top 10 if k is more, the number of documents that it is cut at, or 0, the most of a
 // query, and how many queries it answers with fewer than k documents.
 // own is what its top k comes from: the documents in the order of the run, by score
 // and then by place, down to the last with the score of place k. ids is an example of
@@ -976,6 +985,7 @@ type scored struct {
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
+	near      float64
 	cut, most int
 	short     int
 	ids       ids
@@ -997,22 +1007,23 @@ func example(run eval.Run) ids {
 
 // first returns the run as it would be had it been saved with n documents a query.
 func (s scored) first(n int, qids []string, qrels, gains eval.Qrels, opt options) scored {
-	s.top, s.all, s.unjudged = eval.Run{}, make([]float64, len(qids)), 0
+	s.top, s.all, s.unjudged, s.near = eval.Run{}, make([]float64, len(qids)), 0, 0
 	for i, qid := range qids {
 		own, held := s.own[qid]
 		if len(own) == 0 {
 			if held {
 				s.top[qid] = nil
 			}
-			s.unjudged++
+			s.unjudged, s.near = s.unjudged+1, s.near+1
 			continue
 		}
 		top := eval.Ranked(own[:min(n, len(own))])
 		s.top[qid] = slices.Clip(top[:min(opt.k, len(top))])
 		s.all[i] = opt.score(gains[qid], s.top[qid])
 		s.unjudged += unjudgedShare(qrels[qid], s.top[qid])
+		s.near += unjudgedShare(qrels[qid], s.top[qid][:min(usualDepth, len(s.top[qid]))])
 	}
-	s.unjudged /= float64(len(qids))
+	s.unjudged, s.near = s.unjudged/float64(len(qids)), s.near/float64(len(qids))
 	return s
 }
 
@@ -2054,6 +2065,11 @@ func summaryText(rep report) string {
 		}
 		fmt.Fprintf(&w, "gate: %s: relevant documents that fell: %s\n", text, listed(docs, 3))
 	}
+	// The verdict stands last, whatever else there is to say, since the workflow of
+	// docs/GATE.md shows the last line (D139).
+	if rep.recall.otherIDs != "" {
+		fmt.Fprintf(&w, "gate: %s\n", rep.recall.otherIDs)
+	}
 	// The workflow of docs/GATE.md finds these lines by their start, which no other has (D138).
 	for _, h := range rep.hints {
 		fmt.Fprintln(&w, "gate hint:", h)
@@ -2063,9 +2079,6 @@ func summaryText(rep report) string {
 	}
 	if rep.Verdict != fail {
 		fmt.Fprintf(&w, "gate: %s: %s%s\n", rep.Verdict, reason(rep), rep.empty)
-	}
-	if rep.recall.otherIDs != "" {
-		fmt.Fprintf(&w, "gate: %s\n", rep.recall.otherIDs)
 	}
 	return w.String()
 }
@@ -2090,7 +2103,7 @@ func reason(rep report) string {
 		return fmt.Sprintf("neither run has a relevant document in its top %d, so there is nothing to compare; the IDs of the runs and of the qrels may not be the same ones: %s", rep.K, rep.ids)
 	}
 	if rep.oneSided != "" && rep.Verdict == cannotTell {
-		return fmt.Sprintf("the pass may come from documents that nobody has judged and that count as not relevant: %s, and %.4f in the candidate's; judge all %d that to_judge in the report lists, then gate again", rep.oneSided, rep.Unjudged.Candidate, len(rep.ToJudge))
+		return fmt.Sprintf("the pass may come from documents that nobody has judged and that count as not relevant: %s; judge all %d that to_judge in the report lists, then gate again", rep.oneSided, len(rep.ToJudge))
 	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)

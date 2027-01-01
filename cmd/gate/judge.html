@@ -46,14 +46,23 @@ const key = "gate-judge-" + sheet.name; // of these questions and documents alon
 $("note").textContent = sheet.note || "";
 $("note").hidden = !sheet.note;
 let grades = Array(cards.length).fill(null), at = 0, unsaved = false;
+const qrels = Object.create(null); // the judgements of before and those of the files that were loaded, for the file to save
+
+// A later judgement of a document takes the place of an earlier one.
+function merge(from) {
+  for (const [q, docs] of Object.entries(from))
+    for (const [d, g] of Object.entries(docs)) (qrels[q] ??= Object.create(null))[d] = g;
+}
 
 const warn = text => { $("warning").textContent = text; $("warning").hidden = !text; };
 
 function keep() {
   try {
-    localStorage.setItem(key, JSON.stringify(grades));
+    localStorage.setItem(key, JSON.stringify([grades, qrels]));
+    return true;
   } catch {
     warn("This browser does not keep your grades. Save the file before you close the page, and go on from it later.");
+    return false;
   }
 }
 
@@ -65,11 +74,11 @@ function show() {
   for (const id of ["yes", "no", "next"]) $(id).hidden = !c;
   $("back").hidden = at === 0;
   $("save").hidden = !cards.length;
-  $("yes").setAttribute("aria-pressed", !!c && grades[at] === 1);
+  $("yes").setAttribute("aria-pressed", !!c && grades[at] > 0); // a grade of a file can be higher
   $("no").setAttribute("aria-pressed", !!c && grades[at] === 0);
   $("question").textContent = c ? c.q.text || c.q.id : !cards.length ? "Nothing is left to judge." : done < sheet.questions.length ? "You left some documents out. Go back to them, or save what is done." : "All are judged. Save qrels.json.";
   $("text").textContent = c ? c.d.text || "The runs hold no text for this document. Look it up by its ID." : "";
-  $("document").textContent = c ? c.d.id : "";
+  $("document").textContent = c ? c.d.id + (grades[at] > 1 ? `, judged ${grades[at]} in a file` : "") : "";
   scrollTo(0, 0);
 }
 
@@ -86,49 +95,52 @@ function go(step) {
   show();
 }
 
-// The file holds the grades of before and those of every question whose documents are all
-// judged. A document without a grade counts as not relevant to the gate, so a question
-// that is half done is left out.
+// The file holds every judgement of before and of the files that were loaded, and the
+// grades of this page. A document without a grade counts as not relevant to the gate, so
+// of a question that is half done only the documents that were judged before get a new one.
 function save() {
-  const qrels = Object.assign(Object.create(null), sheet.qrels);
-  let left = 0;
-  for (const q of sheet.questions) {
-    if (open(q)) { left++; continue; }
-    qrels[q.id] = Object.assign(Object.create(null), qrels[q.id]);
-    cards.forEach((c, n) => { if (c.q === q) qrels[q.id][c.d.id] = grades[n]; });
-  }
+  const left = sheet.questions.filter(open).length;
+  cards.forEach((c, n) => {
+    if (grades[n] !== null && (!open(c.q) || qrels[c.q.id]?.[c.d.id] !== undefined)) merge({ [c.q.id]: { [c.d.id]: grades[n] } });
+  });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(qrels, null, 1)], { type: "application/json" }));
   link.download = "qrels.json";
   link.click();
   unsaved = cards.some((c, n) => grades[n] !== null && open(c.q));
-  warn(left ? `Saved without the ${left} questions that are not done. Judge on at any time and save again.` : "Saved. Run the gate with this file as -qrels.");
+  warn(left ? `Saved without the new grades of ${left} questions that are not done. Judge on at any time and save again.` : "Saved. Run the gate with this file as -qrels.");
 }
+
+const isObject = x => x !== null && typeof x === "object" && !Array.isArray(x);
+const isQrels = x => isObject(x) && Object.values(x).every(docs => isObject(docs) && Object.values(docs).every(g => Number.isInteger(g) && g >= 0));
 
 async function load(event) {
   let saved;
   try {
     saved = JSON.parse(await event.target.files[0].text());
-  } catch {
-    return warn("This file is not one that the page saved.");
-  }
-  let n = 0;
-  cards.forEach((c, i) => {
-    const value = saved?.[c.q.id]?.[c.d.id];
-    if (value === 0 || value === 1) { grades[i] = value; n++; }
+  } catch {}
+  if (!isQrels(saved)) return warn("This file is not one that the page saved.");
+  merge(saved);
+  let all = 0, here = 0;
+  for (const docs of Object.values(saved)) all += Object.keys(docs).length;
+  cards.forEach((c, n) => {
+    if (!Object.hasOwn(saved, c.q.id) || !Object.hasOwn(saved[c.q.id], c.d.id)) return;
+    grades[n] = saved[c.q.id][c.d.id];
+    here++;
   });
-  keep();
   at = grades.indexOf(null) < 0 ? cards.length : grades.indexOf(null);
-  warn(`Took ${n} grades from the file.`);
   show();
+  warn(`Took ${here} grades for this page from the file, and keeps ${all - here} more for the file that you save.` + (keep() ? "" : " This browser does not keep them, so load the file again when you open the page again."));
 }
 
+merge(sheet.qrels);
 try {
   const kept = JSON.parse(localStorage.getItem(key));
-  if (kept?.length === cards.length) {
-    grades = kept;
-    unsaved = kept.some(g => g !== null);
-    at = kept.indexOf(null) < 0 ? cards.length : kept.indexOf(null);
+  if (kept) {
+    grades = kept[0];
+    merge(kept[1]);
+    unsaved = grades.some(g => g !== null);
+    at = grades.indexOf(null) < 0 ? cards.length : grades.indexOf(null);
   }
 } catch {}
 keep();

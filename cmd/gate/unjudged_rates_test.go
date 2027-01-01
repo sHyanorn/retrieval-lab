@@ -1017,7 +1017,8 @@ func TestOneSidedRates(t *testing.T) {
 							if v == pass {
 								by300Pass++
 							}
-							// The list in a random order, judged up to each share.
+							// The list in a random order, judged up to each share, or to its end
+							// where the baseline finds nothing for so many queries, which count as unjudged.
 							var order [][2]int // a query, and a place in the baseline's top 10
 							for _, i := range slices.Sorted(maps.Keys(once)) {
 								for place, g := range queries[i].first.gains[0] {
@@ -1033,7 +1034,7 @@ func TestOneSidedRates(t *testing.T) {
 							}
 							known := map[int]map[string]int{}
 							for j, left := range []float64{0.15, 0.10, 0.05} {
-								for ; printed(base) > printed(left); order = order[1:] {
+								for ; len(order) > 0 && printed(base) > printed(left); order = order[1:] {
 									i, place := order[0][0], order[0][1]
 									q := queries[i]
 									if known[i] == nil {
@@ -1119,13 +1120,22 @@ func TestStatedOneSidedRates(t *testing.T) {
 		w, all := sums[prefix+"candidate worse"], sums[prefix+"candidate"]
 		return fmt.Sprintf("| %s | %d, %s | %s, %s | %d, %s |\n", name, w["draws"], share(w, "passed", "draws"), share(w, "then_pass", "turned"), share(w, "then_fail", "turned"), all["full_pass"], share(all, "full_then_pass", "full_pass"))
 	}
+	added := func(name, prefix string) string {
+		w := sums[prefix+"candidate worse"]
+		return fmt.Sprintf("| %s | %d | %s | %s | %s | %s | %s |\n", name, w["turned"], share(w, "then_pass", "turned"), share(w, "by300_pass", "turned"), share(w, "pass_at_85", "turned"), share(w, "pass_at_90", "turned"), share(w, "pass_at_95", "turned"))
+	}
 	worse, all, given := sums["candidate worse"], sums["candidate"], sums["wands given"]
 	rounded := func(s map[string]int, n, of string) string {
 		return fmt.Sprintf("%.0f%%", 100*float64(s[n])/float64(s[of]))
 	}
 	wands := func(n string) map[string]int { return sums["wands given "+n] }
 	const log, page = "docs/DECISIONS.md", "docs/GATE.md"
-	stated := [][2]string{{log, row("all six", "")},
+	wandsWorse := sums["wands candidate worse"]
+	stated := [][2]string{{log, row("all six", "")}, {log, added("all six", "")},
+		{log, fmt.Sprintf("On WANDS that is %.0f documents on average for a worse candidate in place of %.0f in rounds.", perDraw(wandsWorse), float64(wandsWorse["by300_listed"])/float64(wandsWorse["turned"]))},
+		{page, fmt.Sprintf("In rounds of 300 documents it was %s, and %s on WANDS.", share(worse, "by300_pass", "turned"), rounded(wandsWorse, "by300_pass", "turned"))},
+		{page, fmt.Sprintf("90%% of the serving run's, %s of these draws on WANDS still passed a candidate that loses 5%% or more, and %s over the six", rounded(wandsWorse, "pass_at_90", "turned"), rounded(worse, "pass_at_90", "turned"))},
+		{"CHANGELOG.md", fmt.Sprintf("in rounds of 300 documents %s passed", share(worse, "by300_pass", "turned"))},
 		{log, fmt.Sprintf("none of the %d right passes with both top 10s judged changes, and none of the %d on WANDS", sums["both right"]["passed_judged"], sums["wands given right"]["passed_judged"])},
 		{log, fmt.Sprintf("3 holds with %.1f%%, and 4 with %s.", 100-100*float64(worse["then_pass"])/float64(worse["turned"]), share(all, "full_then_pass", "full_pass"))},
 		{log, fmt.Sprintf("Of the %d first passes of worse candidates the rule leaves %d, on ArguAna", worse["passed"], sums["arguana candidate worse"]["passed"]-sums["arguana candidate worse"]["turned"])},
@@ -1134,13 +1144,13 @@ func TestStatedOneSidedRates(t *testing.T) {
 			rounded(wands("25"), "turned", "passed"), rounded(wands("50"), "turned", "passed"), rounded(wands("100"), "turned", "passed"), sums["wands given alltext"]["turned"])},
 		{log, fmt.Sprintf("better or lose little: %d is worse by 5%% or more.", sums["wands given worse"]["turned"])},
 		{log, fmt.Sprintf("that change nothing, %.0f on average with 100 queries", perDraw(wands("100")))},
-		{page, fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the tries when only its own top 10 was judged. Nearly all of these passes are `cannot tell` now, and %s of them pass once the list is judged. Of the candidates that pass with all judgements of the collection, %s pass again",
-			rounded(worse, "passed", "draws"), share(worse, "then_pass", "turned"), rounded(all, "full_then_pass", "full_pass"))},
+		{page, fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the tries when only its own top 10 was judged. Nearly all of these passes are `cannot tell` now, and %s of them pass once the list is judged.", rounded(worse, "passed", "draws"), share(worse, "then_pass", "turned"))},
+		{page, fmt.Sprintf("Of the candidates that pass with all judgements of the collection, %s pass again.", rounded(all, "full_then_pass", "full_pass"))},
 		{page, fmt.Sprintf("on WANDS with %s to %s of the passes", rounded(wands("300"), "turned", "passed"), rounded(wands("25"), "turned", "passed"))},
 		{"CHANGELOG.md", fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the draws", rounded(worse, "passed", "draws"))},
 	}
 	for _, set := range sets {
-		stated = append(stated, [2]string{log, row(set[1], set[0]+" ")})
+		stated = append(stated, [2]string{log, row(set[1], set[0]+" ")}, [2]string{log, added(set[1], set[0]+" ")})
 	}
 	for _, s := range stated {
 		if !strings.Contains(strings.ReplaceAll(string(document(t, s[0])), "\r\n", "\n"), s[1]) {

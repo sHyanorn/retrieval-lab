@@ -124,7 +124,8 @@ gate -queries questions.json -baseline serving.json -candidate candidate.json -j
 
 `judge.html` shows a question and one document at a time. Press 1 if the document answers the question and 0 if it does not, and save `qrels.json` at the end or at any time before. The page does not say which search found a document, or where.
 
-- **What it holds.** Without `-qrels`, the first 10 documents of both runs for each query of `-queries`, or as many as `-k` or `-metric` says. With `-qrels`, what the last line of the summary asks for: the first 300 documents of `to_judge`, or the queries that have a text and no judgement. Where nothing is to be judged, it says so.
+- **What it holds.** Without `-qrels`, the first 10 documents of both runs for each query of `-queries`, or as many as `-k` or `-metric` says. `-groups`, `-must` and further `-baseline` flags do nothing then, and a line says so. With `-qrels`, what the last line of the summary asks for: the first 300 documents of `to_judge`, or the queries that have a text and no judgement. Where nothing is to be judged, it says so.
+- **It gives the grades 0 and 1 alone.** Where your qrels have higher ones, such as 1 to 3, a good document that you judge here counts for less than one judged 3. That speaks against the candidate that brings it, and the page and the summary say so. In the file that the page saves, write the grade that the document should have in place of 1, or use 0 and 1 in all of your qrels. To Recall every grade above 0 is the same.
 - **The file that it saves** has the old judgements and the new ones, and takes the place of the old file. A query of which you have not judged every document is left out, since a missing grade counts as not relevant.
 - **You can stop and go on.** The browser keeps the grades of each page. In a private window it loses them when you close it, so save the file first and load it into the page later.
 - **The queries stand in a random order,** the same each time. The first 50 are a fair sample of all. Say before you start how many you will judge.
@@ -384,7 +385,7 @@ jobs:
 | `command` | what to run in place of the gate, such as [`python3 judge.py`](OWN-DATA.md#judge-a-list-of-questions-with-answers) |
 | `name` | the name under which the run keeps the files, `gate-report` without it. Two gates in one workflow need two names |
 
-**What you see.** The reasons for a failure, or the last line of the summary with the exit statuses 1 and 3, stand on the pull request's page as errors. With a pass the page names, as warnings, the queries for which one of the two runs holds nothing, and says when the document IDs or texts may have changed. The run's page has the whole summary.
+**What you see.** The reasons for a failure, or the last line of the summary with the exit statuses 1 and 3, stand on the pull request's page as errors. With a pass the page names, as warnings, the queries for which one of the two runs holds nothing, and says when the document IDs or texts may have changed. The run's page has the whole summary. These lines hold the texts of your queries where you give them, and in a public repository everyone can read the log of a job.
 
 **What the run keeps.** `gate-report` holds the [report](#the-json-report), the candidate's run and the [page](#judge-in-a-browser) with the documents that are left to judge. In a public repository anyone who is signed in to GitHub can download it, with the texts of your documents where the runs hold them.
 

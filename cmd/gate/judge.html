@@ -11,7 +11,7 @@
   body { max-width: 46rem; margin: 0 auto; padding: 1rem; }
   h1 { font-size: 1.4rem; overflow-wrap: anywhere; }
   #text { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 4px solid #8888; padding-left: 1rem; }
-  #document, #progress, label { opacity: .75; font-size: .9rem; overflow-wrap: anywhere; }
+  #document, #progress, #note, label { opacity: .75; font-size: .9rem; overflow-wrap: anywhere; }
   nav { position: sticky; bottom: 0; background: Canvas; padding: .75rem 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
   button { font: inherit; padding: .4rem .9rem; }
   #warning { border: 2px solid #c60; padding: .5rem 1rem; }
@@ -21,6 +21,7 @@
 </head>
 <body>
 <p id="warning" role="alert" hidden></p>
+<p id="note" hidden></p>
 <p id="progress" role="status"></p>
 <main id="card">
   <h1 id="question"></h1>
@@ -42,6 +43,8 @@ const $ = id => document.getElementById(id);
 const sheet = JSON.parse($("data").textContent);
 const cards = sheet.questions.flatMap((q, i) => q.documents.map((d, j) => ({ q, d, i, j })));
 const key = "gate-judge-" + sheet.name; // of these questions and documents alone, so that no other page's grades come in
+$("note").textContent = sheet.note || "";
+$("note").hidden = !sheet.note;
 let grades = Array(cards.length).fill(null), at = 0, unsaved = false;
 
 const warn = text => { $("warning").textContent = text; $("warning").hidden = !text; };

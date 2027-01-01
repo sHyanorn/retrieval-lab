@@ -203,6 +203,43 @@ func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
 	}
 }
 
+// Flags that need judgements say that they count for nothing yet, and the page is there.
+func TestFlagsThatNeedJudgements(t *testing.T) {
+	f := files(t, map[string]string{"queries": questions(2), "baseline": results(2, func(int) string { return "a" }), "candidate": results(2, func(int) string { return "b" }), "must": "q1\n", "groups": "q1\tg\n"})
+	const line = "gate: -groups, -must and every -baseline after the first count only once there are judgements, with -qrels\ngate: cannot tell: nobody has judged a document yet; PAGE holds 4 documents of 2 queries"
+	for _, extra := range [][]string{{"-must", f["must"]}, {"-groups", f["groups"]}, {"-baseline", f["baseline"]}, nil} {
+		if code, _, summary, s := withPage(t, f, extra...); code != 3 || strings.HasPrefix(summary, line) != (extra != nil) || len(s.Questions) != 2 {
+			t.Errorf("%v: exit %d, %d queries\n%s", extra, code, len(s.Questions), summary)
+		}
+	}
+}
+
+// The page gives 0 and 1, so with qrels of higher grades it says that a good document
+// counts for less, and so does the summary. It does not where the qrels have no such
+// grade, where nothing is to be judged, and with Recall.
+func TestPageSaysThatTheQrelsHaveHigherGrades(t *testing.T) {
+	old := results(20, func(q int) string { return fmt.Sprintf("good%d old", q) })
+	f := files(t, map[string]string{"queries": questions(20), "baseline": old, "candidate": results(20, func(q int) string { return fmt.Sprintf("new good%d", q) }), "same": old})
+	for _, c := range []struct {
+		grade, candidate string
+		extra            []string
+		says             bool
+	}{{"3", "candidate", nil, true}, {"1", "candidate", nil, false}, {"3", "same", nil, false}, {"3", "candidate", []string{"-metric", "recall@2"}, false}} {
+		var qrels strings.Builder
+		for q := 1; q <= 20; q++ {
+			fmt.Fprintf(&qrels, "q%[1]d 0 good%[1]d %[2]s\nq%[1]d 0 old 0\n", q, c.grade)
+		}
+		g := map[string]string{"queries": f["queries"], "baseline": f["baseline"], "candidate": f[c.candidate], "qrels": files(t, map[string]string{"q": qrels.String()})["q"]}
+		_, _, summary, s := withPage(t, g, c.extra...)
+		if says := strings.Contains(s.Note, "the highest in your qrels is 3, "); says != c.says || (s.Note != "") != c.says || c.says != strings.Contains(summary, "gate: "+s.Note+"\n") {
+			t.Errorf("%+v: the page says %q\n%s", c, s.Note, summary)
+		}
+		if (len(s.Questions) == 0) != (c.candidate == "same") {
+			t.Errorf("%+v: %d queries on the page", c, len(s.Questions))
+		}
+	}
+}
+
 // A text that holds a script's end, HTML and the page's own placeholder stays data: the
 // page has the same tags as one of harmless texts.
 func TestTextsOnThePageAreData(t *testing.T) {

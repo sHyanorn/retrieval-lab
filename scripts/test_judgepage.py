@@ -24,7 +24,7 @@ HTMLAnchorElement.prototype.click = function () { saved.push([this.download, fet
 const blobs = {}, make = URL.createObjectURL;
 URL.createObjectURL = blob => { const url = make(blob); blobs[url] = blob; return url; };
 const fetched = url => blobs[url].text();
-const look = () => seen.push(Object.fromEntries(["question", "text", "document", "progress", "warning"].map(id => [id, $(id).hidden ? "" : $(id).textContent])));
+const look = () => seen.push(Object.fromEntries(["question", "text", "document", "progress", "warning", "note"].map(id => [id, $(id).hidden ? "" : $(id).textContent])));
 const press = key => document.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
 const asks = () => !dispatchEvent(new Event("beforeunload", { cancelable: true }));
 (async () => {
@@ -89,7 +89,7 @@ def test_judges_by_keys_and_buttons(tmp_path, gate):
 def test_texts_are_shown_and_not_run(tmp_path, gate):
     seen = visit(page(tmp_path, gate, "a.html", [NASTY], questions=("q1",)))
     first = seen["seen"][0]
-    assert (first["question"], first["text"]) == (f"q1? {NASTY}", NASTY) and seen["elements"] == 3
+    assert (first["question"], first["text"]) == (f"q1? {NASTY}", NASTY) and seen["elements"] == 3 and first["note"] == ""
 
 
 def test_each_page_has_its_own_grades(tmp_path, gate):
@@ -113,5 +113,7 @@ def test_a_browser_that_keeps_nothing(tmp_path, gate):
 def test_the_grades_of_before_stay(tmp_path, gate):
     """The next page has the questions without a judgement, and its file the old ones too."""
     path = page(tmp_path, gate, "a.html", ["right", "wrong"], questions=("q1", "q2", "q3"), qrels={"q1": {"q1-0": 1, "q1-1": 0, "old": 2}})
-    [[_, qrels]] = visit(path, "press('1'); press('1'); press('1'); press('1'); save();")["saved"]
+    done = visit(path, "press('1'); press('1'); press('1'); press('1'); save();")
+    [[_, qrels]] = done["saved"]
+    assert ", and the highest in your qrels is 2, " in done["seen"][0]["note"]
     assert qrels == {"q1": {"q1-0": 1, "q1-1": 0, "old": 2}, "q2": {"q2-0": 1, "q2-1": 1}, "q3": {"q3-0": 1, "q3-1": 1}}

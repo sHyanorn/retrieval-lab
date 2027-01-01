@@ -1180,7 +1180,7 @@ func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s
 // by the full qrels, the judgements that are known, those of the first documents of the
 // candidate or of both runs, or the qrels as they are, and the queries of a draw. Then
 // come the draws, those that pass without the rule of D136, with the rule at the depths k
-// and 10, as 29813f3 has it, and with the rule at each depth of judgedTo. The code of
+// and 10, as the gate has it, and with the rule at the depths 3 and 5 too. The code of
 // 9d24745 counted the lines a and b in onesided20-SET.tsv:
 //
 //	RL_ONE_SIDED_DEPTHS=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedDepths -v ./cmd/gate
@@ -1215,7 +1215,7 @@ func TestOneSidedDepths(t *testing.T) {
 	}
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
 	for _, opt := range opts {
-		at := judgedTo(opt.k)
+		at := append(judgedTo(opt.k), 5, 3)
 		score := func(judged map[string]int, hits []eval.Hit) float64 {
 			return opt.score(opt.gains(eval.Qrels{"": judged})[""], hits)
 		}
@@ -1360,4 +1360,57 @@ func TestStatedOneSidedDepth(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestStatedOneSidedDepths holds the results of the lines c and d of D139 to
+// results/gate-verdicts.
+func TestStatedOneSidedDepths(t *testing.T) {
+	measures := []string{"nDCG@10", "Recall@10", "nDCG@20", "Recall@20"}
+	sums := map[string][3]int{} // draws, and the passes before and with the further depths, by measure and judgements
+	changed := map[string]int{} // by set, of the first 4 judged by nDCG@10
+	for _, set := range []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa", "wands"} {
+		for _, f := range table(t, "onesided-depths-"+set+".tsv") {
+			mean, err1 := strconv.ParseFloat(f[4], 64)
+			change, err2 := strconv.ParseFloat(f[5], 64)
+			if err1 != nil || err2 != nil {
+				t.Fatal(err1, err2)
+			}
+			if strings.HasPrefix(f[6], "candidate") && change > -0.05*mean {
+				continue
+			}
+			sum := sums[f[1]+" "+f[6]]
+			for i, column := range []int{8, 10, 11} {
+				sum[i] += count(t, f[column])
+			}
+			sums[f[1]+" "+f[6]] = sum
+			if f[1] == measures[0] && f[6] == "both 4" {
+				changed[set] += count(t, f[10]) - count(t, f[11])
+				changed["all"] += count(t, f[10]) - count(t, f[11])
+			}
+		}
+	}
+	rows := []string{"| the first 4 of both judged |", "| the first 3, 5, 7, 10 or 20 of both, the most |", "| the qrels as they are |"}
+	for _, m := range measures {
+		for i, kinds := range [][]string{{"both 4"}, {"both 3", "both 5", "both 7", "both 10", "both 20"}, {"given"}} {
+			most := 0.0
+			for _, kind := range kinds {
+				s := sums[m+" "+kind]
+				most = max(most, 100*float64(s[1]-s[2])/float64(s[0]))
+			}
+			rows[i] += fmt.Sprintf(" %.2f%% |", most)
+			if missed := most > 1; missed != (i == 0) {
+				t.Errorf("line d, %s, %v: %.2f%%", m, kinds, most)
+			}
+		}
+		for _, kind := range []string{"candidate 3", "candidate 5"} {
+			if s := sums[m+" "+kind]; 10000*s[2] > s[0] || 100*s[1] < 56*s[0] || 100*s[1] > 76*s[0] {
+				t.Errorf("line c, %s, %s: %d and %d of %d worse candidates pass", m, kind, s[1], s[2], s[0])
+			}
+		}
+	}
+	const log = "docs/DECISIONS.md"
+	for _, row := range rows {
+		says(t, log, row+"\n")
+	}
+	says(t, log, fmt.Sprintf("of the %d verdicts by nDCG@10, %d are on NFCorpus", changed["all"], changed["nfcorpus"]))
 }

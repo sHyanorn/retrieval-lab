@@ -1055,7 +1055,7 @@ func TestStatedOneSidedRates(t *testing.T) {
 		{log, fmt.Sprintf("that change nothing, %.0f on average with 100 queries", perDraw(wands("100")))},
 		{page, fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the tries when only its own top 10 was judged. Nearly all of these passes are `cannot tell` now, and %s of them pass once the list is judged. Of the candidates that pass with all judgements of the collection, %s pass again",
 			rounded(worse, "passed", "draws"), share(worse, "then_pass", "turned"), rounded(all, "full_then_pass", "full_pass"))},
-		{page, fmt.Sprintf("on WANDS %s to %s of the passes too", rounded(wands("300"), "turned", "passed"), rounded(wands("25"), "turned", "passed"))},
+		{page, fmt.Sprintf("on WANDS with %s to %s of the passes", rounded(wands("300"), "turned", "passed"), rounded(wands("25"), "turned", "passed"))},
 		{"CHANGELOG.md", fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the draws", rounded(worse, "passed", "draws"))},
 	}
 	for _, set := range sets {

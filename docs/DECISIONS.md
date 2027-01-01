@@ -1792,6 +1792,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | 200 | 10 | 3182 | 0.2% | 79% | 95% | 70% |
 
 - What follows for a team with little time: 100 queries at `-k 5` take as many documents as 50 at `-k 10` and decide more, either way. The pair that hides its loss best passes in 3.3% of the draws of 100 there, and in 1.4% at `-k 10`
+- Counted again 2027-01-01 with the rules of D136 and D137, from runs made anew: `pools.tsv`, `rates.tsv`, `audit.tsv`, `sides.tsv`, `model.tsv` and `model-audit.tsv` are as they were, to the letter, and the gate gives the 120 verdicts of each depth. Both top 10s of a pair are judged here, so D136 asks for nothing, and no verdict turns on two means of 0. No line comes out another way. The model's answers were not asked for again
 - Limits: one set, of product searches, and six systems. A lean to words or to length made the gate fail more of the bad candidates here. That can be the other way round where the worse search is the one that brings such documents
 
 ## D128 One line in CI, an action in this repository
@@ -1924,3 +1925,24 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Counted, for each judge, pair and number of queries: the draws in which the list comes, and the verdicts of these once the list is judged, in `results/gate-judges/list.tsv`
 - The line is line 1 of D127, which does not move: candidates that lose more than 5% pass in at most 2.5% of the draws of 100 queries, each pair with the same weight, over all draws. Beside it, without a line, the same as a share of the draws in which the list comes
 - It decides nothing in the code. docs/GATE.md gets the result where it speaks of the page
+- Result, counted once on 2027-01-01 at e6dfa9f, in `list.tsv`. Candidates that lose more than 5% pass in these shares of all draws. The worst pair and the last two columns are for 100 queries:
+
+  | Judge | Pass, 50 queries | 100 | 200 | The pair with the most | Fail, lose more than 5% | Pass, gain more than 5% |
+  |---|---|---|---|---|---|---|
+  | a person | 0.7% | 0.3% | 0.2% | 1.0% | 57% | 80% |
+  | errs at random | 0.3% | 0.2% | 0.0% | 1.1% | 69% | 49% |
+  | the query's words, weak | 0.2% | 0.1% | 0.0% | 0.4% | 72% | 73% |
+  | the query's words, strong | 0.2% | 0.1% | 0.0% | 0.4% | 72% | 89% |
+  | longer documents, weak | 0.1% | 0.1% | 0.0% | 0.4% | 76% | 58% |
+  | longer documents, strong | 0.1% | 0.0% | 0.0% | 0.1% | 79% | 64% |
+  | the candidate's finds, slight | 1.2% | 1.0% | 0.9% | 3.1% | 46% | 72% |
+  | the candidate's finds, mild | 3.7% | 5.0% | 6.7% | 15.8% | 26% | 90% |
+  | the candidate's finds, weak | 15.2% | 25.2% | 40.2% | 58.1% | 9% | 99% |
+  | the candidate's finds, strong | 38.1% | 60.2% | 80.2% | 87.4% | 2% | 100% |
+  | the serving search's finds, weak | 0.0% | 0.0% | 0.0% | 0.0% | 100% | 3% |
+  | the serving search's finds, strong | 0.0% | 0.0% | 0.0% | 0.0% | 100% | 1% |
+
+- The line: a person meets it, and so do the judge at random, those that lean to words or to length and the one with a slight lean to the candidate. The mild, the weak and the strong lean miss it. These find 70%, 61% and 48% of the right documents that the serving search alone has
+- The list comes in 99.9% of the draws of 100 queries with a candidate that loses more than 5%, so the shares of the draws with the list are the same to the decimals above
+- Beside D127, where the same judge grades both top 10s: the slight lean passes 1.0% in place of 17.9%, and the mild one 5.0% in place of 59.2%, since the candidate's own documents keep a person's grades here. What is left is a judge who is harder on the serving search, and with a mild or a larger lean more queries make it worse
+- The judge at random passes fewer bad candidates than a person, 0.2% against 0.3%. So the guess of this entry, that such a judge leans to the candidate here, is wrong. The likely reason, which nobody has tested: the 5% of the wrong documents that it takes for right speak for the serving search

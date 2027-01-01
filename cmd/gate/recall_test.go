@@ -537,7 +537,9 @@ func TestDocumentIDsThatChanged(t *testing.T) {
 		{"new IDs, answers judged", old, renamed(90), 0, ""},
 	} {
 		code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": c.base, "candidate": c.cand}), "-metric", "recall@10")
-		if code != c.code || !strings.HasSuffix(summary, c.says) || c.says == "" && strings.Contains(summary, "IDs changed") {
+		lines := strings.Split(summary, "\n")
+		verdict := map[int]string{0: "gate: pass: ", 2: "gate: fail: "}[code]
+		if code != c.code || !strings.Contains(summary, c.says) || !strings.HasPrefix(lines[len(lines)-2], verdict) || c.says == "" && strings.Contains(summary, "IDs changed") {
 			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
 		}
 	}

@@ -382,3 +382,71 @@ func TestInputsWithRecall(t *testing.T) {
 		}
 	}
 }
+
+// A team that judges the first 10 documents of the new search alone and gates at a depth
+// of 20 has judged half of the candidate's top 20, which is too few for the rule at that
+// depth. The top 10 of the two runs show it too. Here both runs have b first, the
+// serving run has the relevant a at place 15 and the candidate does not. With the first
+// 10 of both judged the pass stays, and with every document judged the candidate
+// fails (D139).
+func TestJudgedToTenAndGatedDeeper(t *testing.T) {
+	const n = 100
+	numbered := func(name string, from, to int) string {
+		var docs []string
+		for i := from; i <= to; i++ {
+			docs = append(docs, fmt.Sprintf("%s%d", name, i))
+		}
+		return strings.Join(docs, " ")
+	}
+	runs := map[string]string{"baseline": "b " + numbered("s", 2, 14) + " a " + numbered("s", 16, 20), "candidate": "b " + numbered("c", 2, 20)}
+	ten := lines(n, judged1, same("b")) + lines(n, judged0, same(numbered("c", 2, 10)))
+	both := ten + lines(n, judged0, same(numbered("s", 2, 10)))
+	every := both + lines(n, judged1, same("a")) + lines(n, judged0, same(numbered("c", 11, 20)+" "+numbered("s", 11, 14)+" "+numbered("s", 16, 20)))
+	for _, flags := range [][]string{{"-metric", "recall@20"}, {"-k", "20"}} {
+		for name, c := range map[string]struct {
+			qrels string
+			code  int
+		}{"the candidate's first 10": {ten, 3}, "the first 10 of both": {both, 0}, "everything": {every, 2}} {
+			f := files(t, map[string]string{"qrels": c.qrels, "baseline": lines(n, trecLine, same(runs["baseline"])), "candidate": lines(n, trecLine, same(runs["candidate"]))})
+			code, rep, summary := gateRun(t, f, flags...)
+			last := fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: 0.9000 of the top 10 in %s, and 0.0000 in the candidate's; judge all 1900 that to_judge in the report lists, then gate again\n", f["baseline"])
+			if code != c.code || strings.HasSuffix(summary, last) != (code == 3) || code == 3 && len(rep.ToJudge) != 19*n {
+				t.Errorf("%v, %s: exit %d, want %d, %d to judge\n%s", flags, name, code, c.code, len(rep.ToJudge), summary)
+			}
+		}
+	}
+}
+
+// The last line of the summary is the verdict's, whatever else there is to say. Here
+// everything is said at once that can be beside a "cannot tell" (D139).
+func TestTheVerdictStandsLast(t *testing.T) {
+	const n = 40
+	var queries, answers []string
+	for i := 0; i <= n; i++ { // q0 is not in the qrels, and q40 has no answer
+		queries = append(queries, fmt.Sprintf(`"q%d": "text"`, i))
+		hits := `{"_id": "c2", "_score": 1}, {"_id": "c1", "_score": 2}`
+		if i%3 == 0 {
+			hits += `, {"_id": "c3", "_score": 1}`
+		}
+		if i == n {
+			hits = ""
+		}
+		answers = append(answers, `{"timed_out": false, "_shards": {"total": 1, "successful": 1}, "hits": {"hits": [`+hits+`]}}`)
+	}
+	f := files(t, map[string]string{"qrels": lines(n, judged1, same("c1")) + lines(n, judged0, same("c2 c3")),
+		"baseline":  lines(n, trecLine, func(i int) string { return map[bool]string{true: "c1 s2 s3", false: "s1 s2 s3"}[i > n-8] }),
+		"candidate": `{"queries": {` + strings.Join(queries, ", ") + `}, "responses": [` + strings.Join(answers, ", ") + "]}"})
+	_, _, summary := gateRun(t, f, "-metric", "recall@3", "-max-loss", "1")
+	said := strings.Split(strings.TrimSuffix(summary, "\n"), "\n")
+	for _, note := range []string{"gate hint: " + f["candidate"] + ": in 40 of its 41 queries a hit has ", "gate hint: -max-loss 1 accepts ", "the document IDs changed", "queries without a result in the candidate run", "are not in the qrels", "queries with fewer than 3 results", "worst queries: "} {
+		if !strings.Contains(strings.Join(said[:len(said)-1], "\n"), note) {
+			t.Errorf("before the last line nothing says %q", note)
+		}
+	}
+	if !strings.HasPrefix(said[len(said)-1], "gate: cannot tell: the pass may come from documents that nobody has judged ") {
+		t.Errorf("the last line is %q", said[len(said)-1])
+	}
+	if t.Failed() {
+		t.Log(summary)
+	}
+}

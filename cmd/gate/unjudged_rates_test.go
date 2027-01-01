@@ -1173,3 +1173,118 @@ func TestStatedOneSidedRates(t *testing.T) {
 
 // perDraw is the mean number of documents on the list of a draw that the rule turns.
 func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s["turned"]) }
+
+// oneSidedDepth is the depth at which TestOneSidedDepth judges.
+const oneSidedDepth = 20
+
+// TestOneSidedDepth measures what D139 registers, on the runs of TestOneSidedRates, and
+// writes results/gate-verdicts/onesided20-SET.tsv. A line has the measure, an ordered
+// pair of two systems with the serving run's mean and the change by the full qrels, the
+// judgements that are known, those of the candidate's top 10, of both top 10s, of both
+// top 20s or the qrels as they are, and the queries of a draw. Then come the draws,
+// those that pass without the rule of D136, with the rule at depth 20 alone, and with
+// the rule at depth 20 and at 10:
+//
+//	RL_ONE_SIDED_DEPTH=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedDepth -v ./cmd/gate
+func TestOneSidedDepth(t *testing.T) {
+	dir := os.Getenv("RL_ONE_SIDED_DEPTH")
+	if dir == "" {
+		t.Skip("set RL_ONE_SIDED_DEPTH to a directory of runs to measure the lines of D139")
+	}
+	c := readCollection(t, dir)
+	ndcg, recall := defaults(), defaults()
+	ndcg.k = oneSidedDepth
+	if err := recall.setMetric(fmt.Sprintf("recall@%d", oneSidedDepth)); err != nil {
+		t.Fatal(err)
+	}
+	// A query as the gate sees it: the scores of the two runs, their unjudged shares in
+	// the top 20 and the top 10, whether some grade is 0, and whether both hold the same.
+	type query struct {
+		score      [2]float64
+		open       [2][2]float64
+		zero, same bool
+	}
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, opt := range []options{ndcg, recall} {
+		score := func(judged map[string]int, hits []eval.Hit) float64 {
+			return opt.score(opt.gains(eval.Qrels{"": judged})[""], hits)
+		}
+		for _, x := range c.systems {
+			for _, y := range c.systems {
+				if x == y {
+					continue
+				}
+				mean, change := 0.0, 0.0
+				for i, qid := range c.qids {
+					b := score(c.full[qid], c.runs[x][i])
+					mean, change = mean+b, change+score(c.full[qid], c.runs[y][i])-b
+				}
+				all := float64(len(c.qids))
+				for _, judged := range []string{"candidate 10", "both 10", "both 20", "given"} {
+					var queries []query
+					for i, qid := range c.qids {
+						full, base, cand := c.full[qid], c.runs[x][i], c.runs[y][i]
+						known := full
+						if judged != "given" {
+							depth := map[string]int{"candidate 10": 10, "both 10": 10, "both 20": 20}[judged]
+							if known = firstJudged(full, cand, depth); known == nil {
+								continue
+							}
+							if judged != "candidate 10" {
+								maps.Copy(known, firstJudged(full, base, depth))
+							}
+						}
+						q := query{score: [2]float64{score(known, base), score(known, cand)}}
+						for _, g := range known {
+							q.zero = q.zero || g <= 0
+						}
+						var tops [2][]eval.Hit
+						for r, hits := range [][]eval.Hit{base, cand} {
+							tops[r] = hits[:min(oneSidedDepth, len(hits))]
+							q.open[r] = [2]float64{1, 1}
+							if len(hits) > 0 {
+								q.open[r] = [2]float64{unjudgedShare(known, tops[r]), unjudgedShare(known, hits[:min(usualDepth, len(hits))])}
+							}
+						}
+						q.same = sameDocuments(tops[0], tops[1])
+						queries = append(queries, q)
+					}
+					for _, n := range []int{50, 100, 300} {
+						key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, opt.measure(), x, y, mean/all, change/all, judged, n, cellDraws)
+						cells.run(key, func(r *rand.Rand) []int {
+							var passed, deep, both int
+							for range cellDraws {
+								pairs, zero, same := make([]pair, n), false, true
+								var open [2][2]float64
+								for i := range pairs {
+									q := queries[r.IntN(len(queries))]
+									pairs[i] = pair{drawIDs[i], q.score[0], q.score[1]}
+									zero, same = zero || q.zero, same && q.same
+									for side := range open {
+										for depth := range open[side] {
+											open[side][depth] += q.open[side][depth] / float64(n)
+										}
+									}
+								}
+								rep := compare(pairs, nil, nil, nil, nil, opt)
+								fact := opt.metric != "" && same && rep.Baseline > 0
+								if rep.Verdict != pass && (!fact || rep.Verdict != cannotTell) {
+									continue
+								}
+								passed++
+								if fact || !zero || !oneSided(open[0][0], open[1][0]) {
+									deep++
+									if fact || !zero || !oneSided(open[0][1], open[1][1]) {
+										both++
+									}
+								}
+							}
+							return []int{passed, deep, both}
+						})
+					}
+				}
+			}
+		}
+	}
+	cells.write(t, "onesided20-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_by_20\tpassed_by_both")
+}

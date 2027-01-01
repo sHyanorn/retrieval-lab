@@ -1915,3 +1915,12 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the action shows each `gate hint:` line as a warning with every exit status (D138), and warns of the queries that the serving run holds without a result. The workflow that did this has left docs/GATE.md (D128)
 - Decision, the page refuses a file in which a question stands twice, or a document twice for a question, as the gate does (D099). The browser's reader keeps the last of the two, and the grades of the first would be gone without a word
 - Decision, where a file that is loaded into the page has a grade above 1 and none of 0, the page says what the hint of D138 says. Once the page has added its first 0, the gate has no hint for such a file, and its useless documents with the grade 1 would go on counting as relevant
+
+## D141 A judge who knows the side, on the list of D136, registered
+- Date: 2027-01-01
+- Question: the list of D136 holds documents of the serving search alone, or of a rebuild, and the last line names the run. So the page does not hide there which search they are from, as D126 has it. What does a judge who leans to the candidate do with this list? This entry was committed before anything was counted
+- The draws: as in D127, by `scripts/gate-judges.py`, with its six systems on the copy of WANDS, its made-up judges, and 1,000 draws of 50, 100 and 200 queries for each of the 30 ordered pairs, with the errors drawn 40 times. A query for which the candidate finds nothing has no judgement and is not drawn, as in D136
+- The judgements: the candidate's top 10 has a person's grades, which are the labels. Where the gate then asks for the list, a judge grades it, with the chances that D127 gives this judge over the whole pool of the pair, and the gate judges again. The candidate's own documents keep the person's grades. So a judge who errs at random leans to the candidate here too, since only what the serving search found is missed
+- Counted, for each judge, pair and number of queries: the draws in which the list comes, and the verdicts of these once the list is judged, in `results/gate-judges/list.tsv`
+- The line is line 1 of D127, which does not move: candidates that lose more than 5% pass in at most 2.5% of the draws of 100 queries, each pair with the same weight, over all draws. Beside it, without a line, the same as a share of the draws in which the list comes
+- It decides nothing in the code. docs/GATE.md gets the result where it speaks of the page

@@ -8,8 +8,8 @@ answers: a model at GGUF answers for the documents in the top 10 of any of the s
 order of their hashes, until HOURS are over. It writes model-answers.tsv of OUT and goes on with one that is there.
 
 count: draws queries, lets judges grade the pool of each pair of systems, applies the gate's rules and writes
-pools.tsv, rates.tsv, audit.tsv, sides.tsv and, with model-answers.tsv, model.tsv and model-audit.tsv of OUT. With GATE, a binary of the gate, it
-compares 120 of its verdicts with those of the gate and stops if one differs.
+pools.tsv, rates.tsv, audit.tsv, sides.tsv, list.tsv (D141) and, with model-answers.tsv, model.tsv and model-audit.tsv of OUT. With GATE, a binary of
+the gate, it compares 120 of its verdicts with those of the gate and stops if one differs.
 
 usage: uv run --no-project --python 3.12 --with bm25s==0.3.17,PyStemmer==3.2.1,onnxruntime==1.32.0,tokenizers==0.23.3,numpy==2.5.5,pandas==3.1.2,pyarrow==27.0.0,scipy==1.17.0 \\
     python -I scripts/gate-judges.py runs DATA MODEL WORK
@@ -177,6 +177,7 @@ def verdicts(base, cand, largest=0.5, share=0.05):
     mean, half = change.mean(1), stats.t.ppf(0.975, n - 1) * change.std(1, ddof=1) / math.sqrt(n)
     failed = (sign <= 0.025) | (mean + half < -1e-9)
     passed = np.round(np.maximum(mean - half, -1), 4) >= -np.round(share * base.mean(1), 4) - 1e-9
+    passed &= (base.mean(1) > 0) | (cand.mean(1) > 0)  # two means of 0 compare nothing (D137)
     return np.where(failed, 2, np.where(passed, 0, 3))
 
 
@@ -193,6 +194,25 @@ def leaning(lean, strength, right, z):
             low, high = (mid, high) if p.mean() < share else (low, mid)
         out[which] = p
     return out
+
+
+def listed(pools, right, chance, a, b, rng):
+    """The verdicts where a person judged b's documents alone and the gate lists those of a that are left (D136), once a judge has judged these.
+
+    For each number of queries, the share of the draws with such a list, and of all draws those that it then passes, cannot tell and fails (D141).
+    """
+    _, in_b = pools.of(a, b)
+    first, held = pools.scores(right & in_b, a, b), pools.top[a] >= 0
+    unjudged = 1 - np.append(in_b, False)[pools.top[a]].sum(1) / np.maximum(held.sum(1), 1)
+    asked = np.flatnonzero((pools.top[b] >= 0).any(1))  # a query for which b finds nothing has no judgement
+    got = {n: [] for n in (50, 100, 200)}
+    for _ in range(SETS):
+        then = pools.scores(np.where(in_b, right, rng.random(len(right)) < chance), a, b)
+        for n in got:
+            draw = rng.choice(asked, size=(DRAWS // SETS, n))
+            comes = (verdicts(first[0][draw], first[1][draw]) == 0) & (np.round(unjudged[draw].mean(1), 4) > 0.2)
+            got[n].append(np.where(comes, verdicts(then[0][draw], then[1][draw]), -1))
+    return {n: [f"{np.mean(v):.4f}" for v in [x >= 0, *(x == v for v in (0, 3, 2))]] for n, x in ((n, np.concatenate(v)) for n, v in got.items())}
 
 
 def standard(x):
@@ -267,6 +287,7 @@ def count(work, out, gate=None):
     rates = [("judge", "k", "serving", "candidate", "serving's mean", "true change", "class", "queries", "pass", "cannot tell", "fail")]
     audit = [("judge", "serving", "candidate", "class", "queries of a person", "refused")]
     found = [("judge", "serving", "candidate", "right, candidate's alone", "right, serving run's alone", "wrong, candidate's alone", "wrong, serving run's alone")]
+    lists = [("judge", "serving", "candidate", "true change", "class", "queries", "list", "pass", "cannot tell", "fail")]
     for k in (10, 5):
         pools = Pools(qids, top, k)
         keys = list(pools.index)
@@ -311,6 +332,9 @@ def count(work, out, gate=None):
                 name = f"{lean} {strength}".strip()
                 for n, v in said.items():
                     rates.append((name, k, a, b, f"{base:.4f}", f"{change:+.4f}", classes(change, base), n, *shares(np.concatenate(v))))
+                if k == 10:
+                    rng = np.random.default_rng(list(f"{lean} {strength} {a} {b} list".encode()))
+                    lists += [(name, a, b, f"{change:+.4f}", classes(change, base), n, *v) for n, v in listed(pools, right, chance, a, b, rng).items()]
                 if lean in ("new", "random"):
                     sides = [chance[pool & (side == x) & right].mean() for x in (1, -1)] + [chance[pool & (side == x) & ~right].mean() for x in (1, -1)]
                     found.append((name, a, b, *(f"{x:.4f}" for x in sides)))
@@ -320,6 +344,7 @@ def count(work, out, gate=None):
     table(os.path.join(out, "rates.tsv"), rates)
     table(os.path.join(out, "audit.tsv"), audit)
     table(os.path.join(out, "sides.tsv"), found)
+    table(os.path.join(out, "list.tsv"), lists)
     path = os.path.join(out, "model-answers.tsv")
     if os.path.exists(path):
         model(path, out, qids, top, grades, pairs)

@@ -48,8 +48,8 @@
 // queries cannot tell and the qrels judge as much, the documents of the two top k
 // that are not judged come before more queries (D116). A pass where the qrels judge
 // as much of the candidate's top k and less of a baseline's is "cannot tell" as well,
-// with the documents of that baseline to judge (D136), and so it is by the top 3, 5 or
-// 10 where k is more (D139).
+// with the documents of that baseline to judge (D136), and so it is by the top 10
+// where k is more (D139).
 //
 // With -metric recall@20 the measure is Recall@20, trec_eval's recall.20, and a
 // query is worse or better by a large amount when it lost every relevant document
@@ -261,10 +261,10 @@ const level = 0.025
 const mostUnjudged = 0.2
 
 // judgedTo are the depths at which a pass is held against the judgements of both sides:
-// k, and those below it to which teams judge. By the top 10 alone a search of which 5
-// documents were judged looks as if it had not been judged (D139).
+// k, and 10 where k is more, to which teams judge most often. By the top 20 alone a
+// search of which 10 documents were judged looks as if it had not been judged (D139).
 func judgedTo(k int) []int {
-	return append([]int{k}, slices.DeleteFunc([]int{10, 5, 3}, func(depth int) bool { return depth >= k })...)
+	return append([]int{k}, slices.DeleteFunc([]int{10}, func(depth int) bool { return depth >= k })...)
 }
 
 func defaults() options {

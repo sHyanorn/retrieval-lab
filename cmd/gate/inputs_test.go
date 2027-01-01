@@ -384,8 +384,8 @@ func TestInputsWithRecall(t *testing.T) {
 }
 
 // A team that judges the first documents of the new search alone, to a depth below k, has
-// judged too few of its top k for the rule at that depth. The first 3, 5 or 10 documents
-// show it too. Both runs have b first. The serving run has the relevant a at place 15 and
+// judged too few of its top k for the rule at that depth. The first 10 documents show it
+// too. Both runs have b first. The serving run has the relevant a at place 15 and
 // the candidate does not, so that the candidate fails with every document judged. Each
 // depth is the only one to show one of the cases (D139).
 func TestJudgedToADepthBelowK(t *testing.T) {
@@ -411,11 +411,8 @@ func TestJudgedToADepthBelowK(t *testing.T) {
 		shares                 string // the depth that shows it, and the two unjudged shares there
 		code                   int
 	}{
-		{20, 3, 1, "3 0.6667 0.0000", 3}, {20, 5, 3, "5 0.4000 0.0000", 3}, {20, 10, 5, "10 0.5000 0.0000", 3}, {20, 20, 10, "20 0.5000 0.0000", 3},
-		{20, 3, 3, "", 0}, {20, 10, 10, "", 0}, {20, 20, 20, "", 2},
-		{10, 3, 1, "3 0.6667 0.0000", 3}, {10, 5, 3, "5 0.4000 0.0000", 3}, {10, 10, 5, "10 0.5000 0.0000", 3}, {10, 5, 5, "", 0}, {10, 10, 10, "", 0},
-		{5, 3, 1, "3 0.6667 0.0000", 3}, {5, 5, 3, "5 0.4000 0.0000", 3}, {3, 3, 1, "3 0.6667 0.0000", 3},
-		{20, 2, 1, "", 0}, // the first 2 alone show at no depth, which is a limit
+		{20, 10, 5, "10 0.5000 0.0000", 3}, {20, 20, 10, "20 0.5000 0.0000", 3}, {20, 10, 10, "", 0}, {20, 20, 20, "", 2},
+		{10, 10, 5, "10 0.5000 0.0000", 3}, {10, 5, 5, "", 0}, {10, 10, 10, "", 0}, {5, 5, 3, "5 0.4000 0.0000", 3},
 	} {
 		judged := lines(n, judged1, same("b")) + lines(n, judged0, same(docs("c", 2, c.candidate))) + lines(n, judged0, same(strings.Replace(docs("s", 2, c.baseline), " a ", " ", 1)))
 		if c.baseline >= 15 {

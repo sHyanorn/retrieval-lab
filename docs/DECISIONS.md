@@ -1821,7 +1821,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | all six | 39000, 41.73%, 0.02% | 34200, 78.26%, 0.00% |
 
 - Result, line b: of 108000 draws each, no verdict changes with both top 10s judged or with both top 20s, by either measure. With the qrels as they are 82 change by nDCG@20, 0.08%, and 2 by Recall@20, 0.00%. All are on WANDS, where the 82 are 0.46% of the draws and 1.2% of the passes
-- Decision, the last line of the summary is the verdict's. The line on document IDs that may have changed (D108) stood after it with Recall, and the workflow shows the last line alone where the queries cannot tell, so the number of documents to judge was not to be seen. The reader found it so in 49 of 450 verdicts of `cannot tell`. The line stands before the verdict now, as every other note does
+- Decision, the last line of the summary is the verdict's. The line on document IDs that may have changed (D108) stood after it with Recall, and the workflow shows the last line alone where the queries cannot tell, so the number of documents to judge was not to be seen. The reader found it so in 49 of 450 verdicts of `cannot tell`. The line stands before the verdict now, as every other note does. It is one of the hints of D138, which the workflow shows whatever the verdict is: where the IDs changed a pass says as little of the search as a failure
 - Known 2027-01-01, after that count: the same gap is there one step higher. With only the first 5 documents of the candidate judged and the default `-k 10`, half of its top 10 is unjudged and the rule does not hold. The reader counted 528 draws of candidates that lose 5% or more, of which 385 passed, and 370 with the first 3 judged
 - Decision, registered before it is built or counted here: the rule looks at the depths 3, 5, 10 and k, those above k left out. At any of them, at most 0.2 of the candidate's documents unjudged and more than 0.2 of a baseline's make a pass `cannot tell`. The line of 0.2 does not move, and `to_judge` goes down to place k as before. This one list takes the place of the two depths above
 - The count: the sets, systems, pairs, numbers of queries and the 200 draws of the count above, at k 10 and 20, by nDCG@k and Recall@k. Worse is a candidate that loses 5% or more by the same measure at the same k, with the full qrels
@@ -1830,3 +1830,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Known before it was written: the reader worked out by shares that the rule holds back all of 684 and 656 passes with the first 3 and the first 5 judged on one side, none of 4418 with both sides judged alike, for which the depths 4 and 7 were drawn by themselves, and 1 of 934 with the qrels as they are. That was on data that had been seen, and it is not this count
 - Limit, known before: with the first 2 documents of the candidate judged alone about six in ten still pass, 155 of 252 in the reader's count. No further depth is added for it
 - If one of the two lines is missed in any count, the list is not taken without a further decision
+- Result, counted once on 2027-01-01 by the code of 4dffe4e, in `results/gate-verdicts/onesided-depths-SET.tsv`. Line c is met: of the draws of worse candidates that the rule of 29813f3 passes in 56% to 76%, at most 0.01% pass, in each of the eight counts. Line d is missed in four of its 28 counts, those with the first 4 documents of both runs judged:
+
+  | Verdicts that change, of 108000 draws | nDCG@10 | Recall@10 | nDCG@20 | Recall@20 |
+  |---|---|---|---|---|
+  | the first 4 of both judged | 1.35% | 1.19% | 1.38% | 1.19% |
+  | the first 3, 5, 7, 10 or 20 of both, the most | 0.00% | 0.00% | 0.00% | 0.00% |
+  | the qrels as they are | 0.17% | 0.04% | 0.05% | 0.00% |
+
+- So the list of depths is not taken without a further decision, and the gate has the depths k and 10 of 29813f3. With the first 3 or 5 documents of the candidate judged alone a worse candidate still passes
+- What misses it: of the 1460 verdicts by nDCG@10, 1445 are on NFCorpus, most with lsa, tfidf or mix as the serving run. These find nothing for 15 to 25 queries, and such a query counts as wholly unjudged (D076), though it has nothing to judge. With 4 documents judged the top 5 of both runs are a little less than a fifth unjudged, and the queries without a result move the serving run past the line. From lsa to hybrid it is 0.2285 with them and 0.1638 without, and 0.1641 for the candidate

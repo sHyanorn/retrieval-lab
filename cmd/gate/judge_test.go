@@ -202,6 +202,31 @@ func TestPageHoldsAllThatAPassHangsOn(t *testing.T) {
 			t.Errorf("%s: %v", qid, docs)
 		}
 	}
+	// Past a depth of 10 the top 10 counts as well (D139). The page has all documents down
+	// to place k, so once it is judged the gate asks for none again.
+	const ten = "known b1 b2 b3 b4 b5 b6 b7 b8 b9"
+	f = files(t, map[string]string{"queries": questions(40), "qrels": lines(40, judged1, same("known")) + lines(40, judged0, same(ten[6:])),
+		"baseline": results(40, func(int) string {
+			return "known " + strings.ReplaceAll(ten[6:], "b", "n") + strings.ReplaceAll(ten[5:], "b", "m")
+		}),
+		"candidate": results(40, func(int) string { return ten + strings.ReplaceAll(ten[5:], "b", "c") })})
+	code, _, summary, s = withPage(t, f, "-k", "19")
+	if want := ": 0.9000 of the top 10 in " + f["baseline"] + ", and 0.0000 in the candidate's; judge all 720 that to_judge in the report lists, then gate again; PAGE holds 720 documents of 40 queries to judge, in a browser\n"; code != 3 || !strings.HasSuffix(summary, want) {
+		t.Fatalf("-k 19: exit %d, want %q in\n%s", code, want, summary)
+	}
+	for _, q := range s.Questions {
+		for _, d := range q.Documents {
+			s.Qrels[q.ID][d.ID] = 0
+		}
+	}
+	b, err := json.Marshal(s.Qrels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f["qrels"] = files(t, map[string]string{"qrels.json": string(b)})["qrels.json"]
+	if code, rep, summary, s := withPage(t, f, "-k", "19"); code != 0 || len(rep.ToJudge)+len(s.Questions) != 0 {
+		t.Errorf("-k 19, all judged: exit %d, %d to judge\n%s", code, len(rep.ToJudge), summary)
+	}
 }
 
 // The first look holds what the user saw: the first hits of a sorted _msearch, and not

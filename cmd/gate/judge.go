@@ -162,6 +162,7 @@ func (s *sources) note() string {
 // two runs hold in the top k of each query that has a text, all of them to judge (D126).
 func firstRound(basePath, candPath, queriesPath string, opt options) (report, error) {
 	src := newSources(opt.k)
+	opt.texts = src.texts
 	all := func(string) bool { return true }
 	if queriesPath != "" {
 		queries, err := read(queriesPath, eval.ReadQueries)
@@ -169,11 +170,14 @@ func firstRound(basePath, candPath, queriesPath string, opt options) (report, er
 			return report{}, err
 		}
 	}
-	runs, paths := []eval.Run{}, []string{basePath, candPath}
+	runs, paths, hints := []eval.Run{}, []string{basePath, candPath}, []string{}
 	for _, path := range paths {
-		run, queries, _, err := readRun(path, nil, src.passage)
+		run, queries, _, err := readRun(path, nil, opt, src.passage)
 		if err = cmp.Or(err, src.learn(path, queries, all)); err != nil {
 			return report{}, err
+		}
+		if queries.ByHits > 0 {
+			hints = append(hints, byHits(path, queries))
 		}
 		runs = append(runs, run)
 	}
@@ -181,7 +185,6 @@ func firstRound(basePath, candPath, queriesPath string, opt options) (report, er
 		return report{}, errors.New("-judge shows each question beside its documents, so give the texts with -queries, {\"q1\": \"text of the query\"}")
 	}
 	qids, tops := slices.Sorted(maps.Keys(src.texts)), []eval.Run{{}, {}}
-	opt.texts = src.texts
 	for i, run := range runs {
 		if lacks := missing(src.texts, run); len(lacks) > 0 {
 			return report{}, fmt.Errorf("%s lacks %d of the %d queries: %s; run the search on them; only for a query that it was run on and found nothing for, write \"%[5]s\": [], or the line \"%[5]s Q0 none 1 0 none\"", paths[i], len(lacks), len(qids), opt.queries(lacks), lacks[0])
@@ -190,12 +193,12 @@ func firstRound(basePath, candPath, queriesPath string, opt options) (report, er
 			tops[i][qid] = topOf(run[qid], opt.k)
 		}
 	}
-	list := src.say(toJudge(qids, nil, tops[0], tops[1], src.texts, opt.k))
+	list := src.say(toJudge(qids, nil, tops[0], tops[1], tops, src.texts, opt.k))
 	if len(list) == 0 {
 		return report{}, fmt.Errorf("neither %s nor %s holds a document for any query", basePath, candPath)
 	}
 	return report{opt: opt, Metric: opt.metric, K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", Groups: []group{}, Worst: []regression{}, MissingBaseline: []string{}, MissingCandidate: []string{},
-		MustLost: []string{}, ToJudge: list, Failures: []string{}, Verdict: cannotTell, sheet: newSheet(list, eval.Qrels{}), texts: src.note()}, nil
+		MustLost: []string{}, ToJudge: list, Failures: []string{}, Verdict: cannotTell, sheet: newSheet(list, eval.Qrels{}), texts: src.note(), hints: hints}, nil
 }
 
 // topOf returns the first k of hits in trec_eval's order, and none where the one line

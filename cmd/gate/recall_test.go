@@ -167,7 +167,7 @@ func TestRecallOfAQueryWithoutResults(t *testing.T) {
 		says       string
 	}{
 		{"not run", lacks, 2, "gate: fail: searches that the candidate's run lacks, with good results in the baseline's: 1, q140; each had a relevant document in the top 10; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q140 Q0 none 1 0 none\", or \"q140\": {} in JSON, which scores 0\n"},
-		{"found nothing", lacks + "q140 Q0 none 1 0 none\n", 0, "gate: 1 queries missing from the candidate run, scored 0: q140\n"},
+		{"found nothing", lacks + "q140 Q0 none 1 0 none\n", 0, "gate: 1 queries without a result in the candidate run, scored 0: q140\n"},
 	} {
 		if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": c.cand}), "-metric", "recall@10"); code != c.code || !strings.Contains(summary, c.says) {
 			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
@@ -217,6 +217,7 @@ func TestTheSameDocuments(t *testing.T) {
 	}
 	few := func(text string) string { head, _, _ := strings.Cut(text, "q006 "); return head }
 	less := strings.Replace(base, "q001 Q0 x27 20 980 t\n", "", 1)
+	none := strings.ReplaceAll(q, " 1\n", " 0\n") + "q001 0 other 1\n"
 	fewQrels := strings.Join(strings.SplitAfter(q, "\n")[:5], "")
 	const same = "gate: pass: the top 20 of every query holds the same documents in both runs; with 60 judged queries, up to 4.9% of all queries may still get others (95% confidence)\n"
 	for _, c := range []struct {
@@ -226,6 +227,8 @@ func TestTheSameDocuments(t *testing.T) {
 	}{
 		{"again", q, base, again, 0, same},
 		{"in another order", q, base, turned.String(), 0, same},
+		// Two means of 0 compare nothing (D137).
+		{"again, and nothing relevant", none, base, again, 3, "gate: cannot tell: neither run has a relevant document in its top 20, so there is nothing to compare; "},
 		{"one other document", q, base, strings.Replace(base, " x8 ", " y8 ", 1), 3, "[-0.0460, +0.0460]"},
 		{"one document less", q, base, less, 3, ""},
 		{"one document more", q, less, base, 3, ""},
@@ -240,7 +243,7 @@ func TestTheSameDocuments(t *testing.T) {
 	// docs/GATE.md, by the chance that none of n queries is among so many of all.
 	var upTo []any
 	for _, n := range []int{30, 100, 300} {
-		_, after, _ := strings.Cut(reason(report{K: 20, Metric: "recall@20", Verdict: pass, same: true, summary: summary{Queries: n}}), "up to ")
+		_, after, _ := strings.Cut(reason(report{K: 20, Metric: "recall@20", Verdict: pass, same: true, summary: summary{Queries: n, Baseline: 1, Candidate: 1}}), "up to ")
 		share, _, _ := strings.Cut(after, "%")
 		upTo = append(upTo, share, n)
 		if p, err := strconv.ParseFloat(share, 64); err != nil || math.Abs(math.Pow(1-p/100, float64(n))-0.05) > 0.01 {

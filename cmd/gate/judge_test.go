@@ -182,6 +182,33 @@ func TestPageHoldsTheFirstDocumentsToJudge(t *testing.T) {
 	}
 }
 
+// A pass that hangs on documents of the serving search alone needs all of them judged
+// before the next run, so the page holds them all, however many they are (D136).
+func TestPageHoldsAllThatAPassHangsOn(t *testing.T) {
+	f := files(t, map[string]string{"queries": questions(40), "qrels": lines(40, judged1, same("known")) + lines(40, judged0, same("bad")),
+		"baseline": results(40, func(int) string { return "n1 n2 n3 n4 n5 n6 n7 n8 known" }), "candidate": results(40, func(int) string { return "known bad" })})
+	code, rep, summary, s := withPage(t, f)
+	if want := "; judge all 320 that to_judge in the report lists, then gate again; PAGE holds 320 documents of 40 queries to judge, in a browser\n"; code != 3 || !strings.HasSuffix(summary, want) || rep.ToJudge[0].Text != "text of n1" {
+		t.Errorf("exit %d, first %+v, want %q in\n%s", code, rep.ToJudge[0], want, summary)
+	}
+	for qid, docs := range s.pool() {
+		if len(docs) != 8 {
+			t.Errorf("%s: %v", qid, docs)
+		}
+	}
+}
+
+// The first look holds what the user saw: the first hits of a sorted _msearch, and not
+// those with the highest scores, with the line that says so (D135).
+func TestFirstLookInTheOrderOfTheHits(t *testing.T) {
+	f := files(t, map[string]string{"queries": questions(1), "baseline": results(1, func(int) string { return "a" }), "candidate": `{"queries": {"q1": "question 1"}, "responses": [{"timed_out": false, "_shards": {"total": 1, "successful": 1}, "hits": {"hits": [{"_id": "seen", "_score": 1}, {"_id": "below", "_score": 2}]}}]}`})
+	_, _, summary, s := withPage(t, f, "-k", "1")
+	want := "gate hint: " + f["candidate"] + ": in 1 of its 1 queries a hit has a higher score than one before it, as with sort, so every query has the order of its hits\ngate: cannot tell: nobody has judged a document yet; "
+	if !strings.HasPrefix(summary, want) || !slices.Equal(s.pool()["q1"], []string{"a", "seen"}) {
+		t.Errorf("the page holds %v, want %q in\n%s", s.pool()["q1"], want, summary)
+	}
+}
+
 // What the first look cannot do without, and the two forms of a search that found nothing.
 func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
 	two, one := results(2, func(int) string { return "a" }), results(1, func(int) string { return "b" })
@@ -189,6 +216,7 @@ func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
 		"no texts":      {"", two, "-judge shows each question beside its documents, so give the texts with -queries, "},
 		"a query lacks": {questions(2), one, "CAND lacks 1 of the 2 queries: q2 \"question 2\"; run the search on them; only for a query that it was run on and found nothing for, write \"q2\": [], or the line \"q2 Q0 none 1 0 none\"\n"},
 		"distances":     {questions(1), "q1 Q0 a 1 0.1 t\nq1 Q0 b 2 0.2 t\n", "CAND: the score rises with the rank "},
+		"a reranker":    {questions(1), "q1 Q0 a 1 2 t\nq1 Q0 b 2 3 t\nq1 Q0 c 3 1 t\n", "CAND: in 1 of its 1 queries a document has a higher score than one at an earlier rank: query q1 \"question 1\" has a at rank 1 "},
 		"found nothing": {questions(2), "q1 Q0 none 1 0 none\nq2 Q0 b 1 1 t\n", "holds 3 documents of 2 queries"},
 		"an empty list": {questions(2), `{"q1": [], "q2": [{"id": "b"}]}`, "holds 3 documents of 2 queries"},
 		"two texts":     {questions(2), strings.Replace(two, "text of a", "cut anew", 1), "gate: documents with another text in another run: 1, a; a grade counts for the ID, whatever the text, so give a passage that was cut anew an ID of its own\ngate: cannot tell: "},

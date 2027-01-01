@@ -706,7 +706,8 @@ func TestLinesNameTheTextOfAQuery(t *testing.T) {
 	code, rep, summary := gateRun(t, f, "-queries", f["queries"], "-groups", f["groups"], "-must", f["must"])
 	q7, q8 := `q7 "`+strings.Repeat("é", 60)+`"`, `q8 "`+strings.Repeat("é", 60)+`…"`
 	for _, want := range []string{
-		"gate: 2 queries missing from the candidate run, scored 0: q10 \"rug\", q9 \"lamp \\\"x\\\"\"\n",
+		"gate: 1 queries missing from the candidate run, scored 0: q9 \"lamp \\\"x\\\"\"\n",
+		"gate: 1 queries without a result in the candidate run, scored 0: q10 \"rug\"\n",
 		"gate: 1 queries of the runs are not in the qrels and do not count: q21 \"new\"\n",
 		"gate: worst queries: q10 1.0000 to 0.0000, q2 1.0000 to 0.0000, q3 1.0000 to 0.0000, ",
 		"gate: q2 \"red ::error::shoes [0m now\": relevant documents that fell: ",
@@ -724,6 +725,20 @@ func TestLinesNameTheTextOfAQuery(t *testing.T) {
 	f["baseline"] = f["short"]
 	if _, _, summary := gateRun(t, f, "-queries", f["queries"]); !strings.Contains(summary, `holds: q11 "mat", q12, q13, q14, q15 and 5 more; `) {
 		t.Errorf("a serving run cut short:\n%s", summary)
+	}
+	// So have the errors on ranks and on document IDs, and the last line where neither
+	// run has a relevant document.
+	g := files(t, map[string]string{"qrels": "q2 0 r 1\nq2 0 s 0\n", "first": "q2 Q0 r 1 2 t\n", "neither": "q2 Q0 s 1 2 t\n", "ranks": "q2 Q0 s 1 2 t\nq2 Q0 r 2 3 t\nq2 Q0 x 3 1 t\n", "other": "q2 Q0 x 1 2 t\n"})
+	for name, c := range map[string]struct{ baseline, candidate, want string }{
+		"ranks":     {"first", "ranks", ": query %s has s at rank 1 with the score 2 and r at rank 2 with 3; "},
+		"documents": {"first", "other", "; for query %s it has x where the qrels have r\n"},
+		"neither":   {"neither", "neither", ": " + g["qrels"] + " has query %s with document r, and " + g["neither"] + " query %[1]s with document s\n"},
+	} {
+		want := fmt.Sprintf(c.want, `q2 "red ::error::shoes [0m now"`)
+		var stderr bytes.Buffer
+		if gate([]string{"-qrels", g["qrels"], "-baseline", g[c.baseline], "-candidate", g[c.candidate], "-queries", f["queries"]}, io.Discard, &stderr); !strings.Contains(stderr.String(), want) {
+			t.Errorf("%s: want %q in\n%s", name, want, stderr.String())
+		}
 	}
 }
 
@@ -1221,6 +1236,7 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		{"refused with a line end in the reason", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"}],"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"},"status":400}`, "three",
 			"the run file is the answer to an _msearch that failed: The msearch request must be terminated by a newline [ ]\n"},
 		{"a search failed with line ends in the reason", strings.ReplaceAll(failed, "Failed to parse query [coffee (hot]", `Failed to parse\r\nquery\n[coffee (hot]`), "three", "query q1 failed: Failed to parse query [coffee (hot]\n"},
+		{"sorted by a field alone", regexp.MustCompile(`"_score":[0-9.]+`).ReplaceAllString(whole, `"_score":null`), "three", "query q9, document " + top + ": the score is null, as with sort by a field alone; add \"track_scores\": true to each search and send them again\n"},
 		{"no hits", second(`"hits":{`, `"hit":{`), "three", ""},
 		{"no scores", second(`"_score":`, `"_scor":`), "three", ""},
 		{"no queries", whole, "", unnamed},
@@ -1354,7 +1370,7 @@ func TestQueriesSavedWithAnMsearch(t *testing.T) {
 // Without the answers of an _msearch, "queries" is the ID of a query, as any other.
 func TestQueryNamedQueries(t *testing.T) {
 	f := files(t, map[string]string{"qrels": `{"queries": {"a": 1, "b": 1}, "q2": {"a": 1}}`, "baseline": `{"queries": {"a": 2, "b": "1"}, "q2": {"a": 1}}`, "candidate": `{"q2": {"a": 1}, "queries": {}}`})
-	if _, rep, summary := gateRun(t, f); rep.Baseline != 1 || rep.Candidate != 0.5 || !slices.Equal(rep.MissingCandidate, []string{"queries"}) {
+	if _, rep, summary := gateRun(t, f); rep.Baseline != 1 || rep.Candidate != 0.5 || !slices.Equal(rep.MissingCandidate, []string{"queries"}) || !strings.Contains(summary, "gate: 1 queries without a result in the candidate run, scored 0: queries\n") || strings.Contains(summary, "missing from") {
 		t.Errorf("%+v\n%s", rep, summary)
 	}
 }
@@ -1403,6 +1419,7 @@ func TestRebuildFloor(t *testing.T) {
 		"candidate": run(4, func(i int) int { return [5]int{0, 3, 11, 3, 3}[i] }),
 		"worse":     run(4, func(i int) int { return [5]int{0, 11, 11, 3, 3}[i] })})
 	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-max-loss", "1", "-max-drops", "0"}
+	four := append(slices.Clone(rebuilds[:len(rebuilds)-1]), "4")
 	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"], Change: -0.375, ChangeFrom: f["b2"], ChangeTo: f["b3"]}
 
 	code, rep, summary := gateRun(t, f, rebuilds...)
@@ -1421,7 +1438,7 @@ func TestRebuildFloor(t *testing.T) {
 	if !strings.Contains(summary, "gate: fail: searches that got much worse: 4, more than the rebuild floor 3; each lost at least 0.5 on nDCG@10's scale from 0 to 1\n") {
 		t.Fatalf("summary:\n%s", summary)
 	}
-	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 3 {
+	if code, _, _ := gateRun(t, f, four...); code != 3 {
 		t.Fatalf("4 drops, -max-drops 4: exit %d", code)
 	}
 }
@@ -1671,7 +1688,7 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 	for name, c := range map[string]struct {
 		baseline, candidate, want string
 	}{
-		"document IDs":             {docs, docs, "no query's top 10 holds a document the qrels judge"},
+		"document IDs":             {docs, docs, "no query's top 10 holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query; for query q1 it has doc-r1 where the qrels have r1\n"},
 		"query IDs":                {qids, qids, "shares no query ID with the qrels, which has 1 where the qrels have q1\n"},
 		"candidate's query IDs":    {run(4, first), qids, "shares no query ID with the qrels"},
 		"baseline's query IDs":     {qids, run(4, first), "shares no query ID with the qrels"},
@@ -1933,6 +1950,9 @@ func TestHelpStatesTheExitStatus(t *testing.T) {
 	}
 }
 
+// ways is the way out that the errors on ranks against scores share.
+const ways = "the gate orders a run by score. If users see the order of the ranks, as after a reranker, write minus the rank as the score. Write 0 as the rank only if users see the order of the scores, and list the documents in that order"
+
 // A run whose score rises with the rank in most queries, as a distance does,
 // is scored by trec_eval's rule in reverse: an error that says how to fix it.
 func TestScoresRisingWithTheRank(t *testing.T) {
@@ -1951,14 +1971,15 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 4), "candidate": distances(4, 4)})
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; for a distance, write the negated distance; %s\n", f["baseline"], ways); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 3)})
 	if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "4"); code != 1 || !strings.Contains(summary, "rises with the rank in 3 of its 4 queries") {
 		t.Fatalf("candidate: exit %d, stderr %q", code, summary)
 	}
-	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 2)})
+	// Without ranks, which one query would be enough to contradict (D135).
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": asJSON(distances(4, 2))})
 	if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "4"); code != 3 {
 		t.Fatalf("2 of 4 rising: exit %d, stderr %q", code, summary)
 	}
@@ -2003,7 +2024,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 		}
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0.1, 0.2, 0.3), "candidate": run(4, first), "scores": written(0.9, 0.8, 0.7)})
 		code, _, summary := gateRun(t, f)
-		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
+		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; for a distance, write the negated distance; %s\n", f["baseline"], ways); code != 1 || summary != want {
 			t.Errorf("%s, distances: exit %d, stderr %q, want %q", name, code, summary, want)
 		}
 		f["baseline"] = f["scores"]
@@ -2021,7 +2042,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 func TestScoresOutOfOrderWhateverTheRanks(t *testing.T) {
 	for name, rank := range map[string]func(j int) string{
 		"every rank 0":      func(int) string { return "0" },
-		"ranks no integers": func(j int) string { return fmt.Sprintf("%d.0", j) },
+		"ranks no integers": func(j int) string { return fmt.Sprintf("%d.5", j) },
 	} {
 		var b strings.Builder
 		for i := 1; i <= 4; i++ {
@@ -2526,7 +2547,7 @@ func TestListToJudge(t *testing.T) {
 	}
 	qrels := eval.Qrels{"q1": {"a": 4, "b": 1}, "q2": {"a": 2, "low": -2}}
 	base, cand := eval.Run{"q1": hits("a b c d"), "q2": hits("a low y u")}, eval.Run{"q1": hits("z c a e"), "q2": hits("z x low v")}
-	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, map[string]string{"q2": "red shoes"}, 4)
+	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, []eval.Run{base, cand}, map[string]string{"q2": "red shoes"}, 4)
 	want := []unseen{{"q1", "", "z", "", 0, 1}, {"q2", "red shoes", "z", "", 0, 1}, {"q1", "", "c", "", 3, 2}, {"q2", "red shoes", "x", "", 0, 2}, {"q2", "red shoes", "y", "", 3, 0},
 		{"q1", "", "d", "", 4, 0}, {"q1", "", "e", "", 0, 4}, {"q2", "red shoes", "u", "", 4, 0}, {"q2", "red shoes", "v", "", 0, 4}}
 	if !reflect.DeepEqual(list, want) {
@@ -2646,7 +2667,7 @@ func TestStatedCuts(t *testing.T) {
 	for _, want := range []string{
 		fmt.Sprintf("On %d pairs of runs that nothing cut this way gives %d errors and the other %d,", uncut[0], uncut[1], uncut[2]),
 		fmt.Sprintf("On %d pairs with a run cut at 10 documents", cut[0]),
-		fmt.Sprintf("this way gives %d errors and leaves %d pairs without a word", cut[1], cut[3]),
+		fmt.Sprintf("this way gives %d errors and leaves %d without a word", cut[1], cut[3]),
 		fmt.Sprintf("The other gives %d and leaves %d\n", cut[2], cut[4]),
 	} {
 		if !strings.Contains(strings.ReplaceAll(doc, "\r\n", "\n"), want) {
@@ -2660,10 +2681,11 @@ func TestStatedCuts(t *testing.T) {
 // and the relevant r has the lowest ID, so it is in the top 10 of a run with 10
 // documents alone. The runs are judged again with as many documents each, in their
 // own order. Another verdict is an error, and another mean with the same verdict
-// leaves a line in the summary (D119).
+// leaves a line in the summary (D119). The query x has r alone in every run, so that no
+// two means are 0 (D137).
 func TestRunsSavedToDifferentDepths(t *testing.T) {
 	const n = 20
-	judged := ""
+	judged := "x 0 r 1\n"
 	for i := 1; i <= n; i++ {
 		judged += fmt.Sprintf("q%d 0 r 1\nq%d 0 a 0\n", i, i)
 		for j := 1; j < 40; j++ {
@@ -2684,6 +2706,7 @@ func TestRunsSavedToDifferentDepths(t *testing.T) {
 				fmt.Fprintf(&b, "q%d Q0 %s %d %d t\n", i, doc, place, 2-min(place-1, 1))
 			}
 		}
+		b.WriteString("x Q0 r 1 1 t\n")
 		return b.String()
 	}
 	all := func(n int) func(int) int { return func(int) int { return n } }

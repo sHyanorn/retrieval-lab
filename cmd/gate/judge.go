@@ -26,7 +26,7 @@ var judgeHTML string
 
 // sheet is what the page of -judge holds: the questions with the documents to judge,
 // and the qrels so far, to which the page adds the grades. Name is a hash of the
-// questions and documents, under which a browser keeps the grades. Note is a line for the
+// questions, the documents and the qrels, under which a browser keeps the grades. Note is a line for the
 // person who judges, where the qrels have grades above 1. Nothing in the sheet says
 // which run found a document, or where.
 type sheet struct {
@@ -71,7 +71,7 @@ func newSheet(list []unseen, qrels eval.Qrels) sheet {
 			all = append(all, d.ID, d.Text)
 		}
 	}
-	s.Name = hash(all...)
+	s.Name = hash(append(all, fmt.Sprint(qrels))...) // which prints the maps in the order of their keys
 	return s
 }
 

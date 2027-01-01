@@ -2,7 +2,8 @@
 when it is opened again, and texts that are HTML.
 
 Each open appends a script to a copy of the page, which acts as a person would and leaves what it saw in the title.
-Chrome is GitHub's own on its runners; CHROME names another.
+The browser is Chrome, GitHub's own on its runners, or another one at CHROME. With BROWSER=firefox or BROWSER=webkit it
+is one of these, through geckodriver or WebKitWebDriver, which needs a display, as xvfb-run gives.
 """
 
 import html
@@ -10,12 +11,20 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
+import time
+import urllib.request
 
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = os.environ.get("CHROME") or shutil.which("google-chrome") or "/opt/pw-browsers/chromium"
+BROWSER = os.environ.get("BROWSER", "chrome")
+DRIVERS = {
+    "firefox": ("geckodriver", {"moz:firefoxOptions": {"args": ["-headless"], **({"binary": os.environ["FIREFOX"]} if "FIREFOX" in os.environ else {})}}),
+    "webkit": ("WebKitWebDriver", {"webkitgtk:browserOptions": {"binary": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser", "args": ["--automation"]}}),
+}
 NASTY = "</script><script>document.body.remove()</script><!-- <b id=bold>bold</b> <img src='https://example.com/x.png' onerror='document.body.remove()'>\n  second line & \u2028 DATA"
 # What a person sees, and the file that the last save gave.
 ACT = """<script>
@@ -35,6 +44,55 @@ const asks = () => !dispatchEvent(new Event("beforeunload", { cancelable: true }
     saved: await Promise.all(saved.map(async ([name, text]) => [name, JSON.parse(await text)])) });
 })();
 </script>"""
+
+
+def call(url, body=None, method=None):
+    """One request to a driver of the W3C's WebDriver."""
+    data = None if body is None else json.dumps(body).encode()
+    with urllib.request.urlopen(urllib.request.Request(url, data, {"Content-Type": "application/json"}, method=method), timeout=60) as r:
+        return json.load(r)["value"]
+
+
+@pytest.fixture(autouse=True)
+def session(monkeypatch):
+    """Without Chrome, one window of the browser for a test, in which it keeps what the pages store."""
+    if BROWSER == "chrome":
+        yield
+        return
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    command, options = DRIVERS[BROWSER]
+    driver = subprocess.Popen([command, f"--port={port}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    base = f"http://127.0.0.1:{port}/session"
+    try:
+        for _ in range(100):
+            with socket.socket() as s:
+                if s.connect_ex(("127.0.0.1", port)) == 0:
+                    break
+            time.sleep(0.1)
+        window = f"{base}/{call(base, {'capabilities': {'alwaysMatch': options}})['sessionId']}"
+        monkeypatch.setitem(globals(), "WINDOW", window)
+        yield
+        call(window, method="DELETE")
+    finally:
+        driver.terminate()
+        driver.wait()
+
+
+def title(url, profile):
+    """The title that the page at url ends with."""
+    if BROWSER == "chrome":
+        done = subprocess.run([CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={profile}", "--virtual-time-budget=5000", "--dump-dom", url],
+                              check=True, capture_output=True, text=True, encoding="utf-8", timeout=60)
+        return html.unescape(re.search(r"(?s)<title>(.*?)</title>", done.stdout)[1])
+    call(WINDOW + "/url", {"url": url})
+    for _ in range(100):
+        said = call(WINDOW + "/execute/sync", {"script": "return document.querySelector('title').textContent", "args": []})
+        if said.startswith("{"):
+            break
+        time.sleep(0.1)
+    return said
 
 
 @pytest.fixture(scope="module")
@@ -64,9 +122,13 @@ def visit(path, act="", keeps=True):
     if not keeps:
         text = text.replace('"use strict";', '"use strict"; Object.defineProperty(window, "localStorage", { get() { throw new Error("denied"); } });', 1)
     copy.write_text(text.replace("</body>", ACT % act + "</body>"), encoding="utf-8")
-    done = subprocess.run([CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={path.parent / 'profile'}", "--virtual-time-budget=5000", "--dump-dom", copy.as_uri()],
-                          check=True, capture_output=True, text=True, encoding="utf-8", timeout=60)
-    return json.loads(html.unescape(re.search(r"(?s)<title>(.*?)</title>", done.stdout)[1]))
+    return json.loads(title(copy.as_uri(), path.parent / "profile"))
+
+
+def load(content):
+    """What loads a file with this content, JSON or a text."""
+    text = content if isinstance(content, str) else json.dumps(content)
+    return f"await load({{ target: {{ files: [new Blob([{json.dumps(text)}])] }} }});"
 
 
 def test_judges_by_keys_and_buttons(tmp_path, gate):
@@ -78,7 +140,7 @@ def test_judges_by_keys_and_buttons(tmp_path, gate):
     [[name, qrels]] = half["saved"]
     [q] = qrels
     assert name == "qrels.json" and qrels == {q: {f"{q}-0": 1, f"{q}-1": 0}}
-    assert half["seen"][1]["warning"].startswith("Saved without the 1 questions that are not done.") and half["asks"]
+    assert half["seen"][1]["warning"].startswith("Saved without the new grades of 1 questions that are not done.") and half["asks"]
     # Opened again it goes on where it was, and back changes a grade.
     whole = visit(path, "$('no').click(); press('ArrowLeft'); press('ArrowLeft'); press('0'); press('0'); save();")
     assert whole["seen"][0]["progress"] == half["seen"][1]["progress"] and whole["seen"][1]["question"] == "All are judged. Save qrels.json."
@@ -106,8 +168,9 @@ def test_a_browser_that_keeps_nothing(tmp_path, gate):
     before = visit(path, "press('1'); press('1'); press('1');", keeps=False)
     assert before["seen"][0]["warning"].startswith("This browser does not keep your grades.") and before["asks"]
     [[_, qrels]] = visit(path, "press('1'); press('0'); save();", keeps=False)["saved"]
-    after = visit(path, f"await load({{ target: {{ files: [new Blob([{json.dumps(json.dumps(qrels))}])] }} }});", keeps=False)["seen"]
+    after = visit(path, load(qrels), keeps=False)["seen"]
     assert after[0]["progress"].startswith("0 of 2") and after[1]["progress"].startswith("1 of 2 questions done. Question 2, document 1 ")
+    assert after[1]["warning"] == "Took 2 grades for this page from the file, and keeps 0 more for the file that you save. This browser does not keep them, so load the file again when you open the page again."
 
 
 def test_the_grades_of_before_stay(tmp_path, gate):
@@ -117,3 +180,33 @@ def test_the_grades_of_before_stay(tmp_path, gate):
     [[_, qrels]] = done["saved"]
     assert ", and the highest in your qrels is 2, " in done["seen"][0]["note"]
     assert qrels == {"q1": {"q1-0": 1, "q1-1": 0, "old": 2}, "q2": {"q2-0": 1, "q2-1": 1}, "q3": {"q3-0": 1, "q3-1": 1}}
+
+
+def test_a_loaded_file_stays_whole(tmp_path, gate):
+    """A page of the first look and the qrels of an earlier candidate. What the page does not show, or shows and nobody
+    judges anew, stays as it was, also a grade above 1 and where a question has a new document that is not judged, and
+    after the page was opened again. Of two files the later one counts."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    before = {"q1": {"q1-0": 3, "q1-1": 0, "x": 1}, "q2": {"q2-0": 2, "y": 0}, "q9": {"z": 3}}
+    done = visit(path, load(before) + "save();")
+    assert done["saved"][0][1] == before
+    assert done["seen"][1]["progress"] == "1 of 2 questions done. Question 1, document 2 of 2"
+    said = visit(path, "press('0'); save();")
+    assert said["saved"][0][1] == before | {"q2": {"q2-0": 2, "q2-1": 0, "y": 0}}
+    # The grade of the file shows, and a press takes its place.
+    look = visit(path, load({"q1": {"q1-0": 1, "x": 2}}) + "at = cards.findIndex(c => c.d.id === 'q2-0'); show(); look(); press('0'); save();")
+    assert look["seen"][1]["document"] == "q2-0, judged 2 in a file"
+    assert look["saved"][0][1] == {"q1": {"q1-0": 1, "q1-1": 0, "x": 2}, "q2": {"q2-0": 0, "q2-1": 0, "y": 0}, "q9": {"z": 3}}
+
+
+def test_says_what_it_took(tmp_path, gate):
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    assert visit(path, load({"q1": {"q1-0": 3, "x": 1}, "q9": {"z": 0}}))["seen"][1]["warning"] == "Took 1 grades for this page from the file, and keeps 2 more for the file that you save."
+
+
+def test_a_file_that_is_no_qrels(tmp_path, gate):
+    """The report, a run in each of its forms, the questions and a text: nothing of them comes in."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    for content in ({"verdict": "pass", "to_judge": []}, {"q1": [{"id": "q1-0", "text": "right"}], "q2": []}, {"q1": {"q1-0": 0.9}}, {"q1": {"q1-0": 1, "q1-1": -1}}, {"q1": "how long"}, [], "q1 0 q1-0 1"):
+        done = visit(path, load(content) + "look(); save();")
+        assert done["seen"][1]["warning"] == "This file is not one that the page saved." and done["saved"][0][1] == {}, content

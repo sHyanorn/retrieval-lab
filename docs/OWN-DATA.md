@@ -10,7 +10,7 @@ gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report
 
 **Save the first 100 documents of each query, in both runs.** With more in one run than in the other, documents with equal scores can change places at the cut, and the verdict with them. When you record a run anew with more documents, such changes can bring documents that nobody has judged into its first 10. Judge these first.
 
-The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
+The gate prints its verdict with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors), and how to read [the summary](GATE.md#the-summary).
 
 ## Start without judgements
 
@@ -74,13 +74,7 @@ Judges that lean to longer documents, or to those with more of the question's wo
 
 **A real model did well on average and badly on some changes.** Qwen3-4B, an open model on 4 processors, judged 4,859 documents of 170 of these searches in 2 hours. It called 87% of the right ones right, and 32% of the wrong ones too. Of the candidates that are more than 5% worse, 1.6% passed with its judgements and 0.5% with a person's. But one of these 13 changes, from word search to word search with embeddings, passed in 14% of the tries, and in 0.6% with a person's.
 
-**To try one,** write the report of the first look, without `-qrels`:
-
-```bash
-gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html -out report.json
-```
-
-Judge the first 50 questions of `judge.html` yourself and save the file as `person.json`. Save this Python as `model.py`, and write the call of your model into `ask`. It asks for each document of the report, one at a time and without saying where it is from, stops at an answer other than 0 or 1, and goes on where it stopped. Your own grades stand before the model's:
+**To try one,** take `report.json` and `judge.html` as [the first look](#start-without-judgements) writes them, without `-qrels`. Judge the first 50 questions of `judge.html` yourself and save the file as `person.json`. Save this Python as `model.py`, and write the call of your model into `ask`. It asks for each document of the report, one at a time and without saying where it is from, and goes on where it stopped. Your own grades stand before the model's:
 
 ```python
 import json
@@ -140,16 +134,11 @@ For RAG you need questions, and for each the words of your documents that answer
  "q2": {"question": "Who pays for sending it back?", "quotes": ["we pay the return", "returns are free"]}}
 ```
 
-Ask both searches every question. Save the whole text of the passages that go into each prompt, all of them and no others, the best first, as `serving.json` and `candidate.json`. `"q2": []` says that nothing was found:
+Ask both searches every question. Save the whole text of the passages that go into each prompt, all of them and no others, as `serving.json` and `candidate.json`, in [the form above](#start-without-judgements).
 
-```json
-{"q1": [{"id": "returns-2", "text": "You can return a bag within 30 days of delivery."}, {"id": "bags-7", "text": "Our bags are made of wool."}],
- "q2": []}
-```
+Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt. One passage with a quote is the document `answer`, the only right one, and all others count as wrong. Where one prompt takes fewer, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
 
-Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one, and all others count as wrong. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
-
-Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`. It stops at quotes that are no list, at one without a letter or digit, and at passages of a question that share an ID:
+Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`:
 
 ```python
 import json
@@ -224,7 +213,7 @@ except FileNotFoundError:
     sys.exit("gate is not on the PATH: https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#install says how to install it; go install puts it into the folder bin of go env GOPATH")
 ```
 
-It judges [Recall](GATE.md#recall-in-place-of-ndcg) at the larger number of `PROMPT`, passes the gate's other [flags](GATE.md#flags) on, of which `-metric` is an error since it gives that itself, and ends with [its exit status](GATE.md#exit-status-and-errors):
+It judges [Recall](GATE.md#recall-in-place-of-ndcg) at the larger number of `PROMPT`, passes the gate's other [flags](GATE.md#flags) on, and ends with [its exit status](GATE.md#exit-status-and-errors):
 
 ```bash
 python3 judge.py -out report.json
@@ -251,17 +240,17 @@ python3 judge.py -out report.json
           candidate: candidate.json
 ```
 
-When you release the candidate, commit its `candidate.json` as `serving.json`, and its number in `PROMPT` as that of `serving`, in the same change. The run on GitHub keeps the file in `gate-report`. The gate cannot see that `serving.json` is old, or that the two files stand in each other's place, and a step back to a worse search then passes.
+When you release the candidate, commit its `candidate.json`, which the run on GitHub [keeps](GATE.md#in-ci), as `serving.json`, and its number in `PROMPT` as that of `serving`, in the same change. The gate cannot see that `serving.json` is old, or that the two files stand in each other's place, and a step back to a worse search then passes.
 
 ## Convert a JSON or CSV file
 
-The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing. The scores alone order the documents, since a JSON object has no order that the gate could check: give the documents of a reranked list minus their place as the score.
+The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. The scores alone order the documents, since a JSON object has no order that the gate could check: give the documents of a reranked list minus their place as the score.
 
 **The answer of Elasticsearch or OpenSearch to an `_msearch`** is a run for the gate too, saved whole, with `"size": 100` in each search. It names no query, so save the queries with it, `{"q1": "text of the query"}` in the order sent. In Python that is `json.dump({"queries": queries, **answer}, f)`, and with [jq](https://jqlang.org) `jq -c --slurpfile q queries.json '{queries: $q[0]} + .' answer.json`.
 
-**Do this in the script that sends the searches,** never to an answer that was saved before. If the list of queries has changed since, answers go to other queries, and a worse candidate can pass. With the queries in it, the gate stops at a serving run that lacks a judged query or has another text for one. Record the run again then.
+**Do this in the script that sends the searches,** never to an answer that was saved before. If the list of queries has changed since, answers go to other queries, and a worse candidate can pass. With the queries in it, the gate stops at a serving run that lacks a judged query or has another text for one.
 
-The gate stops at a search that failed, timed out or lost a shard or a cluster, and names its query. The engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass. Only `timed_out`, `_shards` and `_clusters` in the answer show it, so save it without a `filter_path`. The gate stops at an answer without the first two. `_clusters` is there only for a search over several clusters, so the gate cannot tell that it was left out. With `"allow_partial_search_results": false` in the header line of each search, the engine sends an error in place of a part.
+Of a search that timed out or lost a shard or a cluster the engine [sends the part that it found](https://www.elastic.co/guide/en/elasticsearch/reference/8.18/search-search.html) without an error, and with such a serving run a worse candidate can pass. The gate stops at it by `timed_out`, `_shards` and `_clusters` in the answer, so save it without a `filter_path`. `_clusters` is there only for a search over several clusters, so the gate cannot tell that it was left out. With `"allow_partial_search_results": false` in the header line of each search, the engine sends an error in place of a part.
 
 This Python turns a CSV run and CSV qrels into TREC files, with the names of their columns in place of `query_id`, `doc_id`, `rank`, `score` and `relevance`:
 
@@ -281,7 +270,7 @@ else:
     print("run.txt is written; there is no qrels.csv, so qrels.txt is not")
 ```
 
-The line of the document `none` says that a query found nothing. Write 0 for the rank of a run that has none; the scores of each query then have to fall in the order of its results. A higher score must mean a better document: for distances, and for nothing else, write the negated distance.
+Write 0 for the rank of a run that has none; the scores of each query then have to fall in the order of its results. A higher score must mean a better document: for distances, and for nothing else, write the negated distance.
 
 ## Run the pipeline on your own corpus
 

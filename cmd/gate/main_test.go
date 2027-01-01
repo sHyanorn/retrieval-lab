@@ -207,7 +207,7 @@ func TestPassWhenNothingIsLost(t *testing.T) {
 	if rep.Queries != 6 || rep.Equal != 6 || rep.Change != 0 || rep.Interval != [2]float64{0, 0} {
 		t.Fatalf("got %+v", rep.summary)
 	}
-	if want := "gate: pass: the average search changed by +0.0000, the 95% interval reaches down to +0.0000, and a loss of at most 0.0500 is accepted (5% of 1.0000, the default of -max-loss)\n"; !strings.HasSuffix(summary, want) {
+	if want := "gate: pass: the average search changed by +0.0000, the 95% interval reaches down to +0.0000, and a loss of at most 0.0500 is accepted (5% of 1.0000, the default of -max-loss); the top 10 of every query holds the same documents in both runs; with 6 judged queries, up to 39.3% of all queries may still get others (95% confidence)\n"; !strings.HasSuffix(summary, want) {
 		t.Fatalf("summary:\n%s", summary)
 	}
 }
@@ -855,7 +855,7 @@ func TestNQHybridAgainstGte(t *testing.T) {
 		lacks = append(lacks, pairs[i].QID)
 	}
 	rep = compare(pairs, nil, nil, lacks, nil, defaults())
-	if rep.Pass || len(rep.Failures) != 1 || !strings.Contains(rep.Failures[0], "none in the candidate's: ") || rep.SignTestP <= level || rep.Interval[1] < 0 {
+	if rep.Pass || len(rep.Failures) != 1 || !strings.Contains(rep.Failures[0], "searches that the candidate's run lacks, ") || rep.SignTestP <= level || rep.Interval[1] < 0 {
 		t.Fatalf("cut short: pass %v, failures %v, p %v, interval %v", rep.Pass, rep.Failures, rep.SignTestP, rep.Interval)
 	}
 }
@@ -1474,8 +1474,8 @@ func TestCandidateLackingQueriesOfTheBaseline(t *testing.T) {
 	for _, c := range []struct {
 		from int
 		want string
-	}{{20, "searches with good results in the baseline run and none in the candidate's: 1, q20; each scored at least 0.5 on nDCG@10's scale from 0 to 1"},
-		{14, "searches with good results in the baseline run and none in the candidate's: 7, q14, q15, q16, q17, q18 and 2 more; each scored at least 0.5 on nDCG@10's scale from 0 to 1"}} {
+	}{{20, "searches that the candidate's run lacks, with good results in the baseline's: 1, q20; each scored at least 0.5 on nDCG@10's scale from 0 to 1; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q20 Q0 none 1 0 none\", or \"q20\": {} in JSON, which scores 0"},
+		{14, "searches that the candidate's run lacks, with good results in the baseline's: 7, q14, q15, q16, q17, q18 and 2 more; each scored at least 0.5 on nDCG@10's scale from 0 to 1; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q14 Q0 none 1 0 none\", or \"q14\": {} in JSON, which scores 0"}} {
 		f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "rebuild": run(20, func(i int) int { return 1 + 2*min(1, i/11) }), "candidate": cut(c.from)})
 		for _, extra := range [][]string{nil, {"-baseline", f["rebuild"]}} {
 			code, rep, summary := gateRun(t, f, append(extra, "-max-loss", "1")...)
@@ -1536,9 +1536,8 @@ func TestRebuildMissingAQuery(t *testing.T) {
 }
 
 // The line "q20 Q0 none 1 0 none" says that the engine found nothing for q20
-// (D087). An export script that writes it for the serving run writes it for the
-// candidate too, and there the query is missing as without the line, so the
-// candidate fails: the exit status, the report and the summary are the same.
+// (D087). Without the line the candidate's run lacks q20 and fails; with it q20
+// scores 0, as with results that are not relevant, and the verdict names it (D112).
 // The line of any other document is an answer, and so are results that start
 // with a document "none", and "none" alone where the qrels judge a document of
 // that ID for some query. In the serving run the line
@@ -1546,21 +1545,33 @@ func TestRebuildMissingAQuery(t *testing.T) {
 func TestLineOfNoResult(t *testing.T) {
 	lost := run(20, except(20, 0))
 	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "candidate": lost})
-	code, _, without := gateRun(t, f)
-	without = strings.Replace(without, " queries missing from the ", " queries without a result in the ", 1)
+	const says = "; the candidate found nothing for 1 queries that scored above 0 in the baseline run: q20\n"
+	if code, rep, summary := gateRun(t, f); code != 2 || !slices.Equal(rep.MissingCandidate, []string{"q20"}) || strings.Contains(summary, "found nothing for") {
+		t.Errorf("without the line: exit %d\n%s", code, summary)
+	}
 	judged := files(t, map[string]string{"q": qrels(20) + "q1 0 none 0\n"})["q"]
 	for _, c := range []struct {
 		doc, qrels string
-		same       bool
+		none       bool
 	}{{"none", f["qrels"], true}, {"u1", f["qrels"], false}, {"none 1 9 t\nq20 Q0 u1", f["qrels"], false}, {"none", judged, false}} {
-		doc, same := c.doc, c.same
-		if err := os.WriteFile(f["candidate"], []byte(lost+"q20 Q0 "+doc+" 1 0 none\n"), 0o644); err != nil {
+		if err := os.WriteFile(f["candidate"], []byte(lost+"q20 Q0 "+c.doc+" 1 0 none\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		withLine, rep, summary := gateRun(t, map[string]string{"qrels": c.qrels, "baseline": f["baseline"], "candidate": f["candidate"]})
-		if same && (code != 2 || withLine != code || summary != without || !slices.Equal(rep.MissingCandidate, []string{"q20"})) || !same && withLine != 3 {
-			t.Errorf("%s: exit %d, summary\n%s\nwithout the line, exit %d\n%s", doc, withLine, summary, code, without)
+		code, rep, summary := gateRun(t, map[string]string{"qrels": c.qrels, "baseline": f["baseline"], "candidate": f["candidate"]})
+		if code != 3 || c.none != strings.HasSuffix(summary, says) || c.none != slices.Equal(rep.MissingCandidate, []string{"q20"}) {
+			t.Errorf("%s: exit %d, summary\n%s", c.doc, code, summary)
 		}
+	}
+	// A failure names them too, five at most, and leaves out those that found
+	// nothing relevant before.
+	none := run(12, first)
+	for i := 13; i <= 20; i++ {
+		none += fmt.Sprintf("q%d Q0 none 1 0 none\n", i)
+	}
+	f["baseline"], f["candidate"] = files(t, map[string]string{"b": run(20, except(13, 11))})["b"], files(t, map[string]string{"c": none})["c"]
+	code, rep, summary := gateRun(t, f)
+	if want := "; the candidate found nothing for 7 queries that scored above 0 in the baseline run: q14, q15, q16, q17, q18 and 2 more"; code != 2 || !strings.HasSuffix(summary, want+"\n") || !strings.HasSuffix(rep.Failures[len(rep.Failures)-1], want) {
+		t.Errorf("a failure: exit %d\n%s", code, summary)
 	}
 	f = files(t, map[string]string{"qrels": qrels(20), "baseline": lost + "q20 Q0 none 1 0 none\n", "candidate": run(20, first), "neither": lost})
 	if code, rep, summary := gateRun(t, f); code != 3 || rep.Better != 1 || !slices.Equal(rep.MissingBaseline, []string{"q20"}) {
@@ -2264,7 +2275,7 @@ func TestLossFromUnjudgedDocuments(t *testing.T) {
 		// makes up for nothing, though it would if it were relevant.
 		"new documents where the serving run has no relevant one": {list(func(int) string { return "o new r" }), nil, "gate: fail: the average search got worse"},
 		"a query of -must lost":                                   {list(func(i int) string { return map[bool]string{true: "new o", false: "new r o"}[i == 3] }), []string{"-must", f["must"]}, "gate: fail: searches of -must "},
-		"a query without results":                                 {strings.ReplaceAll(found, "q03 ", "other "), nil, "gate: fail: searches with good results in the baseline run and none in the candidate's"},
+		"a query without results":                                 {strings.ReplaceAll(found, "q03 ", "other "), nil, "gate: fail: searches that the candidate's run lacks, with good results in the baseline's"},
 		"with -max-drops":                                         {list(func(int) string { return "new o x r" }), []string{"-max-drops", "0"}, line(0, 2*n, "them")},
 		"a broken search, with documents nobody has seen":         {list(func(int) string { return "x1 x2 x3 x4" }) + "q01 Q0 o 5 1 t\n", nil, line(12, 4*n, "them")},
 		"relevant documents below the top 10":                     {list(func(int) string { return "new o x3 x4 x5 x6 x7 x8 x9 x10 r" }), nil, line(12, 9*n, "them")},
@@ -2444,7 +2455,7 @@ func TestSecondComparisonHasEveryRule(t *testing.T) {
 				return map[bool]string{true: "o o2 r o3 o4 o5 o6 o7 o8 late", false: "r " + ten + " s"}[i == 20]
 			}),
 			"candidate": list(19, func(int) string { return "r " + ten + " s" })},
-			nil, 2, "gate: fail: searches with good results in the baseline run and none in the candidate's: 1, q20; "},
+			nil, 2, "gate: fail: searches that the candidate's run lacks, with good results in the baseline's: 1, q20; "},
 	} {
 		f := files(t, c.files)
 		for i, a := range c.extra {

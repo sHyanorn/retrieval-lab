@@ -50,6 +50,14 @@
 // as much of the candidate's top k and less of a baseline's is "cannot tell" as well,
 // with the documents of that baseline to judge (D136).
 //
+// With -metric recall@20 the measure is Recall@20, trec_eval's recall.20, and a
+// query is worse or better by a large amount when it lost every relevant document
+// from its top 20 or found a first one. The interval is that of two more queries,
+// one that lost all it had and one that gained as much (D105). A candidate whose top
+// 20 of every query holds the baseline's documents passes, in any order, and a run
+// that seems to have been cut above 20 is an error (D107). A last line says when the document
+// IDs may have changed between the two runs, as they do with new chunks (D108).
+//
 // Each of the G groups of -groups is judged by the sign test and the interval
 // as the whole is, at 0.025/G, and one that fails fails the candidate (D085).
 // A group that does not fail leaves the verdict to the whole. The summary names
@@ -66,8 +74,9 @@
 // rebuild's run that lacks a query of the qrels with a relevant document
 // that the first holds is an error, as is the first when it lacks one the
 // candidate holds (D074). The line "q7 Q0 none 1 0 none" says that a run found
-// nothing for q7: the run holds the query, which counts as missing from it in
-// every other way (D087).
+// nothing for q7 (D087): the run holds the query, which scores 0 and is listed with
+// those that it lacks. In the candidate's run no rule but -must fails on it alone,
+// and the last line names it (D112).
 //
 // Qrels that judge no document relevant are an error. A run that writes a
 // query ID of the qrels, or those of some judged documents, without their
@@ -123,12 +132,85 @@ func main() {
 
 // options are the measure's depth and the fail rules. countRule is whether
 // -max-drops was given: maxDrops then bounds the queries worse by at least
-// drop, which the sign test judges without it.
+// drop, which the sign test judges without it. metric is the value of -metric,
+// or "" for nDCG; with it drop is lostAll.
 type options struct {
 	k, worst, maxDrops int
 	drop               float64
 	maxLoss            loss
 	countRule          bool
+	metric             string
+}
+
+// lostAll is the drop with Recall: a query counts when its top k held relevant
+// documents and holds none now. With one relevant document a query that is
+// every loss, and with many a loss of 0.5 hides that all are gone (D105).
+const lostAll = 0
+
+// setMetric takes the value of -metric.
+func (o *options) setMetric(v string) error {
+	depth, ok := strings.CutPrefix(v, "recall@")
+	k, err := strconv.Atoi(depth)
+	if !ok || err != nil || k < 1 {
+		return errors.New("want recall@ and a depth, such as recall@20; without -metric the gate judges nDCG at -k")
+	}
+	o.metric, o.k, o.drop = v, k, lostAll
+	return nil
+}
+
+// measure is the name of the measure for the summary.
+func (o options) measure() string {
+	if o.metric != "" {
+		return fmt.Sprintf("Recall@%d", o.k)
+	}
+	return fmt.Sprintf("nDCG@%d", o.k)
+}
+
+// phrases are the words of the summary for the large changes: what a query with
+// a large loss did, and one with a large gain, as in "8 worse by at least 0.5"; the
+// queries of the sign test and those that they are held against; the start of a
+// failure, what the others did in it, and its end.
+type phrases struct{ lost, gained, losers, winners, failure, others, scale string }
+
+func (o options) phrases() phrases {
+	if o.metric != "" {
+		const lost, gained = "lost every relevant document", "found a first one"
+		return phrases{lost, gained, "that " + lost, "that " + gained, fmt.Sprintf("%s from the top %d", lost, o.k), "that " + gained, ""}
+	}
+	by := fmt.Sprintf(" by at least %g", o.drop)
+	return phrases{"worse" + by, "better" + by, "worse" + by, "better by as much", "got much worse", "that got much better", fmt.Sprintf(" at least %g on %s's scale from 0 to 1", o.drop, o.measure())}
+}
+
+// score is a query's measure on ranked, by the gains of its documents.
+func (o options) score(gains map[string]int, ranked []eval.Hit) float64 {
+	if o.metric == "" {
+		return eval.NDCG(gains, ranked, o.k)
+	}
+	found, all := 0, 0
+	for _, g := range gains {
+		all += max(g, 0)
+	}
+	for _, h := range ranked[:min(o.k, len(ranked))] {
+		found += max(gains[h.DocID], 0)
+	}
+	return float64(found) / float64(max(all, 1))
+}
+
+// gains are what the measure adds up for the documents of the qrels: their
+// grades, or for Recall 1 for each relevant one, so that score is trec_eval's
+// recall.k.
+func (o options) gains(qrels eval.Qrels) eval.Qrels {
+	if o.metric == "" {
+		return qrels
+	}
+	out := eval.Qrels{}
+	for qid, judged := range qrels {
+		out[qid] = map[string]int{}
+		for doc, g := range judged {
+			out[qid][doc] = min(max(g, 0), 1)
+		}
+	}
+	return out
 }
 
 // loss is the value of -max-loss: a loss in the mean nDCG@k, or a share of the
@@ -165,7 +247,7 @@ func (l loss) of(base float64) float64 {
 
 // version is that of CHANGELOG.md's newest section with one, whose tag the
 // release makes.
-const version = "gate-v0.6.0"
+const version = "gate-v0.7.0"
 
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
@@ -281,6 +363,7 @@ type judgedOnly struct {
 // with "cannot tell" alone: where they may explain a loss it stands in place of
 // "fail".
 type report struct {
+	Metric       string  `json:"metric,omitempty"`
 	K            int     `json:"k"`
 	Drop         float64 `json:"drop"`
 	MaxDrops     int     `json:"max_drops"`
@@ -308,6 +391,22 @@ type report struct {
 	ids              string       // a query and a document of the qrels and of the baseline, for the summary alone
 	noResult         [2]int       // how many of the queries missing from the baseline and from the candidate these hold without a document, for the summary alone
 	oneSided         string       // where a pass may come from a baseline's unjudged documents, which run and their share, for the summary alone
+	empty            string       // the queries that the candidate answers with nothing and the baseline did not, for the end of the verdict's line
+	same             bool         // whether every query has the same documents in both top k, whatever their order, for the summary alone
+	opt              options      // for the summary alone
+	recall           recallNotes  // with -metric, for the summary alone
+}
+
+// recallNotes are what a reader of Recall@k has to know beside it: the highest
+// mean that the qrels allow, and how many queries hold it below 1, since they have
+// no relevant document or more than k of them; how many queries each run answers
+// with fewer than k documents; and otherIDs, the line on document IDs that may have
+// changed, or "" (D107, D108).
+type recallNotes struct {
+	most          float64
+	without, over int
+	short         [2]int
+	otherIDs      string
 }
 
 // paths is a flag that may be given more than once.
@@ -341,6 +440,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
 	queriesPath := fs.String("queries", "", "JSON file of the queries' texts by ID, {\"q1\": \"text\"}, for the summary and the report; a run that is the answer to an _msearch holds them itself")
 	out := fs.String("out", "", "file for the JSON report (default stdout)")
+	fs.Func("metric", "what to judge in place of nDCG at -k: `recall@20`, the share of a query's relevant documents in the top 20, or another depth. A large loss is then that of every relevant document", opt.setMetric)
 	fs.IntVar(&opt.k, "k", opt.k, "depth of nDCG")
 	fs.IntVar(&opt.worst, "worst", opt.worst, "number of the worst regressions to list in the report; the summary lists the first five of them")
 	fs.Float64Var(&opt.drop, "drop", opt.drop, "a drop in nDCG@k that counts as large")
@@ -365,6 +465,12 @@ func gate(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "gate:", err) //nolint:errcheck // the exit status reports the error
 		return 1
 	}
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	if set["metric"] && (set["k"] || set["drop"]) {
+		fmt.Fprintln(stderr, "gate: -k and -drop are for nDCG: -metric has its own depth, as in recall@20, and its large loss is that of every relevant document") //nolint:errcheck // the exit status reports the error
+		return 1
+	}
 	// The flag package stops at the first argument of no flag, as a shell
 	// glob after -baseline gives, and would leave the rest unread.
 	if fs.NArg() > 0 {
@@ -376,7 +482,11 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	for i := 0; i < len(args); i++ {
 		name, _, hasValue := strings.Cut(strings.TrimLeft(args[i], "-"), "=")
 		if given[name] && name != "baseline" {
-			fmt.Fprintf(stderr, "gate: -%s is given twice, and the last one alone would count; give it once\n", name) //nolint:errcheck // the exit status reports the error
+			more := ""
+			if name == "metric" {
+				more = "; judge.py of docs/OWN-DATA.md gives it itself"
+			}
+			fmt.Fprintf(stderr, "gate: -%s is given twice, and the last one alone would count; give it once%s\n", name, more) //nolint:errcheck // the exit status reports the error
 			return 1
 		}
 		given[name] = true
@@ -454,7 +564,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return report{}, fmt.Errorf("-worst %d is below 0", opt.worst)
 	case opt.countRule && opt.maxDrops < 0:
 		return report{}, fmt.Errorf("-max-drops %d is below 0", opt.maxDrops)
-	case !(opt.drop > 0 && opt.drop <= 1):
+	case opt.metric == "" && !(opt.drop > 0 && opt.drop <= 1):
 		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
 	}
 	qrels, err := read(qrelsPath, eval.ReadQrels)
@@ -464,7 +574,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	if len(qrels) == 0 {
 		return report{}, fmt.Errorf("%s holds no query", qrelsPath)
 	}
-	qids := slices.Sorted(maps.Keys(qrels))
+	qids, gains := slices.Sorted(maps.Keys(qrels)), opt.gains(qrels)
 	lowest, highest := math.MaxInt, math.MinInt
 	for _, judged := range qrels {
 		for _, g := range judged {
@@ -542,12 +652,15 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 					s.places[qid][h.DocID] = j + 1
 				}
 			}
-			s.only[i] = eval.NDCG(qrels[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
+			if len(ranked) < opt.k {
+				s.short++
+			}
+			s.only[i] = opt.score(gains[qid], slices.DeleteFunc(ranked, func(h eval.Hit) bool {
 				g, ok := qrels[qid][h.DocID]
 				return !ok || g < 0
-			}), opt.k)
+			}))
 		}
-		if s = s.first(math.MaxInt, qids, qrels, opt.k); s.unjudged == 1 {
+		if s = s.first(math.MaxInt, qids, qrels, gains, opt); s.unjudged == 1 {
 			such := ""
 			if found := example(s.top); found.doc != "" {
 				such = fmt.Sprintf("; for query %s it has %s where the qrels have %s", found.qid, found.doc, slices.Min(slices.Collect(maps.Keys(qrels[found.qid]))))
@@ -556,6 +669,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		slices.Sort(depths)
 		s.cut, s.most = cutAt(depths, opt.k), depths[len(depths)-1]
+		if n, of := shortAt(depths, s.cut, opt.k); opt.metric != "" && n > 0 {
+			return scored{}, fmt.Errorf("%s holds at most %d documents for %d of its %d queries, as a run does that was cut there, so Recall@%d cannot be told from it; write %[5]d for each query into every run; if this search uses no more than %[2]d on purpose, as a prompt with longer passages does, fill each query up to %[5]d with made-up documents below its own, such as empty-%[6]d; -metric recall@%[2]d is right only where both searches use no more than %[2]d, and else hides what the other one finds below place %[2]d", path, n, of, len(depths), opt.k, n+1)
+		}
 		return s, nil
 	}
 	var runs []scored // the baselines, and the candidate last
@@ -605,7 +721,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			return report{}, err
 		}
 	}
-	lacks := unanswered(qrels, cand.top)
+	// A query for which the search found nothing scores 0 like any other without a
+	// relevant document, and only one that the run does not hold fails it (D112).
+	lacks, unrun := unanswered(qrels, cand.top), missing(qrels, cand.top)
 	judge := func(runs []scored) report {
 		base, cand := runs[0], runs[len(basePaths)]
 		mustLost := lost(qrels, base.top, cand.top, must, opt.k)
@@ -620,12 +738,20 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 				rebuilds.scores = append(rebuilds.scores, run.all)
 			}
 		}
-		rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
+		rep := compare(pairs, groups, mustLost, unrun, rebuilds, opt)
+		rep.same = !slices.ContainsFunc(qids, func(qid string) bool { return !sameDocuments(base.top[qid], cand.top[qid]) })
+		// With Recall the same documents are a fact, which takes no more queries than
+		// nDCG's interval of no change does (D105), and no judgement changes it. Two
+		// means of 0 compare nothing (D137).
+		fact := opt.metric != "" && rep.same && rep.Baseline > 0 && !tooFew(rep.Queries, level)
+		if fact && rep.Verdict == cannotTell {
+			rep.Verdict, rep.Pass, rep.MoreQueries = pass, true, 0
+		}
 		list := []unseen{}
 		if rep.Verdict != pass && printed(base.unjudged) <= printed(mostUnjudged) {
 			list = toJudge(qids, qrels, base.top, cand.top, []eval.Run{base.top, cand.top}, texts, opt.k)
 		}
-		if rep.Verdict == pass && lowest <= 0 {
+		if rep.Verdict == pass && lowest <= 0 && !fact {
 			var from []eval.Run
 			for i, run := range runs[:len(basePaths)] {
 				if oneSided(run.unjudged, cand.unjudged) {
@@ -641,15 +767,15 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			rep.ToJudge, rep.MoreQueries = list, 0
 		}
 		if rep.Verdict == fail && len(list) > 0 {
-			supposed := supposing(qrels, base.top, list, opt.k)
+			supposed := supposing(gains, base.top, list, opt.k)
 			for i, qid := range qids {
 				// A query without results keeps its scores: no judgement gives it any.
 				if _, found := slices.BinarySearch(lacks, qid); found {
 					continue
 				}
-				pairs[i].Baseline, pairs[i].Candidate = eval.NDCG(supposed[qid], base.top[qid], opt.k), eval.NDCG(supposed[qid], cand.top[qid], opt.k)
+				pairs[i].Baseline, pairs[i].Candidate = opt.score(supposed[qid], base.top[qid]), opt.score(supposed[qid], cand.top[qid])
 			}
-			if other := compare(pairs, groups, mustLost, lacks, rebuilds, opt); other.Verdict != fail {
+			if other := compare(pairs, groups, mustLost, unrun, rebuilds, opt); other.Verdict != fail {
 				rep.Verdict, rep.Failures, rep.ToJudge = cannotTell, []string{}, list
 				for qid, hits := range base.top {
 					for _, h := range hits {
@@ -669,10 +795,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return rep
 	}
 	rep := judge(runs)
-	if rep.note, err = depthNote(rep, runs, append(slices.Clone(basePaths), candPath), opt.k, func(n int) report {
+	if rep.note, err = depthNote(rep, runs, append(slices.Clone(basePaths), candPath), opt, func(n int) report {
 		first := slices.Clone(runs)
 		for i := range first {
-			first[i] = first[i].first(n, qids, qrels, opt.k)
+			first[i] = first[i].first(n, qids, qrels, gains, opt)
 		}
 		return judge(first)
 	}); err != nil {
@@ -683,6 +809,16 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		judgedPairs = append(judgedPairs, pair{qid, base.only[i], cand.only[i]})
 	}
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
+	if empty := slices.DeleteFunc(slices.Clone(lacks), func(qid string) bool {
+		i, _ := slices.BinarySearch(qids, qid)
+		_, held := cand.top[qid]
+		return !held || base.all[i] == 0
+	}); len(empty) > 0 {
+		rep.empty = fmt.Sprintf("; the candidate found nothing for %d queries that scored above 0 in the baseline run: %s", len(empty), listed(empty, 5))
+		if rep.Verdict == fail {
+			rep.Failures[len(rep.Failures)-1] += rep.empty
+		}
+	}
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
 	rep.noResult = [2]int{len(rep.MissingBaseline) - len(missing(qrels, base.top)), len(lacks) - len(missing(qrels, cand.top))}
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
@@ -696,10 +832,67 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	rep.hints = hints
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
+	if opt.metric != "" {
+		rep.recall = recallNotes{short: [2]int{base.short, cand.short}}
+		// IDs that changed are not in the qrels, so a run that they judge whole has none.
+		low := cand.top
+		if rep.Candidate > rep.Baseline {
+			low = base.top
+		}
+		if slices.ContainsFunc(qids, func(qid string) bool { return len(low[qid]) > 0 && unjudgedShare(qrels[qid], low[qid]) > 0 }) {
+			rep.recall.otherIDs = otherIDs(rep.summary, base.top, cand.top, opt.k)
+		}
+		for _, qid := range qids {
+			all := 0
+			for _, g := range gains[qid] {
+				all += g
+			}
+			switch {
+			case all == 0:
+				rep.recall.without++
+			case all > opt.k:
+				rep.recall.over++
+			}
+			rep.recall.most += float64(min(all, opt.k)) / float64(max(all, 1)) / float64(len(qids))
+		}
+	}
 	for i, r := range rep.Worst {
 		rep.Worst[i].Query, rep.Worst[i].Fell = texts[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
 	}
 	return rep, nil
+}
+
+// sameDocuments reports whether a and b, which list no document twice, hold the
+// same ones.
+func sameDocuments(a, b []eval.Hit) bool {
+	return len(a) == len(b) && !slices.ContainsFunc(a, func(h eval.Hit) bool {
+		return !slices.ContainsFunc(b, func(o eval.Hit) bool { return o.DocID == h.DocID })
+	})
+}
+
+// otherIDs is a line for two runs that are hardly of the same documents, or "":
+// one Recall is less than half of the other, and less than a third of the
+// candidate's top k is in the baseline's. That is so after a new way to cut the
+// documents into chunks, whose IDs the qrels do not have, and where one search is far
+// worse, which nothing in the files tells apart (D108).
+func otherIDs(s summary, base, cand eval.Run, k int) string {
+	shared, of := 0, 0
+	for qid, hits := range cand {
+		of += len(hits)
+		for _, h := range hits {
+			if slices.ContainsFunc(base[qid], func(b eval.Hit) bool { return b.DocID == h.DocID }) {
+				shared++
+			}
+		}
+	}
+	if 3*shared >= of || 2*min(s.Baseline, s.Candidate) >= max(s.Baseline, s.Candidate) {
+		return ""
+	}
+	fits := "baseline"
+	if s.Candidate > s.Baseline {
+		fits = "candidate"
+	}
+	return fmt.Sprintf("one Recall is less than half of the other, and %.0f%% of the candidate's top %d are in the baseline's: either one search is far worse, or the document IDs changed, as they do with new chunks, and the qrels fit the %s's alone; https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers says how to judge answers in place of chunks", 100*float64(shared)/float64(of), k, fits)
 }
 
 // unseen is a document of the top k of the baseline or the candidate that the
@@ -772,9 +965,9 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
-// nDCG@k in the order of the query IDs, the same on judged documents only, its
-// unjudged share, the number of documents that it is cut at, or 0, and the most of a
-// query.
+// measure in the order of the query IDs, the same on judged documents only, its
+// unjudged share, the number of documents that it is cut at, or 0, the most of a
+// query, and how many queries it answers with fewer than k documents.
 // own is what its top k comes from: the documents in the order of the run, by score
 // and then by place, down to the last with the score of place k. ids is an example of
 // the run as it was read.
@@ -784,6 +977,7 @@ type scored struct {
 	all, only []float64
 	unjudged  float64
 	cut, most int
+	short     int
 	ids       ids
 }
 
@@ -802,7 +996,7 @@ func example(run eval.Run) ids {
 }
 
 // first returns the run as it would be had it been saved with n documents a query.
-func (s scored) first(n int, qids []string, qrels eval.Qrels, k int) scored {
+func (s scored) first(n int, qids []string, qrels, gains eval.Qrels, opt options) scored {
 	s.top, s.all, s.unjudged = eval.Run{}, make([]float64, len(qids)), 0
 	for i, qid := range qids {
 		own, held := s.own[qid]
@@ -814,8 +1008,8 @@ func (s scored) first(n int, qids []string, qrels eval.Qrels, k int) scored {
 			continue
 		}
 		top := eval.Ranked(own[:min(n, len(own))])
-		s.top[qid] = slices.Clip(top[:min(k, len(top))])
-		s.all[i] = eval.NDCG(qrels[qid], s.top[qid], k)
+		s.top[qid] = slices.Clip(top[:min(opt.k, len(top))])
+		s.all[i] = opt.score(gains[qid], s.top[qid])
 		s.unjudged += unjudgedShare(qrels[qid], s.top[qid])
 	}
 	s.unjudged /= float64(len(qids))
@@ -842,6 +1036,25 @@ func cutAt(depths []int, k int) int {
 	return at
 }
 
+// shortAt returns the number of documents below k at which a run ends for nearly all
+// of its queries, from their sorted numbers, and how many end there, or 0: the most of
+// a query, or the number cut that cutAt gives where more than half of the queries have
+// just as many and no more than a tenth have more, as where a few were run again
+// deeper. Recall@k cannot be told from such a run. A limit on the score leaves lists of
+// many lengths, some of them of k (D107).
+func shortAt(depths []int, cut, k int) (n, of int) {
+	all := len(depths)
+	below, _ := slices.BinarySearch(depths, cut)
+	upTo, _ := slices.BinarySearch(depths, cut+1)
+	if most := depths[all-1]; most < k {
+		return most, all
+	}
+	if cut < k && 2*(upTo-below) > all && 10*(all-upTo) <= all {
+		return cut, upTo
+	}
+	return 0, 0
+}
+
 // depthNote looks at how many documents a query the runs hold, the baselines and
 // the candidate last. Documents with equal scores take other places where a run holds
 // more of them, so where one is cut at fewer than another holds, first judges them
@@ -849,7 +1062,8 @@ func cutAt(depths []int, k int) int {
 // documents out of a top k. A search may also find that few, so there the note says
 // what the difference does. Only a rebuild with no more for any query is an error,
 // where the search finds more, unless the serving run has mostly as many (D119).
-func depthNote(rep report, runs []scored, paths []string, k int, first func(n int) report) (string, error) {
+func depthNote(rep report, runs []scored, paths []string, opt options, first func(n int) report) (string, error) {
+	k := opt.k
 	last := len(runs) - 1
 	short, most := 0, 0
 	for i, run := range runs {
@@ -866,7 +1080,11 @@ func depthNote(rep report, runs []scored, paths []string, k int, first func(n in
 		less, more, name, other, as = more, less, other, name, "loss"
 	}
 	if n := less.cut; 0 < n && n < k && n != more.cut && more.most > n {
-		return fmt.Sprintf("the %s run was cut at %d documents a query, the %s run has up to %d, and -k is %d: what the %[3]s run lists below place %[2]d counts as a %[6]s; save at least %[5]d in both, or give -k %[2]d, unless the shorter is all that its search finds", name, n, other, more.most, k, as), nil
+		depth, lower := fmt.Sprintf("-k is %d", k), fmt.Sprintf(", or give -k %d,", n)
+		if opt.metric != "" { // a lower depth would hide what the other finds below it (D123)
+			depth, lower = "-metric is "+opt.metric, ","
+		}
+		return fmt.Sprintf("the %s run was cut at %d documents a query, the %s run has up to %d, and %s: what the %[3]s run lists below place %[2]d counts as a %[6]s; save at least %[7]d in both%[8]s unless the shorter is all that its search finds", name, n, other, more.most, depth, as, k, lower), nil
 	}
 	n := runs[short].cut
 	if n < k || most <= n {
@@ -1392,8 +1610,11 @@ func printed(v float64) int {
 }
 
 // worseByDrop reports whether a query that scores cand in one run and base
-// in another is worse by at least drop, at the printed precision.
+// in another is worse by at least drop, at the printed precision, or lost all.
 func worseByDrop(base, cand, drop float64) bool {
+	if drop == lostAll {
+		return base > 0 && cand == 0
+	}
 	b, c := printed(base), printed(cand)
 	return c < b && b-c >= printed(drop)
 }
@@ -1452,7 +1673,7 @@ func (b *baselines) floor(drop float64) *floor {
 			if n > fl.WorseByDrop {
 				fl.WorseByDrop, fl.From, fl.To = n, paths[i], paths[j]
 			}
-			if c := means[j] - means[i]; c < fl.Change {
+			if c := difference(means[i], means[j]); c < fl.Change {
 				fl.Change, fl.ChangeFrom, fl.ChangeTo = c, paths[i], paths[j]
 			}
 		}
@@ -1460,8 +1681,23 @@ func (b *baselines) floor(drop float64) *floor {
 	return fl
 }
 
+// difference is the change from one mean to another, and 0 where they differ by no more
+// than sums of the same numbers do that are taken in another order.
+func difference(from, to float64) float64 {
+	if d := to - from; math.Abs(d) > 1e-12 {
+		return d
+	}
+	return 0
+}
+
 // summarize computes the summary of pairs, which are in query ID order, with
-// the interval that leaves the probability tail on each side.
+// the interval that leaves the probability tail on each side. With Recall most
+// queries do not change, and the t interval of a few that do is too narrow: with
+// none it is a point, whatever the number of queries. The interval is then that of
+// two more queries, one that lost all it had and one that gained as much, which is
+// Bonett and Price's for paired shares where each query has one relevant document
+// (D105). They have the highest Recall of a query in the baseline, the most that one
+// can lose, or 1 where it found nothing at all (D113).
 func summarize(pairs []pair, drop, tail float64) summary {
 	s := summary{Queries: len(pairs)}
 	base, cand := make([]float64, len(pairs)), make([]float64, len(pairs))
@@ -1487,10 +1723,17 @@ func summarize(pairs []pair, drop, tail float64) summary {
 	}
 	n := float64(len(pairs))
 	s.Baseline, s.Candidate = s.Baseline/n, s.Candidate/n
-	s.Change = s.Candidate - s.Baseline
+	s.Change = difference(s.Baseline, s.Candidate)
 	// The paired t interval within [-1, 1], the range of a change in nDCG@k,
 	// which is the interval of one query.
 	s.Interval = [2]float64{-1, 1}
+	if drop == lostAll {
+		size := slices.Max(base)
+		if size == 0 {
+			size = 1
+		}
+		base, cand = append(base, size, 0), append(cand, 0, size)
+	}
 	if len(pairs) > 1 {
 		lo, hi := eval.PairedTInterval(cand, base, tail)
 		s.Interval, s.half = [2]float64{max(lo, -1), min(hi, 1)}, (hi-lo)/2
@@ -1507,16 +1750,20 @@ func summarize(pairs []pair, drop, tail float64) summary {
 func (s summary) failures(p float64, fl *floor, opt options) []string {
 	var out []string
 	if !opt.countRule && s.SignTestP <= p && !s.within(fl) {
-		f := fmt.Sprintf("searches that got much worse: %d, against %d that got much better", s.WorseByDrop, s.BetterByDrop)
+		say := opt.phrases()
+		f := fmt.Sprintf("searches that %s: %d, against %d %s", say.failure, s.WorseByDrop, s.BetterByDrop, say.others)
 		if fl != nil {
 			f += fmt.Sprintf(", and more than the rebuild floor %d", fl.WorseByDrop)
 		}
-		out = append(out, f+fmt.Sprintf("; each lost or gained at least %g on nDCG@%d's scale from 0 to 1 (sign test, p %.3g, at most %.3g)", opt.drop, opt.k, s.SignTestP, p))
+		if say.scale != "" {
+			f += "; each lost or gained" + say.scale
+		}
+		out = append(out, f+fmt.Sprintf(" (sign test, p %.3g, at most %.3g)", s.SignTestP, p))
 	}
 	lowest, by := s.lowest(fl, opt)
 	if s.Interval[1] < lowest-1e-9 { // equal changes give a point, which the arithmetic rounds
-		f := fmt.Sprintf("the average search got worse: from %.4f to %.4f on nDCG@%d's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g%s",
-			s.Baseline, s.Candidate, opt.k, s.Change, 100-200*p, s.Interval[1], lowest, by)
+		f := fmt.Sprintf("the average search got worse: from %.4f to %.4f on %s's scale from 0 to 1, a change of %+.4f whose %.4g%% interval ends at %+.4f, below %.4g%s",
+			s.Baseline, s.Candidate, opt.measure(), s.Change, 100-200*p, s.Interval[1], lowest, by)
 		if accepted, _ := s.accepted(fl, opt); printed(s.Interval[0]) >= -printed(accepted) {
 			f += fmt.Sprintf("; -max-loss %s accepts a loss this small", opt.maxLoss.text)
 		}
@@ -1633,8 +1880,8 @@ func named(rs []regression) string {
 // run lacks, in ID order, and the runs of rebuilds if they are not nil.
 func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string, rebuilds *baselines, opt options) report {
 	pairs = slices.SortedFunc(slices.Values(pairs), func(a, b pair) int { return strings.Compare(a.QID, b.QID) })
-	fl := rebuilds.floor(opt.drop)
-	rep := report{K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
+	fl, say := rebuilds.floor(opt.drop), opt.phrases()
+	rep := report{opt: opt, Metric: opt.metric, K: opt.k, Drop: opt.drop, MaxDrops: opt.maxDrops, DropRule: "sign-test", RebuildFloor: fl, summary: summarize(pairs, opt.drop, level),
 		Groups: []group{}, MustLost: []string{}, ToJudge: []unseen{}, Failures: []string{}}
 	rep.Worst = worse(pairs)
 	rep.Worst = rep.Worst[:min(opt.worst, len(rep.Worst))]
@@ -1649,7 +1896,11 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			allowed, by = fl.WorseByDrop, "the rebuild floor"
 		}
 		if rep.WorseByDrop > allowed {
-			rep.Failures = append(rep.Failures, fmt.Sprintf("searches that got much worse: %d, more than %s %d; each lost at least %g on nDCG@%d's scale from 0 to 1", rep.WorseByDrop, by, allowed, opt.drop, opt.k))
+			f := fmt.Sprintf("searches that %s: %d, more than %s %d", say.failure, rep.WorseByDrop, by, allowed)
+			if say.scale != "" {
+				f += "; each lost" + say.scale
+			}
+			rep.Failures = append(rep.Failures, f)
 		}
 	} else {
 		// A query the candidate's run lacks is no change of ranking for the
@@ -1661,7 +1912,12 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			}
 		}
 		if len(cut) > 0 {
-			rep.Failures = append(rep.Failures, fmt.Sprintf("searches with good results in the baseline run and none in the candidate's: %d, %s; each scored at least %g on nDCG@%d's scale from 0 to 1", len(cut), listed(cut, 5), opt.drop, opt.k))
+			each := "scored" + say.scale
+			if opt.metric != "" {
+				each = fmt.Sprintf("had a relevant document in the top %d", opt.k)
+			}
+			f := fmt.Sprintf("searches that the candidate's run lacks, with good results in the baseline's: %d, %s; each %s; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON, which scores 0", len(cut), listed(cut, 5), each, cut[0])
+			rep.Failures = append(rep.Failures, f)
 		}
 	}
 	rep.Failures = append(rep.Failures, rep.failures(level, fl, opt)...)
@@ -1723,27 +1979,28 @@ func write(path string, stdout io.Writer, rep report) error {
 // relevant documents that fell in each, and the verdict with its reason.
 func summaryText(rep report) string {
 	var w strings.Builder
+	say := rep.opt.phrases()
 	line := func(name string, s summary) {
-		fmt.Fprintf(&w, "gate: %s%d queries, nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]; %d better, %d equal, %d worse, %d worse by at least %g, %d better by at least %g\n",
-			name, s.Queries, rep.K, s.Baseline, s.Candidate, s.Change, s.Interval[0], s.Interval[1], s.Better, s.Equal, s.Worse, s.WorseByDrop, rep.Drop, s.BetterByDrop, rep.Drop)
+		fmt.Fprintf(&w, "gate: %s%d queries, %s %.4f to %.4f, change %+.4f [%+.4f, %+.4f]; %d better, %d equal, %d worse, %d %s, %d %s\n",
+			name, s.Queries, rep.opt.measure(), s.Baseline, s.Candidate, s.Change, s.Interval[0], s.Interval[1], s.Better, s.Equal, s.Worse, s.WorseByDrop, say.lost, s.BetterByDrop, say.gained)
 	}
 	line("", rep.summary)
 	fmt.Fprintf(&w, "gate: unjudged share of the top %d: baseline %.4f, candidate %.4f\n", rep.K, rep.Unjudged.Baseline, rep.Unjudged.Candidate)
 	j := rep.JudgedOnly
-	fmt.Fprintf(&w, "gate: on judged documents only: nDCG@%d %.4f to %.4f, change %+.4f [%+.4f, %+.4f]\n", rep.K, j.Baseline, j.Candidate, j.Change, j.Interval[0], j.Interval[1])
+	fmt.Fprintf(&w, "gate: on judged documents only: %s %.4f to %.4f, change %+.4f [%+.4f, %+.4f]\n", rep.opt.measure(), j.Baseline, j.Candidate, j.Change, j.Interval[0], j.Interval[1])
 	if rep.DropRule == "sign-test" {
 		side := "above"
 		if rep.SignTestP <= level {
 			side = "at most"
 		}
-		fmt.Fprintf(&w, "gate: sign test of the %d queries worse by at least %g against the %d better by as much: p %.3g, %s %g", rep.WorseByDrop, rep.Drop, rep.BetterByDrop, rep.SignTestP, side, level)
+		fmt.Fprintf(&w, "gate: sign test of the %d queries %s against the %d %s: p %.3g, %s %g", rep.WorseByDrop, say.losers, rep.BetterByDrop, say.winners, rep.SignTestP, side, level)
 		if rep.SignTestP <= level && rep.within(rep.RebuildFloor) {
 			fmt.Fprintf(&w, ", but within the rebuild floor %d", rep.RebuildFloor.WorseByDrop)
 		}
 		fmt.Fprintln(&w)
 	}
 	if fl := rep.RebuildFloor; fl != nil {
-		fmt.Fprintf(&w, "gate: rebuild floor %d queries worse by at least %g, from %s to %s\n", fl.WorseByDrop, rep.Drop, fl.From, fl.To)
+		fmt.Fprintf(&w, "gate: rebuild floor %d queries %s, from %s to %s\n", fl.WorseByDrop, say.losers, fl.From, fl.To)
 		fmt.Fprintf(&w, "gate: rebuild floor change in the mean %+.4f, from %s to %s\n", fl.Change, fl.ChangeFrom, fl.ChangeTo)
 	}
 	if n := float64(len(rep.Groups)); n > 0 {
@@ -1769,6 +2026,12 @@ func summaryText(rep report) string {
 	// release (D092).
 	if n := len(rep.unknown); n > 0 && n <= rep.Queries {
 		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, listed(rep.unknown, 5))
+	}
+	if n := rep.recall; n.without+n.over > 0 {
+		fmt.Fprintf(&w, "gate: %s can be at most %.4f here: %d queries have no relevant document in the qrels, and %d have more than %d\n", rep.opt.measure(), n.most, n.without, n.over, rep.K)
+	}
+	if n := rep.recall.short; n[0]+n[1] > 0 {
+		fmt.Fprintf(&w, "gate: queries with fewer than %d results: %d in the baseline run, %d in the candidate's; what they leave out counts as not found\n", rep.K, n[0], n[1])
 	}
 	if rep.note != "" {
 		fmt.Fprintf(&w, "gate: %s\n", rep.note)
@@ -1799,7 +2062,10 @@ func summaryText(rep report) string {
 		fmt.Fprintln(&w, "gate: fail:", f)
 	}
 	if rep.Verdict != fail {
-		fmt.Fprintf(&w, "gate: %s: %s\n", rep.Verdict, reason(rep))
+		fmt.Fprintf(&w, "gate: %s: %s%s\n", rep.Verdict, reason(rep), rep.empty)
+	}
+	if rep.recall.otherIDs != "" {
+		fmt.Fprintf(&w, "gate: %s\n", rep.recall.otherIDs)
 	}
 	return w.String()
 }
@@ -1810,7 +2076,8 @@ func summaryText(rep report) string {
 // the candidate lost, which are nearly all where the search is broken; or the lower
 // end of the interval beside the accepted loss, and what more queries would do
 // once these documents are judged, or for a pass the group whose interval starts
-// lowest, where that is below the whole's and below 0.
+// lowest, where that is below the whole's and below 0, and what the queries leave
+// open where none got another document.
 func reason(rep report) string {
 	first := "judge them"
 	if len(rep.ToJudge) > 300 {
@@ -1828,7 +2095,19 @@ func reason(rep report) string {
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)
 	}
+	same := ""
+	if rep.same { // of n queries none changed, which happens in 5% of the draws where this share of all does (D121)
+		same = fmt.Sprintf("the top %d of every query holds the same documents in both runs; with %d judged queries, up to %.1f%% of all queries may still get others (95%% confidence)", rep.K, rep.Queries, 100*(1-math.Pow(0.05, 1/float64(rep.Queries))))
+		if rep.Metric != "" {
+			return same
+		}
+		same = "; " + same
+	}
 	out := fmt.Sprintf("the average search changed by %+.4f, the 95%% interval reaches down to %+.4f, and a loss of at most %.4f is accepted (%s)", rep.Change, rep.Interval[0], rep.MaxLoss, rep.accepted)
+	if rep.Metric != "" { // near a Recall of 1 a small loss is a large share of the misses (D106)
+		missed := difference(rep.Baseline, rep.recall.most)
+		out += fmt.Sprintf(", which lets the share missed rise from %.4f to %.4f", missed, missed+rep.MaxLoss)
+	}
 	if rep.Verdict == cannotTell {
 		if n := len(rep.ToJudge); n > 0 {
 			return out + fmt.Sprintf("; to_judge in the report lists %d documents that nobody has judged: %s and gate again before you add queries", n, first)
@@ -1844,5 +2123,5 @@ func reason(rep report) string {
 			low, inGroup = g.Interval[0], fmt.Sprintf("; in group %s the interval reaches down to %+.4f", g.Name, g.Interval[0])
 		}
 	}
-	return out + inGroup
+	return out + inGroup + same
 }

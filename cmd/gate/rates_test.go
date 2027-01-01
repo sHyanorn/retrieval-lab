@@ -143,22 +143,6 @@ func TestVerdictRates(t *testing.T) {
 	topup.write(t, set+"-topup.tsv", "dataset\tbaseline\tcandidate\tmean\tchange\tdraws\tpassed_at_100\tpassed_topped_up\tpassed_by_step")
 }
 
-// A draw is judged by every rule of the command: a candidate that found nothing
-// for one of 100 queries, which scored 0.5 in the serving run, fails, and one
-// whose results for it are not relevant does not (D096).
-func TestDrawsLackWhatACandidateDidNotFind(t *testing.T) {
-	base, cand := repeated(0.5, 100), repeated(0.6, 100)
-	for _, c := range []struct {
-		score float64
-		want  string
-	}{{0, pass}, {nothing, fail}} {
-		cand[7] = c.score
-		if rep := judgeScores(base, cand, nil, defaults()); rep.Verdict != c.want {
-			t.Errorf("%g for a query: %s, want %s; %q", c.score, rep.Verdict, c.want, rep.Failures)
-		}
-	}
-}
-
 // readProducts reads the nDCG@10 of each query of WANDS or ESCI for six systems,
 // which scripts/gate-products.py writes, with - where a system found nothing.
 func readProducts(t *testing.T, set string) *groupData {
@@ -172,7 +156,7 @@ func readProducts(t *testing.T, set string) *groupData {
 	for _, line := range lines[1:] {
 		f := strings.Split(line, "\t")
 		for i, s := range d.systems {
-			v := nothing
+			v := 0.0
 			if f[i+1] != "-" {
 				if v, err = strconv.ParseFloat(f[i+1], 64); err != nil {
 					t.Fatal(err)
@@ -297,7 +281,6 @@ func TestStatedVerdictRates(t *testing.T) {
 	}
 	states("README.md", fmt.Sprintf("a candidate more than 5%% worse passes in %s of tries on Wayfair's product searches and %s on Amazon's, and one more than 5%% better in %s and [%s]", lose(wands, "100"), lose(esci, "100"), gain(wands, "100"), gain(esci, "100")))
 	states("CHANGELOG.md", fmt.Sprintf("%s of the draws of 25 queries passed and %s of those of 100", lose(wands, "25"), lose(wands, "100")))
-	states("CHANGELOG.md", fmt.Sprintf("still got 3 in %s of the draws on Wayfair's product searches and in %s on Amazon's", open(wands, "100"), open(esci, "100")))
 	for _, set := range []string{"wands", "own", "esci"} {
 		row := ""
 		for _, n := range numbers {
@@ -323,4 +306,74 @@ func TestStatedVerdictRates(t *testing.T) {
 		}
 		states(page, fmt.Sprintf("| %s | %s | %s | %s |", map[string]string{"wands": "WANDS", "own": "The repository's runs", "esci": "ESCI"}[set], percent(n[1], n[0]), percent(n[2], n[0]), percent(n[3], n[0])))
 	}
+}
+
+// TestEmptyAnswers counts what becomes of a candidate that is the serving run,
+// NQ's hybrid search, but for the queries that failed and that its export wrote as
+// answered with nothing (D112). It writes results/gate-verdicts/empty.tsv: the share
+// of the queries that failed, the queries of a draw, the draws, those that pass and
+// those that fail, and the same by the rule of gate-v0.6.0, which failed a candidate
+// for a single such query that had scored 0.5 or more:
+//
+//	RL_EMPTY_ANSWERS=1 go test -run TestEmptyAnswers -v ./cmd/gate
+func TestEmptyAnswers(t *testing.T) {
+	if os.Getenv("RL_EMPTY_ANSWERS") == "" {
+		t.Skip("set RL_EMPTY_ANSWERS to count what becomes of queries written as empty")
+	}
+	const draws = 10000
+	data := readGroupData(t)
+	scores := data[slices.IndexFunc(data, func(d *groupData) bool { return d.name == "nq" })].scores["hybrid"]
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, share := range []float64{0.01, 0.02, 0.05} {
+		for _, n := range []int{100, 300} {
+			cells.run(fmt.Sprintf("%g\t%d\t%d", share, n, draws), func(r *rand.Rand) []int {
+				counts := make([]int, 4)
+				for range draws {
+					base, cand, high := make([]float64, n), make([]float64, n), false
+					for i := range base {
+						base[i] = scores[r.IntN(len(scores))]
+						if cand[i] = base[i]; r.Float64() < share {
+							cand[i], high = 0, high || worseByDrop(base[i], 0, 0.5)
+						}
+					}
+					verdict := judgeScores(base, cand, nil, defaults()).Verdict
+					for i, v := range []string{verdict, map[bool]string{true: fail, false: verdict}[high]} {
+						switch v {
+						case pass:
+							counts[2*i]++
+						case fail:
+							counts[2*i+1]++
+						}
+					}
+				}
+				return counts
+			})
+		}
+	}
+	cells.write(t, "empty.tsv", "share\tqueries\tdraws\tpassed\tfailed\tpassed_060\tfailed_060")
+}
+
+// The table on searches that failed is that of empty.tsv.
+func TestStatedEmptyAnswers(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(verdictResults, "empty.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells := map[string][2]string{} // by the share and the queries: those that pass now and before
+	for _, line := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")[1:] {
+		f := strings.Split(line, "\t")
+		var n [3]float64
+		for i, c := range []int{2, 3, 5} {
+			if n[i], err = strconv.ParseFloat(f[c], 64); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cells[f[0]+" "+f[1]] = [2]string{share(n[1], n[0]), share(n[2], n[0])}
+	}
+	for name, s := range map[string]string{"1%": "0.01", "2%": "0.02", "5%": "0.05"} {
+		few, many := cells[s+" 100"], cells[s+" 300"]
+		says(t, "docs/GATE.md", fmt.Sprintf("| %s | %s, %s | %s, %s |\n", name, few[0], few[1], many[0], many[1]))
+	}
+	c := cells["0.02 300"]
+	says(t, "CHANGELOG.md", fmt.Sprintf("for 2%% of failed searches passes in %s of the tries of 300 queries, where %s passed before", c[0], c[1]))
 }

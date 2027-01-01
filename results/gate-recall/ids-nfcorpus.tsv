@@ -1,0 +1,7 @@
+set	baseline_chunks	candidate_chunks	ids	qrels_of	k	queries	draws	said
+nfcorpus	-	-	-	-	10	30	1500	1
+nfcorpus	-	-	-	-	10	100	1500	0
+nfcorpus	-	-	-	-	10	300	1500	0
+nfcorpus	-	-	-	-	20	30	1500	2
+nfcorpus	-	-	-	-	20	100	1500	0
+nfcorpus	-	-	-	-	20	300	1500	0

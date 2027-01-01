@@ -6,7 +6,7 @@
 
 **It lets improvements through.** Of 180 candidates from this repository's own runs that are significantly better on average, the gate blocks 1. A rule that fails a candidate for one query that loses 0.5, on a score from 0 to 1, blocks [109](docs/GATE.md#rules).
 
-**It does not pass what the queries cannot judge.** With 100 queries, a candidate more than 5% worse passes in 1.0% of tries on Wayfair's product searches and 0.6% on Amazon's, and one more than 5% better in 98% and [85%](docs/GATE.md#how-often-each-verdict-comes). Wayfair's had no part in the making of the rule.
+**It does not pass what the queries cannot judge.** With 100 queries, a candidate more than 5% worse passes in 1.0% of tries on Wayfair's product searches and 0.6% on Amazon's, and one more than 5% better in 98% and [86%](docs/GATE.md#how-often-each-verdict-comes). Wayfair's had no part in the making of the rule.
 
 The repository also holds [a study of hybrid search and HNSW](#study-hybrid-search-and-hnsw): hybrid search did not beat a good embedding model alone.
 
@@ -15,7 +15,7 @@ The repository also holds [a study of hybrid search and HNSW](#study-hybrid-sear
 Go 1.27.3 or later installs it into `$(go env GOPATH)/bin`. Without Go, take a [binary](docs/GATE.md#install).
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
 ```
 
 This makes up 40 queries, their right answers, and what the serving search and its candidate found, in bash or zsh:
@@ -71,11 +71,13 @@ The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-js
 
 **Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.
 
+**For RAG, or a first stage before a reranker,** add `-metric recall@20`, with the number of passages that go into the prompt in place of 20. The gate then judges whether the right passages are among them, whatever their place. A query counts as lost when none of its right passages is left among them. Where the Recall of the search that serves is below 0.7, judge more than 100 queries: [70 divided by it](docs/GATE.md#recall-in-place-of-ndcg). [Make the judged file](docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) from your questions and their answers.
+
 The candidate fails when one of these holds:
 
 - **Too many queries break.** Those that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain as much (sign test, p at most 0.025).
 - **The average falls.** The 95% interval of its change lies below 0, or with `-max-loss` below that loss.
-- **Results are missing** for a query that scored 0.5 or more in the serving run.
+- **A query was not run,** though it scored 0.5 or more in the serving run. One for which the search [found nothing](docs/GATE.md#rules) scores 0.
 - **A query that must not break does.** One you list with `-must` loses every relevant document from its top 10.
 - **A group breaks** by one of the first two rules. Name your groups with `-groups`, such as part numbers or questions: a group can break unseen while all other queries improve.
 

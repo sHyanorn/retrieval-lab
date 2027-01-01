@@ -690,6 +690,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Limits: a document of another name, such as `dummy`, still counts as an answer. Where the qrels judge a document whose ID is `none`, for any query, the line is an answer like any other. A corpus that holds such a document, which the qrels do not judge, loses a query for which it is the only result
 - Alternatives: taking a query as missing when neither the qrels nor the serving run know any document of the candidate's answer, whatever its name: a new engine whose first ten documents for one query are all new would fail by rule 4 on that query alone, which D082 leaves to the sign test
 - Amended 2026-12-23 (D090): the errors that name the line say first that the query has to be run
+- Amended 2026-12-31 (D112): in the candidate's run the line scores the query 0 and no longer fails the candidate by rule 4
 
 ## D088 What the gate prints for a first reader, its version and its example for CI
 - Date: 2026-12-23
@@ -1147,6 +1148,313 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Limit, time, by the same reader: where 20 documents are judged for each of 5,000 queries, the check takes 20 seconds in place of 0.3. That stays
 - Decision, the reason that an engine gives is put on one line. Elasticsearch's text for an _msearch without its last line end holds one itself, and the annotation on a pull request's page showed only what came after it
 
+## D105 Recall@k in place of nDCG, and its rule for losses
+- Date: 2026-12-31
+- Decision: `-metric recall@20` judges the share of a query's relevant documents in the top 20, trec_eval's recall.20: every grade above 0 counts the same, and all relevant documents divide. Without it nothing changes. `-k` and `-drop` are errors beside it, since the depth is in its name and its large loss is another. It takes no `ndcg@10`, which is what the gate does without it
+- Decision, the interval: for Recall it is the t interval of the changes and of two more queries, one that lost all it had and one that gained as much. With one relevant document a query this is the interval of Bonett and Price for a difference of paired shares (Journal of Educational and Behavioral Statistics 37, 2012, 479-488), with t in place of the normal quantile. The size of the two is the highest Recall that the baseline has for a query: 1 with one relevant document a query, and little where each query has hundreds, of which few fit into the top k. It was the sum of the squared Recalls divided by their sum until a second reader found what that lets through (D113)
+- Decision, large losses: a query has one when the baseline's top k held a relevant document and the candidate's holds none. The sign test, `-max-drops` and the floor of the rebuilds count these. `drop` in the report is then 0
+- Decision, the same documents: a candidate whose top k holds the baseline's documents for every query, in any order, passes, and the line says so. That is a fact and needs no interval. A small team gates every change, and most changes leave the search as it is, so with 40 questions its job would be red each day. For nDCG two runs that are the same have the interval [0, 0] and pass from 6 queries on, and so it is here. Where other documents came in and no Recall changed, the interval decides
+- Queries without results are those of D112, for both measures
+- Rationale, the interval: with one relevant document most queries do not change. The t interval of those that do is too narrow, and with none it is a point, which passes at 6 queries. In the draws below, a candidate that loses the documents of one query in twenty passed by nDCG's rule in 24% of the draws of 50 queries
+- Rationale, large losses: with one relevant document every loss is one, by 0.5 and by this rule alike. The sign test is then McNemar's exact test and says what the interval says, so it neither adds a failure of another kind nor hides one. It counts with several relevant documents, where an average can rise while some queries lose all. There 0.5 is no measure: two found of five that are both lost are a change of 0.4, and one of two lost is a change of 0.5 though the prompt still has the other
+- What it costs: a candidate that finds other documents and changes no query's Recall needs 62 judged queries to pass where Recall is 0.9, and 69 where it is 0.8
+- The numbers of this entry come from the data that the rule was made on: the six runs of D100 on SciFact, ArguAna, FiQA, SCIDOCS and NFCorpus, in `results/gate-recall`, by `TestRecallQueries` and `TestRecallRates` with the candidates that D110 describes. The draws that pass by the rule taken, and after it by nDCG's, over the three depths:
+
+  | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|
+  | 5% worse, one query in twenty loses all | 0.0%, 38% | 0.0%, 24% | 1.3%, 15% | 1.3%, 2.9% | 0.1%, 0.2% |
+  | 5% worse, one document in twenty is gone | 0.0%, 21% | 0.0%, 13% | 0.0%, 6.5% | 0.1%, 0.8% | 0.0%, 0.1% |
+  | 5% worse, part of the queries from a worse system | 0.0%, 19% | 0.2%, 12% | 0.8%, 6.9% | 1.6%, 3.5% | 0.6%, 0.7% |
+  | as good, two systems mixed | 1.2%, 13% | 4.2%, 12% | 13%, 19% | 31%, 35% | 62%, 63% |
+  | as good, 4% of the queries change | 0.1%, 52% | 2.7%, 48% | 18%, 58% | 67%, 83% | 94%, 94% |
+  | 5% better, part of the queries from a better system | 1.0%, 52% | 7.6%, 60% | 32%, 76% | 84%, 96% | 98%, 100% |
+
+- By the size that this entry had first, in the files of 84540ed, these passed. A second reader found that it lets worse candidates through where the queries differ in how many relevant documents they have, which these draws do not show, since they take one group of queries at a time and a loss that falls on all alike (D113):
+
+  | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|
+  | 5% worse, one query in twenty loses all | 0.0% | 0.0% | 1.7% | 2.2% | 0.1% |
+  | 5% worse, one document in twenty is gone | 0.0% | 0.0% | 0.1% | 0.6% | 0.1% |
+  | 5% worse, part of the queries from a worse system | 0.0% | 0.3% | 1.3% | 2.5% | 0.7% |
+  | as good, two systems mixed | 1.8% | 5.3% | 15% | 34% | 63% |
+  | as good, 4% of the queries change | 0.1% | 3.0% | 29% | 81% | 94% |
+  | 5% better, part of the queries from a better system | 1.6% | 12% | 50% | 90% | 98% |
+
+- These draws leave out the rule on the same documents, as if every query got some other document. D110 and D113 have counts with it, and docs/GATE.md what it costs with few queries
+- Alternatives: the two further queries at 1 for all data, with which a search that finds a tenth of many relevant documents passes nothing; at the average Recall of the queries that found something, which let through more of the losses on NFCorpus and SCIDOCS; the exact interval of each side for one relevant document, which has no form for several; the bootstrap, which has no width either where nothing changes
+
+## D106 The accepted loss of Recall stays a share of the mean, and the line says what it means in misses
+- Date: 2026-12-31
+- Question: at a Recall of 0.95 the default of 5% accepts a loss of 0.0475, which nearly doubles the misses
+- Decision: the default stays, and the last line adds what it lets the misses become: `which lets the share missed rise from 0.0500 to 0.0975`. Misses are what a reader counts there. They count from the highest Recall that the qrels allow (D107)
+- Rationale: a share of the misses as the default would ask for more questions than most teams have. With 5% of the queries lost and 5% gained, which is little for a new model, a loss of 0.0475 takes about 190 queries to rule out, and one of 0.01, a fifth of the misses, about 3,800. With a Recall of 1 it would accept no loss at all, and nothing would ever pass. The default rules out more than it seems to: a loss of just 5% passes about as seldom as the interval allows, and one that the queries prove fails however small it is
+- Where Recall is low the share is small in queries: 5% of 0.3 is 1.5 in 100, which 100 queries cannot rule out even where nothing changes. docs/GATE.md says so
+- Alternatives: the smaller of 5% and the misses, which does the same at 1; 0.05 for every Recall, a sixth of what a search with 0.3 finds; a second flag
+
+## D107 What stands beside Recall@k, and a run that was cut above k
+- Date: 2026-12-31
+- Decision, runs cut above k: a run that has k documents for no query is an error, which names its longest list. Recall@20 of ten documents is Recall@10, and a baseline cut there would let a candidate through that finds as much in twenty. At the depth that the error names the run counts. Where one query has k documents, as with a limit on the score that leaves many with fewer, the run counts, and a line says how many queries of each run have fewer than k results
+- Decision, a run cut at 10 with a few queries that were run again to 20 is the same error, found by the second reader. The gate takes a number below k as the cut when more than half of the answered queries have just so many documents and no more than a tenth have more. A limit on the score leaves lists of many lengths, and where it leaves most queries with one document, the others have more than that: both count, with the line. A search that gives one document for nine in ten queries is stopped wrongly, and the depth that the error names lets it through
+- Decision, the highest Recall: a line says how high the mean can be where a query has no relevant document in the qrels or more than k of them, and how many of each there are. Both stay in, as `trec_eval -c` has them, so that the number is the one that other tools print. A query without a relevant document scores 0 in every run. It makes the change, its interval and the accepted loss smaller by the same factor, so it hardly moves a verdict
+- One right passage judged under two IDs, such as a passage and its document: where a run returns one of the two, each Recall is half as high, and so are the change, the accepted loss and the two further queries, so the verdict is the same. Where one run returns the passage and the other its document, both count as found
+- Alternatives: an error only where most queries have the same highest number, which misses a run that was cut at 10 and then filtered; `cannot tell` for a run that was cut, which more questions would not settle; the smaller of k and the relevant documents as the divisor, which is no Recall that another tool prints
+- With D119 of gate-v0.6.0, taken in on 2026-12-31: one function says at which number a run was cut, that of D119, and the error of this entry reads it. It comes for the same runs as before. Another cut below k is no error, as where fewer queries stop there or more go on. It has the line of D119, by the limits of that entry. With `-metric` the line leaves out the lower depth as a way out (D123). A cut at k or above is judged a second time as with nDCG, since equal scores change what a top k holds, and there the same documents pass as well
+
+## D108 Document IDs that changed, registered
+- Date: 2026-12-31
+- Question: a new way to cut the documents gives the passages new IDs. The qrels then fit one of the two runs. The gate fails the candidate for that, or passes it where the qrels were made from the new passages
+- Decision: with `-metric`, a last line says that either one search is far worse or the document IDs changed, when one Recall is less than half of the other and less than a third of the candidate's top k is in the baseline's. The verdict stays, since a search in another language can differ as much and be better, and nothing would let it through. A run with no judged document in any top k is the error that it was
+- Why the line names two causes: the files do not tell them apart. On FiQA and SCIDOCS, where no ID changed, LSA finds less than half of what the best search finds, and the line comes in 33% and 14% of the draws below. A first form said that the IDs had changed, by a fifth in place of a third. It was made before the runs of these two were there, and would have been wrong in a quarter of the draws of FiQA
+- Known before: on chunks of the first 40 articles of SQuAD's training set (`scripts/gate-chunks.py`), over nine pairs of systems with 30, 100 and 300 questions, at k 10 and 20, the line came in 97200 of 97200 draws with other chunks, whether the IDs are numbers, hashes of the text or places, and in 2 of 16200 with the same chunks (`TestRecallIDs`, `results/gate-recall/ids-*.tsv`)
+- Measured on data that had no part in it, SQuAD's development set. Criterion 1: the line comes in at least 95% of the draws with other chunks, for each of the three kinds of IDs. Criterion 2: with the same chunks it comes in at most 1%. Reported for WANDS and ESCI, where no ID changed
+- If criterion 1 is missed docs/GATE.md says for which IDs. If criterion 2 is, it gives the rate
+- Result, counted once on 2026-12-31 by the code of c0ef086. Both criteria are met. With other chunks the line came in 32395 of 32400 draws where the IDs are numbers, 32400 of 32400 where they are hashes of the text and 32400 of 32400 where they are places, and with the same chunks in 5 of 16200. It came in 0 of 9000 on WANDS and 0 of 9000 on ESCI
+- Limit: chunks that change little, as from 800 characters to 820, keep many numbers, and the line may not come
+
+## D109 The rule on unjudged documents with Recall, registered
+- Date: 2026-12-31
+- What an unjudged document means for Recall: it is neither among those found nor among those that should be. If it is relevant in truth, both numbers are too low for the run that holds it, and the second is for the run that does not. So missing judgements count against a new search here too
+- Decision: the rule D2 of D100 stands with `-metric`, where the qrels judge at least four fifths of the baseline's top k. An unjudged document then counts as the share of the judged ones at its place that are relevant, among the found and among the relevant
+- Where the qrels list right passages alone, as most teams' do, D2 does not apply, and nothing in the files tells a passage with the same answer from a wrong one. docs/OWN-DATA.md therefore judges answers by their words
+- Measured by `TestRecallUnjudged` on the five datasets of D100, by its criteria 1 to 3, at 100 queries and k 10 and 20: with the baseline's top k judged, at most 2.5% of the draws of better candidates and 5% of those of equal ones fail in each dataset; with the qrels as they are, at least 90% of the draws of worse ones that failed without the rule still fail
+- If one is missed, the rule does not apply with `-metric`, and every failure stays
+- Result, counted first on 2026-12-31 by the code of 8ce8f18, and on the same draws again by that of de66add, with the size of D113, in `results/gate-recall/unjudged-*.tsv`. By the first size, in the files of 84540ed, the criteria were met too, and the lines of the qrels as they are had 2.7% for equal candidates and 33% and 47% for worse ones. All criteria are met, so the rule applies with `-metric`. The draws of 100 queries that fail without the rule and with it, in the dataset where the rule does worst. For worse candidates the second number is the share of these failures that stay:
+
+  | Qrels, k | Better | Equal | Worse | Random documents |
+  |---|---|---|---|---|
+  | the baseline's top k, 10 | 100%, 0.1% | 78%, 0.0% | 100%, 0.0% | 100%, 0.0% |
+  | the baseline's top k, 20 | 31%, 0.0% | 67%, 0.0% | 100%, 0.0% | 100%, 0.0% |
+  | as they are, 10 | 0.1%, 0.1% | 2.5%, 2.5% | 16%, 100% | 100%, 100% |
+  | as they are, 20 | 0.1%, 0.1% | 2.6%, 2.6% | 33%, 100% | 100%, 100% |
+
+- What it costs is what it costs for nDCG (D100): where the baseline's top k alone is judged, a worse candidate and a broken search get `cannot tell` too, until the list is judged
+- With D116 of gate-v0.6.0, taken in on 2026-12-31: `cannot tell` with Recall also asks for the documents that nobody has judged before it asks for more queries, where the qrels judge as much. D116 was counted with nDCG@10 alone, and nobody has counted it with Recall. No verdict changes by it
+
+## D110 How often each verdict comes with Recall, registered
+- Date: 2026-12-31
+- Data that had no part in the rule of D105: NQ, the 3,452 queries and eight systems of `results/rerank/perquery`; WANDS and ESCI with the six systems of D096 and D098. NQ's nDCG@10 is known, and that of WANDS and ESCI. Nobody has looked at their Recall
+- Queries by the number of their relevant documents, those of a grade above 0: one, two to five, more than five. A set is measured for a group of which it has 100 queries or more
+- Candidates, made from the systems so that the true change is known. `worse`: each query takes the results of a system whose Recall is at least 5% lower with the probability that makes the loss exactly 5%, and else the baseline's. `better`: the same with one that is at least 5% higher. `equal`: two systems change places for a query with probability 1/2. `few`: the same for a part of the queries, chosen so that the Recall of 4% of them changes, half of them up, and else the baseline's results. That is a small change of the search which is no better and no worse. `lost`: a query loses all its relevant documents with probability 5%. `holes`: each relevant document is gone with probability 5%, as from an index that lacks a part of the corpus. All ordered pairs and all systems count
+- Draws: 1,000 with replacement of 30, 50, 100, 300 and 1,000 queries for each candidate, at k 10, 20 and 100, from fixed seeds, by `TestRecallRates`
+- Criterion 1, a candidate that is 5% worse, of the three kinds together, in each group: at most 2.5% of the draws pass over the five numbers of queries, and at most 4% at each of them. The numbers of lost documents are whole, so the rate jumps from one number of queries to the next: by the exact chances, a candidate that only loses passes in up to 5.7% at 100 queries and a Recall of 0.9
+- Criterion 2, one that is 5% better: in each group at least half of the draws of 100 queries pass, the number that docs/GATE.md asks for, and at least four fifths of those of 300. It is a line for what the gate is worth to its user. On FiQA, whose Recall is low, the rule missed it: 5% of a Recall of 0.3 is 1.5 queries in 100
+- Criterion 3: at most 5% of the draws of equal candidates and 1% of those of better ones fail, in each group at each number of queries
+- Criterion 3 amended 2026-12-31, after the second count of the data of D105 and before any on the data of this entry: the 1% holds for the better candidates with which no smaller share of the queries has a relevant document in the top k, by all queries of the group. The others find more on average and leave more queries with nothing, which is what the rule of D105 on lost queries is for. On NFCorpus they are 10 of 33, and 12% of their draws of 300 queries and 36% of those of 1,000 fail, against 0.1% and 0.0% of the 23 others. They are reported apart
+- Criterion 4, a good candidate that is stopped: of the draws of `few`, at most 2.5% fail, in each group at each number of queries. This is what a small team meets most. How many of them pass and how many get `cannot tell` is reported, and docs/GATE.md says from about how many queries on most of them pass
+- What follows: the rule stays. A criterion that is missed stands in docs/GATE.md with its rate, and if criterion 2 is missed the page asks for as many queries as meet it
+- Reported without a threshold: the same draws by nDCG's rule, and the highest rate of a single candidate that is 5% worse
+- Amended 2026-12-31, before anything was counted on the data of this entry: the draws take a query for which a system found nothing as one with that answer, not as one that was not run (D112); `few`, criterion 4 and the draws of 30 queries are new. The data of D105 was counted again for it
+- Result, counted first on 2026-12-31 by the code of c0ef086, after that commit was pushed, and on the same draws again by that of de66add, with the size of D113, which NQ and ESCI helped to choose, in `results/gate-recall/nq.tsv`, `wands.tsv` and `esci.tsv`. NQ has 2,786 queries with one relevant document and 666 with two to five, ESCI 133, 654 and 21,671 with more, and WANDS 472 with more. The Recall of the systems lies between 0.35 and 0.95 with one relevant document, 0.35 and 0.91 with two to five, and 0.06 and 0.65 with more
+- Result, criteria: 1, 3 and 4 are met in each group at each number of queries. Criterion 2 is missed once, with more than five relevant documents and 100 queries: 43% of the draws of a candidate that is 5% better pass, where a half was the least. With 300 queries 95% do, so docs/GATE.md asks for 300 there
+- Result, the shares that pass, cannot tell and fail:
+
+  | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|---|
+  | one | 5% worse | 0.0%, 100%, 0.2% | 0.2%, 98%, 1.7% | 2.2%, 82%, 16% | 2.5%, 22%, 75% | 0.5%, 3.3%, 96% |
+  | one | as good, two systems mixed | 1.6%, 98%, 0.3% | 5.0%, 94%, 0.7% | 19%, 80%, 1.5% | 41%, 57%, 2.0% | 76%, 21%, 2.3% |
+  | one | as good, 4% of the queries change | 0.1%, 100%, 0.0% | 4.9%, 95%, 0.0% | 30%, 70%, 0.2% | 74%, 25%, 1.5% | 96%, 2.3%, 2.2% |
+  | one | 5% better | 2.4%, 98%, 0.0% | 22%, 78%, 0.0% | 69%, 31%, 0.0% | 94%, 5.5%, 0.0% | 100%, 0.2%, 0.0% |
+  | two to five | 5% worse | 0.0%, 100%, 0.3% | 0.1%, 97%, 2.6% | 0.9%, 72%, 27% | 1.1%, 7.1%, 92% | 0.2%, 0.4%, 99% |
+  | two to five | as good, two systems mixed | 1.3%, 98%, 0.5% | 4.3%, 95%, 1.1% | 20%, 78%, 2.0% | 49%, 48%, 2.9% | 86%, 10%, 3.4% |
+  | two to five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 1.6%, 98%, 0.0% | 40%, 60%, 0.0% | 97%, 2.4%, 0.7% | 98%, 0.0%, 2.4% |
+  | two to five | 5% better | 1.9%, 98%, 0.0% | 24%, 76%, 0.0% | 78%, 22%, 0.1% | 99%, 1.3%, 0.0% | 100%, 0.0%, 0.0% |
+  | more than five | 5% worse | 0.0%, 100%, 0.1% | 0.0%, 99%, 1.2% | 0.1%, 83%, 17% | 0.2%, 25%, 75% | 0.1%, 0.2%, 100% |
+  | more than five | as good, two systems mixed | 0.1%, 100%, 0.0% | 0.7%, 99%, 0.2% | 7.4%, 92%, 0.5% | 45%, 53%, 1.5% | 93%, 4.2%, 2.5% |
+  | more than five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 0.0%, 100%, 0.0% | 12%, 88%, 0.0% | 67%, 33%, 0.0% | 100%, 0.0%, 0.2% |
+  | more than five | 5% better | 0.3%, 100%, 0.0% | 7.8%, 92%, 0.0% | 43%, 57%, 0.0% | 95%, 5.0%, 0.3% | 99%, 0.0%, 1.0% |
+
+- By the size that D105 had first, in the files of 84540ed, criterion 2 was met and criterion 4 missed once, with two to five relevant documents and 1,000 queries, where 2.6% of the draws of a candidate that is as good failed and 2.5% was the most. A second reader found what that size lets through (D113). The rows with one relevant document were the same, and the others these:
+
+  | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|---|
+  | two to five | 5% worse | 0.0%, 100%, 0.4% | 0.1%, 96%, 3.4% | 1.5%, 67%, 32% | 1.2%, 6.4%, 92% | 0.2%, 0.4%, 99% |
+  | two to five | as good, two systems mixed | 2.1%, 97%, 0.6% | 5.7%, 93%, 1.3% | 22%, 76%, 2.2% | 50%, 47%, 3.0% | 86%, 10%, 3.4% |
+  | two to five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 3.5%, 97%, 0.0% | 54%, 46%, 0.1% | 98%, 1.5%, 0.9% | 97%, 0.0%, 2.6% |
+  | two to five | 5% better | 4.2%, 96%, 0.0% | 35%, 65%, 0.0% | 83%, 17%, 0.1% | 99%, 1.2%, 0.0% | 100%, 0.0%, 0.0% |
+  | more than five | 5% worse | 0.0%, 100%, 0.2% | 0.0%, 98%, 2.1% | 0.8%, 64%, 36% | 0.6%, 5.5%, 94% | 0.1%, 0.0%, 100% |
+  | more than five | as good, two systems mixed | 0.9%, 99%, 0.1% | 4.0%, 96%, 0.4% | 21%, 78%, 1.0% | 69%, 29%, 2.3% | 94%, 2.2%, 3.4% |
+  | more than five | as good, 4% of the queries change | 0.0%, 100%, 0.0% | 0.1%, 100%, 0.0% | 56%, 44%, 0.0% | 100%, 0.2%, 0.0% | 99%, 0.0%, 0.5% |
+  | more than five | 5% better | 4.0%, 96%, 0.0% | 30%, 70%, 0.0% | 81%, 19%, 0.0% | 100%, 0.2%, 0.3% | 99%, 0.0%, 1.0% |
+
+- Added on 2026-12-31, after the results, when a second reader held the counts to the command. The counts of this entry leave out the rule of D105 that a candidate passes whose top k holds the same documents for every query, so they are those of a candidate that brings some other document to each query. The same draws were judged with that rule too, where a query whose Recall does not change keeps its documents, in the column `kept_passed`. The criteria and the results above stay as they are. With it criterion 1 is missed with 30 queries in each group, and in the first two with 50 and over all five numbers. These candidates that are 5% worse pass, with 30, 50, 100, 300 and 1,000 queries:
+  - one: 25%, 12%, 3.9%, 2.5% and 0.5%, and 8.9% together
+  - two to five: 12%, 4.3%, 1.2%, 1.1% and 0.2%, and 3.8% together
+  - more than five: 7.2%, 2.8%, 0.3%, 0.2% and 0.1%, and 2.1% together
+- The other criteria come out as above with it, since it only turns `cannot tell` into a pass. docs/GATE.md has the table of the counts with the rule, and names those without it for one relevant document
+- Reported, the highest rate at which a single candidate that is 5% worse passes: 5.8% in the group one, 4.9% in the group two to five and 1.9% in the group more than five
+- Reported, the better candidates that criterion 3 leaves out, all of them with more than five relevant documents a query:
+  - more than five, 30 queries: 0.0% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
+  - more than five, 50 queries: 0.1% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
+  - more than five, 100 queries: 0.2% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.0% of those of the 43 others
+  - more than five, 300 queries: 1.9% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.1% of those of the 43 others
+  - more than five, 1000 queries: 11% of the draws of the 4 better candidates that leave more queries with nothing fail, and 0.1% of those of the 43 others
+- Reported, the same draws by nDCG's rule on the same numbers. It passes a candidate that is 5% worse in 14% to 27% of the draws of 30 queries and in 6% to 7% of those of 100:
+
+  | Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|---|
+  | one | 5% worse | 27%, 70%, 3.4% | 14%, 75%, 12% | 7.1%, 55%, 38% | 2.8%, 16%, 81% | 0.5%, 3.2%, 96% |
+  | one | as good, two systems mixed | 19%, 79%, 1.8% | 18%, 80%, 2.0% | 23%, 75%, 2.2% | 42%, 55%, 2.3% | 77%, 21%, 2.4% |
+  | one | as good, 4% of the queries change | 44%, 56%, 0.2% | 35%, 64%, 0.7% | 44%, 54%, 2.0% | 77%, 21%, 2.2% | 96%, 2.0%, 2.4% |
+  | one | 5% better | 55%, 45%, 0.1% | 65%, 35%, 0.1% | 78%, 22%, 0.1% | 95%, 4.9%, 0.0% | 100%, 0.2%, 0.0% |
+  | two to five | 5% worse | 16%, 75%, 9.4% | 11%, 63%, 26% | 6.4%, 34%, 60% | 1.2%, 6.1%, 93% | 0.2%, 0.4%, 99% |
+  | two to five | as good, two systems mixed | 16%, 82%, 2.1% | 19%, 78%, 2.4% | 27%, 70%, 2.7% | 52%, 45%, 2.9% | 87%, 10%, 3.1% |
+  | two to five | as good, 4% of the queries change | 57%, 42%, 0.1% | 66%, 33%, 0.4% | 81%, 17%, 1.4% | 97%, 0.7%, 2.4% | 97%, 0.0%, 2.9% |
+  | two to five | 5% better | 61%, 39%, 0.1% | 75%, 25%, 0.1% | 89%, 11%, 0.1% | 99%, 1.1%, 0.0% | 100%, 0.0%, 0.0% |
+  | more than five | 5% worse | 14%, 51%, 35% | 9.6%, 47%, 44% | 6.2%, 31%, 63% | 0.9%, 4.7%, 94% | 0.1%, 0.0%, 100% |
+  | more than five | as good, two systems mixed | 19%, 79%, 2.1% | 26%, 72%, 2.3% | 40%, 58%, 2.4% | 72%, 25%, 2.5% | 95%, 2.1%, 3.0% |
+  | more than five | as good, 4% of the queries change | 88%, 12%, 0.0% | 92%, 8.2%, 0.1% | 97%, 2.9%, 0.5% | 98%, 0.0%, 1.7% | 98%, 0.0%, 2.2% |
+  | more than five | 5% better | 60%, 40%, 0.1% | 74%, 26%, 0.1% | 91%, 9.2%, 0.0% | 100%, 0.1%, 0.0% | 100%, 0.0%, 0.0% |
+- Not taken: MS MARCO, whose terms allow research that is not commercial alone, and HotpotQA, whose 5.2 million passages take hours to encode
+
+## D111 Twelve small collections as teams have them, registered
+- Date: 2026-12-31
+- Data: the 48 articles of SQuAD's development set (CC BY-SA 4.0), cut into passages of 400 characters, of 400 that share 100 with the next, and of 800, by `scripts/gate-chunks.py`, with BM25, all-MiniLM-L6-v2 and their fusion as searches. Its questions were written by people who read one paragraph, as those of a team are. Nothing of the rule was made on it
+- The collections, each the questions of one article, drawn at random from a fixed seed: Normans and Packet switching with 30, Oxygen and Pharmacy with 50, Kenya with 75, Geology, Warsaw and Steam engine with 100, Huguenot with 150, European Union law with 200, Rhine with 250, Doctor Who with 300. All questions of the article give the truth
+- The cases, each run by the command on each collection (`TestRecallCases`): the same search again; one question lost and another found; embeddings added to words, in place of them, and words alone in place of both or of embeddings; an index that lacks 5% and 20% of the passages; passages that overlap; longer passages with IDs by number, with IDs from the text, with qrels of the new passages, and with answers judged as docs/OWN-DATA.md says; a run cut at 5; a limit on the score that leaves most questions fewer than 10 passages; questions without an answer; passage and article both judged; another order of the first 100 passages; right passages lost from places 6 to 10 while the others rise to the first; names lost while all others are found, with `-groups`; one question of `-must` lost
+- Line 1: of the cases in which no ID changed and whose true loss is above 5% of the baseline's Recall, at most 1 in 40 passes
+- Line 2: of those without a true loss, outside the cases of a broken group, a lost question of `-must` and a run that was cut, at most 1 in 20 fails
+- Line 3: the run cut at 5 is an error, and the limit on the score, the questions without an answer and the lost question of `-must` are named, in every collection
+- Line 4: other passages are named, by the line of D108 or by the error for a run without a judged document, in at least 90% of the 36 runs with other IDs, and in none of the others
+- Line 5: the same search again passes in every collection
+- Amended 2026-12-31, before any case was run on this data: the case of one question lost and another found is new, the limit on the score leaves most questions short in place of half, and the same search passes with 30 questions too (D105)
+- Result, run once on 2026-12-31 by the code of c0ef086, in `results/gate-recall/cases.tsv`. All five lines are met. In line 1, 1 of the 68 runs with a true loss above 5% pass, and 0 of the 92 without a true loss fail, line 2. In line 4 other passages are named in 36 of 36 runs, and in 0 of the others. The one that passes is Packet switching with 30 questions, where the right passages of places 6 to 10 are lost. The article loses 5.5% by it, and the 30 questions drawn hold the same documents as before
+- Result, how many of the twelve collections pass, cannot tell, fail and are an error, with `-metric` and by nDCG@10 without it:
+
+  | Case | With `-metric` | nDCG@10 |
+  |---|---|---|
+  | the same search again | 12, 0, 0, 0 | 12, 0, 0, 0 |
+  | one question lost, another found | 7, 5, 0, 0 | 7, 5, 0, 0 |
+  | embeddings added to words | 2, 9, 1, 0 | 1, 6, 5, 0 |
+  | embeddings in place of words | 0, 6, 6, 0 | 0, 5, 7, 0 |
+  | words alone in place of both | 2, 9, 1, 0 | 6, 5, 1, 0 |
+  | words in place of embeddings | 7, 5, 0, 0 | 8, 4, 0, 0 |
+  | 5% of the passages missing | 2, 8, 2, 0 | 2, 7, 3, 0 |
+  | 20% of the passages missing | 0, 3, 9, 0 | 0, 1, 11, 0 |
+  | passages that overlap | 10, 2, 0, 0 | 11, 1, 0, 0 |
+  | longer passages, IDs by number | 0, 0, 12, 0 | 0, 0, 12, 0 |
+  | longer passages, IDs from the text | 0, 0, 0, 12 | 0, 0, 0, 12 |
+  | longer passages, the new ones judged | 0, 0, 0, 12 | 0, 0, 0, 12 |
+  | longer passages, answers judged | 3, 8, 1, 0 | 0, 7, 5, 0 |
+  | a run cut at 5 | 0, 0, 0, 12 | 6, 0, 6, 0 |
+  | a limit on the score | 0, 8, 4, 0 | 5, 1, 6, 0 |
+  | questions without an answer | 2, 10, 0, 0 | 1, 8, 3, 0 |
+  | passage and article both judged | 3, 9, 0, 0 | 1, 7, 4, 0 |
+  | another order of the first 100 | 12, 0, 0, 0 | 0, 0, 2, 10 |
+  | places 6 to 10 lost, the others first | 2, 5, 5, 0 | 12, 0, 0, 0 |
+  | names lost, the others found | 0, 1, 11, 0 | 0, 1, 11, 0 |
+  | a question of -must lost | 0, 0, 12, 0 | 0, 0, 12, 0 |
+
+- Counted again by the code of de66add, with the size of D113: `cases.tsv` is the same, byte for byte, and so is the count of D108 on the same questions, `ids-squad-dev.tsv`
+- What follows: the case that Recall is for shows the difference. Where the right passages of places 6 to 10 are lost and all others rise to the first, nDCG@10 passes the candidate in all twelve collections, and Recall@10 in 2. Most changes of a search that moves many passages end with `cannot tell` at these sizes, which docs/GATE.md says
+- Reported: every verdict beside that of nDCG@10
+
+## D112 A query for which the search found nothing scores 0, and only one that was not run fails a candidate, registered
+- Date: 2026-12-31
+- Decision: for nDCG and for Recall alike, a query with an empty answer in the candidate's run, `"q7": {}` in JSON or the line `q7 Q0 none 1 0 none` in a TREC file, scores 0 like one whose results are not relevant. The interval and the large drops judge it, however many there are. Rule 4 fails a candidate only for a query that its run does not hold. This ends D087's reading of that line for a candidate, and the default verdict of nDCG changes with it
+- Decision, what the gate says: the line of the verdict names how many queries the candidate answered with nothing that scored above 0 in the serving run, and the first five. The failure for queries that the run lacks says to run them again if they were left out or the search failed, and which line to write where it ran and found nothing. An engine's TREC export has no line for such a query, so only its team can tell the two apart
+- Rationale: to a user the right document is missing either way, among ten others or among none. By the old rule a single empty answer failed a candidate, and the more queries a team judged, the more good candidates failed. In the first count of D110's candidates on NFCorpus (899f282), two systems that are equal by construction, mixed query by query, failed in 55% of the draws of 1,000 queries with Recall, since TF-IDF and LSA find nothing for 25 of its 323 queries. docs/GATE.md said the same of ESCI for nDCG: 15% to 20% of the draws of 300 queries failed for BM25 against the vector search, over which it gains 14% to 15%
+- What is given up: D087 caught a candidate that found nothing for 5% of SciFact's queries in 68% of the draws of 50 queries. The sign test and the interval have to find that now, and with few queries they say `cannot tell`. `-must` still stops a single one that it lists, and `-max-drops 0` one that scored 0.5 or more
+- Counted again for it: `TestVerdictRates` on WANDS, ESCI and the repository's runs, and `TestSeasonRates`, all with their draws as before. In them a system that found nothing now has the score 0 and no more
+- Criterion 1: on each of the three, at each number of queries, at most 2.5% of the draws of the candidates that lose more than 5% pass, D096's line for WANDS. Criterion 2: the second comparison of D097 still keeps back at least a quarter of the loss that ships at 100 queries, D093's line. If one is missed, nDCG keeps its old rule, and the project's owner is asked
+- Known before: D096, D097 and D093 were first counted without the rule on missing results, so the files of the repository's runs and of the seasons should come out as they were in c5d2829, and WANDS as it is. ESCI has not been counted so
+- Result, counted on 2026-12-31 by the code of 8ce8f18. Both criteria are met, so nDCG takes the rule. The files of the repository's runs, `own.tsv`, and of the slides, `slides.tsv` and `even.tsv`, are those of c5d2829 byte for byte, `wands.tsv` is as it was, and the seasons without a change have D093's counts. The files with the old rule are in 136cd23
+- Result, criterion 1: the draws of the candidates that lose more than 5% and pass, by the old rule and by the new one:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | WANDS, 8 pairs | 2.0%, 2.0% | 1.4%, 1.4% | 1.0%, 1.0% | 0.6%, 0.6% |
+  | ESCI, 7 pairs | 0.9%, 0.8% | 0.5%, 0.7% | 0.6%, 0.6% | 0.3%, 0.4% |
+  | The six datasets, 119 pairs | 1.1%, 1.2% | 0.6%, 0.6% | 0.3%, 0.3% | 0.1%, 0.1% |
+
+- Result, the candidates that gain more than 5% and fail, by the old rule and by the new one. This is what the change is for:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | WANDS, 8 pairs | 0.1%, 0.1% | 0.0%, 0.0% | 0.0%, 0.0% | 0.0%, 0.0% |
+  | ESCI, 7 pairs | 0.8%, 0.1% | 1.4%, 0.0% | 2.3%, 0.0% | 7.4%, 0.0% |
+  | The six datasets, 120 pairs | 0.1%, 0.1% | 0.0%, 0.0% | 0.0%, 0.0% | 0.1%, 0.1% |
+
+- Result, the three verdicts over all pairs, in place of D098's line and as in D096's first table:
+
+  | Data | 25 queries | 50 queries | 100 queries | 300 queries |
+  |---|---|---|---|---|
+  | ESCI, 30 pairs | 19%, 74%, 7.9% | 28%, 60%, 12% | 40%, 42%, 18% | 56%, 17%, 27% |
+
+- Result, the seasons in which nothing changes, with a failure of 3,000, in D093 and now. By the old rule they were 658, 786, 945 and 1,107 without groups, and 679, 917, 1,192 and 1,439 with four:
+
+  | Judged queries | Without groups | With four groups |
+  |---|---|---|
+  | 25 | 625, 625 | 646, 646 |
+  | 50 | 742, 742 | 875, 875 |
+  | 100 | 864, 864 | 1,119, 1,119 |
+  | 300 | 904, 904 | 1,267, 1,267 |
+
+- Result, criterion 2: at 100 queries the second comparison keeps back 39% and 61% of the loss that ships without it, as before. Where each query changes once, the loss that ships, and the releases that change nothing and ship, are those of D097 but for its last line:
+
+  | Judged queries | Loss that ships against the last run, and against the first too | Releases that change nothing and ship |
+  |---|---|---|
+  | 300 | 0.0282 (65.3%), 0.0159 (36.9%) | 96%, 86% |
+
+- Result, what the new rule lets through, counted after a second reader asked for it (`TestEmptyAnswers`, `results/gate-verdicts/empty.tsv`): searches that failed and that an export writes as empty. docs/GATE.md has the table, and CHANGELOG.md says in its first lines to end with an error there. The gate cannot see the difference in a file, and a rule that fails a candidate for one empty answer stops good ones, as above
+- The second table of docs/GATE.md on judging again has 1.7%, 2.7% and 5.0% for ESCI, where 2.2%, 3.2% and 5.1% stood. The sentence on the number of `cannot tell` in the section of gate-v0.5.0 of CHANGELOG.md is of the rule of that version, and no test holds it to the new files
+
+## D113 The interval of Recall where the queries differ in how many relevant documents they have, registered
+- Date: 2026-12-31
+- Known: a second reader found that the rule of D105 lets worse candidates through where a few queries have one relevant document and find it, the others have many and find a small part, and the loss falls on the first. Of NFCorpus's hybrid search at k 20 half of the queries with one relevant document lost it, and the command passed 12.3% of 400 draws of 150 queries. They found the same on SCIDOCS, where queries that find nearly all lose it, and on mixes of NQ and ESCI. D110 counted queries with one, two to five and more relevant documents apart, and a loss that falls on all alike, so it did not see this
+- Why: the two further queries of D105 have the size s of the baseline's Recall averaged over its found documents. In such data s is 0.3 to 0.5, and a query that loses its one document loses 1. With n queries and an average Recall r, a draw that shows no loss passes from about n = 56 s/r on. A loss of the share T, by queries that lose l each, shows in none of so many with the chance exp(-56 T s/l). With s = l, as where every query has one relevant document, that is 6.1% for T = 5%, and with s = l/2 it is 25%
+- Where it happens: in sets in which some queries find all that they have and others a small part. Of the queries with a relevant document, those with one are 7% on NFCorpus, 34% on FiQA, 77% on Quora, 81% on NQ, 92% on SciFact, 100% on ArguAna, 4% on DBpedia-Entity, 1% on ESCI and none or nearly none on SCIDOCS and WANDS. A list of questions with answers as docs/OWN-DATA.md makes it has one for each, and there nothing is wrong. Judgements that a team collects over time, or from clicks, are often mixed
+- The change: the two further queries have the size of the highest Recall that the baseline has for a query of the draw, the most that one query can lose. Where queries with one relevant document were answered it is 1, so data with one for each query gets the verdicts that it gets now. It takes fewer lines than the present size
+- Tried beside it, on data that the second reader and this entry have read, and not taken: the largest change that a query shows, which is small in just the draws that do not show the loss; the highest Recall such that the queries that reach it hold 5% of all that is found, the second reader's, which costs a little less and passed more than line 2 allows on ESCI at k 10, where the queries with a Recall of 0.8 or more hold about that much; and the present size over the queries with at most so many relevant documents, the highest of these, which holds, costs nearly as much and needs the number of relevant documents of each query in every summary
+- The lines are for a single candidate, made so that its loss is exact, at one number of queries. Line 1: with a loss of 6% no more than 4% of the draws pass. Line 2: with a loss of 5%, the edge of what is accepted, no more than 7%
+- Why these: where every query has one relevant document and the candidate only loses, the exact chance is the sum over x lost queries, binomial with n and p = T r, of those x with which the interval of n queries and two more stays above -0.05 r and the sign test does not fail. Over n from 40/r to 120/r and r from 0.3 to 1, its highest value is 6.5% for T = 5% and 3.4% for T = 6% (`TestLinesOfOneCandidate`). That rule stays, so no line below these can be held everywhere. The lines are these values and three standard errors of 20,000 draws, 0.5% and 0.4%, as whole percents
+- The ways to lose, each of which takes every relevant document from a query, with the probability that makes the loss exact: queries with one relevant document (`one`), the others (`others`), those that found 80% or more (`highest`), and any (`any`). Other ways are counted without a line: each relevant document of any query gone (`holes`); queries with one lose 3% more, which the others gain (`offset`); and queries with one lose 2% more, while others with one that found nothing find it (`swap`)
+- The draws: 1,000 of 50, 100, 150, 300 and 1,000 queries, and of the least number at which a candidate passes that changes no Recall, near which the chance is highest. A candidate above its line there is drawn 20,000 times anew, and these decide, since among hundreds some are above it by chance. The table holds both counts
+- The data for the choice, `results/gate-recall/mixes-made.tsv`: NFCorpus, SCIDOCS, FiQA, ESCI and NQ as they are, and mixes with 1%, 3%, 10%, 30%, 50%, 70% and 90% queries with one relevant document, of NQ with ESCI's of six or more, of FiQA with NFCorpus's of six or more, and of ArguAna with SCIDOCS's
+- The data for the lines, `mixes-held.tsv`, counted once: WANDS, Quora and DBpedia-Entity of BEIR as they are, with BM25 by `bin/bm25 -k 100` and for WANDS the hybrid search and the BM25 of titles of D096; and the same seven mixes of Quora's queries with one relevant document with DBpedia-Entity's of six or more, with WANDS's of six or more and with Quora's others
+- Why these sets: nobody has read the Recall@k of a query of DBpedia-Entity or Quora here, or counted a candidate on them. Of Quora this study has read nDCG@10 and how many of the exact nearest neighbours an index finds. By their judgements alone, Quora has 7,694 of 10,000 queries with one relevant document and others with up to 75, and of the 400 of DBpedia-Entity 4% have one, 22% two to five, 30% six to twenty and 44% more, up to 1,398, so that the few and the many stand side by side. The zip of DBpedia-Entity is BEIR's, of the host of `scripts/data.sh`, with the SHA-256 e4c13080b5399a19e02b04c908c485f8997ac9e265a06ef5f9f28c3f1134c472. HotpotQA has two for each, TREC-COVID and Touché-2020 have none with few, FEVER is close to Quora with 5.4 million documents, and Climate-FEVER has no more than five. WANDS has been counted by D110, and the second reader has not read it
+- After it D108 to D111 and the counts of D105 are run again with the new rule, and their criteria stay as they are. The counts by the present rule are in 84540ed, and the entries keep them
+- What it costs is counted and shown: how many candidates that are 5% better, and that are as good, still pass with 100 and with 300 queries, by the groups of D110 and on the sets of this entry, and from how many queries on a candidate passes that changes no Recall. On these sets a better one finds one more document for some of the queries that lack any (`better`), and one that is as good loses 1% of the Recall by queries that lose all and gains 1% so (`even`)
+- If a line is missed, it is published as missed, and the rule is not changed again on these data
+- Not solved by any size, also from the second reader, and said in docs/GATE.md: several wordings of one question, which are lost together; and a passage that stands under two IDs, both judged relevant, of which one run returns both
+- Result for the choice, counted on 2026-12-31 by the code of cfb85ac. On the data for the choice 0 of the 1804 cases with a loss of 5% are above the line, the highest with 5.9%, and 0 of the 1774 with a loss of 6%, the highest with 3.1%. By the size that D105 had first, 134 of 1,808 and 123 of 1,778 are, the highest with 34% and 29%, in the file of e183904. The ways without a line pass in up to 5.5% of the draws, and by the first size in 24%
+- Result for the lines, counted once on 2026-12-31 by the code of 7567113, after that commit was pushed. Line 2 is met and line 1 is missed. On the data for the lines 0 of the 1638 cases with a loss of 5% are above the line, the highest with 6.2%, and 2 of the 1632 with a loss of 6%, the highest with 5.8%
+- Result, the case that is missed: in the mix of 1% of Quora's queries with one relevant document and 99% of DBpedia-Entity's with six or more, those few hold 6% of all that is found at k 10, and the candidate loses nearly each of them. Of the draws of 300 queries 6.4% hold none that was answered, and they show no loss. The two cases are this one, since the ways `one` and `highest` take the same queries there. No size taken from the draw can see queries that it does not hold. The rule stays as it is, and docs/GATE.md says so
+- Added on 2026-12-31, after the results, when a second reader held the counts to the command. These counts leave out the rule of D105 that a candidate passes whose top k holds the same documents for every query, so they are those of a candidate that brings some other document to each query, as a new model does. A change that touches few queries leaves the documents of the others, and a draw that holds none of the few passes by that rule. The same 1,000 draws of each case were judged so too, in the column `kept_passed`. The lines, the counts above and the rule stay as they are. On the data for the choice 426 of the 1804 cases with a loss of 5% are then above the line, the highest with 73%, and 428 of the 1774 with a loss of 6%, the highest with 69%. On the data for the lines 324 of the 1638 cases with a loss of 5% are then above the line, the highest with 84%, and 335 of the 1632 with a loss of 6%, the highest with 81%. These are the cases above the line and the highest, by the queries of a draw:
+
+  | Data | 50 queries | 100 queries | 150 queries | 300 queries | 1,000 queries |
+  |---|---|---|---|---|---|
+  | for the choice, a loss of 5% | 267 of 302, 73% | 85 of 302, 52% | 51 of 302, 39% | 11 of 302, 14% | 0 of 302, 4.9% |
+  | for the choice, a loss of 6% | 265 of 297, 69% | 84 of 297, 44% | 48 of 297, 33% | 11 of 297, 9.7% | 0 of 297, 1.4% |
+  | for the lines, a loss of 5% | 229 of 273, 84% | 48 of 273, 69% | 29 of 273, 60% | 14 of 273, 36% | 0 of 273, 5.0% |
+  | for the lines, a loss of 6% | 231 of 272, 81% | 50 of 272, 67% | 28 of 272, 54% | 14 of 272, 27% | 0 of 272, 2.0% |
+- The highest are mixes in which 1% of the queries hold the whole loss, and most small draws hold none of these. nDCG's rule passes such a draw too, from 6 queries on, since the interval of no change is a point. The gate says in its last line that the documents are the same, and docs/GATE.md says how often a worse candidate gets through so
+- Result, what it costs, on the searches as they are. The first number of a cell is by the size that D105 had first, and the last by the one taken:
+
+  | Search, k | Recall | Queries from which on no change passes | As good, 100 queries | As good, 300 queries | 5% better, 100 queries | 5% better, 300 queries |
+  |---|---|---|---|---|---|---|
+  | nfcorpus.hybrid, 10 | 0.17 | 172, 332 | 0.1%, 0.0% | 80%, 23% | 21%, 0.4% | 100%, 100% |
+  | nfcorpus.hybrid, 20 | 0.21 | 140, 263 | 2.0%, 0.0% | 85%, 56% | 61%, 2.3% | 100%, 100% |
+  | nfcorpus.bm25, 10 | 0.14 | 193, 383 | 0.0%, 0.0% | 78%, 7.3% | 12%, 0.3% | 100%, 93% |
+  | nfcorpus.bm25, 20 | 0.17 | 167, 317 | 0.2%, 0.0% | 80%, 30% | 27%, 0.3% | 100%, 100% |
+  | scidocs.hybrid, 10 | 0.21 | 121, 265 | 17%, 0.0% | 92%, 62% | 96%, 11% | 100%, 100% |
+  | scidocs.hybrid, 20 | 0.28 | 102, 195 | 48%, 0.2% | 96%, 87% | 100%, 41% | 100%, 100% |
+  | fiqa.hybrid, 10 | 0.40 | 110, 139 | 26%, 4.8% | 94%, 92% | 95%, 71% | 100%, 100% |
+  | fiqa.hybrid, 20 | 0.48 | 93, 115 | 53%, 20% | 97%, 96% | 100%, 96% | 100%, 100% |
+  | esci.hybrid, 10 | 0.27 | 90, 203 | 62%, 0.1% | 97%, 88% | 100%, 48% | 100%, 100% |
+  | esci.hybrid, 20 | 0.40 | 83, 140 | 65%, 2.0% | 98%, 96% | 100%, 100% | 100%, 100% |
+  | nq.hybrid, 10 | 0.70 | 77, 79 | 57%, 56% | 99%, 99% | 100%, 100% | 100%, 100% |
+  | nq.hybrid, 20 | 0.81 | 67, 68 | 67%, 66% | 100%, 100% | 100%, 100% | 100%, 100% |
+  | quora.bm25, 10 | 0.89 | 62 | 76% | 98% | 100% | 100% |
+  | quora.bm25, 20 | 0.93 | 60 | 76% | 99% | 100% | 100% |
+  | dbpedia-entity.bm25, 10 | 0.20 | 273 | 0.0% | 59% | 2.0% | 100% |
+  | dbpedia-entity.bm25, 20 | 0.28 | 195 | 0.0% | 86% | 27% | 100% |
+  | wands.hybrid, 10 | 0.06 | 512 | 0.0% | 1.5% | 0.1% | 54% |
+  | wands.hybrid, 20 | 0.12 | 387 | 0.0% | 7.7% | 0.8% | 99% |
+  | wands.title, 10 | 0.06 | 587 | 0.0% | 0.6% | 0.0% | 28% |
+  | wands.title, 20 | 0.12 | 406 | 0.0% | 5.0% | 0.4% | 96% |
+
+- How many queries to judge, added with the counts above: a candidate that brings other documents and changes no Recall passes from about 56 divided by the Recall on, by `TestQueriesToJudge` in `results/gate-recall/enough.tsv`, on the ten searches of this entry and on FiQA's LSA, with which it passes least often. At that number about 49% of the draws pass or more, with a quarter more about 99%, and with 70 divided by the Recall about 99%, so docs/GATE.md says to judge that many and 100 at least. On WANDS at k 10 and 20 no query finds all that it has, and fewer do
+
 ## D114 An `_msearch` that missed a shard that was not assigned
 - Date: 2026-12-31
 - Known: a reader tried the release with OpenSearch 2.19.3 and an index of two shards, one of them not assigned. Every answer had `"_shards":{"total":2,"successful":1,"skipped":0,"failed":0}` and `timed_out` false, and the gate took it as whole. With a serving run recorded so, a candidate that is 5.9% worse passed. The reader's files are not in this repository
@@ -1353,6 +1661,46 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: the line asks for `.to_judge == [] and .more_queries > 0`. Of the verdicts `cannot tell`, it lets through the one where more queries may pass the candidate. It stops where documents are left to judge, where the mean change itself loses more than is accepted, and with fewer than 6 queries, for all of which `more_queries` is 0
 - Decision, docs/GATE.md says what to do with such a candidate: to treat it as a failure, or to release it knowing the loss with a larger `-max-loss` for that release alone. The page still says that a loss raised after a red result makes the green one worth nothing. The flag then writes down who accepted what, and proves nothing
 - Alternatives: a verdict of its own for these candidates. In D095's draws some of them pass once more queries are judged, so it is no failure, and a fifth exit status would be one more to learn
+- Added 2026-12-31 for gate-v0.7.0: a release that is let through has the last line as a warning on the pull request's page, by the step `Warn on the pull request`. A green job said nothing of it. The same step gives the number of queries that the serving run lacks. Where its searches failed and were written as empty, a loss is smaller than it is, and a candidate that would probably not pass can be let through. The run keeps `candidate.*` beside the report, since that file becomes the serving run
+
+## D121 The line of a pass says how many queries may still change where none did
+- Date: 2026-12-31
+- Decision: where the top k of every judged query holds the same documents in both runs and the candidate passes, the last line says so and goes on with the share of all queries that may still get others: `with 30 judged queries, up to 9.5% of all queries may still get others (95% confidence)`. For nDCG and for Recall. The verdict, the exit status and the report stay
+- The share: where p of all queries change, none of n drawn from them does with the chance (1 - p)^n. That is 5% at p = 1 - 0.05^(1/n), the upper end of the exact interval for none of n. It is 9.5% for 30 queries, 3.0% for 100 and 1.0% for 300. It takes the judged queries as a sample of all, so that several wordings of one question make it too small
+- Why: a pass of such a candidate reads like proof that the search is as good. By the counts of D113 with this rule, a worse candidate whose loss falls on few queries passes in up to 84% of the draws of 50 queries. nDCG has passed such draws since gate-v0.5.0, since the interval of no change is a point
+- Not taken: `cannot tell` in place of the pass, with which every change that leaves the search as it is would turn a small team's job red (D105); a field in the report, since it follows from the number of queries
+
+## D122 The Python of docs/OWN-DATA.md judges what goes into each prompt, and names the answer by the smallest ID
+- Date: 2026-12-31
+- Known: the Python called the first passage with a quote `answer`. Where two passages of a question hold one, the same passages in another order gave other names. A trial turned the serving top 5 round and got `cannot tell` in place of the pass of D107, with 6 such questions of 100. A candidate whose prompt takes 3 passages and that saved 8 was judged on 5, and one that saved 3 led to recall@3, which hides what the serving prompt finds at places 4 and 5 (D123)
+- Decision: the files hold the passages that go into the prompt and no others. `PROMPT` says how many these are for each search, and the Python stops where the most that a file has for a question is another number. `answer` is the passage with the smallest ID among those that hold a quote, and the others keep their IDs. A prompt that takes fewer is filled with `empty-4` and so on up to the larger number, for each question that found something. The Python runs the gate itself, with the depth and the files, passes the other flags on and ends with the gate's exit status
+- Why the smallest ID, and not `answer`, `answer 2` by rank: with A, B and C all holding a quote, a prompt with A and B and one with A and C would have the same names, and the gate would say that they hold the same documents. By the smallest ID the names differ
+- Why the number has to be the file's own: a first form took the first passages of each question up to `PROMPT`. A file with 8 passages and a `PROMPT` left at 5 then gave `cannot tell` where the prompt of 3 fails, without a word. A run that was cut by mistake would be filled as if it were short on purpose. A search with a limit on the score may never reach its number, and then the number that it reaches is the one to write
+- Why the Python runs the gate: `answer` can stand at the last place, so a command with a smaller depth misses it, and can favour the candidate. Without `-metric` the gate judges nDCG@10 and nothing says so. A depth written into a CI file stays when `PROMPT` changes. The depth comes after the flags that are passed on, so a `-metric` among them does not count
+- Added 2026-12-31, every other passage has the grade 0 in the qrels, the made-up ones too. The Python looks at each for a quote, so none is unjudged. Before, with one passage in each prompt and a Recall of 0.8 or more, the qrels judged four fifths of the serving search's results and D100 took the others for unjudged. A candidate that fell from 0.90 to 0.60 got `cannot tell` in place of `fail`, and the list asked for passages to judge that hold no quote. With two passages or more it did not happen, since only one of them was judged. A better candidate never failed for it
+- What the grade 0 would hide: the gate stops where the qrels judge nothing that a run holds, as when the passages are of another text or stand under other questions, and now they judge everything. The Python stops there itself, where no question of a file has a quote in its passages. Passage IDs that change or are mixed up do not matter, since a passage is right by its words. Where only some passages stand under a wrong question, their questions are among those that the Python names, and nothing else shows it
+- The line of D108 on document IDs that changed does not come where the qrels judge every document of the run with the lower Recall. IDs that changed are not in the qrels. With these qrels it came for a search that was far worse, and said that they fit one run alone
+- Added 2026-12-31, for each file the Python prints the characters of passages a question and how many questions have fewer passages than `PROMPT` says. A serving file with the first few hundred characters of each passage lacks answers, and a worse candidate passes. Nothing in the files tells it from other passages, so the Python does not stop
+- What stays: where the one passage that is called `answer` gives way to another with a quote and all others stay, the names are the same. No answer is lost by it, and docs/OWN-DATA.md says so
+- What it costs: the summary does not say to which place below the prompt an answer fell
+- Not taken: `answer` as a further first document with every passage under its own ID after it, which tells all cases apart and has the gate judge 5 passages at recall@6
+
+## D123 The error for a run shorter than k says when to fill it and when to take the smaller depth
+- Date: 2026-12-31
+- Known: a trial of gate-v0.7.0 on a team's own questions compared a prompt of 3 long passages with the serving one of 5. The error asked for 5 for each query or for `-metric recall@3`. At recall@3 both runs were judged on their first 3 passages, and what the serving prompt finds at places 4 and 5 counted for nothing, so the loss did not show. docs/GATE.md had the right way in its table of errors alone
+- Decision: the error names three cases. A run that was cut is written again with k for each query. A search that uses fewer on purpose has each query filled up to k with made-up documents below its own, such as `empty-4`. The smaller depth is for two searches that both use no more, and the error says what it hides otherwise
+- The rule of D107 for when a run counts as cut stays, and so does every verdict
+- With qrels that judge wrong documents too, the made-up ones are documents that nobody has judged, and D100 can turn the failure into `cannot tell` and list them in `to_judge`. docs/GATE.md therefore says to give them the grade 0
+- Tested: `TestFewerPassagesOnPurpose` has a candidate that loses what stood at place 4 in 10 of 100 queries. It passes at recall@3 and fails at recall@5 once it is filled
+- Not taken: filling a short run in the gate, which would take a run that was cut by mistake for one that is short on purpose
+
+## D124 A change of 0 is 0
+- Date: 2026-12-31
+- Known: a mean is a sum of floating-point numbers, and the same numbers in another order can give another last place. Where a candidate has the serving run's scores at other queries, the report said `"change": -1.11e-16` and the summary `-0.0000`
+- Where: the change of the whole, of a group and on judged documents only; the change of the rebuild floor, of the whole and of a group; `max_loss`, which with `-max-loss 0` took such a floor for the accepted loss; and the share missed of a pass or `cannot tell` with Recall, which began at -0.0000 where every query found all that it has
+- Decision: two means that differ by no more than 1e-12 differ by 0. The last places of such means are near 1e-16. A change of 0.0001 in the score of one query moves the mean by more than 1e-12 with fewer than 100 million queries
+- No verdict changes: the gate compares the change and the accepted loss at four decimals, and the interval with a margin of 1e-9
+- A small true change still prints as -0.0000 in a line and with all its places in the report
 
 ## D135 The order that the user saw, where the scores say another
 - Date: 2027-01-01

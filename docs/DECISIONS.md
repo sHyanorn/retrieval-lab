@@ -1808,7 +1808,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Line b: with files that are judged right, the verdict of at most 1% of the draws changes against the rule at depth k alone. These are both top 10s judged, both top 20s judged, and the qrels as they are. Each of the three counts by itself, for each measure, over the six sets and all pairs together
 - Known before it was written: the reader worked out by shares that the rule holds back 358 of 358 passes that it should and none of 334 that it should not. That was on data that had been seen, and it is not this count
 - If a line is missed, the rule is not taken without a further decision
-- Result, counted once on 2027-01-01 by the code of 9d24745, in `results/gate-verdicts/onesided20-SET.tsv`. Both lines are met, so the rule is taken with the one of D136, and would go with it. Line a, the draws of worse candidates that pass with the candidate's top 10 judged alone, by the rule at depth 20 alone and at both depths:
+- Result, counted once on 2027-01-01 by the code of 9d24745, in `results/gate-verdicts/onesided20-SET.tsv`. Both lines are met, so the rule is taken with the one of D136. Line a, the draws of worse candidates that pass with the candidate's top 10 judged alone, by the rule at depth 20 alone and at both depths:
 
   | Data | nDCG@20: draws, at 20, at both | Recall@20: draws, at 20, at both |
   |---|---|---|

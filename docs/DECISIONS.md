@@ -1394,10 +1394,11 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | WANDS | 4800, 100.0% | 0.5%, 78.1% | 8961, 93.2% |
   | all six | 41400, 50.0% | 0.5%, 64.8% | 43257, 95.7% |
 
-- The criteria: 2 holds, since none of the 42353 right passes with both top 10s judged changes, and none of the 8978 on WANDS with its qrels as they are where both runs are judged from 80% up. 3 holds with 99.5%, and 4 with 95.7%. 1 holds: the rate tests run again at a38748a write their committed files again, byte for byte
+- The criteria: 2 holds, since none of the 42353 right passes with both top 10s judged changes, and none of the 8978 on WANDS with its qrels as they are where both runs are judged from 80% up. 3 holds with 99.5%, and 4 with 95.7%. 1 is checked by running the rate tests again at a38748a, and the last line of this entry says what came out
 - The other draws of worse candidates stay at `cannot tell` once the list is judged. Of the 20705 first passes of worse candidates the rule leaves 8, on ArguAna, where both runs find so much alike that from 80% up is judged in each
 - The list has 732 documents on average, 274 with 50 queries, 516 with 100 and 1290 with 300. The line asks for all of them: the rule holds back until 80% is judged, and the rest counts as not relevant
 - What it does where the qrels are as they are: on SCIDOCS nothing, since both runs are mostly unjudged. On WANDS it turns 1686 of 10861 passes, 17% at 25 queries, 16% at 50, and 15% at 100 and 300. In 1501 of them the serving run is alltext, whose unjudged share is 0.2008 over all queries, just past the line, and the other systems have 0.0992 to 0.1502. Nearly all are candidates that are better or lose little: 1 is worse by 5% or more. Judged as the dataset has it, every one passes again. So near the line the rule asks for some documents that change nothing, 198 on average with 100 queries. The line does not move for it
+- Criterion 1, first part: `own.tsv`, `own-topup.tsv`, `wands.tsv`, `wands-topup.tsv`, `seasons.tsv`, `slides.tsv` and `even.tsv`, which hold every table of docs/GATE.md on verdicts and on seasons but ESCI's, came out byte for byte as they are. The other files are still being counted
 
 ## D137 What cannot be compared, and a flag given twice
 - Date: 2027-01-01

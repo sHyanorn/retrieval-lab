@@ -299,6 +299,10 @@ type report struct {
 	note             string       // on runs that were saved to different depths, for the summary alone
 	known, lost      int          // where ToJudge may explain a loss, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
+	hints            []string     // what may be wrong with the files or the flags though the verdict stands, for the summary alone
+	ids              string       // a query and a document of the qrels and of the baseline, for the summary alone
+	noResult         [2]int       // how many of the queries missing from the baseline and from the candidate these hold without a document, for the summary alone
+	oneSided         string       // where a pass may come from a baseline's unjudged documents, which run and their share, for the summary alone
 }
 
 // paths is a flag that may be given more than once.
@@ -314,11 +318,13 @@ func (p *paths) Set(v string) error {
 // gate runs the command and returns its exit status.
 func gate(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("gate", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.Usage = func() {
+	fs.SetOutput(io.Discard) // the flag package would print the usage after an error, whose line a workflow shows
+	fs.Usage = func() {}
+	usage := func() {
 		fmt.Fprint(stderr, "Usage: gate -qrels file -baseline run [-baseline run]... -candidate run [flags]\n\n"+ //nolint:errcheck // help text; the exit status does not depend on it
 			"Exit status: 0 when the candidate passes, 1 on an error such as a wrong or unreadable input, 2 when the candidate fails, 3 when the queries cannot tell.\n\n"+
 			"A pass takes queries that show that the average loses at most 5% of the baseline's, or -max-loss. Judge 100 queries or more: with 25, some candidates that lose more pass in 1 of 10 tries.\n\nFlags:\n")
+		fs.SetOutput(stderr)
 		fs.PrintDefaults()
 	}
 	opt := defaults()
@@ -348,8 +354,10 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	showVersion := fs.Bool("version", false, "print the gate's version and the commit it was built from, and exit")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			usage()
 			return 0
 		}
+		fmt.Fprintln(stderr, "gate:", err) //nolint:errcheck // the exit status reports the error
 		return 1
 	}
 	// The flag package stops at the first argument of no flag, as a shell
@@ -357,6 +365,19 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	if fs.NArg() > 0 {
 		fmt.Fprintf(stderr, "gate: unexpected argument %s; give each run its own flag, as in -baseline serving.run -baseline rebuild-1.run\n", fs.Arg(0)) //nolint:errcheck // the exit status reports the error
 		return 1
+	}
+	// Of a flag given twice the flag package keeps the last value, without a word.
+	given := map[string]bool{}
+	for i := 0; i < len(args); i++ {
+		name, _, hasValue := strings.Cut(strings.TrimLeft(args[i], "-"), "=")
+		if given[name] && name != "baseline" {
+			fmt.Fprintf(stderr, "gate: -%s is given twice, and the last one alone would count; give it once\n", name) //nolint:errcheck // the exit status reports the error
+			return 1
+		}
+		given[name] = true
+		if !hasValue && name != "version" { // the one flag that takes no value
+			i++
+		}
 	}
 	if minChange != nil {
 		fmt.Fprintln(stderr, "gate: -min-change is gone:", inPlaceOf(*minChange)) //nolint:errcheck // the exit status reports the error
@@ -439,6 +460,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return report{}, fmt.Errorf("%s holds no query", qrelsPath)
 	}
 	qids := slices.Sorted(maps.Keys(qrels))
+	lowest, highest := math.MaxInt, math.MinInt
+	for _, judged := range qrels {
+		for _, g := range judged {
+			lowest, highest = min(lowest, g), max(highest, g)
+		}
+	}
 	if !slices.ContainsFunc(qids, func(qid string) bool { return relevant(qrels[qid]) }) {
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
@@ -466,6 +493,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 	}
 	unknown := map[string][]string{}
+	var hints []string
 	// cut keeps of the run read from path what the rules and the report need, so
 	// that a large run is not held while the next is read, and notes in unknown
 	// the run's queries that the qrels lack. A run whose top k holds a document
@@ -480,7 +508,10 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			return scored{}, err
 		}
 		unknown[path] = others
-		s, depths := scored{own: eval.Run{}, places: map[string]map[string]int{}, only: make([]float64, len(qids))}, []int{}
+		if queries.ByHits != "" {
+			hints = append(hints, fmt.Sprintf("%s has the order of its hits, since one of query %s has a higher score than one before it, as with sort", path, queries.ByHits))
+		}
+		s, depths := scored{own: eval.Run{}, places: map[string]map[string]int{}, only: make([]float64, len(qids)), ids: example(run)}, []int{}
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -512,7 +543,11 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			}), opt.k)
 		}
 		if s = s.first(math.MaxInt, qids, qrels, opt.k); s.unjudged == 1 {
-			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query", path, opt.k)
+			such := ""
+			if found := example(s.top); found.doc != "" {
+				such = fmt.Sprintf("; for query %s it has %s where the qrels have %s", found.qid, found.doc, slices.Min(slices.Collect(maps.Keys(qrels[found.qid]))))
+			}
+			return scored{}, fmt.Errorf("%s: no query's top %d holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query%s", path, opt.k, such)
 		}
 		slices.Sort(depths)
 		s.cut, s.most = cutAt(depths, opt.k), depths[len(depths)-1]
@@ -583,7 +618,19 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		rep := compare(pairs, groups, mustLost, lacks, rebuilds, opt)
 		list := []unseen{}
 		if rep.Verdict != pass && printed(base.unjudged) <= printed(mostUnjudged) {
-			list = toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
+			list = toJudge(qids, qrels, base.top, cand.top, []eval.Run{base.top, cand.top}, texts, opt.k)
+		}
+		if rep.Verdict == pass && lowest <= 0 {
+			var from []eval.Run
+			for i, run := range runs[:len(basePaths)] {
+				if oneSided(run.unjudged, cand.unjudged) {
+					from = append(from, run.top)
+					rep.oneSided = cmp.Or(rep.oneSided, fmt.Sprintf("%.4f of the top %d in %s", run.unjudged, opt.k, basePaths[i]))
+				}
+			}
+			if rep.ToJudge = toJudge(qids, qrels, base.top, cand.top, from, texts, opt.k); len(rep.ToJudge) > 0 {
+				rep.Verdict, rep.Pass = cannotTell, false
+			}
 		}
 		if rep.Verdict == cannotTell && len(list) > 0 && !tooFew(rep.Queries, level) {
 			rep.ToJudge, rep.MoreQueries = list, 0
@@ -632,7 +679,16 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	}
 	rep.MissingBaseline, rep.MissingCandidate = unanswered(qrels, base.top), lacks
 	rep.unknown = slices.Compact(slices.Sorted(slices.Values(slices.Concat(unknown[basePaths[0]], unknown[candPath]))))
+	rep.noResult = [2]int{len(rep.MissingBaseline) - len(missing(qrels, base.top)), len(lacks) - len(missing(qrels, cand.top))}
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
+	rep.ids = fmt.Sprintf("%s has query %s with document %s, and %s query %s with document %s", qrelsPath, qids[0], slices.Min(slices.Collect(maps.Keys(qrels[qids[0]]))), basePaths[0], base.ids.qid, base.ids.doc)
+	if lowest > 0 && highest > 1 && slices.ContainsFunc(runs[:len(basePaths)], func(run scored) bool { return printed(run.unjudged) <= printed(mostUnjudged) }) {
+		hints = append(hints, fmt.Sprintf("%s has no grade of 0 or below, so every judged document counts as relevant, those of the lowest grade too; write 0 for the useless ones", qrelsPath))
+	}
+	if l := opt.maxLoss.of(rep.Baseline); rep.Baseline > 0 && l >= rep.Baseline {
+		hints = append(hints, fmt.Sprintf("-max-loss %s accepts a loss of %.4f where the baseline's mean is %.4f, so every candidate passes by its mean; one percent is written 1%%", opt.maxLoss.text, l, rep.Baseline))
+	}
+	rep.hints = hints
 	j := summarize(judgedPairs, opt.drop, level)
 	rep.JudgedOnly = judgedOnly{j.Baseline, j.Candidate, j.Change, j.Interval}
 	for i, r := range rep.Worst {
@@ -652,27 +708,31 @@ type unseen struct {
 	Candidate int    `json:"candidate"`
 }
 
-// toJudge returns the documents to judge by the better of their two places, so
-// that the list down to any place is a pool of both runs to that depth, and by
-// query ID where that is the same (D100).
-func toJudge(qids []string, qrels eval.Qrels, base, cand eval.Run, texts map[string]string, k int) []unseen {
-	out := []unseen{}
+// oneSided reports whether a pass may come from a baseline's unjudged documents,
+// by the unjudged shares of its top k and of the candidate's: what the candidate
+// found was judged, and what the baseline found was not (D136).
+func oneSided(baseline, candidate float64) bool {
+	return printed(candidate) <= printed(mostUnjudged) && printed(baseline) > printed(mostUnjudged)
+}
+
+// toJudge returns the documents of the runs in from to judge, by the best of their
+// places there, so that the list down to any place is a pool of these runs to that
+// depth, and by query ID where that is the same (D100).
+func toJudge(qids []string, qrels eval.Qrels, base, cand eval.Run, from []eval.Run, texts map[string]string, k int) []unseen {
+	out, seen := []unseen{}, map[[2]string]bool{}
 	for i := range k {
 		for _, qid := range qids {
 			place := func(run eval.Run, doc string) int {
 				return 1 + slices.IndexFunc(run[qid], func(h eval.Hit) bool { return h.DocID == doc })
 			}
-			for _, run := range []eval.Run{base, cand} {
+			for _, run := range from {
 				if i >= len(run[qid]) {
 					continue
 				}
 				doc := run[qid][i].DocID
-				u := unseen{qid, texts[qid], doc, place(base, doc), place(cand, doc)}
-				_, listed := qrels[qid][doc]
-				above := func(place int) bool { return place > 0 && place <= i }
-				again := len(out) > 0 && out[len(out)-1] == u
-				if !listed && !above(u.Baseline) && !above(u.Candidate) && !again {
-					out = append(out, u)
+				if _, listed := qrels[qid][doc]; !listed && !seen[[2]string{qid, doc}] {
+					seen[[2]string{qid, doc}] = true
+					out = append(out, unseen{qid, texts[qid], doc, place(base, doc), place(cand, doc)})
 				}
 			}
 		}
@@ -711,13 +771,29 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // unjudged share, the number of documents that it is cut at, or 0, and the most of a
 // query.
 // own is what its top k comes from: the documents in the order of the run, by score
-// and then by place, down to the last with the score of place k.
+// and then by place, down to the last with the score of place k. ids is an example of
+// the run as it was read.
 type scored struct {
 	own, top  eval.Run
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
 	cut, most int
+	ids       ids
+}
+
+// ids is a query and one of its documents, for a reader to hold beside another file's.
+type ids struct{ qid, doc string }
+
+// example returns the first query of run with a document, in ID order, and the first
+// of its documents.
+func example(run eval.Run) ids {
+	for _, qid := range slices.Sorted(maps.Keys(run)) {
+		if hits := run[qid]; len(hits) > 0 {
+			return ids{qid, slices.MinFunc(hits, func(a, b eval.Hit) int { return strings.Compare(a.DocID, b.DocID) }).DocID}
+		}
+	}
+	return ids{}
 }
 
 // first returns the run as it would be had it been saved with n documents a query.
@@ -863,6 +939,9 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, e
 	if n := rise.tied(); 2*n > len(run) {
 		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
+	if n, of, such := rise.contradicted(run); 2*n > of {
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries with two documents or more, one has a higher score than another at an earlier rank, as where a reranker wrote the rank and left the score: %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank", path, n, of, such)
+	}
 	return run, queries, others, nil
 }
 
@@ -978,6 +1057,7 @@ type ends struct {
 	unranked, fell, varied bool
 	firstRank              float64
 	ordered, noRank        bool
+	ranks                  []float64 // of each line, or none for the places of a JSON file
 }
 
 // line takes a line of the run.
@@ -991,6 +1071,9 @@ func (q rising) line(qid, rank string, score float64) {
 	}
 	e.ordered = e.ordered || whole != e.firstRank
 	e.noRank = e.noRank || werr != nil || whole != math.Trunc(whole)
+	if !strings.HasSuffix(rank, ".") {
+		e.ranks = append(e.ranks, whole)
+	}
 	e.fell = e.fell || score < e.last
 	e.varied = e.varied || score != e.first
 	e.last, e.unranked = score, e.unranked || err != nil
@@ -1032,6 +1115,45 @@ func (q rising) tied() int {
 		}
 	}
 	return n
+}
+
+// contradicted returns how many queries of run, whose lines q has taken, have a
+// document with a higher score than one of an earlier rank, out of those with two
+// documents or more, and the two documents of the first such query in ID order. Where
+// some query has a rank that is no whole number, or one twice, the column holds no
+// ranks and the counts are 0 (D135).
+func (q rising) contradicted(run eval.Run) (n, of int, such string) {
+	for _, qid := range slices.Sorted(maps.Keys(q)) {
+		hits, ranks := run[qid], q[qid].ranks
+		if q[qid].noRank || len(ranks) != len(hits) {
+			return 0, 0, ""
+		}
+		if len(hits) < 2 {
+			continue
+		}
+		of++
+		order := make([]int, len(hits))
+		for i := range order {
+			order[i] = i
+		}
+		slices.SortFunc(order, func(a, b int) int { return cmp.Compare(ranks[a], ranks[b]) })
+		low, found := order[0], false
+		for i, at := range order[1:] {
+			if ranks[at] == ranks[order[i]] {
+				return 0, 0, ""
+			}
+			if !found && hits[at].Score > hits[low].Score {
+				found = true
+				if n++; n == 1 {
+					such = fmt.Sprintf("query %s has %s at rank %g with the score %g and %s at rank %g with %g", qid, hits[low].DocID, ranks[low], hits[low].Score, hits[at].DocID, ranks[at], hits[at].Score)
+				}
+			}
+			if hits[at].Score < hits[low].Score {
+				low = at
+			}
+		}
+	}
+	return n, of, such
 }
 
 // read parses the file at path, decompressed if it starts with gzip's magic
@@ -1561,7 +1683,7 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 	switch {
 	case len(rep.Failures) > 0:
 		rep.Verdict = fail
-	case tooFew(rep.Queries, level):
+	case tooFew(rep.Queries, level), rep.Baseline == 0 && rep.Candidate == 0:
 		rep.Verdict = cannotTell
 	case printed(rep.Interval[0]) < -printed(rep.MaxLoss):
 		rep.Verdict = cannotTell
@@ -1629,11 +1751,14 @@ func summaryText(rep report) string {
 			fmt.Fprintf(&w, "gate: group %s would pass even if none of its %d queries found anything; give them to -must, which judges each alone\n", g.Name, g.Queries)
 		}
 	}
-	if n := len(rep.MissingBaseline); n > 0 {
-		fmt.Fprintf(&w, "gate: %d queries missing from the baseline run, scored 0\n", n)
-	}
-	if n := len(rep.MissingCandidate); n > 0 {
-		fmt.Fprintf(&w, "gate: %d queries missing from the candidate run, scored 0\n", n)
+	for i, name := range []string{"baseline", "candidate"} {
+		none := rep.noResult[i]
+		if n := len([][]string{rep.MissingBaseline, rep.MissingCandidate}[i]) - none; n > 0 {
+			fmt.Fprintf(&w, "gate: %d queries missing from the %s run, scored 0\n", n, name)
+		}
+		if none > 0 {
+			fmt.Fprintf(&w, "gate: %d queries without a result in the %s run, scored 0\n", none, name)
+		}
 	}
 	// A query taken out of the qrels shows here. Runs that hold more queries
 	// than the qrels were not made for them, and the line would say so of every
@@ -1662,6 +1787,10 @@ func summaryText(rep report) string {
 		}
 		fmt.Fprintf(&w, "gate: %s: relevant documents that fell: %s\n", text, listed(docs, 3))
 	}
+	// The workflow of docs/GATE.md finds these lines by their start, which no other has (D138).
+	for _, h := range rep.hints {
+		fmt.Fprintln(&w, "gate hint:", h)
+	}
 	for _, f := range rep.Failures {
 		fmt.Fprintln(&w, "gate: fail:", f)
 	}
@@ -1685,6 +1814,12 @@ func reason(rep report) string {
 	}
 	if rep.known > 0 {
 		return fmt.Sprintf("the loss may come from documents that nobody has judged; the candidate's top %d lacks %d of the %d relevant ones in the baseline's; to_judge in the report lists %d: %s and gate again", rep.K, rep.lost, rep.known, len(rep.ToJudge), first)
+	}
+	if rep.Baseline == 0 && rep.Candidate == 0 {
+		return fmt.Sprintf("neither run has a relevant document in its top %d, so there is nothing to compare; the IDs of the runs and of the qrels may not be the same ones: %s", rep.K, rep.ids)
+	}
+	if rep.oneSided != "" && rep.Verdict == cannotTell {
+		return fmt.Sprintf("the pass may come from documents that nobody has judged and that count as not relevant: %s, and %.4f in the candidate's; to_judge in the report lists %d: judge them and gate again", rep.oneSided, rep.Unjudged.Candidate, len(rep.ToJudge))
 	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)

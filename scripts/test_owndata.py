@@ -115,11 +115,29 @@ def real(tmp_path_factory):
     return f'#!/bin/sh\nexec "{path}" "$@"\n'
 
 
-# The Python runs the gate: 4 passages against 2, where the answers of 20 of 40 questions stand last. The depth is the prompt's, whatever the flags say.
+# The Python runs the gate: 4 passages against 2, where the answers of 20 of 40 questions stand last. The depth is the prompt's, and the flags cannot give another.
 def test_runs_the_gate_at_the_depth_of_the_prompt(tmp_path, real):
-    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json", "-metric", "recall@2"], gate=real, code=2)
+    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json"], gate=real, code=2)
     assert "Recall@4 1.0000 to 0.5000" in done.stderr and done.stdout == "", done.stderr
     assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["verdict"] == "fail"
+
+
+def test_a_depth_of_its_own_is_an_error(tmp_path, real):
+    done, *_ = runs(tmp_path, ["Ab"] * 9, ["Ab"] * 9, {"serving": 2, "candidate": 2}, args=["-metric", "recall@1"], gate=real, code=1)
+    assert done.stderr.splitlines()[-1] == "gate: -metric is given twice, and the last one alone would count; give it once; judge.py of docs/OWN-DATA.md gives it itself"
+
+
+# json keeps the last of two questions with one number, and the first would be judged by nothing.
+@pytest.mark.parametrize("name, text", [
+    ("questions", '{"q1": {"question": "?", "quotes": ["wool"]}, "q2": {"question": "?", "quotes": ["wool"]}, "q1": {"question": "?", "quotes": ["x"]}}'),
+    ("serving", '{"q1": [{"id": "a", "text": "wool"}], "q2": [], "q1": []}'),
+    ("candidate", '{"q1": [{"id": "a", "text": "wool"}], "q2": [], "q1": []}'),
+])
+def test_a_question_number_twice(tmp_path, name, text):
+    files = {n: json.dumps({q: {"question": "?", "quotes": ["wool"]} if n == "questions" else [{"id": "a", "text": "wool"}] for q in ("q1", "q2")}) for n in ("questions", "serving", "candidate")}
+    done = execute(tmp_path, {n + ".json": t for n, t in (files | {name: text}).items()}, "import json", {"serving": 1, "candidate": 1})
+    assert (done.returncode, done.stderr.splitlines()[-1]) == (1, f'{name}.json: "q1" stands there twice, and the last one alone would count; give every question a number of its own')
+    assert not (tmp_path / "qrels.json").exists()
 
 
 # With one passage in each prompt most of the first places are answers. The others are judged too, so the gate does not ask for them in place of a failure.

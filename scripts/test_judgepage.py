@@ -125,6 +125,56 @@ def visit(path, act="", keeps=True):
     return json.loads(title(copy.as_uri(), path.parent / "profile"))
 
 
+def until(what):
+    """What it gives as soon as that is true."""
+    for _ in range(300):
+        if got := what():
+            return got
+        time.sleep(0.1)
+    raise TimeoutError
+
+
+def two_tabs(path, first, second):
+    """Open the page in two tabs of one browser. At SECOND the first waits until the second, opened then, has acted. Return what each saw and saved."""
+    wait = "document.title = 'first'; while (!localStorage.getItem('second')) await new Promise(r => setTimeout(r, 50));"
+    act = f"if (location.hash === '#1') {{ {first.replace('SECOND', wait)} }} else {{ {second} localStorage.setItem('second', 1); }}"
+    copy, profile = path.with_suffix(".acted.html"), path.parent / "profile"
+    copy.write_text(path.read_text(encoding="utf-8").replace("</body>", ACT % act + "</body>"), encoding="utf-8")
+    urls, tabs = [f"{copy.as_uri()}#{n}" for n in (1, 2)], []
+    if BROWSER == "chrome":
+        chrome = subprocess.Popen([CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={profile}", "--remote-debugging-port=0", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        port = until(lambda: (profile / "DevToolsActivePort").exists() and (profile / "DevToolsActivePort").read_text().split("\n")[0])
+
+        def ask(what, method="GET"):
+            with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/json/{what}", method=method), timeout=60) as r:
+                return json.load(r)
+
+        def open_tab(url):
+            return ask("new?" + url.replace("#", "%23"), "PUT")["id"]
+
+        def says(tab):
+            return html.unescape(next(t["title"] for t in ask("list") if t["id"] == tab))
+    else:
+        def open_tab(url):
+            tab = call(WINDOW + "/window/new", {"type": "tab"})["handle"]
+            call(WINDOW + "/window", {"handle": tab})
+            call(WINDOW + "/url", {"url": url})
+            return tab
+
+        def says(tab):
+            call(WINDOW + "/window", {"handle": tab})
+            return call(WINDOW + "/title")
+    try:
+        for url in urls:
+            tabs.append(open_tab(url))
+            until(lambda: says(tabs[0]) == "first" or says(tabs[-1]).startswith("{"))
+        return [json.loads(until(lambda: (t := says(tab)).startswith("{") and t)) for tab in tabs]
+    finally:
+        if BROWSER == "chrome":
+            chrome.terminate()
+            chrome.wait()
+
+
 def load(content):
     """What loads a file with this content, JSON or a text."""
     text = content if isinstance(content, str) else json.dumps(content)
@@ -171,6 +221,39 @@ def test_a_browser_that_keeps_nothing(tmp_path, gate):
     after = visit(path, load(qrels), keeps=False)["seen"]
     assert after[0]["progress"].startswith("0 of 2") and after[1]["progress"].startswith("1 of 2 questions done. Question 2, document 1 ")
     assert after[1]["warning"] == "Took 2 grades for this page from the file, and keeps 0 more for the file that you save. This browser does not keep them, so load the file again when you open the page again."
+
+
+def test_two_tabs(tmp_path, gate):
+    """The second tab goes on where the first is, changes one of its grades, judges on and loads a file. Back in the first, which shows a document that the second has judged, a press keeps what both have. The later grade of a document counts, in the first tab too."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"], questions=("q1", "q2", "q3"))
+    first, second = two_tabs(
+        path,
+        "press('1'); press('1'); SECOND press('0'); look(); press('ArrowLeft'); press('0'); seen.push(cards.map(c => c.d.id), JSON.parse(localStorage.getItem(key))); save();",
+        "press('ArrowLeft'); press('0'); press('1'); press('0'); press('1');" + load({"q9": {"z": 1}}))
+    assert [second["seen"][n]["progress"] for n in (0, 1)] == ["1 of 3 questions done. Question 2, document 1 of 2", "2 of 3 questions done. Question 3, document 2 of 2"]
+    _, back, order, kept, _ = first["seen"]
+    assert kept == [[1, 0, 0, 0, 0, None], {"q9": {"z": 1}}]
+    assert back["progress"] == "2 of 3 questions done. Question 3, document 2 of 2"
+    grades = dict(zip(order[:4], kept[0]))
+    assert first["saved"][0][1] == {"q9": {"z": 1}} | {q: {d: g for d, g in grades.items() if d.startswith(q)} for q in {d[:2] for d in grades}}
+
+
+@pytest.mark.parametrize("act", ["save();", "press('ArrowLeft');", load({"q8": {"y": 1}})], ids=["saves", "goes back", "loads a file"])
+def test_a_tab_that_does_something_else_first(tmp_path, gate, act):
+    """Whatever the first tab does after the second has judged, it has the grades of both, shows how many are done and keeps them all."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    first, _ = two_tabs(path, f"press('1'); SECOND {act} look(); save(); seen.push(JSON.parse(localStorage.getItem(key))[0]);", "press('0'); press('1'); press('0');")
+    _, then, kept, _ = first["seen"]
+    assert kept == [1, 0, 1, 0] and then["progress"].startswith("2 of 2 questions done")
+    assert all(len(saved[q]) == 2 for _, saved in first["saved"] for q in ("q1", "q2"))
+
+
+def test_a_browser_that_is_full(tmp_path, gate):
+    """Where the browser stops to keep grades on the way, what it kept before does not come back over the later ones."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    done = visit(path, "press('1'); Storage.prototype.setItem = () => { throw new Error('full'); }; press('0'); press('ArrowLeft'); press('1'); press('0'); press('1'); save(); seen.push(cards.map(c => c.d.id));")
+    order = done["seen"][1]
+    assert {d: g for docs in done["saved"][0][1].values() for d, g in docs.items()} == dict(zip(order, [1, 1, 0, 1]))
 
 
 def test_the_grades_of_before_stay(tmp_path, gate):
@@ -226,9 +309,18 @@ def test_says_what_it_took(tmp_path, gate):
     assert visit(path, load({"q1": {"q1-0": 3, "x": 1}, "q9": {"z": 0}}))["seen"][1]["warning"] == "Took 1 grades for this page from the file, and keeps 2 more for the file that you save."
 
 
+def test_its_own_file_with_a_grade_below_0(tmp_path, gate):
+    """What the page of such qrels saves, the page of the next candidate takes."""
+    grades = {"q1": {"q1-0": 2, "q1-1": -1}}
+    [[_, saved]] = visit(page(tmp_path, gate, "a.html", ["right", "wrong"], qrels=grades), "press('1'); press('0'); save();")["saved"]
+    done = visit(page(tmp_path, gate, "b.html", ["right", "wrong"]), load(saved) + "at = cards.findIndex(c => c.d.id === 'q1-1'); show(); look(); save();")
+    assert saved["q1"] == grades["q1"] and len(saved["q2"]) == 2 and done["saved"][0][1] == saved
+    assert done["seen"][2]["document"] == "q1-1, judged -1 in a file"
+
+
 def test_a_file_that_is_no_qrels(tmp_path, gate):
     """The report, a run in each of its forms, the questions and a text: nothing of them comes in."""
     path = page(tmp_path, gate, "a.html", ["right", "wrong"])
-    for content in ({"verdict": "pass", "to_judge": []}, {"q1": [{"id": "q1-0", "text": "right"}], "q2": []}, {"q1": {"q1-0": 0.9}}, {"q1": {"q1-0": 1, "q1-1": -1}}, {"q1": "how long"}, [], "q1 0 q1-0 1"):
+    for content in ({"verdict": "pass", "to_judge": []}, {"q1": [{"id": "q1-0", "text": "right"}], "q2": []}, {"q1": {"q1-0": 0.9}}, {"q1": {"q1-0": 0, "q1-1": -1}}, {"q1": "how long"}, [], "q1 0 q1-0 1"):
         done = visit(path, load(content) + "look(); save();")
         assert done["seen"][1]["warning"] == "This file is not one that the page saved." and done["saved"][0][1] == {}, content

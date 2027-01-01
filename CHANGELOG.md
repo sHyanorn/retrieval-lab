@@ -2,6 +2,30 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.7.0 - 2027-01-14
+
+Changes since gate-v0.6.0. **A candidate that found nothing for a query no longer fails for that alone.** It scores 0 there, as with results that are not relevant, and the interval and the large drops judge it. On files without such queries every verdict stays without the new option.
+
+**What to do:**
+
+- **If your runs are TREC files,** let the export write the line `q7 Q0 none 1 0 none` for a query that was run and found nothing, and end with an error where a search failed. A run without a line for it still fails, since it may have been cut short, and the failure now says what to write. In JSON it is `"q7": {}`. Never write it for a search that failed: a candidate that is the serving run but for 2% of failed searches passes in 53% of the tries of 300 queries, where 4.5% passed before ([the table](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#rules)).
+- **If no query may come back empty,** add a step after the gate's: `jq -e '.missing_from_candidate == []' report.json`. No option does it for all queries. `-must` does for those that you list, and `-max-drops 0` for those that scored 0.5 or more.
+- **If you copied the workflow,** add its new step `Warn on the pull request`. A green job then says on the pull request's page for which queries the candidate found nothing, how many queries the serving run holds nothing for, and that a release was let through though the queries cannot tell. Copy the step `Keep the report` too: it now keeps the candidate's run, which becomes the serving run with the release.
+
+### Changed
+
+- **A query with an empty answer in the candidate's run scores 0,** where one that had scored 0.5 or more failed the candidate. The last line says how many such queries there are and names the first five: `; the candidate found nothing for 2 queries that scored above 0 in the baseline run: q7, q9`. The more queries a team judged, the more good candidates failed for a single one ([D112](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- **The line of a pass says what the queries leave open where none of them got another document,** by nDCG too: `; the top 10 of every query holds the same documents in both runs; with 30 judged queries, up to 9.5% of all queries may still get others (95% confidence)`. Such a candidate passed before as well, and the verdict, the exit status and the report stay ([D121](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- **A change of 0 is 0** in the report and in every line. Where the same scores stood at other queries, the last place of their sums could differ, and `change` was `-1.11e-16` or the line said `-0.0000`. With `-max-loss 0` such a change between two builds of an index stood as the accepted loss. No verdict changes ([D124](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- The failure for queries that the candidate's run lacks says to run them again if they were left out or the search failed, and which line to write where it ran and found nothing.
+
+### Added
+
+- **`-metric recall@20` judges whether the right results are among the first 20, whatever their place,** or among as many as you name. It is for passages that go into the prompt of a language model and for a first stage before a reranker. nDCG@10 fails a candidate there that only changes the order, and can pass one that loses the passage at place 8. A query counts as lost when no relevant document is left in its top k ([D105](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)). [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#recall-in-place-of-ndcg) has its rules, and how often each verdict comes.
+- With it, a candidate that finds the same documents for every query passes, and the gate says when a run was cut above k, when Recall cannot reach 1 by your judgements, and when the document IDs may have changed, as they do after the documents were cut into other passages ([D107 and D108](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#judge-a-list-of-questions-with-answers) has `judge.py`, which judges a list of questions with answers and runs the gate on it. It judges the answer and not the passage, so the judgements stay right when the passages change, and when one prompt takes fewer passages than the other ([D122](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- The report has `metric`, with `-metric` alone.
+
 ## gate-v0.6.0 - 2027-01-07
 
 Changes since gate-v0.5.0. **A candidate that failed with exit status 2 can now get `cannot tell`, 3,** when the qrels judge at least 80% of the serving run's top 10 and its loss may come from documents that they do not judge. Where they judge less of it, nothing changes, and so it is with most qrels that list relevant documents alone, such as purchases or clicks. The second line of the summary shows the unjudged share.

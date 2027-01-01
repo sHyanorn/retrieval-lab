@@ -1,4 +1,4 @@
-"""Tests of the commands in docs/OWN-DATA.md that write files for the gate, run as they stand there."""
+"""Tests of the Python and the commands in docs/OWN-DATA.md that write files for the gate, run as they stand there."""
 
 import io
 import json
@@ -8,16 +8,25 @@ import shlex
 import subprocess
 import sys
 
+import pytest
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def execute(tmp_path, files):
-    """Run the document's Python on files."""
+def execute(tmp_path, files, first="import csv", prompt=None, args=(), gate="#!/bin/sh\n"):
+    """Run the document's Python that starts with first on files, with prompt as its PROMPT if given, and with this script as the only gate, or none."""
     with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
-        block = re.search(r"(?ms)^```python\n(.*?)^```$", f.read())[1]
+        [block] = re.findall(rf"(?ms)^```python\n({first}\n.*?)^```$", f.read())
+    if prompt:
+        block, n = re.subn(r"(?m)^PROMPT = \{.*?\}", f"PROMPT = {prompt}", block)
+        assert n == 1
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    return subprocess.run([sys.executable, "-c", block], cwd=tmp_path, check=False, capture_output=True, text=True)
+    (tmp_path / "bin").mkdir()
+    if gate:
+        (tmp_path / "bin" / "gate").write_text(gate, encoding="utf-8")
+        (tmp_path / "bin" / "gate").chmod(0o755)
+    return subprocess.run([sys.executable, "-c", block, *args], cwd=tmp_path, env={**os.environ, "PATH": str(tmp_path / "bin")}, check=False, capture_output=True, text=True)
 
 
 def test_csv(tmp_path):
@@ -32,6 +41,133 @@ def test_without_qrels(tmp_path):
     done = execute(tmp_path, {"run.csv": "query_id,doc_id,rank,score\nq1,d1,0,0.9\n"})
     assert (done.returncode, done.stdout, done.stderr) == (0, "run.txt is written; there is no qrels.csv, so qrels.txt is not\n", "")
     assert (tmp_path / "run.txt").read_text(encoding="utf-8") == "q1 Q0 d1 0 0.9 run\n" and not (tmp_path / "qrels.txt").exists()
+
+
+def answers(tmp_path, quotes, *texts, ids=None):
+    """Run it on one question with these quotes, and these passages for both searches."""
+    found = {"q1": [{"id": i, "text": t} for i, t in zip(ids or "abcdef", texts)]}
+    files = {"questions": {"q1": {"question": "?", "quotes": quotes}}, "serving": found, "candidate": found}
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", dict.fromkeys(("serving", "candidate"), len(texts)))
+    return done, done.returncode or json.loads((tmp_path / "serving-run.json").read_text(encoding="utf-8"))["q1"]
+
+
+# One passage that holds a quote is the answer. Another keeps its ID, so that the places stay.
+def test_answers(tmp_path):
+    questions = {"q1": {"question": "?", "quotes": ["within 30 days", "a month"]}, "q2": {"question": "?", "quotes": ["退货免费"]}, "q3": {"question": "?", "quotes": ["x"]}}
+    serving = {
+        "q1": [{"id": "a", "text": "within 30"}, {"id": "b", "text": "Returns: **within**\n30 Days."}, {"id": "c", "text": "You have a month."}],
+        "q2": [{"id": "d", "text": "本店退货免费。"}],
+        "q3": [],
+    }
+    candidate = serving | {"q2": []}
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json", {"serving": 3, "candidate": 3})
+    assert (done.returncode, done.stderr) == (0, "serving: 20 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q3\n"
+                                              "candidate: 18 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q2, q3\n")
+    written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
+    assert written["qrels"] == {"q1": {"answer": 1, "a": 0, "c": 0}, "q2": {"answer": 1}, "q3": {"answer": 1}}
+    assert written["serving-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {"answer": 0}, "q3": {}}
+    assert written["candidate-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {}, "q3": {}}
+
+
+def runs(tmp_path, serving, candidate, prompt, code=0, **how):
+    """Run it on questions whose passages have these IDs, a text for each question, those in capitals with a quote. Return what it did and the two runs."""
+    found = {n: {f"q{q}": [{"id": i, "text": "within 30 days" if i.isupper() else "wool"} for i in ids] for q, ids in enumerate(each)} for n, each in (("serving", serving), ("candidate", candidate))}
+    files = found | {"questions": {q: {"question": "?", "quotes": ["within 30 days"]} for q in found["serving"]}}
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", prompt, **how)
+    assert done.returncode == code, done.stderr
+    return done, *(code or json.loads((tmp_path / (n + "-run.json")).read_text(encoding="utf-8")) for n in found)
+
+
+# The gate passes the same documents in any order. Another passage with a quote is another document where one stays.
+@pytest.mark.parametrize("candidate, same", [("edBcA", True), ("AcCde", False), ("CcBde", False)], ids=["turned", "second", "first"])
+def test_the_same_passages_have_the_same_names(tmp_path, candidate, same):
+    done, serving, other = runs(tmp_path, ["AcBde"], [candidate], {"serving": 5, "candidate": 5})
+    assert "answer" in other["q0"] and (set(serving["q0"]) == set(other["q0"])) == same, done.stderr
+
+
+# A shorter prompt is filled for the places that it lacks, whatever a question found, unless it found nothing.
+def test_a_prompt_of_fewer_passages(tmp_path):
+    done, serving, candidate = runs(tmp_path, ["abcdE"] * 3, ["aBc", "a", ""], {"serving": 5, "candidate": 3})
+    assert serving["q0"] == {"a": 0, "b": -1, "c": -2, "d": -3, "answer": -4}, done.stderr
+    assert candidate == {"q0": {"a": 0, "answer": -1, "c": -2, "empty-4": -3, "empty-5": -4}, "q1": {"a": 0, "empty-4": -1, "empty-5": -2}, "q2": {}}
+    judged = json.loads((tmp_path / "qrels.json").read_text(encoding="utf-8"))
+    assert judged["q0"] == {"answer": 1, **dict.fromkeys(["a", "b", "c", "d", "empty-4", "empty-5"], 0)}
+
+
+# The most passages of a question are those that PROMPT names. Else a loss could hide.
+@pytest.mark.parametrize("most, number", [(3, 5), (8, 3), (2, 3)], ids=["PROMPT not changed", "too many saved", "too few saved"])
+def test_other_passages_than_the_prompt_takes(tmp_path, most, number):
+    done, *_ = runs(tmp_path, ["abcdE"] * 2, ["abcdefgh"[:most], "a"], {"serving": 5, "candidate": number}, code=1)
+    assert done.stderr.endswith(f"candidate.json has up to {most} passages for a question, and PROMPT says {number}: save the passages that go into the prompt and no others, and write their number into PROMPT\n")
+
+
+def test_questions_that_a_file_lacks(tmp_path):
+    files = {"questions": {q: {"question": "?", "quotes": ["wool"]} for q in ("q1", "q2", "q3")}, "serving": {"q1": [], "q2": [{"id": "a", "text": "wool"}]}}
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", {"serving": 1, "candidate": 1})
+    assert (done.returncode, done.stderr) == (1, "serving.json lacks 1 of the questions: q3; run the search on them, and write [] only where it ran and found nothing\n")
+
+
+@pytest.fixture(scope="module")
+def real(tmp_path_factory):
+    """A script that is this checkout's gate."""
+    path = tmp_path_factory.mktemp("gate") / "gate"
+    subprocess.run(["go", "build", "-o", str(path), "./cmd/gate"], cwd=REPO, check=True)
+    return f'#!/bin/sh\nexec "{path}" "$@"\n'
+
+
+# The Python runs the gate: 4 passages against 2, where the answers of 20 of 40 questions stand last. The depth is the prompt's, whatever the flags say.
+def test_runs_the_gate_at_the_depth_of_the_prompt(tmp_path, real):
+    done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json", "-metric", "recall@2"], gate=real, code=2)
+    assert "Recall@4 1.0000 to 0.5000" in done.stderr and done.stdout == "", done.stderr
+    assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["verdict"] == "fail"
+
+
+# With one passage in each prompt most of the first places are answers. The others are judged too, so the gate does not ask for them in place of a failure.
+@pytest.mark.parametrize("serving, candidate, code, verdict", [(90, 60, 2, "fail"), (60, 90, 0, "pass")], ids=["worse", "better"])
+def test_a_prompt_of_one_passage(tmp_path, real, serving, candidate, code, verdict):
+    first, second = (["A"] * n + ["b"] * (100 - n) for n in (serving, candidate))
+    runs(tmp_path, first, [x.replace("A", "C").replace("b", "d") for x in second], {"serving": 1, "candidate": 1}, args=["-out", "report.json"], gate=real, code=code)
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert report["verdict"] == verdict and report["to_judge"] == [] and report["unjudged"] == {"baseline": 0, "candidate": 0}
+
+
+# The gate cannot see that the passages are of another text, since all of them are judged.
+def test_no_passage_with_a_quote(tmp_path):
+    done, *_ = runs(tmp_path, ["A", "B"], ["a", "b"], {"serving": 1, "candidate": 1}, code=1)
+    assert done.stderr.splitlines()[-1].startswith("candidate.json: no passage holds a quote of its question, so ")
+
+
+def test_without_the_gate(tmp_path):
+    done, *_ = runs(tmp_path, ["A"], ["A"], {"serving": 1, "candidate": 1}, gate=None, code=1)
+    assert done.stderr.splitlines()[-1].startswith("gate is not on the PATH: https://") and "Traceback" not in done.stderr, done.stderr
+
+
+@pytest.mark.parametrize("quote, without, holds", [
+    ("port 80", "It listens on port 8080.", "It listens on port 80."),
+    ("port 80", "It is an airport 80 km away.", "(port 80)"),
+    ("x < 5", "It stops where x > 5.", "It stops where x<5."),
+    ("costs $80", "It costs $80.50.", "It costs $80, no more."),
+    ("version 1.5", "Since version 15 and version 1.5.2", "Since version 1.5."),
+    ("1 5", "15", "1\n5"),
+    ("порт 80", "порт 8080", "Порт 80"),
+    ("3天内", "可在30天内退货, 或13天内", "可在 3 天内退货"),
+    ("退货免费", "退货不免费", "本店退货\n免费。"),
+], ids=["longer number", "longer word", "sign", "decimals", "point", "space", "Cyrillic", "Chinese number", "Chinese"])
+def test_words_of_a_quote(tmp_path, quote, without, holds):
+    done, run = answers(tmp_path, [quote], without, holds)
+    assert run == {"a": 0, "answer": -1} and "; questions without a quote in the prompt: none\ncandidate: " in done.stderr, done.stderr
+
+
+@pytest.mark.parametrize("quotes", ["free", [], [""], ["within 30 days", "€"], [30]], ids=["text", "none", "empty", "sign alone", "number"])
+def test_quotes_that_would_match_anything(tmp_path, quotes):
+    done, run = answers(tmp_path, quotes, "Nothing of it.")
+    assert run == 1 and done.stderr == 'q1: "quotes" has to be a list of texts, each with a letter or a digit, such as ["within 30 days"]\n', done.stderr
+
+
+@pytest.mark.parametrize("ids", [["a", "b", "a"], ["a", "answer", "b"]], ids=["twice", "answer"])
+def test_passages_without_an_id_of_their_own(tmp_path, ids):
+    done, run = answers(tmp_path, ["within 30 days"], "one", "two", "three", ids=ids)
+    assert run == 1 and done.stderr == 'serving.json, q1: every passage needs an ID of its own, other than "answer", such as its document\'s with a number\n', done.stderr
 
 
 def test_msearch(tmp_path):

@@ -12,6 +12,116 @@ gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report
 
 The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
+## Judge a list of questions with answers
+
+For RAG you need questions, and for each the words of your documents that answer it. Write them as `questions.json`, the quotes as the document has them. Where the answer stands in several places, give a quote of each, since a passage that holds none of them counts as wrong:
+
+```json
+{"q1": {"question": "How long may I return a bag?", "quotes": ["within 30 days of delivery"]},
+ "q2": {"question": "Who pays for sending it back?", "quotes": ["we pay the return", "returns are free"]}}
+```
+
+Ask both searches every question. Save the whole text of the passages that go into each prompt, all of them and no others, the best first, as `serving.json` and `candidate.json`. `"q2": []` says that nothing was found:
+
+```json
+{"q1": [{"id": "returns-2", "text": "You can return a bag within 30 days of delivery."}, {"id": "bags-7", "text": "Our bags are made of wool."}],
+ "q2": []}
+```
+
+Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt, and it stops where the files hold more or fewer. One passage with a quote is the document `answer`, the only right one, and all others count as wrong. Where one prompt takes fewer, as with longer passages, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
+
+Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`. It stops at quotes that are no list, at one without a letter or digit, and at passages of a question that share an ID:
+
+```python
+import json
+import re
+import subprocess
+import sys
+
+PROMPT = {"serving": 5, "candidate": 5}  # the most passages that go into the prompt
+LETTER = r"[^\W\u0e00-\U0010ffff]"  # or a digit, of a script with spaces between its words
+
+
+def plain(text):
+    return re.sub(r"[*_`]", "", text.casefold())
+
+
+def pattern(quote):
+    """The quote with any space between its parts, and none of its words or numbers within a longer one."""
+    parts = re.findall(rf"{LETTER}+(?:[.,]\d+)*|\S", plain(quote))
+    whole = rf"(?<!{LETTER})(?<!\d[.,])%s(?!{LETTER}|[.,]\d)"
+    return r"\s*".join(whole % re.escape(p) if re.match(LETTER, p) else re.escape(p) for p in parts)
+
+
+def write(name, content):
+    with open(name, "w", encoding="utf-8") as f:
+        json.dump(content, f, ensure_ascii=False)
+
+
+with open("questions.json", encoding="utf-8") as f:
+    questions = json.load(f)
+for q, question in questions.items():
+    quotes = question["quotes"]
+    if not isinstance(quotes, list) or not quotes or not all(isinstance(x, str) and re.search(r"[^\W_]", x) for x in quotes):
+        sys.exit(f'{q}: "quotes" has to be a list of texts, each with a letter or a digit, such as ["within 30 days"]')
+qrels = {q: {"answer": 1} for q in questions}
+for name, n in PROMPT.items():
+    with open(name + ".json", encoding="utf-8") as f:
+        found = json.load(f)
+    if lacks := [q for q in questions if q not in found]:
+        sys.exit(f"{name}.json lacks {len(lacks)} of the questions: {', '.join(lacks[:5])}; run the search on them, and write [] only where it ran and found nothing")
+    if (most := max(len(found[q]) for q in questions)) != n:
+        sys.exit(f"{name}.json has up to {most} passages for a question, and PROMPT says {n}: save the passages that go into the prompt and no others, and write their number into PROMPT")
+    run = {}
+    for q, question in questions.items():
+        passages = found[q]
+        ids = [p["id"] for p in passages] + [f"empty-{i + 1}" for i in range(n, max(PROMPT.values())) if passages]
+        if len({*ids, "answer"}) <= len(ids):
+            sys.exit(f'{name}.json, {q}: every passage needs an ID of its own, other than "answer", such as its document\'s with a number')
+        right = [p["id"] for p in passages if any(re.search(pattern(quote), plain(p["text"])) for quote in question["quotes"])]
+        answer = min(right, key=str, default=None)  # the same one in any order of the passages
+        run[q] = {"answer" if x == answer else x: -i for i, x in enumerate(ids)}
+        qrels[q] = dict.fromkeys(run[q], 0) | qrels[q]  # every other passage was looked at too
+    if not any("answer" in names for names in run.values()):
+        sys.exit(f"{name}.json: no passage holds a quote of its question, so the quotes or the passages are of another text, the passages stand under other questions, or the search finds nothing right")
+    write(name + "-run.json", run)
+    size, short = sum(len(p["text"]) for q in questions for p in found[q]) // len(questions), sum(len(found[q]) < n for q in questions)
+    print(f"{name}: {size} characters of passages a question; {short} questions with fewer than {n} passages; questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none", file=sys.stderr)
+write("qrels.json", qrels)
+files = ["-qrels", "qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
+try:
+    sys.exit(subprocess.run(["gate", *files, *sys.argv[1:], "-metric", f"recall@{max(PROMPT.values())}"]).returncode)
+except FileNotFoundError:
+    sys.exit("gate is not on the PATH: https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#install says how to install it; go install puts it into the folder bin of go env GOPATH")
+```
+
+It judges [Recall](GATE.md#recall-in-place-of-ndcg) at the larger number of `PROMPT`, passes the gate's other [flags](GATE.md#flags) on, and ends with [its exit status](GATE.md#exit-status-and-errors):
+
+```bash
+python3 judge.py -out report.json
+```
+
+- **The files stay right when you cut the documents in another way,** since they judge the answer and not the passage. Qrels that name passages do not: after such a change they name others, or none.
+- **`answer from place 2 to none` in the summary** says that the answer is no longer in the prompt. The search may still find it further down.
+- **Any passage with a quote is called `answer`,** so where the gate says that every query holds the same documents, one such passage may have taken the place of another. No answer is lost by that.
+- **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning, and those beside a number or a single word, which stand in many passages: `within 30 days` and not `30`.
+- **Compare the two lines that the Python prints.** A file that holds only the start of each passage, as a log does, lacks answers, and the other search then looks better. It has far fewer characters a question than the prompt. Many questions with fewer passages than the prompt takes can come from a file that was cut.
+- **Copy the quotes from the text that your search holds.** The source of a page can have marks between the words that the passages lack, or the other way round, and the quote is then found in none.
+- **Write 100 questions or more,** in the words of those who ask, and leave out those that your documents do not answer. After the first run look at the Recall of the search that serves: below 0.7, take [70 divided by it](GATE.md#recall-in-place-of-ndcg), such as 175 at 0.4.
+- **Complete the quotes for every new candidate,** since it finds the answer in passages that no one before it found. For each question that the Python names, for one search or for both, read the passages of both. Some hold the answer in other words. Add these words to the quotes and run the Python again. The first time that can be most of the questions, and hundreds of passages. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
+
+**With 100 questions most changes that are as good get `cannot tell`:** 70% of those that change 4% of the questions, and 80% of those from one search system to another ([D110](DECISIONS.md)). Where the line asks for more questions than you can write, read its interval. `reaches down to -0.0696` says that the candidate may lose up to 7 answers in 100, and you decide whether to release it.
+
+**In CI,** commit `judge.py`, `questions.json` and `serving.json` to the root of your repository. In [the workflow](GATE.md#in-ci) these lines take the place of the script's and of the step `Gate`, and the script writes `candidate.json`:
+
+```yaml
+      - run: search/run-queries.sh
+      - name: Gate
+        run: python3 judge.py -out report.json 2> summary.txt
+```
+
+When you release the candidate, commit its `candidate.json` as `serving.json`, and its number in `PROMPT` as that of `serving`, in the same change. The run on GitHub keeps the file in `gate-report`. The gate cannot see that `serving.json` is old, or that the two files stand in each other's place, and a step back to a worse search then passes.
+
 ## Convert a JSON or CSV file
 
 The gate and `bin/eval` read JSON as it is: a run `{"q1": {"d1": 0.9}}` with a score for each document, and qrels `{"q1": {"d1": 1}}` with a grade. An ID may hold spaces there. `"q2": {}` in a run says that the search was run on q2 and found nothing. The scores alone order the documents, since a JSON object has no order that the gate could check: give the documents of a reranked list minus their place as the score.

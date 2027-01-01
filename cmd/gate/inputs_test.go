@@ -338,3 +338,47 @@ func TestHints(t *testing.T) {
 		}
 	}
 }
+
+// Recall is judged on the same files, so what holds for nDCG above holds for it. The
+// one difference is a candidate with the serving run's documents in every top k, which
+// passes whatever a rebuild found that nobody has judged, since no judgement changes it
+// (D139).
+func TestInputsWithRecall(t *testing.T) {
+	const n = 100
+	judged := lines(n, judged1, same("known")) + lines(n, judged0, same("bad b2"))
+	var queries, answers []string
+	for i := 1; i <= n; i++ {
+		queries = append(queries, fmt.Sprintf(`"q%d": "text"`, i))
+		answers = append(answers, `{"timed_out": false, "_shards": {"total": 1, "successful": 1}, "hits": {"hits": [{"_id": "bad", "_score": 1}, {"_id": "known", "_score": 2}]}}`)
+	}
+	sorted := `{"queries": {` + strings.Join(queries, ", ") + `}, "responses": [` + strings.Join(answers, ", ") + "]}"
+	trec := func(docs string) string { return lines(n, trecLine, same(docs)) }
+	for name, c := range map[string]struct {
+		qrels, baseline, candidate, rebuild string
+		args                                string
+		code                                int
+		says                                string
+	}{
+		"a sorted _msearch":              {judged, trec("known"), sorted, "", "recall@1", 2, "gate hint: CAND: in 100 of its 100 queries a hit has a higher score than one before it, as with sort, "},
+		"ranks against the scores":       {judged, trec("known bad"), "q1 Q0 bad 1 1 t\nq1 Q0 known 2 2 t\nq1 Q0 b2 3 0 t\n", "", "recall@2", 1, "gate: CAND: in 1 of its 1 queries a document has a higher score than one at an earlier rank: query q1 has bad "},
+		"the candidate's results judged": {judged, trec("good known"), trec("known bad"), "", "recall@2", 3, "gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: 0.5000 of the top 2 in BASE, and 0.0000 in the candidate's; judge all 100 that "},
+		"a rebuild's not judged":         {judged, trec("known bad"), trec("known b2"), trec("known good"), "recall@2", 3, "0.5000 of the top 2 in REBUILD, and "},
+		"and the same documents":         {judged, trec("known bad"), trec("bad known"), trec("known good"), "recall@2", 0, "gate: pass: the top 2 of every query holds the same documents in both runs; "},
+		"no relevant document":           {judged, trec("bad b2"), trec("bad b2"), "", "recall@2", 3, "gate: cannot tell: neither run has a relevant document in its top 2, so there is nothing to compare; "},
+		"grades without a 0":             {strings.ReplaceAll(strings.ReplaceAll(judged, " 1\n", " 5\n"), " 0\n", " 1\n"), trec("known bad"), trec("known bad"), "", "recall@2", 0, "gate hint: QRELS has no grade of 0 or below, "},
+		"-max-loss 1":                    {judged, trec("known bad"), trec("bad b2"), "", "recall@2 -max-loss 1", 2, "gate hint: -max-loss 1 accepts a loss of 1.0000 where the baseline's mean is 1.0000, "},
+		"-metric twice":                  {judged, trec("known bad"), trec("known bad"), "", "recall@2 -metric recall@1", 1, "gate: -metric is given twice, and the last one alone would count; give it once; judge.py of docs/OWN-DATA.md gives it itself\n"},
+	} {
+		f := files(t, map[string]string{"qrels": c.qrels, "baseline": c.baseline, "candidate": c.candidate, "rebuild": c.rebuild})
+		args := append([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-metric"}, strings.Fields(c.args)...)
+		if c.rebuild != "" {
+			args = append(args, "-baseline", f["rebuild"])
+		}
+		var stdout, stderr bytes.Buffer
+		code := gate(args, &stdout, &stderr)
+		want := strings.NewReplacer("QRELS", f["qrels"], "BASE", f["baseline"], "CAND", f["candidate"], "REBUILD", f["rebuild"]).Replace(c.says)
+		if code != c.code || !strings.Contains(stderr.String(), want) {
+			t.Errorf("%s: exit %d, want %d and %q\n%s", name, code, c.code, want, stderr.String())
+		}
+	}
+}

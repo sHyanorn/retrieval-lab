@@ -7,7 +7,7 @@
 With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
 ```
 
 Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
@@ -44,6 +44,7 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 | `-must` |  | queries whose top k must keep a relevant document |
 | `-queries` |  | the text of the queries for the summary and the report, `{"q1": "text of the query"}`. A run that answers an `_msearch` has them itself |
 | `-out` |  | file for the [JSON report](#the-json-report), which goes to stdout without it |
+| `-metric` |  | `recall@20`, or with another depth: judge [Recall](#recall-in-place-of-ndcg) in place of nDCG |
 | `-k` | `10` | the depth of nDCG |
 | `-drop` | `0.5` | the change in a query's nDCG@k that counts as large, above 0 and at most 1 |
 | `-max-drops` |  | the number of large drops allowed; without it, the sign test judges them |
@@ -59,9 +60,17 @@ The candidate fails when any of these holds, with the default flags:
 1. **A `-must` query is lost.** It has a relevant document in the serving run's top 10 and none in the candidate's.
 2. **Large drops outnumber large gains.** The queries that lose 0.5 or more of their nDCG@10 significantly outnumber those that gain 0.5 or more, by a one-sided exact sign test with p at most 0.025. With `-max-drops N`, more than N queries lose 0.5 or more.
 3. **The mean falls.** The paired t 95% interval of the change in the mean lies wholly below 0. With `-max-loss`, it lies wholly below minus that loss.
-4. **A query is missing.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. A query whose only line is the document `none` is missing too, unless the qrels judge a document of that ID.
+4. **A query was not run.** Without `-max-drops`, the candidate's run lacks a query whose nDCG@10 was 0.5 or more in the serving run, as a run cut short does. With `-max-drops`, such a query counts as a large drop. Where the search was run and found nothing, write that into the run, `"q7": {}` in JSON or the line `q7 Q0 none 1 0 none` in a TREC file. The query then scores 0 like one without a relevant result, for rules 2 and 3 to judge, and the last line names it. An export script may write that line for either run, unless the qrels judge a document of the ID `none`. Where a search failed or timed out, let the script end with an error, since the line would say that it found nothing. The line of any other document counts as an answer.
 
 A failure by rule 2 or 3 becomes `cannot tell` where it may come from [documents that nobody has judged](#documents-that-nobody-has-judged). Rules 1 and 4 fail the candidate in any case.
+
+**A search that failed and is written as `none` can pass.** The query then scores 0, and a few of these are less than the accepted loss. Here the candidate is the serving run, the hybrid search on NQ, but for the searches that failed. It passes in these shares of the tries, and passed in the second ones by the rule of gate-v0.6.0, which failed it for a single such query that had scored 0.5 or more ([D112](DECISIONS.md)):
+
+| Searches that failed | 100 queries | 300 queries |
+|---|---|---|
+| 1% | 73%, 60% | 91%, 23% |
+| 2% | 52%, 37% | 53%, 4.5% |
+| 5% | 13%, 7.9% | 1.2%, 0.0% |
 
 With `-groups`, rules 2 and 3 also judge [each group](#groups). Runs of rebuilds widen both, as [below](#rebuilds-of-an-approximate-index).
 
@@ -88,8 +97,8 @@ A candidate that no rule fails passes when the queries show that the average los
 | Data | Judged once | A second time, with the number of the line on top | After every 100 more, up to 1,000 |
 |---|---|---|---|
 | WANDS | 1.0% | 1.2% | 1.7% |
-| ESCI | 2.2% | 3.2% | 5.1% |
-| The repository's runs | 1.0% | 1.1% | 1.7% |
+| ESCI | 1.7% | 2.7% | 5.0% |
+| The repository's runs | 1.0% | 1.2% | 1.7% |
 
 **When one week has too few queries,** as the customers of a small shop, judge several weeks together: put the week before each query ID in every file, as in `2026-12-07/c42`, and join the qrels, the serving runs and the candidate runs of the weeks. Three things have to hold:
 
@@ -133,24 +142,84 @@ On ESCI:
 | True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
 |---|---|---|---|---|
 | a loss of more than 10% (5 pairs) | 0.3%, 66%, 33% | 0.2%, 46%, 54% | 0.1%, 24%, 76% | 0.0%, 2.1%, 98% |
-| a loss of 5% to 10% (2 pairs) | 2.5%, 85%, 13% | 1.5%, 78%, 21% | 1.8%, 62%, 36% | 1.1%, 23%, 76% |
-| a loss of less than 5% (8 pairs) | 9.6%, 85%, 5.8% | 13%, 78%, 8.3% | 19%, 68%, 13% | 32%, 38%, 30% |
-| a gain of up to 5% (8 pairs) | 21%, 77%, 1.4% | 35%, 63%, 1.4% | 54%, 45%, 1.4% | 86%, 11%, 2.4% |
-| a gain of more than 5% (7 pairs) | 43%, 57%, 0.8% | 64%, 35%, 1.4% | 85%, 13%, 2.3% | 92%, 0.2%, 7.4% |
+| a loss of 5% to 10% (2 pairs) | 2.0%, 87%, 11% | 2.0%, 80%, 18% | 1.9%, 67%, 31% | 1.4%, 26%, 72% |
+| a loss of less than 5% (8 pairs) | 10%, 85%, 5.0% | 14%, 80%, 6.6% | 20%, 70%, 10% | 35%, 42%, 23% |
+| a gain of up to 5% (8 pairs) | 21%, 77%, 1.3% | 35%, 64%, 1.0% | 55%, 45%, 0.7% | 87%, 12%, 0.6% |
+| a gain of more than 5% (7 pairs) | 43%, 57%, 0.1% | 64%, 36%, 0.0% | 86%, 14%, 0.0% | 100%, 0.2%, 0.0% |
 
 On the repository's runs:
 
 | True change of the mean | 25 queries | 50 queries | 100 queries | 300 queries |
 |---|---|---|---|---|
-| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 78% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
-| a loss of 5% to 10% (39 pairs) | 3.2%, 81%, 15% | 1.7%, 67%, 31% | 1.0%, 45%, 54% | 0.4%, 11%, 89% |
+| a loss of more than 10% (80 pairs) | 0.1%, 42%, 58% | 0.1%, 22%, 77% | 0.0%, 7.9%, 92% | 0.0%, 0.5%, 100% |
+| a loss of 5% to 10% (39 pairs) | 3.3%, 82%, 15% | 1.7%, 68%, 30% | 1.0%, 46%, 53% | 0.4%, 11%, 89% |
 | a loss of less than 5% (66 pairs) | 21%, 74%, 5.0% | 24%, 66%, 11% | 28%, 51%, 21% | 30%, 25%, 45% |
 | a gain of up to 5% (65 pairs) | 43%, 56%, 0.7% | 57%, 42%, 0.7% | 73%, 27%, 0.6% | 89%, 9.0%, 2.1% |
 | a gain of more than 5% (120 pairs) | 60%, 40%, 0.1% | 81%, 19%, 0.0% | 94%, 5.9%, 0.0% | 99%, 0.6%, 0.1% |
 
-**A candidate that finds nothing for some queries fails more often, the more you judge.** By [rule 4](#rules) it is enough that one query had a score of 0.5 or more and now has no result. On ESCI, BM25 finds nothing for 107 to 144 of the 22,458 queries. From the vector search to BM25 the mean rises by 14% to 15%, and still 15% to 20% of the draws of 300 queries fail for such a query, which the sentence names. Give those queries a result, for example from a second search, or allow a number of them with `-max-drops`, which counts them among the large drops.
 
 **Judge 100 queries or more.** A candidate that moves few queries, some of them far, can hide its loss from a small draw. On this repository's runs the pair that hides it best is more than 5% worse and passes in 14% of the draws of 25 queries, 5.8% of 50, 3.8% of 100 and 1.6% of 300. On WANDS two of the 8 pairs that lose more than 5% pass more often than the 2.5% that the interval stands for: from hybrid to dense in 4.2% of the draws of 25 queries, and from hybrid-all to titleclass in 3.5% of those of 50. With 100 and 300 queries the highest rates are 2.9% and 2.6%, no more than chance makes of 2.5%.
+
+## Recall in place of nDCG
+
+**When the place of a result hardly matters,** as for passages that go into the prompt of a language model, or for a first stage before a reranker, gate on Recall:
+
+```bash
+gate -metric recall@20 -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report.json
+```
+
+Recall@20 is the share of a query's relevant documents, those of any grade above 0, in the top 20, as trec_eval's `recall.20`. With one right passage a query it is the hit rate@20. nDCG@10 fails a candidate that finds the same passages in another order, and can pass one that loses those at place 8 while others rise. [OWN-DATA.md](OWN-DATA.md#judge-a-list-of-questions-with-answers) makes the judged file from a list of questions and answers.
+
+The first line and the last one of 100 queries with one right passage each, of which 2 were lost and 6 found:
+
+```console
+gate: 100 queries, Recall@20 0.8900 to 0.9300, change +0.0400 [-0.0221, +0.1005]; 6 better, 92 equal, 2 worse, 2 lost every relevant document, 6 found a first one
+gate: pass: the average search changed by +0.0400, the 95% interval reaches down to -0.0221, and a loss of at most 0.0445 is accepted (5% of 0.8900, the default of -max-loss), which lets the share missed rise from 0.1100 to 0.1545
+```
+
+The rules are those above, with these differences:
+
+- **A query counts as lost when no relevant document is left in its top k.** The sign test holds the lost queries against those that found a first one, and `-max-drops` counts them. With one right passage the sign test and the interval say the same. With several the test finds the queries that lost everything while the average rose, so a candidate with a higher Recall can fail by it. `-drop` and `-k` are errors with `-metric`.
+- **A query that the candidate's run lacks** fails it when the serving run's top k has a relevant document for it.
+- **The interval allows for what has not happened yet.** With one right passage most queries do not change, and an interval of the few that do is too narrow. It is therefore taken as if two more queries had been judged, one that lost all it had and one that gained as much, each with the highest Recall that a query has in the serving run, or 1 where every query has 0 ([D105 and D113](DECISIONS.md)). Where Recall is 0.9, 30 queries are too few even for a candidate that finds everything.
+- **A worse candidate can still pass by chance.** With one right passage a query, and other documents for each, as from a new model, one that loses just the accepted 5% passes in 6.5% of the tries at the worst number of queries, about 1 in 15, and one that loses 6% in 3.4%. A loss that falls on few queries can stay unseen: where 1 query in 100 has one right passage and the others have many, a candidate that loses nearly all of these few, 6% of the Recall, passes in 5.8% of the tries of 300 queries, since 6.4% of them hold none ([D113](DECISIONS.md)). Judge more such queries, as a [group](#groups) of their own, or list them in `-must`.
+- **The same documents pass.** Where the top k of every query holds the same documents in both runs, in any order, the candidate passes however few the queries, from 6 on, unless the Recall is 0 in both. A pipeline that gates every change therefore stays green while the search does not change. With few queries a change can miss them all, so the last line says how many of all queries may still get other documents: up to 9.5% with 30 judged queries, 3.0% with 100 and 1.0% with 300. A candidate that loses the right passage of 1 answered query in 20, and changes nothing else, passes in 29% of the tries with 30 queries, 12% with 50 and 1.7% with 100 where Recall is 0.83, and in 60%, 42% and 16% where it is 0.35.
+- **The last line gives the loss in misses too.** At a Recall of 0.95 the accepted 5% nearly doubles what is missed, from 0.0500 to 0.0975. Where that is too much, write `-max-loss 0.02`, which takes two to five times as many queries.
+
+The summary has a line where one of these holds:
+
+- **Some queries have no relevant document in the qrels, or more than k.** Recall@k then cannot reach 1, and the line says how high it can. The first kind scores 0 in every run and hardly moves a verdict.
+- **Some queries have fewer than k results,** as with a limit on the score. What a run leaves out counts as not found. A run that was cut below k for nearly all queries is an [error](#exit-status-and-errors). Where only some were cut, this line is what shows it.
+- **The document IDs may have changed,** the last line. One Recall is less than half of the other, and less than a third of the candidate's top k is in the baseline's. That is so where one search is far worse, and after the documents were cut into other passages. The qrels then fit one of the two runs alone, and the verdict, a pass too, says nothing about the search. Judge [answers in place of passages](OWN-DATA.md#judge-a-list-of-questions-with-answers). The line may not come where the passages changed only a little.
+
+**A passage that nobody judged counts as wrong,** though it may hold the same answer. The [rule on such documents](#documents-that-nobody-has-judged) helps only where the first k results of the serving run are judged, the wrong ones too. A passage judged under two IDs, its own and its document's, halves each Recall and changes no verdict, as long as each run holds one of the two. Where one run holds both and the other one of them, the copies count as found: take the second copy of a passage out of the qrels and the runs first.
+
+**How many queries to judge.** Divide 70 by the Recall of the search that serves, and never judge fewer than 100: 175 at a Recall of 0.4, 350 at 0.2. A candidate that brings other documents and changes no Recall then passes in about 99% of the tries or more ([D113](DECISIONS.md)). With fewer than 100 a pass can mean that the change missed all of your queries. A harmless change that moves the Recall of some takes about 300. Keep one of several wordings of a question: they are answered or lost together, and the interval takes each query as a sample of its own.
+
+These shares pass, cannot tell and fail on NQ, WANDS and ESCI ([D110](DECISIONS.md)). NQ and ESCI helped to choose the size of the two further queries, and WANDS had no part in the rule. A query whose Recall does not change keeps its documents here:
+
+| Relevant documents a query | Candidate | 30 queries | 50 queries | 100 queries | 300 queries | 1,000 queries |
+|---|---|---|---|---|---|---|
+| one | 5% worse | 25%, 74%, 0.2% | 12%, 86%, 1.7% | 3.9%, 80%, 16% | 2.5%, 22%, 75% | 0.5%, 3.3%, 96% |
+| one | as good, 4% of the queries change | 30%, 70%, 0.0% | 18%, 82%, 0.0% | 30%, 70%, 0.2% | 74%, 25%, 1.5% | 96%, 2.3%, 2.2% |
+| one | 5% better | 26%, 74%, 0.0% | 33%, 67%, 0.0% | 70%, 30%, 0.0% | 94%, 5.5%, 0.0% | 100%, 0.2%, 0.0% |
+| two to five | 5% worse | 12%, 88%, 0.3% | 4.3%, 93%, 2.6% | 1.2%, 72%, 27% | 1.1%, 7.1%, 92% | 0.2%, 0.4%, 99% |
+| two to five | as good, 4% of the queries change | 29%, 71%, 0.0% | 15%, 85%, 0.0% | 41%, 59%, 0.0% | 97%, 2.4%, 0.7% | 98%, 0.0%, 2.4% |
+| two to five | 5% better | 10%, 90%, 0.0% | 26%, 74%, 0.0% | 78%, 22%, 0.1% | 99%, 1.3%, 0.0% | 100%, 0.0%, 0.0% |
+| more than five | 5% worse | 7.2%, 93%, 0.1% | 2.8%, 96%, 1.2% | 0.3%, 83%, 17% | 0.2%, 25%, 75% | 0.1%, 0.2%, 100% |
+| more than five | as good, 4% of the queries change | 29%, 71%, 0.0% | 13%, 87%, 0.0% | 13%, 87%, 0.0% | 67%, 33%, 0.0% | 100%, 0.0%, 0.2% |
+| more than five | 5% better | 0.4%, 100%, 0.0% | 7.8%, 92%, 0.0% | 43%, 57%, 0.0% | 95%, 5.0%, 0.3% | 99%, 0.0%, 1.0% |
+
+In the rows as good, half of the queries that change get better. With 30 and 50 queries those that pass are mostly draws in which none changed. Where a new model brings other documents to every query, fewer pass: with one right passage and 30, 50 and 100 queries, 0.0%, 0.2% and 2.2% of those that are 5% worse, and 0.1%, 4.9% and 30% of those as good. One that is as good seldom fails: in at most 2.4% of the tries where few queries change, and in 3.4% where the results of two systems are mixed.
+
+**The lower the Recall, the more queries it takes.** With the number beside the Recall, a candidate that brings other documents and changes no Recall passes in about 49% of the tries or more, and with a quarter more in about 99%:
+
+| k | NQ | FiQA | ESCI | DBpedia-Entity | NFCorpus | WANDS |
+|---|---|---|---|---|---|---|
+| 10 | 0.70, 79 | 0.40, 139 | 0.27, 203 | 0.20, 273 | 0.17, 332 | 0.06, 512 |
+| 20 | 0.81, 68 | 0.48, 115 | 0.40, 140 | 0.28, 195 | 0.21, 263 | 0.12, 387 |
+
+That is about 56 divided by the Recall, and less where no query finds all that it has, as on WANDS. If it is too many, a larger k raises Recall, where the prompt has room.
 
 ## Groups
 
@@ -192,6 +261,7 @@ It is an error, with the line or flag named, when:
 | the run of a rebuild lacks such a query that the serving run holds | the same, with a search of the rebuild |
 | a run or qrels file is CSV, or JSON of another form | [convert it](OWN-DATA.md#convert-a-json-or-csv-file) |
 | one run was cut at fewer documents a query than another holds, and that changes the verdict, or a rebuild's run was cut below `-k` | save [as many documents](OWN-DATA.md#gate-a-change-on-your-own-queries) in every run, or as few |
+| with `-metric`, a run was cut below k: it has k results for no query, or more than half of its queries have one smaller number and no more than a tenth have more | save k results for each query in every run. Where one search uses fewer on purpose, as a new prompt with fewer and longer passages does, fill each query up to k with lines of made-up documents below its own, such as `empty-4`, and give them the grade 0 if your qrels judge wrong documents too. Give the smaller depth that the error names only where both searches use no more: at 3, what a search that uses 5 finds at places 4 and 5 counts for nothing, and its loss stays hidden ([D123](DECISIONS.md)) |
 | the answer to an `_msearch` lacks its queries, or two files differ in the text of a query | [save the queries](OWN-DATA.md#convert-a-json-or-csv-file) in the script that sends the searches, and record each run with the old text again; if the candidate rewrites queries, save the text that the user typed in both |
 | a search of an `_msearch` failed, timed out or lost a shard or a cluster | send it again, once every shard is assigned and every cluster is reached |
 | an answer of an `_msearch` lacks `timed_out` or the total of `_shards`, as with a `filter_path` | send the searches again without the filter and save the answer whole |
@@ -291,7 +361,7 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.6.0
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
       - run: search/run-queries.sh > candidate.run
       - name: Gate
         run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
@@ -301,18 +371,25 @@ jobs:
       - name: Show hints on the pull request
         if: always()
         run: "grep '^gate hint: ' summary.txt 2> /dev/null | sed 's/^/::warning::/'"
+      - name: Warn on the pull request
+        run: sed -n '/cannot tell\|missing from the baseline run\|without a result in the baseline run\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
       - name: Show the gate's summary
         if: always()
         run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7
-        with: {name: gate-report, path: report.json, if-no-files-found: ignore}
+        with:
+          name: gate-report
+          path: |
+            report.json
+            candidate.*
+          if-no-files-found: ignore
 ```
 
-The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors, and [hints](#the-summary) as warnings, also where the job is green. The run's page has the whole summary and the [report](#the-json-report) as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors, and [hints](#the-summary) as warnings, also where the job is green. A green job says there, as a warning, for how many queries the serving run holds nothing, for which the candidate found nothing, and when the document IDs may have changed. The run's page has the whole summary, and the [report](#the-json-report) with the candidate's run as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
-**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
+**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, with its last line as a warning on the pull request's page, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
 
 `search/groups.txt` names the [classes of searches](#groups) that must not break. Without the file, leave `-groups` out.
 
@@ -329,10 +406,10 @@ A verdict on one release can be wrong, and over a season the errors add up. Thes
 
 | Judged queries | By default | With four groups | With `-max-drops 0` |
 |---|---|---|---|
-| 25 | 22% | 23% | 80% |
-| 50 | 26% | 31% | 85% |
-| 100 | 32% | 40% | 91% |
-| 300 | 37% | 48% | 99% |
+| 25 | 21% | 22% | 80% |
+| 50 | 25% | 29% | 85% |
+| 100 | 29% | 37% | 91% |
+| 300 | 30% | 42% | 99% |
 
 **A slow slide can ship.** The accepted loss is that of one release, so eight releases that each lose a little can all pass. Here a loss of 0.03 to 0.07 comes in eight releases, each with an eighth of it, and only a release that passes ships. How much ships depends on how the loss is spread. When each query changes once, in one of the eight, a release moves few queries by all they lose, and shows little. When every query changes by an eighth each time, every release shows the loss about as plainly as all eight together. Releases of your own mostly lie between the two. This is the part of the loss that ships, gated against the run released last, and against the season's first run too:
 
@@ -357,7 +434,8 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it, and in both for a document of a rebuild's run alone; the last line says whether to judge the first 300 or all; else empty |
 | `max_loss` | the [accepted loss](#what-a-pass-takes) in the mean nDCG@k: the number of `-max-loss`, or its share of `baseline`, or what the rebuilds lose if that is more |
 | `more_queries` | with "cannot tell", about how many more judged queries like these would settle the verdict, at most 1,000,000; 0 with the other verdicts, with fewer than 6 queries, where more would probably not pass the candidate, and where `to_judge` comes first |
-| `k`, `drop`, `max_drops` | the values of `-k`, `-drop` and `-max-drops`; `max_drops` is −1 when `-max-drops` is not given |
+| `metric` | the value of `-metric`, and only with it. Every nDCG@k below is then Recall@k, and a query is worse or better by `drop` when it lost every relevant document from its top k or found a first one |
+| `k`, `drop`, `max_drops` | the values of `-k`, `-drop` and `-max-drops`; `max_drops` is −1 when `-max-drops` is not given. With `-metric` its depth and 0 |
 | `drop_rule` | the rule that judged the large drops, `sign-test` or, with `-max-drops`, `max-drops` |
 | `rebuild_floor` | with more than one `-baseline` only: the most queries worse by at least `-drop` from one baseline run to another, `worse_by_drop`, from the run `from` to the run `to`, and the most negative change in the mean, `change`, from `change_from` to `change_to` |
 | `queries` | the number of queries of the qrels |

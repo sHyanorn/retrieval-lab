@@ -286,7 +286,7 @@ func readCollection(t *testing.T, dir string) collection {
 	c := collection{name: filepath.Base(dir), full: full, qids: slices.Sorted(maps.Keys(full)), runs: map[string][][]eval.Hit{}}
 	held := map[string]bool{}
 	paths, err := filepath.Glob(filepath.Join(dir, "*.run"))
-	if err != nil || len(paths) != 6 {
+	if err != nil || len(paths) == 0 {
 		t.Fatalf("%d runs in %s, %v", len(paths), dir, err)
 	}
 	for _, path := range paths {

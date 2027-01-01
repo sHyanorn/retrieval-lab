@@ -1,0 +1,7 @@
+set	baseline_chunks	candidate_chunks	ids	qrels_of	k	queries	draws	said
+scifact	-	-	-	-	10	30	1500	0
+scifact	-	-	-	-	10	100	1500	0
+scifact	-	-	-	-	10	300	1500	0
+scifact	-	-	-	-	20	30	1500	0
+scifact	-	-	-	-	20	100	1500	0
+scifact	-	-	-	-	20	300	1500	0

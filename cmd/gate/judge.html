@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The questions and documents are other people's text: nothing but this script runs, and nothing is fetched. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Judge the results</title>
+<style>
+  :root { color-scheme: light dark; font: 1.05rem/1.5 system-ui, sans-serif; }
+  body { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.4rem; overflow-wrap: anywhere; }
+  #text { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 4px solid #8888; padding-left: 1rem; }
+  #document, #progress, label { opacity: .75; font-size: .9rem; overflow-wrap: anywhere; }
+  nav { position: sticky; bottom: 0; background: Canvas; padding: .75rem 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  button { font: inherit; padding: .4rem .9rem; }
+  #warning { border: 2px solid #c60; padding: .5rem 1rem; }
+  [aria-pressed=true] { outline: 3px solid #27c; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<p id="warning" role="alert" hidden></p>
+<p id="progress" role="status"></p>
+<main id="card">
+  <h1 id="question"></h1>
+  <div id="text"></div>
+  <p id="document"></p>
+</main>
+<nav>
+  <button id="yes">1 &nbsp;It answers the question</button>
+  <button id="no">0 &nbsp;It does not</button>
+  <button id="back">← Back</button>
+  <button id="next">→ Next</button>
+  <button id="save">Save qrels.json</button>
+  <label>Go on from a saved file <input id="load" type="file" accept=".json"></label>
+</nav>
+<script id="data" type="application/json">DATA</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const sheet = JSON.parse($("data").textContent);
+const cards = sheet.questions.flatMap((q, i) => q.documents.map((d, j) => ({ q, d, i, j })));
+const key = "gate-judge-" + sheet.name; // of these questions and documents alone, so that no other page's grades come in
+let grades = Array(cards.length).fill(null), at = 0, unsaved = false;
+
+const warn = text => { $("warning").textContent = text; $("warning").hidden = !text; };
+
+function keep() {
+  try {
+    localStorage.setItem(key, JSON.stringify(grades));
+  } catch {
+    warn("This browser does not keep your grades. Save the file before you close the page, and go on from it later.");
+  }
+}
+
+const open = q => cards.filter((c, n) => c.q === q && grades[n] === null).length;
+
+function show() {
+  const c = cards[at], done = sheet.questions.filter(q => !open(q)).length;
+  $("progress").textContent = `${done} of ${sheet.questions.length} questions done` + (c ? `. Question ${c.i + 1}, document ${c.j + 1} of ${c.q.documents.length}` : "");
+  for (const id of ["yes", "no", "next"]) $(id).hidden = !c;
+  $("back").hidden = at === 0;
+  $("save").hidden = !cards.length;
+  $("yes").setAttribute("aria-pressed", !!c && grades[at] === 1);
+  $("no").setAttribute("aria-pressed", !!c && grades[at] === 0);
+  $("question").textContent = c ? c.q.text || c.q.id : !cards.length ? "Nothing is left to judge." : done < sheet.questions.length ? "You left some documents out. Go back to them, or save what is done." : "All are judged. Save qrels.json.";
+  $("text").textContent = c ? c.d.text || "The runs hold no text for this document. Look it up by its ID." : "";
+  $("document").textContent = c ? c.d.id : "";
+  scrollTo(0, 0);
+}
+
+function grade(value) {
+  if (!cards[at]) return;
+  grades[at++] = value;
+  unsaved = true;
+  keep();
+  show();
+}
+
+function go(step) {
+  at = Math.min(Math.max(at + step, 0), cards.length);
+  show();
+}
+
+// The file holds the grades of before and those of every question whose documents are all
+// judged. A document without a grade counts as not relevant to the gate, so a question
+// that is half done is left out.
+function save() {
+  const qrels = Object.assign(Object.create(null), sheet.qrels);
+  let left = 0;
+  for (const q of sheet.questions) {
+    if (open(q)) { left++; continue; }
+    qrels[q.id] = Object.assign(Object.create(null), qrels[q.id]);
+    cards.forEach((c, n) => { if (c.q === q) qrels[q.id][c.d.id] = grades[n]; });
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(qrels, null, 1)], { type: "application/json" }));
+  link.download = "qrels.json";
+  link.click();
+  unsaved = cards.some((c, n) => grades[n] !== null && open(c.q));
+  warn(left ? `Saved without the ${left} questions that are not done. Judge on at any time and save again.` : "Saved. Run the gate with this file as -qrels.");
+}
+
+async function load(event) {
+  let saved;
+  try {
+    saved = JSON.parse(await event.target.files[0].text());
+  } catch {
+    return warn("This file is not one that the page saved.");
+  }
+  let n = 0;
+  cards.forEach((c, i) => {
+    const value = saved?.[c.q.id]?.[c.d.id];
+    if (value === 0 || value === 1) { grades[i] = value; n++; }
+  });
+  keep();
+  at = grades.indexOf(null) < 0 ? cards.length : grades.indexOf(null);
+  warn(`Took ${n} grades from the file.`);
+  show();
+}
+
+try {
+  const kept = JSON.parse(localStorage.getItem(key));
+  if (kept?.length === cards.length) {
+    grades = kept;
+    unsaved = kept.some(g => g !== null);
+    at = kept.indexOf(null) < 0 ? cards.length : kept.indexOf(null);
+  }
+} catch {}
+keep();
+show();
+$("yes").onclick = () => grade(1);
+$("no").onclick = () => grade(0);
+$("back").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+$("save").onclick = save;
+$("load").onchange = load;
+document.onkeydown = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const act = { 1: () => grade(1), 0: () => grade(0), ArrowLeft: () => go(-1), ArrowRight: () => go(1) }[e.key];
+  if (act) { e.preventDefault(); act(); }
+};
+onbeforeunload = e => { if (unsaved) e.preventDefault(); };
+</script>
+</body>
+</html>

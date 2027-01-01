@@ -37,12 +37,13 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-qrels` |  | the qrels file; required |
+| `-qrels` |  | the qrels file; required, but for the first page of `-judge` |
 | `-baseline` |  | the run serving now; required. Given again, a run of a [rebuild of its index](#rebuilds-of-an-approximate-index) |
 | `-candidate` |  | the candidate's run; required |
 | `-groups` |  | groups of queries, each [judged by itself](#groups) too |
 | `-must` |  | queries whose top k must keep a relevant document |
 | `-queries` |  | the text of the queries, `{"q1": "text of the query"}`. The summary then shows the first 60 characters beside each ID, and the report the whole text. A run that answers an `_msearch` has them itself |
+| `-judge` |  | file for a [page to judge with](#judge-in-a-browser). Without `-qrels` the gate compares nothing and writes the page alone, for the first look |
 | `-out` |  | file for the [JSON report](#the-json-report), which goes to stdout without it |
 | `-metric` |  | `recall@20`, or with another depth: judge [Recall](#recall-in-place-of-ndcg) in place of nDCG |
 | `-k` | `10` | the depth of nDCG |
@@ -419,7 +420,7 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `verdict` | "pass", "fail" or "cannot tell" |
 | `pass` | true with the verdict "pass" alone |
 | `failures` | a sentence for each rule the candidate or one of its groups fails, as the summary prints it; empty with the other two verdicts |
-| `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it; else empty |
+| `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, its `text` where a run [gives it](#files), and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it; else empty |
 | `max_loss` | the [accepted loss](#what-a-pass-takes) in the mean nDCG@k: the number of `-max-loss`, or its share of `baseline`, or what the rebuilds lose if that is more |
 | `more_queries` | with "cannot tell", about how many more judged queries like these would settle the verdict, at most 1,000,000; 0 with the other verdicts, with fewer than 6 queries, where more would probably not pass the candidate, and where `to_judge` comes first |
 | `metric` | the value of `-metric`, and only with it. Every nDCG@k below is then Recall@k, and a query is worse or better by `drop` when it lost every relevant document from its top k or found a first one |

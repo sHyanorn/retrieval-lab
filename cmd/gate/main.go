@@ -138,6 +138,7 @@ type options struct {
 	countRule          bool
 	metric             string
 	texts              map[string]string
+	judge              string // the path of the page to judge with, or ""
 }
 
 // lostAll is the drop with Recall: a query counts when its top k held relevant
@@ -411,6 +412,8 @@ type report struct {
 	empty            string       // the queries that the candidate answers with nothing and the baseline did not, for the end of the verdict's line
 	same             bool         // whether every query has the same documents in both top k, whatever their order, for the summary alone
 	opt              options      // for the summary alone
+	sheet            sheet        // the page of -judge
+	texts            string       // on documents with two texts, for the summary alone
 	recall           recallNotes  // with -metric, for the summary alone
 }
 
@@ -453,6 +456,7 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	candPath := fs.String("candidate", "", "run of the candidate, as -baseline")
 	groupsPath := fs.String("groups", "", "file of query ID, tab, group name per line; each group is judged as the whole is")
 	mustPath := fs.String("must", "", "file of query IDs whose top k must keep a relevant document")
+	fs.StringVar(&opt.judge, "judge", "", "file for a page, to open in a browser, that shows each document to judge beside its question and saves the grades as the qrels; without -qrels it holds the first -k documents of both runs")
 	queriesPath := fs.String("queries", "", "JSON file of the queries' texts by ID, {\"q1\": \"text\"}, for the summary and the report; a run that is the answer to an _msearch holds them itself")
 	out := fs.String("out", "", "file for the JSON report (default stdout)")
 	fs.Func("metric", "what to judge in place of nDCG at -k: `recall@20`, the share of a query's relevant documents in the top 20, or another depth. A large loss is then that of every relevant document", opt.setMetric)
@@ -508,6 +512,9 @@ func gate(args []string, stdout, stderr io.Writer) int {
 	if err == nil {
 		err = write(*out, stdout, rep)
 	}
+	if err == nil && opt.judge != "" {
+		err = rep.sheet.write(opt.judge)
+	}
 	if err == nil {
 		_, err = io.WriteString(stderr, summaryText(rep))
 	}
@@ -552,8 +559,8 @@ func commit(module string) string {
 // the first baseline.
 func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath, queriesPath string, opt options) (report, error) {
 	switch {
-	case qrelsPath == "" || len(basePaths) == 0 || candPath == "":
-		return report{}, errors.New("-qrels, -baseline and -candidate are required")
+	case qrelsPath == "" && opt.judge == "" || len(basePaths) == 0 || candPath == "":
+		return report{}, errors.New("-qrels, -baseline and -candidate are required; where nobody has judged anything yet, -judge judge.html in place of -qrels writes a page to do it with")
 	case opt.k < 1:
 		return report{}, fmt.Errorf("-k %d is below 1", opt.k)
 	case opt.worst < 0:
@@ -562,6 +569,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return report{}, fmt.Errorf("-max-drops %d is below 0", opt.maxDrops)
 	case opt.metric == "" && !(opt.drop > 0 && opt.drop <= 1):
 		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
+	}
+	if qrelsPath == "" {
+		return firstRound(basePaths[0], candPath, queriesPath, opt)
 	}
 	qrels, err := read(qrelsPath, eval.ReadQrels)
 	if err != nil {
@@ -574,25 +584,13 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	if !slices.ContainsFunc(qids, func(qid string) bool { return relevant(qrels[qid]) }) {
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
-	texts, from := map[string]string{}, map[string]string{} // by query, and the file that gave the text
-	opt.texts = texts
-	// learn takes the texts of the queries in the file at path. For a query of the
-	// qrels, a text that another file has otherwise changed after a run was recorded,
-	// or the search rewrote it (D115).
-	learn := func(path string, queries eval.Queries) error {
-		for _, qid := range queries.IDs {
-			text := queries.Text[qid]
-			if old, ok := texts[qid]; ok && old != text && qrels[qid] != nil {
-				return fmt.Errorf("query %s is %q in %s and %q in %s: its text changed after one of the two was written; record each run that has the old text again, or, if the candidate rewrites queries, save the text that the user typed in both", qid, old, from[qid], text, path)
-			}
-			texts[qid], from[qid] = text, path
-		}
-		return nil
-	}
+	src := newSources(opt.k)
+	opt.texts = src.texts
+	counts := func(qid string) bool { return qrels[qid] != nil }
 	if queriesPath != "" {
 		queries, err := read(queriesPath, eval.ReadQueries)
 		if err == nil {
-			err = learn(queriesPath, queries)
+			err = src.learn(queriesPath, queries, counts)
 		}
 		if err != nil {
 			return report{}, err
@@ -605,15 +603,20 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	// the qrels judge for no query is an error.
 	noneIsDoc := slices.ContainsFunc(qids, func(qid string) bool { _, ok := qrels[qid]["none"]; return ok })
 	cut := func(path string) (scored, error) {
-		run, queries, others, err := readRun(path, qrels)
+		run, queries, others, err := readRun(path, qrels, src.passage)
 		if err == nil {
-			err = learn(path, queries)
+			err = src.learn(path, queries, counts)
 		}
 		if err != nil {
 			return scored{}, err
 		}
 		unknown[path] = others
-		s, depths := scored{own: eval.Run{}, places: map[string]map[string]int{}, only: make([]float64, len(qids))}, []int{}
+		s, depths := scored{own: eval.Run{}, places: map[string]map[string]int{}, only: make([]float64, len(qids)), others: eval.Run{}}, []int{}
+		for _, qid := range others {
+			if _, ok := src.texts[qid]; ok && opt.judge != "" {
+				s.others[qid] = topOf(run[qid], opt.k)
+			}
+		}
 		for i, qid := range qids {
 			hits, held := run[qid]
 			if len(hits) == 1 && hits[0].DocID == "none" && !noneIsDoc { // the line that says the engine found nothing (D087)
@@ -730,7 +733,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		list := []unseen{}
 		if rep.Verdict != pass && printed(base.unjudged) <= printed(mostUnjudged) {
-			list = toJudge(qids, qrels, base.top, cand.top, texts, opt.k)
+			list = src.say(toJudge(qids, qrels, base.top, cand.top, src.texts, opt.k))
 		}
 		if rep.Verdict == cannotTell && len(list) > 0 && !tooFew(rep.Queries, level) {
 			rep.ToJudge, rep.MoreQueries = list, 0
@@ -773,6 +776,14 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	}); err != nil {
 		return report{}, err
 	}
+	// The page holds what the last line asks for: the documents to judge, or else the
+	// queries that have a text and no judgement.
+	todo := rep.ToJudge[:min(firstLook, len(rep.ToJudge))]
+	if rep.Verdict == cannotTell && len(todo) == 0 {
+		both := slices.DeleteFunc(slices.Sorted(maps.Keys(base.others)), func(qid string) bool { _, ok := cand.others[qid]; return !ok })
+		todo = src.say(toJudge(both, nil, base.others, cand.others, src.texts, opt.k))
+	}
+	rep.sheet, rep.texts = newSheet(todo, qrels), src.note()
 	var judgedPairs []pair
 	for i, qid := range qids {
 		judgedPairs = append(judgedPairs, pair{qid, base.only[i], cand.only[i]})
@@ -817,7 +828,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 	}
 	for i, r := range rep.Worst {
-		rep.Worst[i].Query, rep.Worst[i].Fell = texts[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
+		rep.Worst[i].Query, rep.Worst[i].Fell = src.texts[r.QID], fell(qrels[r.QID], base.top[r.QID], cand.places[r.QID])
 	}
 	return rep, nil
 }
@@ -862,6 +873,7 @@ type unseen struct {
 	QID       string `json:"qid"`
 	Query     string `json:"query,omitempty"`
 	Document  string `json:"document"`
+	Text      string `json:"text,omitempty"`
 	Baseline  int    `json:"baseline"`
 	Candidate int    `json:"candidate"`
 }
@@ -881,7 +893,7 @@ func toJudge(qids []string, qrels eval.Qrels, base, cand eval.Run, texts map[str
 					continue
 				}
 				doc := run[qid][i].DocID
-				u := unseen{qid, texts[qid], doc, place(base, doc), place(cand, doc)}
+				u := unseen{qid, texts[qid], doc, "", place(base, doc), place(cand, doc)}
 				_, listed := qrels[qid][doc]
 				above := func(place int) bool { return place > 0 && place <= i }
 				again := len(out) > 0 && out[len(out)-1] == u
@@ -925,9 +937,11 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // unjudged share, the number of documents that it is cut at, or 0, the most of a
 // query, and how many queries it answers with fewer than k documents.
 // own is what its top k comes from: the documents in the order of the run, by score
-// and then by place, down to the last with the score of place k.
+// and then by place, down to the last with the score of place k. others has the top k
+// of the queries that the qrels lack and that have a text, for the page of -judge.
 type scored struct {
 	own, top  eval.Run
+	others    eval.Run
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
@@ -1061,12 +1075,12 @@ func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved
 // its queries while their ranks differ: nDCG orders a run by score, so it
 // would score a run of distances in reverse, and one ordered by its rank
 // column alone by document ID.
-func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, error) {
+func readRun(path string, qrels eval.Qrels, passage func(qid, doc, text string, place int)) (eval.Run, eval.Queries, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
 	var queries eval.Queries
 	sent := func(q eval.Queries) { queries = q }
-	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, sent, rise.line) })
+	run, err := read(path, func(r io.Reader) (eval.Run, error) { return eval.ReadRunEach(r, sent, rise.line, passage) })
 	if err != nil {
 		return nil, eval.Queries{}, nil, err
 	}
@@ -1088,7 +1102,7 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, e
 		anotherForm(path, "judged documents", "if both are documents of yours, judge %[2]s too, with the grade 0 in the qrels where it is not relevant", renamedDocuments(qrels, run))); err != nil {
 		return nil, eval.Queries{}, nil, err
 	}
-	if len(lacks) == len(qrels) {
+	if qrels != nil && len(lacks) == len(qrels) {
 		such := ""
 		if len(others) > 0 {
 			such = fmt.Sprintf(", which has %s where the qrels have %s", others[0], lacks[0])
@@ -1875,6 +1889,14 @@ func write(path string, stdout io.Writer, rep report) error {
 // relevant documents that fell in each, and the verdict with its reason.
 func summaryText(rep report) string {
 	var w strings.Builder
+	end := rep.empty + rep.sheet.where(rep.opt.judge)
+	if rep.Queries == 0 {
+		if rep.texts != "" {
+			fmt.Fprintf(&w, "gate: %s\n", rep.texts)
+		}
+		fmt.Fprintf(&w, "gate: %s: nobody has judged a document yet%s\n", rep.Verdict, end)
+		return w.String()
+	}
 	say := rep.opt.phrases()
 	line := func(name string, s summary) {
 		fmt.Fprintf(&w, "gate: %s%d queries, %s %.4f to %.4f, change %+.4f [%+.4f, %+.4f]; %d better, %d equal, %d worse, %d %s, %d %s\n",
@@ -1926,8 +1948,10 @@ func summaryText(rep report) string {
 	if n := rep.recall.short; n[0]+n[1] > 0 {
 		fmt.Fprintf(&w, "gate: queries with fewer than %d results: %d in the baseline run, %d in the candidate's; what they leave out counts as not found\n", rep.K, n[0], n[1])
 	}
-	if rep.note != "" {
-		fmt.Fprintf(&w, "gate: %s\n", rep.note)
+	for _, note := range []string{rep.note, rep.texts} {
+		if note != "" {
+			fmt.Fprintf(&w, "gate: %s\n", note)
+		}
 	}
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst, options{}))
@@ -1947,7 +1971,7 @@ func summaryText(rep report) string {
 		fmt.Fprintln(&w, "gate: fail:", f)
 	}
 	if rep.Verdict != fail {
-		fmt.Fprintf(&w, "gate: %s: %s%s\n", rep.Verdict, reason(rep), rep.empty)
+		fmt.Fprintf(&w, "gate: %s: %s%s\n", rep.Verdict, reason(rep), end)
 	}
 	if rep.recall.otherIDs != "" {
 		fmt.Fprintf(&w, "gate: %s\n", rep.recall.otherIDs)
@@ -1965,8 +1989,8 @@ func summaryText(rep report) string {
 // open where none got another document.
 func reason(rep report) string {
 	first := "judge them"
-	if len(rep.ToJudge) > 300 {
-		first = "judge the first 300"
+	if len(rep.ToJudge) > firstLook {
+		first = fmt.Sprintf("judge the first %d", firstLook)
 	}
 	if rep.known > 0 {
 		return fmt.Sprintf("the loss may come from documents that nobody has judged; the candidate's top %d lacks %d of the %d relevant ones in the baseline's; to_judge in the report lists %d: %s and gate again", rep.K, rep.lost, rep.known, len(rep.ToJudge), first)

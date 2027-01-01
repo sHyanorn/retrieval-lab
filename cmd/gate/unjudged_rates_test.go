@@ -1444,6 +1444,9 @@ func TestStatedOneSidedAnswered(t *testing.T) {
 			if set == "nfcorpus" && strings.HasPrefix(f[6], "candidate") && f[11] != "0" {
 				t.Errorf("line c, NFCorpus: %v", f)
 			}
+			if set == "wands" && f[1] == "nDCG@10" && strings.HasPrefix(f[6], "candidate") && f[10] != f[8] {
+				t.Errorf("docs/GATE.md has every draw pass on WANDS: %v", f)
+			}
 		}
 		name := "onesided-" + set + ".tsv"
 		if set == "nfcorpus" || set == "wands" {
@@ -1486,7 +1489,7 @@ func TestStatedOneSidedAnswered(t *testing.T) {
 	says(t, log, fmt.Sprintf("of the %d right passes where both top 10s are judged from 80%% up, %d become `cannot tell`, %.1f%%, where none did. In %d of them the serving run is alltext", right, missed, share(missed, right), e["alltext right given turned_judged"]))
 	says(t, log, fmt.Sprintf("%.1f%% do not pass once the list is judged, and of the draws that pass with full judgements %.1f%% pass again. On NFCorpus by itself these are %.1f%% and %.1f%%", turned(""), again(""), turned("nfcorpus "), again("nfcorpus ")))
 	says(t, log, fmt.Sprintf("by nDCG@10 in %.2f%% of the draws with the first 3 and in %.2f%% with the first 5", first("3"), first("5")))
-	says(t, "docs/GATE.md", fmt.Sprintf("in %.0f%% of such draws with the first 3, and in %.0f%% with the first 5", first("3"), first("5")))
+	says(t, "docs/GATE.md", fmt.Sprintf("in %.0f%% of such draws with the first 3, and in %.0f%% with the first 5, by nDCG@10 over the six collections, and in all of them on WANDS", first("3"), first("5")))
 	four := sums["nDCG@10 both 4"][3] + sums["Recall@10 both 4"][3] + sums["nDCG@20 both 4"][3] + sums["Recall@20 both 4"][3]
 	if len(sums) != 8+28 || four != 0 || e["right given then_pass"] != e["right given turned"] {
 		t.Errorf("%d counts, %d verdicts change with the first 4 of both judged, and %d of %d pass again", len(sums), four, e["right given then_pass"], e["right given turned"])

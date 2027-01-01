@@ -119,7 +119,7 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **When only the new search's results were judged,** a pass can come from unjudged documents too, since what the serving run alone had counts as not relevant. Where the qrels hold a grade of 0 or below and judge at least 80% of the candidate's top 10, but less than 80% of the serving run's or a rebuild's, a pass becomes `cannot tell`, and `to_judge` lists the unjudged documents of that run alone. With a depth above 10 the same holds for the top k. **Judge the whole list before you run the gate again,** since the rule holds back no more once 80% is judged. In draws of 50, 100 and 300 queries from six public collections, a candidate that loses 5% or more passed in 50% of the tries when only its own top 10 was judged. Nearly all of these passes are `cannot tell` now, and 0.5% of them pass once the list is judged. In rounds of 300 documents it was 4.2%, and 15% on WANDS. Of the candidates that pass with all judgements of the collection, 96% pass again.
 
-**Judge the top 10 of both runs in full.** From 80% up the gate takes the judgements as they are. With the candidate's top 10 judged and 90% of the serving run's, 39% of these draws on WANDS still passed a candidate that loses 5% or more, and 11% over the six collections ([D136](DECISIONS.md)). With only the candidate's first 3 to 5 documents judged the rule says nothing, and a worse one passes: in 72% of such draws with the first 3, and in 61% with the first 5 ([D139](DECISIONS.md)).
+**Judge the top 10 of both runs in full.** From 80% up the gate takes the judgements as they are. With the candidate's top 10 judged and 90% of the serving run's, 39% of these draws on WANDS still passed a candidate that loses 5% or more, and 11% over the six collections ([D136](DECISIONS.md)). With only the candidate's first 3 to 5 documents judged the rule says nothing, and a worse one passes in 72% of such draws with the first 3, and in 61% with the first 5, by nDCG@10 over the six collections, and in all of them on WANDS ([D139](DECISIONS.md)).
 
 ## Judge in a browser
 
@@ -190,7 +190,7 @@ gate: 100 queries, Recall@20 0.8900 to 0.9300, change +0.0400 [-0.0221, +0.1005]
 gate: pass: the average search changed by +0.0400, the 95% interval reaches down to -0.0221, and a loss of at most 0.0445 is accepted (5% of 0.8900, the default of -max-loss), which lets the share missed rise from 0.1100 to 0.1545
 ```
 
-These things differ from the rules above:
+This differs from the rules above:
 
 - **A query counts as lost when no relevant document is left in its top k.** The sign test holds the lost queries against those that found a first one, and `-max-drops` counts them. With one right passage the sign test and the interval say the same. With several the test finds the queries that lost everything while the average rose, so a candidate with a higher Recall can fail by it. `-drop` and `-k` are errors with `-metric`.
 - **A query that the candidate's run lacks** fails it when the serving run's top k has a relevant document for it.
@@ -319,7 +319,7 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 gate: cannot tell: the average search changed by +0.1057, the 95% interval reaches down to -0.0388, and a loss of at most 0.0385 is accepted (5% of 0.7693, the default of -max-loss); about 41 more judged queries like these would settle it either way
 ```
 
-An interval knows only the changes among these queries. When none of them changes it is [0, 0], which passes.
+An interval knows only the changes among these queries.
 
 ## Rebuilds of an approximate index
 

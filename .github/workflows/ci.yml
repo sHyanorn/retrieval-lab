@@ -47,6 +47,7 @@ jobs:
   # A candidate that passes, and one that fails.
   action:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -63,7 +64,7 @@ jobs:
           mkdir -p "$dir"
           file="gate-$(go env GOOS)-$(go env GOARCH)$(go env GOEXE)"
           go build -o "$dir/$file" ./cmd/gate
-          cd "$dir" && shasum -a 256 "$file" > SHA256SUMS
+          cd "$dir" && openssl dgst -sha256 -r "$file" > SHA256SUMS
           cd .. && if [ "$RUNNER_OS" = Windows ]; then echo "GATE_RELEASES=file:///$(pwd -W)"; else echo "GATE_RELEASES=file://$PWD"; fi >> "$GITHUB_ENV"
       # For one run: how long a whole archive of this repository takes here.
       - run: |

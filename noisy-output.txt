@@ -1,0 +1,16 @@
+better  finds right 1, calls wrong right 0: pass 43% cannot tell 57% fail 0% error 0
+better  finds right 0.8, calls wrong right 0.05: pass 27% cannot tell 73% fail 0% error 0
+better  finds right 0.7, calls wrong right 0.15: pass 20% cannot tell 78% fail 2% error 0
+better documents to judge for 100 queries: 1330
+code    finds right 1, calls wrong right 0: pass 0% cannot tell 1% fail 99% error 0
+code    finds right 0.8, calls wrong right 0.05: pass 0% cannot tell 23% fail 77% error 0
+code    finds right 0.7, calls wrong right 0.15: pass 4% cannot tell 65% fail 31% error 0
+code documents to judge for 100 queries: 1156
+nodocs  finds right 1, calls wrong right 0: pass 0% cannot tell 38% fail 62% error 0
+nodocs  finds right 0.8, calls wrong right 0.05: pass 0% cannot tell 66% fail 34% error 0
+nodocs  finds right 0.7, calls wrong right 0.15: pass 1% cannot tell 83% fail 17% error 0
+nodocs documents to judge for 100 queries: 1663
+equal   finds right 1, calls wrong right 0: pass 100% cannot tell 0% fail 0% error 0
+equal   finds right 0.8, calls wrong right 0.05: pass 99% cannot tell 1% fail 0% error 0
+equal   finds right 0.7, calls wrong right 0.15: pass 100% cannot tell 0% fail 0% error 0
+equal documents to judge for 100 queries: 1017

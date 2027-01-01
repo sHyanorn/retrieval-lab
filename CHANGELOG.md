@@ -16,6 +16,7 @@ Changes since gate-v0.7.0. **Some lines of the summary and some sentences of `fa
 
 - **Each line that names a query has its text beside the ID,** the first 60 characters, where `-queries` or the answer to an `_msearch` gives it: `q197 "how do I return a bag"`. Before, the lines of relevant documents that fell had it alone, in full. The report has the whole text, as before ([D125](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The lines of queries that are missing from a run name the first five.
+- Where more queries would probably not pass the candidate, the last line ends with `, so treat this as a failure`.
 - `judge.py` in docs/OWN-DATA.md hands the questions to the gate, so that the lines show them.
 - Without `-qrels` the error names `-judge`.
 

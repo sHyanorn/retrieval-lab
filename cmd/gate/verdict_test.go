@@ -67,7 +67,7 @@ func TestVerdicts(t *testing.T) {
 		{"five queries that gain", changed(5, 0.5, 0.3), "", cannotTell, 0, "5 queries are too few for a pass; judge 100 or more\n"},
 		{"two queries that lose", changed(2, 0.5, -0.1), "", fail, 0, ""},
 		// The mean itself lies below the accepted loss.
-		{"mostly worse", changed(20, 0.5, 0, 0.4, -0.4, -0.4, -0.4), "", cannotTell, 0, "; more judged queries like these would probably not pass it\n"},
+		{"mostly worse", changed(20, 0.5, 0, 0.4, -0.4, -0.4, -0.4), "", cannotTell, 0, "; more judged queries like these would probably not pass it, so treat this as a failure\n"},
 		// The sign test fails a candidate whose mean would pass.
 		{"six large drops", changed(200, 0.5, 0.1, repeated(-0.5, 6)...), "", fail, 0, "searches that got much worse: 6, against 0"},
 	} {

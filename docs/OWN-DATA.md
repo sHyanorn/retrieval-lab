@@ -30,13 +30,13 @@ Ask both searches every question, and save the first 10 documents, the best firs
 This writes a page that shows each document beside its question:
 
 ```bash
-gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html
+gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html -out report.json
 ```
 
-Open `judge.html` in a browser. Press 1 if the document answers the question, 0 if it does not, and save `qrels.json`. [GATE.md](GATE.md#judge-in-a-browser) says how to stop and go on. Then the same command gives the verdict:
+Open `judge.html` in a browser. Press 1 if the document answers the question, 0 if it does not, and save `qrels.json`. The browser puts it into your folder of downloads, so move it beside the other files. [GATE.md](GATE.md#judge-in-a-browser) says how to stop and go on. Then the same command gives the verdict:
 
 ```bash
-gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html -qrels qrels.json
+gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html -out report.json -qrels qrels.json
 ```
 
 Where it cannot tell, the page now holds what is left to judge. Open it again, and save over the old `qrels.json`. A later candidate needs the judgements of its new documents alone.

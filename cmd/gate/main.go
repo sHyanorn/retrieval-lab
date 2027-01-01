@@ -783,7 +783,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	// The page holds what the last line asks for: the documents to judge, or else the
 	// queries that have a text and no judgement.
 	todo := rep.ToJudge[:min(firstLook, len(rep.ToJudge))]
-	if rep.Verdict == cannotTell && len(todo) == 0 {
+	if rep.Verdict == cannotTell && len(todo) == 0 && (rep.MoreQueries > 0 || tooFew(rep.Queries, level)) {
 		both := slices.DeleteFunc(slices.Sorted(maps.Keys(base.others)), func(qid string) bool { _, ok := cand.others[qid]; return !ok })
 		todo = src.say(toJudge(both, nil, base.others, cand.others, src.texts, opt.k))
 	}
@@ -2030,7 +2030,7 @@ func reason(rep report) string {
 			return out + fmt.Sprintf("; to_judge in the report lists %d documents that nobody has judged: %s and gate again before you add queries", n, first)
 		}
 		if rep.MoreQueries == 0 {
-			return out + "; more judged queries like these would probably not pass it"
+			return out + "; more judged queries like these would probably not pass it, so treat this as a failure"
 		}
 		return out + fmt.Sprintf("; about %d more judged queries like these would settle it either way", rep.MoreQueries)
 	}

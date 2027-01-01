@@ -1,0 +1,721 @@
+dataset	measure	baseline	candidate	mean	change	judged	queries	draws	passed	passed_by_20	passed_by_both
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	candidate 10	50	200	200	200	0
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	candidate 10	100	200	200	200	0
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	candidate 10	300	200	200	200	0
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	both 10	50	200	77	77	77
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	both 10	100	200	133	133	133
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	both 10	300	200	199	199	199
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	both 20	50	200	79	79	79
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	both 20	100	200	121	121	121
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	both 20	300	200	198	198	198
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	given	50	200	68	31	20
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	given	100	200	127	59	36
+wands	nDCG@20	alltext	dense	0.6855	+0.0178	given	300	200	195	43	28
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	candidate 10	50	200	200	200	0
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	candidate 10	100	200	200	200	0
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	candidate 10	300	200	200	200	0
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	both 10	50	200	196	196	196
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	both 10	100	200	200	200	200
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	both 10	300	200	200	200	200
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	both 20	50	200	200	200	200
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	both 20	100	200	200	200	200
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	both 20	300	200	200	200	200
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	given	50	200	200	78	66
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	given	100	200	200	71	68
+wands	nDCG@20	alltext	hybrid-all	0.6855	+0.0701	given	300	200	200	32	32
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	candidate 10	50	200	200	200	0
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	candidate 10	100	200	200	200	0
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	candidate 10	300	200	200	200	0
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	both 10	50	200	166	166	166
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	both 10	100	200	199	199	199
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	both 10	300	200	200	200	200
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	both 20	50	200	190	190	190
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	both 20	100	200	200	200	200
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	both 20	300	200	200	200	200
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	given	50	200	189	67	65
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	given	100	200	200	51	51
+wands	nDCG@20	alltext	hybrid	0.6855	+0.0636	given	300	200	200	32	32
+wands	nDCG@20	alltext	title	0.6855	+0.0153	candidate 10	50	200	200	200	0
+wands	nDCG@20	alltext	title	0.6855	+0.0153	candidate 10	100	200	200	200	0
+wands	nDCG@20	alltext	title	0.6855	+0.0153	candidate 10	300	200	200	200	0
+wands	nDCG@20	alltext	title	0.6855	+0.0153	both 10	50	200	49	49	49
+wands	nDCG@20	alltext	title	0.6855	+0.0153	both 10	100	200	76	76	76
+wands	nDCG@20	alltext	title	0.6855	+0.0153	both 10	300	200	155	155	155
+wands	nDCG@20	alltext	title	0.6855	+0.0153	both 20	50	200	64	64	64
+wands	nDCG@20	alltext	title	0.6855	+0.0153	both 20	100	200	120	120	120
+wands	nDCG@20	alltext	title	0.6855	+0.0153	both 20	300	200	188	188	188
+wands	nDCG@20	alltext	title	0.6855	+0.0153	given	50	200	57	11	11
+wands	nDCG@20	alltext	title	0.6855	+0.0153	given	100	200	127	32	32
+wands	nDCG@20	alltext	title	0.6855	+0.0153	given	300	200	185	22	22
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	candidate 10	50	200	200	200	0
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	candidate 10	100	200	200	200	0
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	candidate 10	300	200	200	200	0
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	both 10	50	200	82	82	82
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	both 10	100	200	133	133	133
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	both 10	300	200	197	197	197
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	both 20	50	200	123	123	123
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	both 20	100	200	178	178	178
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	both 20	300	200	200	200	200
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	given	50	200	115	33	33
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	given	100	200	184	47	47
+wands	nDCG@20	alltext	titleclass	0.6855	+0.0336	given	300	200	197	26	26
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	candidate 10	50	200	200	200	0
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	candidate 10	100	200	200	200	0
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	candidate 10	300	200	200	200	0
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	both 10	50	200	2	2	2
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	both 10	100	200	1	1	1
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	both 10	300	200	3	3	3
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	both 20	50	200	7	7	7
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	both 20	100	200	10	10	10
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	both 20	300	200	21	21	21
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	given	50	200	17	15	14
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	given	100	200	15	14	14
+wands	nDCG@20	dense	alltext	0.7033	-0.0178	given	300	200	49	49	49
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	candidate 10	50	200	200	200	0
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	candidate 10	100	200	200	200	0
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	candidate 10	300	200	200	200	0
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	both 10	50	200	198	198	198
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	both 10	100	200	200	200	200
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	both 10	300	200	200	200	200
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	both 20	50	200	200	200	200
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	both 20	100	200	200	200	200
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	both 20	300	200	200	200	200
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	given	50	200	200	156	146
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	given	100	200	200	162	162
+wands	nDCG@20	dense	hybrid-all	0.7033	+0.0523	given	300	200	200	178	178
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	candidate 10	50	200	200	200	0
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	candidate 10	100	200	200	200	0
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	candidate 10	300	200	200	200	0
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	both 10	50	200	196	196	196
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	both 10	100	200	200	200	200
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	both 10	300	200	200	200	200
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	both 20	50	200	200	200	200
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	both 20	100	200	200	200	200
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	both 20	300	200	200	200	200
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	given	50	200	198	148	144
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	given	100	200	200	161	161
+wands	nDCG@20	dense	hybrid	0.7033	+0.0457	given	300	200	200	178	178
+wands	nDCG@20	dense	title	0.7033	-0.0025	candidate 10	50	200	200	200	0
+wands	nDCG@20	dense	title	0.7033	-0.0025	candidate 10	100	200	200	200	0
+wands	nDCG@20	dense	title	0.7033	-0.0025	candidate 10	300	200	200	200	0
+wands	nDCG@20	dense	title	0.7033	-0.0025	both 10	50	200	16	16	16
+wands	nDCG@20	dense	title	0.7033	-0.0025	both 10	100	200	36	36	36
+wands	nDCG@20	dense	title	0.7033	-0.0025	both 10	300	200	66	66	66
+wands	nDCG@20	dense	title	0.7033	-0.0025	both 20	50	200	24	24	24
+wands	nDCG@20	dense	title	0.7033	-0.0025	both 20	100	200	39	39	39
+wands	nDCG@20	dense	title	0.7033	-0.0025	both 20	300	200	109	109	109
+wands	nDCG@20	dense	title	0.7033	-0.0025	given	50	200	37	22	22
+wands	nDCG@20	dense	title	0.7033	-0.0025	given	100	200	73	52	52
+wands	nDCG@20	dense	title	0.7033	-0.0025	given	300	200	152	132	132
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	candidate 10	50	200	200	200	0
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	candidate 10	100	200	200	200	0
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	candidate 10	300	200	200	200	0
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	both 10	50	200	43	43	43
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	both 10	100	200	86	86	86
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	both 10	300	200	181	181	181
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	both 20	50	200	65	65	65
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	both 20	100	200	103	103	103
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	both 20	300	200	194	194	194
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	given	50	200	97	65	65
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	given	100	200	149	106	106
+wands	nDCG@20	dense	titleclass	0.7033	+0.0158	given	300	200	200	177	177
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	both 10	50	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	both 10	100	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	both 10	300	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	both 20	50	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	both 20	100	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	given	50	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	given	100	200	0	0	0
+wands	nDCG@20	hybrid-all	alltext	0.7556	-0.0701	given	300	200	0	0	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	both 10	50	200	1	1	1
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	both 10	100	200	2	2	2
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	both 10	300	200	0	0	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	both 20	50	200	1	1	1
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	both 20	100	200	0	0	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	given	50	200	1	1	1
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	given	100	200	0	0	0
+wands	nDCG@20	hybrid-all	dense	0.7556	-0.0523	given	300	200	0	0	0
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	both 10	50	200	69	69	69
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	both 10	100	200	119	119	119
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	both 10	300	200	182	182	182
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	both 20	50	200	95	95	95
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	both 20	100	200	137	137	137
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	both 20	300	200	185	185	185
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	given	50	200	107	100	99
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	given	100	200	154	153	153
+wands	nDCG@20	hybrid-all	hybrid	0.7556	-0.0066	given	300	200	169	169	169
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	both 10	50	200	0	0	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	both 10	100	200	0	0	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	both 10	300	200	0	0	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	both 20	50	200	1	1	1
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	both 20	100	200	0	0	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	given	50	200	2	2	2
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	given	100	200	1	1	1
+wands	nDCG@20	hybrid-all	title	0.7556	-0.0548	given	300	200	0	0	0
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	both 10	50	200	2	2	2
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	both 10	100	200	1	1	1
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	both 10	300	200	0	0	0
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	both 20	50	200	2	2	2
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	both 20	100	200	0	0	0
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	both 20	300	200	1	1	1
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	given	50	200	7	6	6
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	given	100	200	4	3	3
+wands	nDCG@20	hybrid-all	titleclass	0.7556	-0.0365	given	300	200	8	8	8
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	both 10	50	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	both 10	100	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	both 10	300	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	both 20	50	200	1	1	1
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	both 20	100	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	given	50	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	given	100	200	0	0	0
+wands	nDCG@20	hybrid	alltext	0.7490	-0.0636	given	300	200	0	0	0
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	both 10	50	200	13	13	13
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	both 10	100	200	11	11	11
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	both 10	300	200	1	1	1
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	both 20	50	200	2	2	2
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	both 20	100	200	2	2	2
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	given	50	200	2	2	2
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	given	100	200	0	0	0
+wands	nDCG@20	hybrid	dense	0.7490	-0.0457	given	300	200	0	0	0
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	both 10	50	200	106	106	106
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	both 10	100	200	162	162	162
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	both 10	300	200	176	176	176
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	both 20	50	200	133	133	133
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	both 20	100	200	180	180	180
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	both 20	300	200	192	192	192
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	given	50	200	160	160	160
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	given	100	200	193	193	193
+wands	nDCG@20	hybrid	hybrid-all	0.7490	+0.0066	given	300	200	200	200	200
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	both 10	50	200	2	2	2
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	both 10	100	200	2	2	2
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	both 10	300	200	0	0	0
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	both 20	50	200	1	1	1
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	both 20	100	200	0	0	0
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	given	50	200	5	5	5
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	given	100	200	3	3	3
+wands	nDCG@20	hybrid	title	0.7490	-0.0482	given	300	200	0	0	0
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	candidate 10	50	200	200	200	0
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	candidate 10	100	200	200	200	0
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	candidate 10	300	200	200	200	0
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	both 10	50	200	21	21	21
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	both 10	100	200	19	19	19
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	both 10	300	200	9	9	9
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	both 20	50	200	13	13	13
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	both 20	100	200	5	5	5
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	both 20	300	200	0	0	0
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	given	50	200	19	18	18
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	given	100	200	19	19	19
+wands	nDCG@20	hybrid	titleclass	0.7490	-0.0299	given	300	200	0	0	0
+wands	nDCG@20	title	alltext	0.7008	-0.0153	candidate 10	50	200	200	200	0
+wands	nDCG@20	title	alltext	0.7008	-0.0153	candidate 10	100	200	200	200	0
+wands	nDCG@20	title	alltext	0.7008	-0.0153	candidate 10	300	200	200	200	0
+wands	nDCG@20	title	alltext	0.7008	-0.0153	both 10	50	200	10	10	10
+wands	nDCG@20	title	alltext	0.7008	-0.0153	both 10	100	200	15	15	15
+wands	nDCG@20	title	alltext	0.7008	-0.0153	both 10	300	200	37	37	37
+wands	nDCG@20	title	alltext	0.7008	-0.0153	both 20	50	200	11	11	11
+wands	nDCG@20	title	alltext	0.7008	-0.0153	both 20	100	200	11	11	11
+wands	nDCG@20	title	alltext	0.7008	-0.0153	both 20	300	200	34	34	34
+wands	nDCG@20	title	alltext	0.7008	-0.0153	given	50	200	23	23	23
+wands	nDCG@20	title	alltext	0.7008	-0.0153	given	100	200	15	15	15
+wands	nDCG@20	title	alltext	0.7008	-0.0153	given	300	200	66	66	66
+wands	nDCG@20	title	dense	0.7008	+0.0025	candidate 10	50	200	200	200	0
+wands	nDCG@20	title	dense	0.7008	+0.0025	candidate 10	100	200	200	200	0
+wands	nDCG@20	title	dense	0.7008	+0.0025	candidate 10	300	200	200	200	0
+wands	nDCG@20	title	dense	0.7008	+0.0025	both 10	50	200	58	58	58
+wands	nDCG@20	title	dense	0.7008	+0.0025	both 10	100	200	119	119	119
+wands	nDCG@20	title	dense	0.7008	+0.0025	both 10	300	200	195	195	195
+wands	nDCG@20	title	dense	0.7008	+0.0025	both 20	50	200	53	53	53
+wands	nDCG@20	title	dense	0.7008	+0.0025	both 20	100	200	92	92	92
+wands	nDCG@20	title	dense	0.7008	+0.0025	both 20	300	200	174	174	174
+wands	nDCG@20	title	dense	0.7008	+0.0025	given	50	200	52	52	52
+wands	nDCG@20	title	dense	0.7008	+0.0025	given	100	200	86	86	86
+wands	nDCG@20	title	dense	0.7008	+0.0025	given	300	200	156	156	156
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	candidate 10	50	200	200	200	0
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	candidate 10	100	200	200	200	0
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	candidate 10	300	200	200	200	0
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	both 10	50	200	177	177	177
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	both 10	100	200	198	198	198
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	both 10	300	200	200	200	200
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	both 20	50	200	187	187	187
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	both 20	100	200	200	200	200
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	both 20	300	200	200	200	200
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	given	50	200	188	188	188
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	given	100	200	200	200	200
+wands	nDCG@20	title	hybrid-all	0.7008	+0.0548	given	300	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	candidate 10	50	200	200	200	0
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	candidate 10	100	200	200	200	0
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	candidate 10	300	200	200	200	0
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	both 10	50	200	199	199	199
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	both 10	100	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	both 10	300	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	both 20	50	200	199	199	199
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	both 20	100	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	both 20	300	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	given	50	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	given	100	200	200	200	200
+wands	nDCG@20	title	hybrid	0.7008	+0.0482	given	300	200	200	200	200
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	candidate 10	50	200	200	200	4
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	candidate 10	100	200	200	200	0
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	candidate 10	300	200	200	200	0
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	both 10	50	200	153	153	153
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	both 10	100	200	192	192	192
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	both 10	300	200	200	200	200
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	both 20	50	200	178	178	178
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	both 20	100	200	199	199	199
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	both 20	300	200	200	200	200
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	given	50	200	189	185	185
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	given	100	200	200	200	200
+wands	nDCG@20	title	titleclass	0.7008	+0.0183	given	300	200	200	200	200
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	candidate 10	50	200	200	200	0
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	candidate 10	100	200	200	200	0
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	candidate 10	300	200	200	200	0
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	both 10	50	200	5	5	5
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	both 10	100	200	3	3	3
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	both 10	300	200	4	4	4
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	both 20	50	200	6	6	6
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	both 20	100	200	4	4	4
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	both 20	300	200	3	3	3
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	given	50	200	8	8	8
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	given	100	200	1	1	1
+wands	nDCG@20	titleclass	alltext	0.7191	-0.0336	given	300	200	5	5	5
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	candidate 10	50	200	200	200	0
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	candidate 10	100	200	200	200	0
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	candidate 10	300	200	200	200	0
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	both 10	50	200	17	17	17
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	both 10	100	200	54	54	54
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	both 10	300	200	122	122	122
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	both 20	50	200	27	27	27
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	both 20	100	200	43	43	43
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	both 20	300	200	99	99	99
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	given	50	200	20	20	20
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	given	100	200	40	40	40
+wands	nDCG@20	titleclass	dense	0.7191	-0.0158	given	300	200	84	84	84
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	candidate 10	50	200	200	200	0
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	candidate 10	100	200	200	200	0
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	candidate 10	300	200	200	200	0
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	both 10	50	200	173	173	173
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	both 10	100	200	194	194	194
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	both 10	300	200	200	200	200
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	both 20	50	200	175	175	175
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	both 20	100	200	198	198	198
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	both 20	300	200	200	200	200
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	given	50	200	168	168	168
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	given	100	200	199	199	199
+wands	nDCG@20	titleclass	hybrid-all	0.7191	+0.0365	given	300	200	200	200	200
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	candidate 10	50	200	200	200	0
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	candidate 10	100	200	200	200	0
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	candidate 10	300	200	200	200	0
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	both 10	50	200	194	194	194
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	both 10	100	200	200	200	200
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	both 10	300	200	200	200	200
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	both 20	50	200	196	196	196
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	both 20	100	200	200	200	200
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	both 20	300	200	200	200	200
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	given	50	200	197	196	196
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	given	100	200	200	200	200
+wands	nDCG@20	titleclass	hybrid	0.7191	+0.0299	given	300	200	200	200	200
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	candidate 10	50	200	200	200	3
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	candidate 10	100	200	200	200	0
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	candidate 10	300	200	200	200	0
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	both 10	50	200	77	77	77
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	both 10	100	200	105	105	105
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	both 10	300	200	105	105	105
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	both 20	50	200	38	38	38
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	both 20	100	200	50	50	50
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	both 20	300	200	43	43	43
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	given	50	200	48	48	48
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	given	100	200	71	71	71
+wands	nDCG@20	titleclass	title	0.7191	-0.0183	given	300	200	26	26	26
+wands	Recall@20	alltext	dense	0.1114	-0.0017	candidate 10	50	200	200	200	0
+wands	Recall@20	alltext	dense	0.1114	-0.0017	candidate 10	100	200	200	200	0
+wands	Recall@20	alltext	dense	0.1114	-0.0017	candidate 10	300	200	200	200	0
+wands	Recall@20	alltext	dense	0.1114	-0.0017	both 10	50	200	67	67	67
+wands	Recall@20	alltext	dense	0.1114	-0.0017	both 10	100	200	141	141	141
+wands	Recall@20	alltext	dense	0.1114	-0.0017	both 10	300	200	200	200	200
+wands	Recall@20	alltext	dense	0.1114	-0.0017	both 20	50	200	49	49	49
+wands	Recall@20	alltext	dense	0.1114	-0.0017	both 20	100	200	126	126	126
+wands	Recall@20	alltext	dense	0.1114	-0.0017	both 20	300	200	197	197	197
+wands	Recall@20	alltext	dense	0.1114	-0.0017	given	50	200	0	0	0
+wands	Recall@20	alltext	dense	0.1114	-0.0017	given	100	200	0	0	0
+wands	Recall@20	alltext	dense	0.1114	-0.0017	given	300	200	14	1	1
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	candidate 10	50	200	200	200	0
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	candidate 10	100	200	200	200	0
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	candidate 10	300	200	200	200	0
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	both 10	50	200	188	188	188
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	both 10	100	200	200	200	200
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	both 10	300	200	200	200	200
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	both 20	50	200	198	198	198
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	both 20	100	200	200	200	200
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	both 20	300	200	200	200	200
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	given	50	200	2	0	0
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	given	100	200	18	1	1
+wands	Recall@20	alltext	hybrid-all	0.1114	+0.0098	given	300	200	200	26	26
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	candidate 10	50	200	200	200	0
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	candidate 10	100	200	200	200	0
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	candidate 10	300	200	200	200	0
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	both 10	50	200	123	123	123
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	both 10	100	200	197	197	197
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	both 10	300	200	200	200	200
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	both 20	50	200	157	157	157
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	both 20	100	200	200	200	200
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	both 20	300	200	200	200	200
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	given	50	200	5	1	1
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	given	100	200	21	5	5
+wands	Recall@20	alltext	hybrid	0.1114	+0.0103	given	300	200	200	37	37
+wands	Recall@20	alltext	title	0.1114	+0.0035	candidate 10	50	200	200	200	0
+wands	Recall@20	alltext	title	0.1114	+0.0035	candidate 10	100	200	200	200	0
+wands	Recall@20	alltext	title	0.1114	+0.0035	candidate 10	300	200	200	200	0
+wands	Recall@20	alltext	title	0.1114	+0.0035	both 10	50	200	12	12	12
+wands	Recall@20	alltext	title	0.1114	+0.0035	both 10	100	200	37	37	37
+wands	Recall@20	alltext	title	0.1114	+0.0035	both 10	300	200	105	105	105
+wands	Recall@20	alltext	title	0.1114	+0.0035	both 20	50	200	31	31	31
+wands	Recall@20	alltext	title	0.1114	+0.0035	both 20	100	200	81	81	81
+wands	Recall@20	alltext	title	0.1114	+0.0035	both 20	300	200	174	174	174
+wands	Recall@20	alltext	title	0.1114	+0.0035	given	50	200	1	0	0
+wands	Recall@20	alltext	title	0.1114	+0.0035	given	100	200	3	1	1
+wands	Recall@20	alltext	title	0.1114	+0.0035	given	300	200	107	9	9
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	candidate 10	50	200	200	200	0
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	candidate 10	100	200	200	200	0
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	candidate 10	300	200	200	200	0
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	both 10	50	200	44	44	44
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	both 10	100	200	92	92	92
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	both 10	300	200	193	193	193
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	both 20	50	200	56	56	56
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	both 20	100	200	125	125	125
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	both 20	300	200	197	197	197
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	given	50	200	1	0	0
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	given	100	200	7	3	3
+wands	Recall@20	alltext	titleclass	0.1114	+0.0058	given	300	200	180	23	23
+wands	Recall@20	dense	alltext	0.1097	+0.0017	candidate 10	50	200	200	200	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	candidate 10	100	200	200	200	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	candidate 10	300	200	200	200	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	both 10	50	200	1	1	1
+wands	Recall@20	dense	alltext	0.1097	+0.0017	both 10	100	200	1	1	1
+wands	Recall@20	dense	alltext	0.1097	+0.0017	both 10	300	200	0	0	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	both 20	50	200	0	0	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	both 20	100	200	0	0	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	both 20	300	200	0	0	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	given	50	200	0	0	0
+wands	Recall@20	dense	alltext	0.1097	+0.0017	given	100	200	1	1	1
+wands	Recall@20	dense	alltext	0.1097	+0.0017	given	300	200	41	41	41
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	candidate 10	50	200	200	200	0
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	candidate 10	100	200	200	200	0
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	candidate 10	300	200	200	200	0
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	both 10	50	200	121	121	121
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	both 10	100	200	191	191	191
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	both 10	300	200	200	200	200
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	both 20	50	200	109	109	109
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	both 20	100	200	199	199	199
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	both 20	300	200	200	200	200
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	given	50	200	3	1	1
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	given	100	200	48	34	33
+wands	Recall@20	dense	hybrid-all	0.1097	+0.0115	given	300	200	200	174	173
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	candidate 10	50	200	200	200	0
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	candidate 10	100	200	200	200	0
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	candidate 10	300	200	200	200	0
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	both 10	50	200	70	70	70
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	both 10	100	200	182	182	182
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	both 10	300	200	200	200	200
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	both 20	50	200	147	147	147
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	both 20	100	200	200	200	200
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	both 20	300	200	200	200	200
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	given	50	200	0	0	0
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	given	100	200	55	35	35
+wands	Recall@20	dense	hybrid	0.1097	+0.0120	given	300	200	200	178	178
+wands	Recall@20	dense	title	0.1097	+0.0052	candidate 10	50	200	200	200	0
+wands	Recall@20	dense	title	0.1097	+0.0052	candidate 10	100	200	200	200	0
+wands	Recall@20	dense	title	0.1097	+0.0052	candidate 10	300	200	200	200	0
+wands	Recall@20	dense	title	0.1097	+0.0052	both 10	50	200	3	3	3
+wands	Recall@20	dense	title	0.1097	+0.0052	both 10	100	200	12	12	12
+wands	Recall@20	dense	title	0.1097	+0.0052	both 10	300	200	18	18	18
+wands	Recall@20	dense	title	0.1097	+0.0052	both 20	50	200	5	5	5
+wands	Recall@20	dense	title	0.1097	+0.0052	both 20	100	200	10	10	10
+wands	Recall@20	dense	title	0.1097	+0.0052	both 20	300	200	17	17	17
+wands	Recall@20	dense	title	0.1097	+0.0052	given	50	200	1	0	0
+wands	Recall@20	dense	title	0.1097	+0.0052	given	100	200	6	4	4
+wands	Recall@20	dense	title	0.1097	+0.0052	given	300	200	114	91	91
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	candidate 10	50	200	200	200	0
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	candidate 10	100	200	200	200	0
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	candidate 10	300	200	200	200	0
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	both 10	50	200	5	5	5
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	both 10	100	200	46	46	46
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	both 10	300	200	84	84	84
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	both 20	50	200	10	10	10
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	both 20	100	200	26	26	26
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	both 20	300	200	83	83	83
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	given	50	200	2	0	0
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	given	100	200	18	9	9
+wands	Recall@20	dense	titleclass	0.1097	+0.0075	given	300	200	173	158	158
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	both 10	50	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	both 10	100	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	both 10	300	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	both 20	50	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	both 20	100	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	both 20	300	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	given	50	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	given	100	200	0	0	0
+wands	Recall@20	hybrid-all	alltext	0.1212	-0.0098	given	300	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	both 10	50	200	1	1	1
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	both 10	100	200	1	1	1
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	both 10	300	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	both 20	50	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	both 20	100	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	both 20	300	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	given	50	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	given	100	200	0	0	0
+wands	Recall@20	hybrid-all	dense	0.1212	-0.0115	given	300	200	0	0	0
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	both 10	50	200	19	19	19
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	both 10	100	200	84	84	84
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	both 10	300	200	190	190	190
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	both 20	50	200	21	21	21
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	both 20	100	200	102	102	102
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	both 20	300	200	197	197	197
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	given	50	200	0	0	0
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	given	100	200	0	0	0
+wands	Recall@20	hybrid-all	hybrid	0.1212	+0.0005	given	300	200	34	34	34
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	both 10	50	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	both 10	100	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	both 10	300	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	both 20	50	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	both 20	100	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	both 20	300	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	given	50	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	given	100	200	0	0	0
+wands	Recall@20	hybrid-all	title	0.1212	-0.0063	given	300	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	both 10	50	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	both 10	100	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	both 10	300	200	2	2	2
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	both 20	50	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	both 20	100	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	both 20	300	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	given	50	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	given	100	200	0	0	0
+wands	Recall@20	hybrid-all	titleclass	0.1212	-0.0040	given	300	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	both 10	50	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	both 10	100	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	both 10	300	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	both 20	50	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	both 20	100	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	both 20	300	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	given	50	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	given	100	200	0	0	0
+wands	Recall@20	hybrid	alltext	0.1217	-0.0103	given	300	200	0	0	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	both 10	50	200	5	5	5
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	both 10	100	200	11	11	11
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	both 10	300	200	58	58	58
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	both 20	50	200	0	0	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	both 20	100	200	0	0	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	both 20	300	200	0	0	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	given	50	200	0	0	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	given	100	200	0	0	0
+wands	Recall@20	hybrid	dense	0.1217	-0.0120	given	300	200	0	0	0
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	both 10	50	200	12	12	12
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	both 10	100	200	74	74	74
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	both 10	300	200	194	194	194
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	both 20	50	200	3	3	3
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	both 20	100	200	38	38	38
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	both 20	300	200	178	178	178
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	given	50	200	0	0	0
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	given	100	200	1	1	1
+wands	Recall@20	hybrid	hybrid-all	0.1217	-0.0005	given	300	200	10	10	10
+wands	Recall@20	hybrid	title	0.1217	-0.0068	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	both 10	50	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	both 10	100	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	both 10	300	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	both 20	50	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	both 20	100	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	both 20	300	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	given	50	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	given	100	200	0	0	0
+wands	Recall@20	hybrid	title	0.1217	-0.0068	given	300	200	0	0	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	candidate 10	50	200	200	200	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	candidate 10	100	200	200	200	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	candidate 10	300	200	200	200	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	both 10	50	200	3	3	3
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	both 10	100	200	7	7	7
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	both 10	300	200	31	31	31
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	both 20	50	200	0	0	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	both 20	100	200	0	0	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	both 20	300	200	0	0	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	given	50	200	0	0	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	given	100	200	0	0	0
+wands	Recall@20	hybrid	titleclass	0.1217	-0.0045	given	300	200	0	0	0
+wands	Recall@20	title	alltext	0.1149	-0.0035	candidate 10	50	200	200	200	0
+wands	Recall@20	title	alltext	0.1149	-0.0035	candidate 10	100	200	200	200	0
+wands	Recall@20	title	alltext	0.1149	-0.0035	candidate 10	300	200	200	200	0
+wands	Recall@20	title	alltext	0.1149	-0.0035	both 10	50	200	4	4	4
+wands	Recall@20	title	alltext	0.1149	-0.0035	both 10	100	200	19	19	19
+wands	Recall@20	title	alltext	0.1149	-0.0035	both 10	300	200	41	41	41
+wands	Recall@20	title	alltext	0.1149	-0.0035	both 20	50	200	2	2	2
+wands	Recall@20	title	alltext	0.1149	-0.0035	both 20	100	200	2	2	2
+wands	Recall@20	title	alltext	0.1149	-0.0035	both 20	300	200	3	3	3
+wands	Recall@20	title	alltext	0.1149	-0.0035	given	50	200	0	0	0
+wands	Recall@20	title	alltext	0.1149	-0.0035	given	100	200	0	0	0
+wands	Recall@20	title	alltext	0.1149	-0.0035	given	300	200	1	1	1
+wands	Recall@20	title	dense	0.1149	-0.0052	candidate 10	50	200	200	200	0
+wands	Recall@20	title	dense	0.1149	-0.0052	candidate 10	100	200	200	200	0
+wands	Recall@20	title	dense	0.1149	-0.0052	candidate 10	300	200	200	200	0
+wands	Recall@20	title	dense	0.1149	-0.0052	both 10	50	200	30	30	30
+wands	Recall@20	title	dense	0.1149	-0.0052	both 10	100	200	81	81	81
+wands	Recall@20	title	dense	0.1149	-0.0052	both 10	300	200	191	191	191
+wands	Recall@20	title	dense	0.1149	-0.0052	both 20	50	200	23	23	23
+wands	Recall@20	title	dense	0.1149	-0.0052	both 20	100	200	75	75	75
+wands	Recall@20	title	dense	0.1149	-0.0052	both 20	300	200	161	161	161
+wands	Recall@20	title	dense	0.1149	-0.0052	given	50	200	0	0	0
+wands	Recall@20	title	dense	0.1149	-0.0052	given	100	200	0	0	0
+wands	Recall@20	title	dense	0.1149	-0.0052	given	300	200	0	0	0
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	candidate 10	50	200	200	200	0
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	candidate 10	100	200	200	200	0
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	candidate 10	300	200	200	200	0
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	both 10	50	200	120	120	120
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	both 10	100	200	191	191	191
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	both 10	300	200	200	200	200
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	both 20	50	200	125	125	125
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	both 20	100	200	187	187	187
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	both 20	300	200	200	200	200
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	given	50	200	1	1	1
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	given	100	200	5	5	5
+wands	Recall@20	title	hybrid-all	0.1149	+0.0063	given	300	200	183	183	183
+wands	Recall@20	title	hybrid	0.1149	+0.0068	candidate 10	50	200	200	200	0
+wands	Recall@20	title	hybrid	0.1149	+0.0068	candidate 10	100	200	200	200	0
+wands	Recall@20	title	hybrid	0.1149	+0.0068	candidate 10	300	200	200	200	0
+wands	Recall@20	title	hybrid	0.1149	+0.0068	both 10	50	200	132	132	132
+wands	Recall@20	title	hybrid	0.1149	+0.0068	both 10	100	200	199	199	199
+wands	Recall@20	title	hybrid	0.1149	+0.0068	both 10	300	200	200	200	200
+wands	Recall@20	title	hybrid	0.1149	+0.0068	both 20	50	200	160	160	160
+wands	Recall@20	title	hybrid	0.1149	+0.0068	both 20	100	200	199	199	199
+wands	Recall@20	title	hybrid	0.1149	+0.0068	both 20	300	200	200	200	200
+wands	Recall@20	title	hybrid	0.1149	+0.0068	given	50	200	0	0	0
+wands	Recall@20	title	hybrid	0.1149	+0.0068	given	100	200	8	8	8
+wands	Recall@20	title	hybrid	0.1149	+0.0068	given	300	200	198	198	198
+wands	Recall@20	title	titleclass	0.1149	+0.0023	candidate 10	50	200	200	200	3
+wands	Recall@20	title	titleclass	0.1149	+0.0023	candidate 10	100	200	200	200	0
+wands	Recall@20	title	titleclass	0.1149	+0.0023	candidate 10	300	200	200	200	0
+wands	Recall@20	title	titleclass	0.1149	+0.0023	both 10	50	200	35	35	35
+wands	Recall@20	title	titleclass	0.1149	+0.0023	both 10	100	200	143	143	143
+wands	Recall@20	title	titleclass	0.1149	+0.0023	both 10	300	200	200	200	200
+wands	Recall@20	title	titleclass	0.1149	+0.0023	both 20	50	200	56	56	56
+wands	Recall@20	title	titleclass	0.1149	+0.0023	both 20	100	200	177	177	177
+wands	Recall@20	title	titleclass	0.1149	+0.0023	both 20	300	200	200	200	200
+wands	Recall@20	title	titleclass	0.1149	+0.0023	given	50	200	0	0	0
+wands	Recall@20	title	titleclass	0.1149	+0.0023	given	100	200	0	0	0
+wands	Recall@20	title	titleclass	0.1149	+0.0023	given	300	200	119	119	119
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	candidate 10	50	200	200	200	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	candidate 10	100	200	200	200	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	candidate 10	300	200	200	200	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	both 10	50	200	0	0	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	both 10	100	200	2	2	2
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	both 10	300	200	7	7	7
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	both 20	50	200	0	0	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	both 20	100	200	1	1	1
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	both 20	300	200	0	0	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	given	50	200	0	0	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	given	100	200	0	0	0
+wands	Recall@20	titleclass	alltext	0.1172	-0.0058	given	300	200	0	0	0
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	candidate 10	50	200	200	200	0
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	candidate 10	100	200	200	200	0
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	candidate 10	300	200	200	200	0
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	both 10	50	200	12	12	12
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	both 10	100	200	38	38	38
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	both 10	300	200	138	138	138
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	both 20	50	200	18	18	18
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	both 20	100	200	31	31	31
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	both 20	300	200	96	96	96
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	given	50	200	0	0	0
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	given	100	200	0	0	0
+wands	Recall@20	titleclass	dense	0.1172	-0.0075	given	300	200	0	0	0
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	candidate 10	50	200	200	200	0
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	candidate 10	100	200	200	200	0
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	candidate 10	300	200	200	200	0
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	both 10	50	200	74	74	74
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	both 10	100	200	176	176	176
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	both 10	300	200	200	200	200
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	both 20	50	200	83	83	83
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	both 20	100	200	180	180	180
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	both 20	300	200	200	200	200
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	given	50	200	0	0	0
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	given	100	200	2	2	2
+wands	Recall@20	titleclass	hybrid-all	0.1172	+0.0040	given	300	200	152	152	152
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	candidate 10	50	200	200	200	0
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	candidate 10	100	200	200	200	0
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	candidate 10	300	200	200	200	0
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	both 10	50	200	89	89	89
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	both 10	100	200	188	188	188
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	both 10	300	200	200	200	200
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	both 20	50	200	139	139	139
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	both 20	100	200	200	200	200
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	both 20	300	200	200	200	200
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	given	50	200	0	0	0
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	given	100	200	1	1	1
+wands	Recall@20	titleclass	hybrid	0.1172	+0.0045	given	300	200	179	179	179
+wands	Recall@20	titleclass	title	0.1172	-0.0023	candidate 10	50	200	200	200	5
+wands	Recall@20	titleclass	title	0.1172	-0.0023	candidate 10	100	200	200	200	0
+wands	Recall@20	titleclass	title	0.1172	-0.0023	candidate 10	300	200	200	200	0
+wands	Recall@20	titleclass	title	0.1172	-0.0023	both 10	50	200	14	14	14
+wands	Recall@20	titleclass	title	0.1172	-0.0023	both 10	100	200	67	67	67
+wands	Recall@20	titleclass	title	0.1172	-0.0023	both 10	300	200	176	176	176
+wands	Recall@20	titleclass	title	0.1172	-0.0023	both 20	50	200	4	4	4
+wands	Recall@20	titleclass	title	0.1172	-0.0023	both 20	100	200	20	20	20
+wands	Recall@20	titleclass	title	0.1172	-0.0023	both 20	300	200	85	85	85
+wands	Recall@20	titleclass	title	0.1172	-0.0023	given	50	200	0	0	0
+wands	Recall@20	titleclass	title	0.1172	-0.0023	given	100	200	0	0	0
+wands	Recall@20	titleclass	title	0.1172	-0.0023	given	300	200	0	0	0

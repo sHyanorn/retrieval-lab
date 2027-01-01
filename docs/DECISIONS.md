@@ -1808,3 +1808,17 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Line b: with files that are judged right, the verdict of at most 1% of the draws changes against the rule at depth k alone. These are both top 10s judged, both top 20s judged, and the qrels as they are. Each of the three counts by itself, for each measure, over the six sets and all pairs together
 - Known before it was written: the reader worked out by shares that the rule holds back 358 of 358 passes that it should and none of 334 that it should not. That was on data that had been seen, and it is not this count
 - If a line is missed, the rule is not taken before the project manager is asked
+- Result, counted once on 2027-01-01 by the code of 9d24745, in `results/gate-verdicts/onesided20-SET.tsv`. Both lines are met, so the rule is taken with the one of D136, and would go with it. Line a, the draws of worse candidates that pass with the candidate's top 10 judged alone, by the rule at depth 20 alone and at both depths:
+
+  | Data | nDCG@20: draws, at 20, at both | Recall@20: draws, at 20, at both |
+  |---|---|---|
+  | SciFact | 7800, 24.62%, 0.00% | 4200, 73.74%, 0.00% |
+  | NFCorpus | 5400, 88.13%, 0.00% | 7200, 95.82%, 0.00% |
+  | ArguAna | 5400, 16.09%, 0.13% | 3000, 72.80%, 0.00% |
+  | SCIDOCS | 7800, 38.38%, 0.00% | 6600, 74.73%, 0.00% |
+  | FiQA | 9000, 23.70%, 0.00% | 9000, 60.60%, 0.00% |
+  | WANDS | 3600, 100.00%, 0.00% | 4200, 100.00%, 0.00% |
+  | all six | 39000, 41.73%, 0.02% | 34200, 78.26%, 0.00% |
+
+- Result, line b: of 108000 draws each, no verdict changes with both top 10s judged or with both top 20s, by either measure. With the qrels as they are 82 change by nDCG@20, 0.08%, and 2 by Recall@20, 0.00%. All are on WANDS, where the 82 are 0.46% of the draws and 1.2% of the passes
+- Decision, the last line of the summary is the verdict's. The line on document IDs that may have changed (D108) stood after it with Recall, and the workflow shows the last line alone where the queries cannot tell, so the number of documents to judge was not to be seen. The reader found it so in 49 of 450 verdicts of `cannot tell`. The line stands before the verdict now, as every other note does

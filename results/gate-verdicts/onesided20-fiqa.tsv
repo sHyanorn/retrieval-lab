@@ -1,0 +1,721 @@
+dataset	measure	baseline	candidate	mean	change	judged	queries	draws	passed	passed_by_20	passed_by_both
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	both 10	50	200	59	59	59
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	both 10	100	200	102	102	102
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	both 10	300	200	194	194	194
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	both 20	50	200	57	57	57
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	both 20	100	200	103	103	103
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	both 20	300	200	192	192	192
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	given	50	200	44	44	44
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	given	100	200	76	76	76
+fiqa	nDCG@20	bm25	dense	0.2769	+0.0426	given	300	200	172	172	172
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	candidate 10	50	200	195	195	0
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	both 10	50	200	152	152	152
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	both 10	100	200	191	191	191
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	both 10	300	200	200	200	200
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	both 20	50	200	164	164	164
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	both 20	100	200	196	196	196
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	both 20	300	200	200	200	200
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	given	50	200	147	147	147
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	given	100	200	190	190	190
+fiqa	nDCG@20	bm25	hybrid	0.2769	+0.0714	given	300	200	200	200	200
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	candidate 10	50	200	1	1	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	candidate 10	100	200	1	1	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	candidate 10	300	200	1	1	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	both 10	50	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	both 10	100	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	both 10	300	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	both 20	50	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	both 20	100	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	both 20	300	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	given	50	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	given	100	200	0	0	0
+fiqa	nDCG@20	bm25	lsa	0.2769	-0.2152	given	300	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	candidate 10	50	200	12	12	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	candidate 10	100	200	13	13	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	candidate 10	300	200	14	14	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	both 10	50	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	both 10	100	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	both 10	300	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	both 20	50	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	both 20	100	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	both 20	300	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	given	50	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	given	100	200	0	0	0
+fiqa	nDCG@20	bm25	mix	0.2769	-0.0607	given	300	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	candidate 10	50	200	24	24	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	candidate 10	100	200	26	26	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	candidate 10	300	200	54	54	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	both 10	50	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	both 10	100	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	both 10	300	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	both 20	50	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	both 20	100	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	both 20	300	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	given	50	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	given	100	200	0	0	0
+fiqa	nDCG@20	bm25	tfidf	0.2769	-0.0858	given	300	200	0	0	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	candidate 10	50	200	154	154	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	candidate 10	100	200	197	197	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	both 10	50	200	1	1	1
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	both 10	100	200	0	0	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	both 10	300	200	1	1	1
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	both 20	50	200	1	1	1
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	both 20	100	200	0	0	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	both 20	300	200	0	0	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	given	50	200	1	1	1
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	given	100	200	0	0	0
+fiqa	nDCG@20	dense	bm25	0.3195	-0.0426	given	300	200	0	0	0
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	candidate 10	50	200	170	170	0
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	candidate 10	100	200	199	199	0
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	both 10	50	200	65	65	65
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	both 10	100	200	94	94	94
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	both 10	300	200	178	178	178
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	both 20	50	200	65	65	65
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	both 20	100	200	100	100	100
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	both 20	300	200	186	186	186
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	given	50	200	78	78	78
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	given	100	200	118	118	118
+fiqa	nDCG@20	dense	hybrid	0.3195	+0.0289	given	300	200	190	190	190
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	candidate 10	50	200	8	8	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	candidate 10	100	200	7	7	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	candidate 10	300	200	14	14	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	both 10	50	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	both 10	100	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	both 10	300	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	both 20	50	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	both 20	100	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	both 20	300	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	given	50	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	given	100	200	0	0	0
+fiqa	nDCG@20	dense	lsa	0.3195	-0.2577	given	300	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	candidate 10	50	200	40	40	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	candidate 10	100	200	93	93	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	candidate 10	300	200	174	174	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	both 10	50	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	both 10	100	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	both 10	300	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	both 20	50	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	both 20	100	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	both 20	300	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	given	50	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	given	100	200	0	0	0
+fiqa	nDCG@20	dense	mix	0.3195	-0.1033	given	300	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	candidate 10	50	200	37	37	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	candidate 10	100	200	67	67	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	candidate 10	300	200	147	147	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	both 10	50	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	both 10	100	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	both 10	300	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	both 20	50	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	both 20	100	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	both 20	300	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	given	50	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	given	100	200	0	0	0
+fiqa	nDCG@20	dense	tfidf	0.3195	-0.1284	given	300	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	candidate 10	50	200	16	16	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	candidate 10	100	200	26	26	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	candidate 10	300	200	73	73	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	both 10	50	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	both 10	100	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	both 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	both 20	50	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	both 20	100	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	both 20	300	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	given	50	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	given	100	200	0	0	0
+fiqa	nDCG@20	hybrid	bm25	0.3483	-0.0714	given	300	200	0	0	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	candidate 10	50	200	68	68	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	candidate 10	100	200	124	124	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	candidate 10	300	200	195	195	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	both 10	50	200	3	3	3
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	both 10	100	200	0	0	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	both 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	both 20	50	200	3	3	3
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	both 20	100	200	0	0	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	both 20	300	200	0	0	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	given	50	200	1	1	1
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	given	100	200	0	0	0
+fiqa	nDCG@20	hybrid	dense	0.3483	-0.0289	given	300	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	candidate 10	50	200	3	3	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	candidate 10	100	200	2	2	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	candidate 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	both 10	50	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	both 10	100	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	both 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	both 20	50	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	both 20	100	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	both 20	300	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	given	50	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	given	100	200	0	0	0
+fiqa	nDCG@20	hybrid	lsa	0.3483	-0.2866	given	300	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	candidate 10	50	200	4	4	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	candidate 10	100	200	1	1	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	candidate 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	both 10	50	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	both 10	100	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	both 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	both 20	50	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	both 20	100	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	both 20	300	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	given	50	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	given	100	200	0	0	0
+fiqa	nDCG@20	hybrid	mix	0.3483	-0.1322	given	300	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	candidate 10	50	200	6	6	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	candidate 10	100	200	6	6	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	candidate 10	300	200	2	2	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	both 10	50	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	both 10	100	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	both 10	300	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	both 20	50	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	both 20	100	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	both 20	300	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	given	50	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	given	100	200	0	0	0
+fiqa	nDCG@20	hybrid	tfidf	0.3483	-0.1572	given	300	200	0	0	0
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	both 10	50	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	both 10	100	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	both 10	300	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	both 20	50	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	both 20	100	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	both 20	300	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	given	50	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	given	100	200	200	200	200
+fiqa	nDCG@20	lsa	bm25	0.0617	+0.2152	given	300	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	both 10	50	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	both 10	100	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	both 10	300	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	both 20	50	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	both 20	100	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	both 20	300	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	given	50	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	given	100	200	200	200	200
+fiqa	nDCG@20	lsa	dense	0.0617	+0.2577	given	300	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	both 10	50	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	both 10	100	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	both 10	300	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	both 20	50	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	both 20	100	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	both 20	300	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	given	50	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	given	100	200	200	200	200
+fiqa	nDCG@20	lsa	hybrid	0.0617	+0.2866	given	300	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	both 10	50	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	both 10	100	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	both 10	300	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	both 20	50	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	both 20	100	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	both 20	300	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	given	50	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	given	100	200	200	200	200
+fiqa	nDCG@20	lsa	mix	0.0617	+0.1545	given	300	200	200	200	200
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	both 10	50	200	194	194	194
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	both 10	100	200	200	200	200
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	both 10	300	200	200	200	200
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	both 20	50	200	198	198	198
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	both 20	100	200	200	200	200
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	both 20	300	200	200	200	200
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	given	50	200	197	197	197
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	given	100	200	200	200	200
+fiqa	nDCG@20	lsa	tfidf	0.0617	+0.1294	given	300	200	200	200	200
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	candidate 10	50	200	182	182	0
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	candidate 10	100	200	197	197	0
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	both 10	50	200	123	123	123
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	both 10	100	200	186	186	186
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	both 10	300	200	200	200	200
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	both 20	50	200	137	137	137
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	both 20	100	200	189	189	189
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	both 20	300	200	200	200	200
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	given	50	200	141	141	141
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	given	100	200	193	193	193
+fiqa	nDCG@20	mix	bm25	0.2162	+0.0607	given	300	200	200	200	200
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	both 10	50	200	175	175	175
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	both 10	100	200	195	195	195
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	both 10	300	200	200	200	200
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	both 20	50	200	160	160	160
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	both 20	100	200	195	195	195
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	both 20	300	200	200	200	200
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	given	50	200	149	149	149
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	given	100	200	197	197	197
+fiqa	nDCG@20	mix	dense	0.2162	+0.1033	given	300	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	both 10	50	200	198	198	198
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	both 10	100	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	both 10	300	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	both 20	50	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	both 20	100	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	both 20	300	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	given	50	200	198	198	198
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	given	100	200	200	200	200
+fiqa	nDCG@20	mix	hybrid	0.2162	+0.1322	given	300	200	200	200	200
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	candidate 10	50	200	2	2	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	candidate 10	100	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	candidate 10	300	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	both 10	50	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	both 10	100	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	both 10	300	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	both 20	50	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	both 20	100	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	both 20	300	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	given	50	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	given	100	200	0	0	0
+fiqa	nDCG@20	mix	lsa	0.2162	-0.1545	given	300	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	candidate 10	50	200	37	37	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	candidate 10	100	200	56	56	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	candidate 10	300	200	131	131	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	both 10	50	200	1	1	1
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	both 10	100	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	both 10	300	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	both 20	50	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	both 20	100	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	both 20	300	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	given	50	200	0	0	0
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	given	100	200	1	1	1
+fiqa	nDCG@20	mix	tfidf	0.2162	-0.0251	given	300	200	0	0	0
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	candidate 10	50	200	199	199	0
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	both 10	50	200	158	158	158
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	both 10	100	200	196	196	196
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	both 10	300	200	200	200	200
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	both 20	50	200	171	171	171
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	both 20	100	200	197	197	197
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	both 20	300	200	200	200	200
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	given	50	200	169	169	169
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	given	100	200	197	197	197
+fiqa	nDCG@20	tfidf	bm25	0.1911	+0.0858	given	300	200	200	200	200
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	both 10	50	200	178	178	178
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	both 10	100	200	199	199	199
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	both 10	300	200	200	200	200
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	both 20	50	200	187	187	187
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	both 20	100	200	198	198	198
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	both 20	300	200	200	200	200
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	given	50	200	182	182	182
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	given	100	200	199	199	199
+fiqa	nDCG@20	tfidf	dense	0.1911	+0.1284	given	300	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	candidate 10	50	200	200	200	0
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	candidate 10	100	200	200	200	0
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	both 10	50	200	199	199	199
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	both 10	100	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	both 10	300	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	both 20	50	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	both 20	100	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	both 20	300	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	given	50	200	199	199	199
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	given	100	200	200	200	200
+fiqa	nDCG@20	tfidf	hybrid	0.1911	+0.1572	given	300	200	200	200	200
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	candidate 10	50	200	12	12	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	candidate 10	100	200	25	25	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	candidate 10	300	200	60	60	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	both 10	50	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	both 10	100	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	both 10	300	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	both 20	50	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	both 20	100	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	both 20	300	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	given	50	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	given	100	200	0	0	0
+fiqa	nDCG@20	tfidf	lsa	0.1911	-0.1294	given	300	200	0	0	0
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	candidate 10	50	200	103	103	0
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	candidate 10	100	200	161	161	0
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	candidate 10	300	200	200	200	0
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	both 10	50	200	59	59	59
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	both 10	100	200	108	108	108
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	both 10	300	200	186	186	186
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	both 20	50	200	81	81	81
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	both 20	100	200	148	148	148
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	both 20	300	200	198	198	198
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	given	50	200	55	55	55
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	given	100	200	117	117	117
+fiqa	nDCG@20	tfidf	mix	0.1911	+0.0251	given	300	200	197	197	197
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	candidate 10	50	200	199	199	0
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	candidate 10	100	200	200	200	0
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	candidate 10	300	200	200	200	0
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	both 10	50	200	30	30	30
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	both 10	100	200	78	78	78
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	both 10	300	200	165	165	165
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	both 20	50	200	32	32	32
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	both 20	100	200	74	74	74
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	both 20	300	200	163	163	163
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	given	50	200	21	21	21
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	given	100	200	27	27	27
+fiqa	Recall@20	bm25	dense	0.3946	+0.0272	given	300	200	80	80	80
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	candidate 10	50	200	198	198	0
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	candidate 10	100	200	200	200	0
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	candidate 10	300	200	200	200	0
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	both 10	50	200	113	113	113
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	both 10	100	200	188	188	188
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	both 10	300	200	200	200	200
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	both 20	50	200	142	142	142
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	both 20	100	200	193	193	193
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	both 20	300	200	200	200	200
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	given	50	200	112	112	112
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	given	100	200	175	175	175
+fiqa	Recall@20	bm25	hybrid	0.3946	+0.0903	given	300	200	200	200	200
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	candidate 10	50	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	candidate 10	100	200	29	29	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	candidate 10	300	200	196	196	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	both 10	50	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	both 10	100	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	both 10	300	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	both 20	50	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	both 20	100	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	both 20	300	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	given	50	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	given	100	200	0	0	0
+fiqa	Recall@20	bm25	lsa	0.3946	-0.2804	given	300	200	0	0	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	candidate 10	50	200	29	29	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	candidate 10	100	200	188	188	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	candidate 10	300	200	200	200	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	both 10	50	200	1	1	1
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	both 10	100	200	3	3	3
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	both 10	300	200	5	5	5
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	both 20	50	200	1	1	1
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	both 20	100	200	0	0	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	both 20	300	200	0	0	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	given	50	200	0	0	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	given	100	200	0	0	0
+fiqa	Recall@20	bm25	mix	0.3946	-0.0355	given	300	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	candidate 10	50	200	35	35	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	candidate 10	100	200	179	179	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	candidate 10	300	200	200	200	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	both 10	50	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	both 10	100	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	both 10	300	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	both 20	50	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	both 20	100	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	both 20	300	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	given	50	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	given	100	200	0	0	0
+fiqa	Recall@20	bm25	tfidf	0.3946	-0.0982	given	300	200	0	0	0
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	candidate 10	50	200	196	196	0
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	candidate 10	100	200	200	200	0
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	candidate 10	300	200	200	200	0
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	both 10	50	200	0	0	0
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	both 10	100	200	1	1	1
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	both 10	300	200	1	1	1
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	both 20	50	200	0	0	0
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	both 20	100	200	3	3	3
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	both 20	300	200	1	1	1
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	given	50	200	2	2	2
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	given	100	200	2	2	2
+fiqa	Recall@20	dense	bm25	0.4218	-0.0272	given	300	200	4	4	4
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	candidate 10	50	200	184	184	0
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	candidate 10	100	200	200	200	0
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	candidate 10	300	200	200	200	0
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	both 10	50	200	69	69	69
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	both 10	100	200	137	137	137
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	both 10	300	200	196	196	196
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	both 20	50	200	70	70	70
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	both 20	100	200	122	122	122
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	both 20	300	200	198	198	198
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	given	50	200	65	65	65
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	given	100	200	151	151	151
+fiqa	Recall@20	dense	hybrid	0.4218	+0.0631	given	300	200	200	200	200
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	candidate 10	50	200	3	3	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	candidate 10	100	200	68	68	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	candidate 10	300	200	200	200	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	both 10	50	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	both 10	100	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	both 10	300	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	both 20	50	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	both 20	100	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	both 20	300	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	given	50	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	given	100	200	0	0	0
+fiqa	Recall@20	dense	lsa	0.4218	-0.3076	given	300	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	candidate 10	50	200	171	171	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	candidate 10	100	200	200	200	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	candidate 10	300	200	200	200	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	both 10	50	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	both 10	100	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	both 10	300	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	both 20	50	200	1	1	1
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	both 20	100	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	both 20	300	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	given	50	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	given	100	200	0	0	0
+fiqa	Recall@20	dense	mix	0.4218	-0.0627	given	300	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	candidate 10	50	200	111	111	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	candidate 10	100	200	199	199	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	candidate 10	300	200	200	200	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	both 10	50	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	both 10	100	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	both 10	300	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	both 20	50	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	both 20	100	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	both 20	300	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	given	50	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	given	100	200	0	0	0
+fiqa	Recall@20	dense	tfidf	0.4218	-0.1254	given	300	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	candidate 10	50	200	32	32	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	candidate 10	100	200	196	196	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	candidate 10	300	200	200	200	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	both 10	50	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	both 10	100	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	both 10	300	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	both 20	50	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	both 20	100	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	both 20	300	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	given	50	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	given	100	200	0	0	0
+fiqa	Recall@20	hybrid	bm25	0.4850	-0.0903	given	300	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	candidate 10	50	200	77	77	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	candidate 10	100	200	200	200	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	candidate 10	300	200	200	200	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	both 10	50	200	2	2	2
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	both 10	100	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	both 10	300	200	1	1	1
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	both 20	50	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	both 20	100	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	both 20	300	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	given	50	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	given	100	200	0	0	0
+fiqa	Recall@20	hybrid	dense	0.4850	-0.0631	given	300	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	candidate 10	50	200	1	1	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	candidate 10	100	200	22	22	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	candidate 10	300	200	191	191	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	both 10	50	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	both 10	100	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	both 10	300	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	both 20	50	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	both 20	100	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	both 20	300	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	given	50	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	given	100	200	0	0	0
+fiqa	Recall@20	hybrid	lsa	0.4850	-0.3707	given	300	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	candidate 10	50	200	35	35	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	candidate 10	100	200	184	184	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	candidate 10	300	200	200	200	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	both 10	50	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	both 10	100	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	both 10	300	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	both 20	50	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	both 20	100	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	both 20	300	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	given	50	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	given	100	200	0	0	0
+fiqa	Recall@20	hybrid	mix	0.4850	-0.1258	given	300	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	candidate 10	50	200	5	5	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	candidate 10	100	200	121	121	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	candidate 10	300	200	200	200	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	both 10	50	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	both 10	100	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	both 10	300	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	both 20	50	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	both 20	100	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	both 20	300	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	given	50	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	given	100	200	0	0	0
+fiqa	Recall@20	hybrid	tfidf	0.4850	-0.1886	given	300	200	0	0	0
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	candidate 10	50	200	200	200	0
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	candidate 10	100	200	200	200	0
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	candidate 10	300	200	200	200	0
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	both 10	50	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	both 10	100	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	both 10	300	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	both 20	50	200	199	199	199
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	both 20	100	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	both 20	300	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	given	50	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	given	100	200	200	200	200
+fiqa	Recall@20	lsa	bm25	0.1142	+0.2804	given	300	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	candidate 10	50	200	200	200	0
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	candidate 10	100	200	200	200	0
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	candidate 10	300	200	200	200	0
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	both 10	50	200	199	199	199
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	both 10	100	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	both 10	300	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	both 20	50	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	both 20	100	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	both 20	300	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	given	50	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	given	100	200	200	200	200
+fiqa	Recall@20	lsa	dense	0.1142	+0.3076	given	300	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	candidate 10	50	200	200	200	0
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	candidate 10	100	200	200	200	0
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	candidate 10	300	200	200	200	0
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	both 10	50	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	both 10	100	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	both 10	300	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	both 20	50	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	both 20	100	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	both 20	300	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	given	50	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	given	100	200	200	200	200
+fiqa	Recall@20	lsa	hybrid	0.1142	+0.3707	given	300	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	candidate 10	50	200	199	199	0
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	candidate 10	100	200	200	200	0
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	candidate 10	300	200	200	200	0
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	both 10	50	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	both 10	100	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	both 10	300	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	both 20	50	200	199	199	199
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	both 20	100	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	both 20	300	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	given	50	200	199	199	199
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	given	100	200	200	200	200
+fiqa	Recall@20	lsa	mix	0.1142	+0.2449	given	300	200	200	200	200
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	candidate 10	50	200	199	199	0
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	candidate 10	100	200	200	200	0
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	candidate 10	300	200	200	200	0
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	both 10	50	200	177	177	177
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	both 10	100	200	200	200	200
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	both 10	300	200	200	200	200
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	both 20	50	200	187	187	187
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	both 20	100	200	200	200	200
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	both 20	300	200	200	200	200
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	given	50	200	187	187	187
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	given	100	200	199	199	199
+fiqa	Recall@20	lsa	tfidf	0.1142	+0.1821	given	300	200	200	200	200
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	candidate 10	50	200	100	100	0
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	candidate 10	100	200	200	200	0
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	candidate 10	300	200	200	200	0
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	both 10	50	200	26	26	26
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	both 10	100	200	66	66	66
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	both 10	300	200	169	169	169
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	both 20	50	200	46	46	46
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	both 20	100	200	89	89	89
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	both 20	300	200	185	185	185
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	given	50	200	22	22	22
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	given	100	200	86	86	86
+fiqa	Recall@20	mix	bm25	0.3591	+0.0355	given	300	200	185	185	185
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	candidate 10	50	200	200	200	0
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	candidate 10	100	200	200	200	0
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	candidate 10	300	200	200	200	0
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	both 10	50	200	76	76	76
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	both 10	100	200	149	149	149
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	both 10	300	200	199	199	199
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	both 20	50	200	75	75	75
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	both 20	100	200	137	137	137
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	both 20	300	200	197	197	197
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	given	50	200	36	36	36
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	given	100	200	81	81	81
+fiqa	Recall@20	mix	dense	0.3591	+0.0627	given	300	200	182	182	182
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	candidate 10	50	200	199	199	0
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	candidate 10	100	200	200	200	0
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	candidate 10	300	200	200	200	0
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	both 10	50	200	141	141	141
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	both 10	100	200	197	197	197
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	both 10	300	200	200	200	200
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	both 20	50	200	185	185	185
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	both 20	100	200	200	200	200
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	both 20	300	200	200	200	200
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	given	50	200	149	149	149
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	given	100	200	200	200	200
+fiqa	Recall@20	mix	hybrid	0.3591	+0.1258	given	300	200	200	200	200
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	candidate 10	50	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	candidate 10	100	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	candidate 10	300	200	60	60	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	both 10	50	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	both 10	100	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	both 10	300	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	both 20	50	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	both 20	100	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	both 20	300	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	given	50	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	given	100	200	0	0	0
+fiqa	Recall@20	mix	lsa	0.3591	-0.2449	given	300	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	candidate 10	50	200	3	3	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	candidate 10	100	200	70	70	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	candidate 10	300	200	200	200	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	both 10	50	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	both 10	100	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	both 10	300	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	both 20	50	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	both 20	100	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	both 20	300	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	given	50	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	given	100	200	0	0	0
+fiqa	Recall@20	mix	tfidf	0.3591	-0.0628	given	300	200	0	0	0
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	candidate 10	50	200	193	193	0
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	candidate 10	100	200	200	200	0
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	candidate 10	300	200	200	200	0
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	both 10	50	200	102	102	102
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	both 10	100	200	181	181	181
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	both 10	300	200	200	200	200
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	both 20	50	200	134	134	134
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	both 20	100	200	187	187	187
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	both 20	300	200	200	200	200
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	given	50	200	129	129	129
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	given	100	200	190	190	190
+fiqa	Recall@20	tfidf	bm25	0.2964	+0.0982	given	300	200	200	200	200
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	candidate 10	50	200	200	200	0
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	candidate 10	100	200	200	200	0
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	candidate 10	300	200	200	200	0
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	both 10	50	200	152	152	152
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	both 10	100	200	197	197	197
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	both 10	300	200	200	200	200
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	both 20	50	200	151	151	151
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	both 20	100	200	198	198	198
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	both 20	300	200	200	200	200
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	given	50	200	125	125	125
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	given	100	200	183	183	183
+fiqa	Recall@20	tfidf	dense	0.2964	+0.1254	given	300	200	200	200	200
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	candidate 10	50	200	200	200	0
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	candidate 10	100	200	200	200	0
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	candidate 10	300	200	200	200	0
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	both 10	50	200	194	194	194
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	both 10	100	200	200	200	200
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	both 10	300	200	200	200	200
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	both 20	50	200	198	198	198
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	both 20	100	200	200	200	200
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	both 20	300	200	200	200	200
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	given	50	200	194	194	194
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	given	100	200	200	200	200
+fiqa	Recall@20	tfidf	hybrid	0.2964	+0.1886	given	300	200	200	200	200
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	candidate 10	50	200	2	2	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	candidate 10	100	200	51	51	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	candidate 10	300	200	200	200	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	both 10	50	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	both 10	100	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	both 10	300	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	both 20	50	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	both 20	100	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	both 20	300	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	given	50	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	given	100	200	0	0	0
+fiqa	Recall@20	tfidf	lsa	0.2964	-0.1821	given	300	200	0	0	0
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	candidate 10	50	200	106	106	0
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	candidate 10	100	200	199	199	0
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	candidate 10	300	200	200	200	0
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	both 10	50	200	56	56	56
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	both 10	100	200	167	167	167
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	both 10	300	200	200	200	200
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	both 20	50	200	112	112	112
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	both 20	100	200	181	181	181
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	both 20	300	200	200	200	200
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	given	50	200	63	63	63
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	given	100	200	182	182	182
+fiqa	Recall@20	tfidf	mix	0.2964	+0.0628	given	300	200	200	200	200

@@ -1916,6 +1916,10 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, the action shows each `gate hint:` line as a warning with every exit status (D138), and warns of the queries that the serving run holds without a result. The workflow that did this has left docs/GATE.md (D128)
 - Decision, the page refuses a file in which a question stands twice, or a document twice for a question, as the gate does (D099). The browser's reader keeps the last of the two, and the grades of the first would be gone without a word
 - Decision, where a file that is loaded into the page has a grade above 1 and none of 0, the page says what the hint of D138 says. Once the page has added its first 0, the gate has no hint for such a file, and its useless documents with the grade 1 would go on counting as relevant
+- Known: a reader had the page open in two tabs. The second went on from the 20 documents that the first had judged, judged 100 more and was closed without a save, since the browser keeps the grades. One more press in the first tab wrote its own state over them, and 21 were left, without a word
+- Decision, each change in a tab starts from what the browser has kept by then: a grade, a step, a save and a loaded file. So every tab has the grades of all, and the later grade of a document counts, in whichever tab it was given. Where another tab has judged, a press goes on to the first document without a grade. A browser that failed to keep the grades once is not asked again, since it has an old state
+- Decision, the page takes whole grades below 0 too, which D126 refused. Made with such qrels it saved them and then refused its own file. A run with minus the rank as the score is refused as before: it has no number above 0, and qrels with a relevant document have one
+- Tested with two tabs in Chrome, Firefox and WebKit
 
 ## D141 A judge who knows the side, on the list of D136, registered
 - Date: 2027-01-01

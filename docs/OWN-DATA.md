@@ -58,16 +58,25 @@ def write(name, content):
         json.dump(content, f, ensure_ascii=False)
 
 
-with open("questions.json", encoding="utf-8") as f:
-    questions = json.load(f)
+def read(name):
+    def once(pairs):  # of a name given twice json would keep the last alone
+        names = [k for k, _ in pairs]
+        if twice := [k for k in names if names.count(k) > 1]:
+            sys.exit(f'{name}: "{twice[0]}" stands there twice, and the last one alone would count; give every question a number of its own')
+        return dict(pairs)
+
+    with open(name, encoding="utf-8") as f:
+        return json.load(f, object_pairs_hook=once)
+
+
+questions = read("questions.json")
 for q, question in questions.items():
     quotes = question["quotes"]
     if not isinstance(quotes, list) or not quotes or not all(isinstance(x, str) and re.search(r"[^\W_]", x) for x in quotes):
         sys.exit(f'{q}: "quotes" has to be a list of texts, each with a letter or a digit, such as ["within 30 days"]')
 qrels = {q: {"answer": 1} for q in questions}
 for name, n in PROMPT.items():
-    with open(name + ".json", encoding="utf-8") as f:
-        found = json.load(f)
+    found = read(name + ".json")
     if lacks := [q for q in questions if q not in found]:
         sys.exit(f"{name}.json lacks {len(lacks)} of the questions: {', '.join(lacks[:5])}; run the search on them, and write [] only where it ran and found nothing")
     if (most := max(len(found[q]) for q in questions)) != n:
@@ -95,7 +104,7 @@ except FileNotFoundError:
     sys.exit("gate is not on the PATH: https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#install says how to install it; go install puts it into the folder bin of go env GOPATH")
 ```
 
-It judges [Recall](GATE.md#recall-in-place-of-ndcg) at the larger number of `PROMPT`, passes the gate's other [flags](GATE.md#flags) on, and ends with [its exit status](GATE.md#exit-status-and-errors):
+It judges [Recall](GATE.md#recall-in-place-of-ndcg) at the larger number of `PROMPT`, passes the gate's other [flags](GATE.md#flags) on, of which `-metric` is an error since it gives that itself, and ends with [its exit status](GATE.md#exit-status-and-errors):
 
 ```bash
 python3 judge.py -out report.json
@@ -107,7 +116,7 @@ python3 judge.py -out report.json
 - **Take short quotes that stand once in your documents.** A passage that holds half of one does not count, and one with the same words about something else does. So does one that says the opposite: `free returns` is in `no free returns`, and `可以退货` (you may return it) in `不可以退货` (you may not). Take the words before along where one of them can turn the meaning, and those beside a number or a single word, which stand in many passages: `within 30 days` and not `30`.
 - **Compare the two lines that the Python prints.** A file that holds only the start of each passage, as a log does, lacks answers, and the other search then looks better. It has far fewer characters a question than the prompt. Many questions with fewer passages than the prompt takes can come from a file that was cut.
 - **Copy the quotes from the text that your search holds.** The source of a page can have marks between the words that the passages lack, or the other way round, and the quote is then found in none.
-- **Write 100 questions or more,** in the words of those who ask, and leave out those that your documents do not answer. After the first run look at the Recall of the search that serves: below 0.7, take [70 divided by it](GATE.md#recall-in-place-of-ndcg), such as 175 at 0.4.
+- **Write 100 questions or more,** in the words of those who ask, and leave out those that your documents do not answer. A new question gets a new number, and the old ones keep theirs, since `serving.json` goes by them. After the first run look at the Recall of the search that serves: below 0.7, take [70 divided by it](GATE.md#recall-in-place-of-ndcg), such as 175 at 0.4.
 - **Complete the quotes for every new candidate,** since it finds the answer in passages that no one before it found. For each question that the Python names, for one search or for both, read the passages of both. Some hold the answer in other words. Add these words to the quotes and run the Python again. The first time that can be most of the questions, and hundreds of passages. If you read only what the candidate lost, you correct only what speaks for it, and a worse one can pass.
 
 **With 100 questions most changes that are as good get `cannot tell`:** 70% of those that change 4% of the questions, and 80% of those from one search system to another ([D110](DECISIONS.md)). Where the line asks for more questions than you can write, read its interval. `reaches down to -0.0696` says that the candidate may lose up to 7 answers in 100, and you decide whether to release it.

@@ -406,7 +406,7 @@ type report struct {
 	MoreQueries      int          `json:"more_queries"`
 	Pass             bool         `json:"pass"`
 	accepted         string       // what the accepted loss is, for the summary alone
-	note             string       // on runs that were saved to different depths, for the summary alone
+	note             string       // on runs that were saved to different depths, or on flags that count for nothing without qrels, for the summary alone
 	known, lost      int          // where ToJudge may explain a loss, the relevant documents in the baseline's top k and those of them that the candidate's lacks, for the summary alone
 	unknown          []string     // the queries of the first baseline and the candidate that the qrels lack, for the summary alone
 	empty            string       // the queries that the candidate answers with nothing and the baseline did not, for the end of the verdict's line
@@ -571,7 +571,11 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
 	}
 	if qrelsPath == "" {
-		return firstRound(basePaths[0], candPath, queriesPath, opt)
+		rep, err := firstRound(basePaths[0], candPath, queriesPath, opt)
+		if groupsPath != "" || mustPath != "" || len(basePaths) > 1 {
+			rep.note = "-groups, -must and every -baseline after the first count only once there are judgements, with -qrels"
+		}
+		return rep, err
 	}
 	qrels, err := read(qrelsPath, eval.ReadQrels)
 	if err != nil {
@@ -784,6 +788,15 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		todo = src.say(toJudge(both, nil, base.others, cand.others, src.texts, opt.k))
 	}
 	rep.sheet, rep.texts = newSheet(todo, qrels), src.note()
+	highest := 0
+	for _, judged := range qrels {
+		for _, g := range judged {
+			highest = max(highest, g)
+		}
+	}
+	if opt.judge != "" && opt.metric == "" && highest > 1 && len(todo) > 0 { // to Recall every grade above 0 is the same
+		rep.sheet.Note = fmt.Sprintf("this page gives the grades 0 and 1 alone, and the highest in your qrels is %d, so a good document that is judged here counts for less than one of those; in the file that the page saves, write the grade that it should have in place of 1, or use 0 and 1 for all", highest)
+	}
 	var judgedPairs []pair
 	for i, qid := range qids {
 		judgedPairs = append(judgedPairs, pair{qid, base.only[i], cand.only[i]})
@@ -1890,10 +1903,15 @@ func write(path string, stdout io.Writer, rep report) error {
 func summaryText(rep report) string {
 	var w strings.Builder
 	end := rep.empty + rep.sheet.where(rep.opt.judge)
-	if rep.Queries == 0 {
-		if rep.texts != "" {
-			fmt.Fprintf(&w, "gate: %s\n", rep.texts)
+	notes := func() {
+		for _, note := range []string{rep.note, rep.texts, rep.sheet.Note} {
+			if note != "" {
+				fmt.Fprintf(&w, "gate: %s\n", note)
+			}
 		}
+	}
+	if rep.Queries == 0 {
+		notes()
 		fmt.Fprintf(&w, "gate: %s: nobody has judged a document yet%s\n", rep.Verdict, end)
 		return w.String()
 	}
@@ -1948,11 +1966,7 @@ func summaryText(rep report) string {
 	if n := rep.recall.short; n[0]+n[1] > 0 {
 		fmt.Fprintf(&w, "gate: queries with fewer than %d results: %d in the baseline run, %d in the candidate's; what they leave out counts as not found\n", rep.K, n[0], n[1])
 	}
-	for _, note := range []string{rep.note, rep.texts} {
-		if note != "" {
-			fmt.Fprintf(&w, "gate: %s\n", note)
-		}
-	}
+	notes()
 	if len(rep.Worst) > 0 {
 		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst, options{}))
 	}

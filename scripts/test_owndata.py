@@ -218,3 +218,8 @@ def test_a_model_as_the_judge(tmp_path, real):
     for ask, people, says in (('"yes"', person, "q0, old: the model says 'yes', and not 0 or 1\n"), ('"0"', {"q1": person["q1"]}, "judge 50 of the questions yourself first; person.json has 1\n"), ('"0"', {}, "judge 50 of the questions yourself first; person.json has 0\n")):
         done, qrels = judge(ask, people)
         assert (qrels, done.stderr) == (None, says)
+    # Stopped at an answer, it goes on from those before, and does not ask for them again.
+    judge('"0" if text == "wool" else "yes"', person)
+    done = execute(tmp_path, {}, "import json\nimport os", ask='"0" if text == "cotton" else "1"')
+    answers = json.loads((tmp_path / "model.json").read_text())
+    assert done.returncode == 0 and answers["q0"] == {"old": 0, "both": 1, "new": 0} and answers["q1"] == {"old": 1, "both": 1, "new": 0}, done.stderr

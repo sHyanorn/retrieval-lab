@@ -1719,6 +1719,8 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - The browser keeps the grades under a hash of the page's queries, documents and texts, so those of another page cannot come in. Where it keeps nothing, the page says so at once. It asks before it closes with grades that are in no file, and goes on from a saved file
 - The texts are other people's data: they stand in the page as JSON with `<` and `>` escaped and are shown as text, and the page's policy lets nothing be fetched
 - Where the two runs give a document different texts, a line says so. A grade goes to the ID, and chunks that were cut anew and numbered as before would get the grades of the old ones
+- The page gives 0 and 1 alone. Where the qrels have grades above 1, a good document that only the candidate finds would get the lowest grade of a good one, which speaks against the candidate. The page and the summary say so, but not with `-metric`, since Recall counts every grade above 0 the same
+- Without `-qrels` the flags `-groups` and `-must` and the runs of rebuilds have nothing to judge. A line says so, and the page is written
 - Alternative: a CSV file and Python in docs/OWN-DATA.md. Excel turns the ID 007 into 7 and 1-2 into a date, opens a file with commas in one column where the decimal sign is a comma, and is no place to read long texts. It would take the order of equal scores, the formats of the runs and the joining of old and new judgements a second time
 
 ## D127 A judge that is no person, and how many queries a person judges too, registered

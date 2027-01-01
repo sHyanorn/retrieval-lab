@@ -26,10 +26,12 @@ var judgeHTML string
 
 // sheet is what the page of -judge holds: the questions with the documents to judge,
 // and the qrels so far, to which the page adds the grades. Name is a hash of the
-// questions and documents, under which a browser keeps the grades. Nothing in it says
+// questions and documents, under which a browser keeps the grades. Note is a line for the
+// person who judges, where the qrels have grades above 1. Nothing in the sheet says
 // which run found a document, or where.
 type sheet struct {
 	Name      string     `json:"name"`
+	Note      string     `json:"note,omitempty"`
 	Questions []question `json:"questions"`
 	Qrels     eval.Qrels `json:"qrels"`
 }

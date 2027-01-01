@@ -1901,7 +1901,8 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "4"); code != 1 || !strings.Contains(summary, "rises with the rank in 3 of its 4 queries") {
 		t.Fatalf("candidate: exit %d, stderr %q", code, summary)
 	}
-	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 2)})
+	// Without ranks, which one query would be enough to contradict (D135).
+	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": asJSON(distances(4, 2))})
 	if code, _, summary := gateRun(t, f, "-max-loss", "1", "-max-drops", "4"); code != 3 {
 		t.Fatalf("2 of 4 rising: exit %d, stderr %q", code, summary)
 	}

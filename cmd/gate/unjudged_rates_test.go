@@ -1201,7 +1201,8 @@ func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s
 // candidate or of both runs, or the qrels as they are, and the queries of a draw. Then
 // come the draws, those that pass without the rule of D136, with the rule at the depths k
 // and 10, as 29813f3 has it, and with the rule at each depth of judgedTo, by the shares of
-// the queries for which a run has a result. The code of 9d24745 counted the lines a and b
+// the queries for which a run has a result; and last those whose verdict the two rules
+// have otherwise, in either way. The code of 9d24745 counted the lines a and b
 // in onesided20-SET.tsv, and that of 4dffe4e the lines c and d in
 // onesided-depths-SET.tsv, where such queries count as unjudged:
 //
@@ -1286,7 +1287,7 @@ func TestOneSidedDepths(t *testing.T) {
 						key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, opt.measure(), x, y, mean/all, change/all, kind.name, n, cellDraws)
 						cells.run(key, func(*rand.Rand) []int {
 							r := seed("answered", key) // other draws than those of 4dffe4e
-							var passed, before, now int
+							var passed, before, now, changed int
 							for range cellDraws {
 								pairs, zero, same := make([]pair, n), false, true
 								open := [2][]float64{make([]float64, len(at)), make([]float64, len(at))}
@@ -1333,15 +1334,18 @@ func TestOneSidedDepths(t *testing.T) {
 								if is {
 									now--
 								}
+								if was != is {
+									changed++
+								}
 							}
-							return []int{passed, before, now}
+							return []int{passed, before, now, changed}
 						})
 					}
 				}
 			}
 		}
 	}
-	cells.write(t, "onesided-answered-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_before\tpassed_now")
+	cells.write(t, "onesided-answered-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_before\tpassed_now\tchanged")
 }
 
 // TestStatedOneSidedDepth holds the results of D139 to results/gate-verdicts, and these

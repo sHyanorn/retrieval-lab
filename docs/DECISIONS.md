@@ -1970,6 +1970,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, each change in a tab starts from what the browser has kept by then: a grade, a step, a save and a loaded file. So every tab has the grades of all, and the later grade of a document counts, in whichever tab it was given. Where another tab has judged, a press goes on to the first document without a grade. A browser that failed to keep the grades once is not asked again, since it has an old state
 - Decision, the page takes whole grades below 0 too, which D126 refused. Made with such qrels it saved them and then refused its own file. A run with minus the rank as the score is refused as before: it has no number above 0, and qrels with a relevant document have one
 - Tested with two tabs in Chrome, Firefox and WebKit
+- Known, from a test that failed now and then: where a page from disk asks for what the browser keeps while it loads, Chrome 159 sometimes answers with nothing and drops, without an error, all that the page keeps from then on. It came with pages of up to 10 questions, and not with larger ones, which take longer to load
+- Decision, the page asks for it 100 ms after it has loaded. In no trial that waited 10 ms or more did it come again. The program of these trials is not in this repository
+- Decision, three lines say more: the error for `-out` or `-judge` given twice says that the GitHub action gives it itself, since who wrote it into `flags` gave it once. Without `-qrels`, the error for a run that lacks queries shows an ID that it holds and one that it lacks, as `Q1` and `q1`. And a run without a result for any query gets a hint to check the file, or hours of judging would go to one side alone
 
 ## D141 A judge who knows the side, on the list of D136, registered
 - Date: 2027-01-01

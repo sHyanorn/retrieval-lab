@@ -1738,7 +1738,6 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Criterion 4: of the draws that the rule turns and that pass with full judgements, at least 80% pass again once the list is judged
 - Criteria 3 and 4 count all six sets and the three numbers of queries together. Each set stands beside it
 - If one of the four is missed, the rule is not taken before the project's owner is asked
-- Not decided yet: criterion 1 is missed by its words, and the project's owner was asked on 2027-01-01. The code has the rule until the answer. This line gets the answer, who gave it and when
 - Reported without a threshold: how many worse candidates pass without the rule and with it, how many documents the list has, and how many passes the rule turns where the qrels are as they are, on WANDS and on SCIDOCS, whose qrels hold the grade 0
 - Result, counted once on 2027-01-01 by the code of a38748a, in `results/gate-verdicts/onesided-SET.tsv`. With the candidate's top 10 judged alone, over draws of 50, 100 and 300 queries. Worse candidates lose 5% or more. The first pass is without the rule. The others are shares of the draws that the rule turns:
 
@@ -1753,6 +1752,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | all six | 41400, 50.0% | 0.5%, 64.8% | 43257, 95.7% |
 
 - The criteria: 2 holds, since none of the 42353 right passes with both top 10s judged changes, and none of the 8978 on WANDS with its qrels as they are where both runs are judged from 80% up. 3 holds with 99.5%, and 4 with 95.7%. 1 is missed by its words, and the last two points of this entry say where. No published rate of docs/GATE.md changes. The criterion stays as it was written
+- Decided 2027-01-01 by the project's owner, who was asked on that day because criterion 1 is missed by its words: the rule is taken, and the criterion is not changed for it
 - The other draws of worse candidates stay at `cannot tell` once the list is judged. Of the 20705 first passes of worse candidates the rule leaves 8, on ArguAna, where both runs find so much alike that from 80% up is judged in each
 - The list has 732 documents on average, 274 with 50 queries, 516 with 100 and 1290 with 300. The line asks for all of them
 - What it does where the qrels are as they are: on SCIDOCS nothing, since both runs are mostly unjudged. On WANDS it turns 1686 of 10861 passes, 17% at 25 queries, 16% at 50, and 15% at 100 and 300. In 1501 of them the serving run is alltext, whose unjudged share is 0.2008 over all queries, just past the line, and the other systems have 0.0992 to 0.1502. Nearly all are candidates that are better or lose little: 1 is worse by 5% or more. Judged as the dataset has it, every one passes again. So near the line the rule asks for some documents that change nothing, 198 on average with 100 queries. The line does not move for it

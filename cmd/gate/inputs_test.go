@@ -121,7 +121,7 @@ func TestRanksAgainstTheScores(t *testing.T) {
 		f := files(t, contents)
 		var stdout, stderr bytes.Buffer
 		code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, &stdout, &stderr)
-		want := fmt.Sprintf("gate: %s: in %s of its 4 queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: query %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score; only if the scores are right and the ranks are wrong, write 0 as the rank\n", f["candidate"], c.counts, c.pair)
+		want := fmt.Sprintf("gate: %s: in %s of its 4 queries a document has a higher score than one at an earlier rank: query %s; %s\n", f["candidate"], c.counts, c.pair, ways)
 		if c.counts == "" && code == 1 || c.counts != "" && (code != 1 || stderr.String() != want) {
 			t.Errorf("%s: exit %d, stderr %q, want %q", name, code, stderr.String(), want)
 		}
@@ -136,24 +136,33 @@ func TestRanksAgainstTheScores(t *testing.T) {
 }
 
 // A reranker that turns the first search's order round in most queries gives scores
-// that rise with its ranks, as distances do. A higher score is better there too, so an
-// advice to sort by it would undo the reranker. Both errors on ranks say first to write
-// minus the rank as the score (D135).
-func TestRanksOfARerankerComeFirst(t *testing.T) {
-	for name, c := range map[string]struct{ docs, last string }{
-		"turned round": {"q%[1]d Q0 new 1 0.7 t\nq%[1]d Q0 u 2 0.8 t\nq%[1]d Q0 r 3 0.9 t\n", "list the documents from the highest score to the lowest"},
-		"in part":      {"q%[1]d Q0 u 1 0.8 t\nq%[1]d Q0 r 2 0.9 t\nq%[1]d Q0 new 3 0.7 t\n", "write 0 as the rank"},
-	} {
-		reranked := ""
-		for i := 1; i <= 20; i++ {
-			reranked += fmt.Sprintf(c.docs, i)
+// that rise with its ranks, as distances do, and else some of them contradict. To who
+// reranks, the first search's scores seem right too. Both errors name minus the rank as
+// the score first, which judges what users see and fails the worse candidate. The other
+// way, 0 as the rank and the documents listed by their scores, reads as well, and passes
+// it, since it judges the first search (D135).
+func TestWaysOutOfRanksAgainstScores(t *testing.T) {
+	for name, scores := range map[string][]string{"turned round": {"new:7", "u:8", "r:9"}, "in part": {"u:8", "r:9", "new:7"}} {
+		written := func(line func(place int, doc, score string) string, order []string) string {
+			var b strings.Builder
+			for i := 1; i <= 20; i++ {
+				for j, h := range order {
+					doc, score, _ := strings.Cut(h, ":")
+					fmt.Fprintf(&b, "q%d Q0 %s t\n", i, line(j+1, doc, score))
+				}
+			}
+			return b.String()
 		}
-		f := files(t, map[string]string{"qrels": lines(20, judged1, same("r")), "baseline": lines(20, trecLine, same("r u")), "candidate": reranked})
-		var stdout, stderr bytes.Buffer
-		code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, &stdout, &stderr)
-		_, after, ranks := strings.Cut(stderr.String(), "write minus the rank as the score; only if the scores are right and the ")
-		if code != 1 || !ranks || !strings.Contains(after, c.last) || strings.Count(stderr.String(), c.last) != 1 {
-			t.Errorf("%s: exit %d, %q", name, code, stderr.String())
+		f := files(t, map[string]string{"qrels": lines(20, judged1, same("r")) + lines(20, judged0, same("u new")), "baseline": lines(20, trecLine, same("r u")),
+			"as it is": written(func(place int, doc, score string) string { return fmt.Sprintf("%s %d %s", doc, place, score) }, scores),
+			"the rank": written(func(place int, doc, _ string) string { return fmt.Sprintf("%s %d -%[2]d", doc, place) }, scores),
+			"0":        written(func(_ int, doc, score string) string { return fmt.Sprintf("%s 0 %s", doc, score) }, []string{"r:9", "u:8", "new:7"})})
+		for way, want := range map[string]int{"as it is": 1, "the rank": 2, "0": 0} {
+			var stdout, stderr bytes.Buffer
+			code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f[way]}, &stdout, &stderr)
+			if code != want || code == 1 && !strings.HasSuffix(stderr.String(), "; "+ways+"\n") {
+				t.Errorf("%s, %s: exit %d, want %d\n%s", name, way, code, want, stderr.String())
+			}
 		}
 	}
 }

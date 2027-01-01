@@ -895,6 +895,11 @@ func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved
 	return out
 }
 
+// whichOrder is the way out of the two errors on ranks that say another order than
+// the scores. It goes by what users see: to who reranks, the scores that the first
+// search left seem right too, and sorting by them undoes the reranker (D135).
+const whichOrder = "the gate orders a run by score. If users see the order of the ranks, as after a reranker, write minus the rank as the score. Write 0 as the rank only if users see the order of the scores, and list the documents in that order"
+
 // readRun reads the run at path and returns it with the queries that the answer to
 // an _msearch holds and the IDs of its queries that the qrels lack. A run that holds a query of the qrels under its
 // ID without the leading zeros, or with a ".0", is an error (D086), and so is
@@ -940,13 +945,13 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, e
 	}
 	n := rise.count()
 	if 2*n > len(run) {
-		return nil, eval.Queries{}, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write the negated distance; if a reranker wrote the rank and left the first search's score, write minus the rank as the score; only if the scores are right and the order is wrong, list the documents from the highest score to the lowest", path, n, len(run))
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; for a distance, write the negated distance; %s", path, n, len(run), whichOrder)
 	}
 	if n := rise.tied(); 2*n > len(run) {
 		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
 	if n, such := rise.contradicted(run); n > 0 {
-		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score; only if the scores are right and the ranks are wrong, write 0 as the rank", path, n, len(run), such)
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries a document has a higher score than one at an earlier rank: %s; %s", path, n, len(run), such, whichOrder)
 	}
 	return run, queries, others, nil
 }

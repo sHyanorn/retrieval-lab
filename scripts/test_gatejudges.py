@@ -35,3 +35,19 @@ def test_tables_of_own_data():
                         "new mild": "finds {} and {} of them".format(*found["new mild"]), "old weak": "finds {1} and {0} of them".format(*found["new weak"])}.items():
         bad, good = (share(judge, 10, 100, what, "pass") for what in (WORSE, BETTER))
         assert f"| {name} | {bad:.{int(bad < 10)}f}% | {good:.0f}% |\n" in text, (name, bad, good)
+
+
+def test_the_real_model_of_own_data():
+    """Its answers are counted for 100 queries, and the page names the average and the worst pair."""
+    with open(os.path.join(REPO, "results", "gate-judges", "model.tsv"), encoding="utf-8") as f:
+        lines = [line.rstrip("\n").split("\t") for line in f]
+    about, table = dict(lines[:6]), [dict(zip(lines[6], line)) for line in lines[7:]]
+    bad = {judge: [100 * float(r["pass"]) for r in table if (r["judge"], r["queries"], r["class"]) == (judge, "100", WORSE)] for judge in ("person", "model")}
+    worst = bad["model"].index(max(bad["model"]))
+    with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
+        text = f.read()
+    for says in (f"judged {int(about['documents']):,} documents of {about['queries']} of these searches",
+                 f"called {100 * float(about['right ones found']):.0f}% of the right ones right, and {100 * float(about['wrong ones called right']):.0f}% of the wrong ones too",
+                 f"{statistics.mean(bad['model']):.1f}% passed with its judgements and {statistics.mean(bad['person']):.1f}% with a person's. But one of these {len(bad['model'])} changes",
+                 f"passed in {bad['model'][worst]:.0f}% of the tries, and in {bad['person'][worst]:.1f}% with a person's"):
+        assert says in text, says

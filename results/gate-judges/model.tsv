@@ -1,0 +1,127 @@
+queries	170
+documents	4859
+neither 0 nor 1	0
+right ones found	0.8690
+wrong ones called right	0.3154
+kappa	0.4439
+judge	serving	candidate	serving's mean	true change	class	queries	pass	cannot tell	fail
+person	title	titleclass	0.4861	+0.0293	a gain above 5%	50	0.6110	0.3860	0.0030
+model	title	titleclass	0.4861	+0.0293	a gain above 5%	50	0.7420	0.2580	0.0000
+person	title	titleclass	0.4861	+0.0293	a gain above 5%	100	0.8710	0.1280	0.0010
+model	title	titleclass	0.4861	+0.0293	a gain above 5%	100	0.9530	0.0470	0.0000
+person	title	alltext	0.4550	+0.0628	a gain above 5%	50	0.4160	0.5840	0.0000
+model	title	alltext	0.4550	+0.0628	a gain above 5%	50	0.8350	0.1650	0.0000
+person	title	alltext	0.4550	+0.0628	a gain above 5%	100	0.7270	0.2730	0.0000
+model	title	alltext	0.4550	+0.0628	a gain above 5%	100	0.9900	0.0100	0.0000
+person	title	dense	0.4719	-0.0353	a loss above 5%	50	0.0110	0.8630	0.1260
+model	title	dense	0.4719	-0.0353	a loss above 5%	50	0.0480	0.9050	0.0470
+person	title	dense	0.4719	-0.0353	a loss above 5%	100	0.0020	0.7890	0.2090
+model	title	dense	0.4719	-0.0353	a loss above 5%	100	0.0700	0.8890	0.0410
+person	title	hybrid	0.4762	-0.0033	a loss up to 5%	50	0.0840	0.8720	0.0440
+model	title	hybrid	0.4762	-0.0033	a loss up to 5%	50	0.4300	0.5680	0.0020
+person	title	hybrid	0.4762	-0.0033	a loss up to 5%	100	0.1420	0.7950	0.0630
+model	title	hybrid	0.4762	-0.0033	a loss up to 5%	100	0.7000	0.2980	0.0020
+person	title	hybrid-all	0.4587	+0.0626	a gain above 5%	50	0.5200	0.4790	0.0010
+model	title	hybrid-all	0.4587	+0.0626	a gain above 5%	50	0.8560	0.1430	0.0010
+person	title	hybrid-all	0.4587	+0.0626	a gain above 5%	100	0.7970	0.2020	0.0010
+model	title	hybrid-all	0.4587	+0.0626	a gain above 5%	100	0.9940	0.0060	0.0000
+person	titleclass	title	0.5155	-0.0293	a loss above 5%	50	0.0340	0.8110	0.1550
+model	titleclass	title	0.5155	-0.0293	a loss above 5%	50	0.0020	0.6160	0.3820
+person	titleclass	title	0.5155	-0.0293	a loss above 5%	100	0.0300	0.6130	0.3570
+model	titleclass	title	0.5155	-0.0293	a loss above 5%	100	0.0020	0.3900	0.6080
+person	titleclass	alltext	0.4810	+0.0348	a gain above 5%	50	0.1980	0.8010	0.0010
+model	titleclass	alltext	0.4810	+0.0348	a gain above 5%	50	0.5410	0.4590	0.0000
+person	titleclass	alltext	0.4810	+0.0348	a gain above 5%	100	0.3940	0.6020	0.0040
+model	titleclass	alltext	0.4810	+0.0348	a gain above 5%	100	0.8270	0.1720	0.0010
+person	titleclass	dense	0.4996	-0.0679	a loss above 5%	50	0.0020	0.6260	0.3720
+model	titleclass	dense	0.4996	-0.0679	a loss above 5%	50	0.0040	0.7820	0.2140
+person	titleclass	dense	0.4996	-0.0679	a loss above 5%	100	0.0020	0.3500	0.6480
+model	titleclass	dense	0.4996	-0.0679	a loss above 5%	100	0.0010	0.5850	0.4140
+person	titleclass	hybrid	0.5065	-0.0361	a loss above 5%	50	0.0190	0.7720	0.2090
+model	titleclass	hybrid	0.5065	-0.0361	a loss above 5%	50	0.0970	0.8540	0.0490
+person	titleclass	hybrid	0.5065	-0.0361	a loss above 5%	100	0.0060	0.5810	0.4130
+model	titleclass	hybrid	0.5065	-0.0361	a loss above 5%	100	0.1390	0.7660	0.0950
+person	titleclass	hybrid-all	0.4827	+0.0341	a gain above 5%	50	0.3210	0.6770	0.0020
+model	titleclass	hybrid-all	0.4827	+0.0341	a gain above 5%	50	0.5930	0.4060	0.0010
+person	titleclass	hybrid-all	0.4827	+0.0341	a gain above 5%	100	0.5540	0.4460	0.0000
+model	titleclass	hybrid-all	0.4827	+0.0341	a gain above 5%	100	0.8750	0.1250	0.0000
+person	alltext	title	0.5178	-0.0628	a loss above 5%	50	0.0030	0.7440	0.2530
+model	alltext	title	0.5178	-0.0628	a loss above 5%	50	0.0000	0.3040	0.6960
+person	alltext	title	0.5178	-0.0628	a loss above 5%	100	0.0010	0.4780	0.5210
+model	alltext	title	0.5178	-0.0628	a loss above 5%	100	0.0000	0.0580	0.9420
+person	alltext	titleclass	0.5158	-0.0348	a loss above 5%	50	0.0210	0.8830	0.0960
+model	alltext	titleclass	0.5158	-0.0348	a loss above 5%	50	0.0010	0.6810	0.3180
+person	alltext	titleclass	0.5158	-0.0348	a loss above 5%	100	0.0090	0.7870	0.2040
+model	alltext	titleclass	0.5158	-0.0348	a loss above 5%	100	0.0000	0.4580	0.5420
+person	alltext	dense	0.5145	-0.1006	a loss above 5%	50	0.0020	0.5120	0.4860
+model	alltext	dense	0.5145	-0.1006	a loss above 5%	50	0.0000	0.2910	0.7090
+person	alltext	dense	0.5145	-0.1006	a loss above 5%	100	0.0000	0.1800	0.8200
+model	alltext	dense	0.5145	-0.1006	a loss above 5%	100	0.0000	0.0480	0.9520
+person	alltext	hybrid	0.5128	-0.0721	a loss above 5%	50	0.0020	0.6840	0.3140
+model	alltext	hybrid	0.5128	-0.0721	a loss above 5%	50	0.0010	0.5660	0.4330
+person	alltext	hybrid	0.5128	-0.0721	a loss above 5%	100	0.0010	0.4410	0.5580
+model	alltext	hybrid	0.5128	-0.0721	a loss above 5%	100	0.0000	0.2890	0.7110
+person	alltext	hybrid-all	0.5143	-0.0152	a loss up to 5%	50	0.0520	0.9090	0.0390
+model	alltext	hybrid-all	0.5143	-0.0152	a loss up to 5%	50	0.0940	0.8510	0.0550
+person	alltext	hybrid-all	0.5143	-0.0152	a loss up to 5%	100	0.0720	0.8610	0.0670
+model	alltext	hybrid-all	0.5143	-0.0152	a loss up to 5%	100	0.1510	0.7820	0.0670
+person	dense	title	0.4367	+0.0353	a gain above 5%	50	0.3070	0.6880	0.0050
+model	dense	title	0.4367	+0.0353	a gain above 5%	50	0.1110	0.8570	0.0320
+person	dense	title	0.4367	+0.0353	a gain above 5%	100	0.5260	0.4710	0.0030
+model	dense	title	0.4367	+0.0353	a gain above 5%	100	0.1720	0.7840	0.0440
+person	dense	titleclass	0.4317	+0.0679	a gain above 5%	50	0.5730	0.4260	0.0010
+model	dense	titleclass	0.4317	+0.0679	a gain above 5%	50	0.4140	0.5840	0.0020
+person	dense	titleclass	0.4317	+0.0679	a gain above 5%	100	0.8560	0.1430	0.0010
+model	dense	titleclass	0.4317	+0.0679	a gain above 5%	100	0.7180	0.2810	0.0010
+person	dense	alltext	0.4139	+0.1006	a gain above 5%	50	0.6660	0.3340	0.0000
+model	dense	alltext	0.4139	+0.1006	a gain above 5%	50	0.8560	0.1430	0.0010
+person	dense	alltext	0.4139	+0.1006	a gain above 5%	100	0.9370	0.0630	0.0000
+model	dense	alltext	0.4139	+0.1006	a gain above 5%	100	0.9910	0.0090	0.0000
+person	dense	hybrid	0.4453	+0.0341	a gain above 5%	50	0.6530	0.3470	0.0000
+model	dense	hybrid	0.4453	+0.0341	a gain above 5%	50	0.8560	0.1440	0.0000
+person	dense	hybrid	0.4453	+0.0341	a gain above 5%	100	0.8960	0.1030	0.0010
+model	dense	hybrid	0.4453	+0.0341	a gain above 5%	100	0.9890	0.0110	0.0000
+person	dense	hybrid-all	0.4288	+0.0998	a gain above 5%	50	0.9410	0.0590	0.0000
+model	dense	hybrid-all	0.4288	+0.0998	a gain above 5%	50	0.9960	0.0040	0.0000
+person	dense	hybrid-all	0.4288	+0.0998	a gain above 5%	100	0.9990	0.0010	0.0000
+model	dense	hybrid-all	0.4288	+0.0998	a gain above 5%	100	1.0000	0.0000	0.0000
+person	hybrid	title	0.4730	+0.0033	a gain up to 5%	50	0.1320	0.8330	0.0350
+model	hybrid	title	0.4730	+0.0033	a gain up to 5%	50	0.0140	0.7660	0.2200
+person	hybrid	title	0.4730	+0.0033	a gain up to 5%	100	0.1960	0.7850	0.0190
+model	hybrid	title	0.4730	+0.0033	a gain up to 5%	100	0.0080	0.6470	0.3450
+person	hybrid	titleclass	0.4704	+0.0361	a gain above 5%	50	0.4950	0.5030	0.0020
+model	hybrid	titleclass	0.4704	+0.0361	a gain above 5%	50	0.1860	0.8030	0.0110
+person	hybrid	titleclass	0.4704	+0.0361	a gain above 5%	100	0.8110	0.1880	0.0010
+model	hybrid	titleclass	0.4704	+0.0361	a gain above 5%	100	0.3240	0.6620	0.0140
+person	hybrid	alltext	0.4407	+0.0721	a gain above 5%	50	0.4880	0.5120	0.0000
+model	hybrid	alltext	0.4407	+0.0721	a gain above 5%	50	0.6470	0.3530	0.0000
+person	hybrid	alltext	0.4407	+0.0721	a gain above 5%	100	0.7970	0.2030	0.0000
+model	hybrid	alltext	0.4407	+0.0721	a gain above 5%	100	0.9220	0.0780	0.0000
+person	hybrid	dense	0.4794	-0.0341	a loss above 5%	50	0.0050	0.6870	0.3080
+model	hybrid	dense	0.4794	-0.0341	a loss above 5%	50	0.0010	0.4690	0.5300
+person	hybrid	dense	0.4794	-0.0341	a loss above 5%	100	0.0030	0.4500	0.5470
+model	hybrid	dense	0.4794	-0.0341	a loss above 5%	100	0.0000	0.1760	0.8240
+person	hybrid	hybrid-all	0.4592	+0.0697	a gain above 5%	50	0.8680	0.1320	0.0000
+model	hybrid	hybrid-all	0.4592	+0.0697	a gain above 5%	50	0.9330	0.0670	0.0000
+person	hybrid	hybrid-all	0.4592	+0.0697	a gain above 5%	100	0.9960	0.0040	0.0000
+model	hybrid	hybrid-all	0.4592	+0.0697	a gain above 5%	100	0.9970	0.0030	0.0000
+person	hybrid-all	title	0.5214	-0.0626	a loss above 5%	50	0.0040	0.6940	0.3020
+model	hybrid-all	title	0.5214	-0.0626	a loss above 5%	50	0.0000	0.3100	0.6900
+person	hybrid-all	title	0.5214	-0.0626	a loss above 5%	100	0.0000	0.4790	0.5210
+model	hybrid-all	title	0.5214	-0.0626	a loss above 5%	100	0.0000	0.0380	0.9620
+person	hybrid-all	titleclass	0.5168	-0.0341	a loss above 5%	50	0.0120	0.8540	0.1340
+model	hybrid-all	titleclass	0.5168	-0.0341	a loss above 5%	50	0.0020	0.6740	0.3240
+person	hybrid-all	titleclass	0.5168	-0.0341	a loss above 5%	100	0.0140	0.7230	0.2630
+model	hybrid-all	titleclass	0.5168	-0.0341	a loss above 5%	100	0.0010	0.4290	0.5700
+person	hybrid-all	alltext	0.4992	+0.0152	a gain up to 5%	50	0.1480	0.8380	0.0140
+model	hybrid-all	alltext	0.4992	+0.0152	a gain up to 5%	50	0.2150	0.7680	0.0170
+person	hybrid-all	alltext	0.4992	+0.0152	a gain up to 5%	100	0.2940	0.6990	0.0070
+model	hybrid-all	alltext	0.4992	+0.0152	a gain up to 5%	100	0.3940	0.5750	0.0310
+person	hybrid-all	dense	0.5285	-0.0998	a loss above 5%	50	0.0000	0.1220	0.8780
+model	hybrid-all	dense	0.5285	-0.0998	a loss above 5%	50	0.0000	0.0220	0.9780
+person	hybrid-all	dense	0.5285	-0.0998	a loss above 5%	100	0.0000	0.0110	0.9890
+model	hybrid-all	dense	0.5285	-0.0998	a loss above 5%	100	0.0000	0.0000	1.0000
+person	hybrid-all	hybrid	0.5288	-0.0697	a loss above 5%	50	0.0000	0.4060	0.5940
+model	hybrid-all	hybrid	0.5288	-0.0697	a loss above 5%	50	0.0000	0.2860	0.7140
+person	hybrid-all	hybrid	0.5288	-0.0697	a loss above 5%	100	0.0000	0.0950	0.9050
+model	hybrid-all	hybrid	0.5288	-0.0697	a loss above 5%	100	0.0000	0.0620	0.9380

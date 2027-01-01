@@ -72,6 +72,8 @@ Where it cannot tell, the page now holds what is left to judge. Open it again, a
 
 Judges that lean to longer documents, or to those with more of the question's words, did no such harm there. They can where the worse search is the one that brings them.
 
+**A real model did well on average and badly on some changes.** Qwen3-4B, an open model on 4 processors, judged 4,859 documents of 170 of these searches in 2 hours. It called 87% of the right ones right, and 32% of the wrong ones too. Of the candidates that are more than 5% worse, 1.6% passed with its judgements and 0.5% with a person's. But one of these 13 changes, from word search to word search with embeddings, passed in 14% of the tries, and in 0.6% with a person's.
+
 **To try one,** write the report of the first look, without `-qrels`:
 
 ```bash

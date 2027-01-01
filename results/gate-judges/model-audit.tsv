@@ -1,0 +1,121 @@
+serving	candidate	class	queries of a person	refused
+title	titleclass	a gain above 5%	10	0.2720
+title	titleclass	a gain above 5%	20	0.2800
+title	titleclass	a gain above 5%	30	0.3410
+title	titleclass	a gain above 5%	50	0.3920
+title	alltext	a gain above 5%	10	0.3860
+title	alltext	a gain above 5%	20	0.5310
+title	alltext	a gain above 5%	30	0.6300
+title	alltext	a gain above 5%	50	0.7960
+title	dense	a loss above 5%	10	0.1500
+title	dense	a loss above 5%	20	0.1850
+title	dense	a loss above 5%	30	0.2010
+title	dense	a loss above 5%	50	0.2310
+title	hybrid	a loss up to 5%	10	0.2660
+title	hybrid	a loss up to 5%	20	0.3230
+title	hybrid	a loss up to 5%	30	0.3730
+title	hybrid	a loss up to 5%	50	0.4370
+title	hybrid-all	a gain above 5%	10	0.3910
+title	hybrid-all	a gain above 5%	20	0.5480
+title	hybrid-all	a gain above 5%	30	0.6750
+title	hybrid-all	a gain above 5%	50	0.8110
+titleclass	title	a loss above 5%	10	0.0490
+titleclass	title	a loss above 5%	20	0.0300
+titleclass	title	a loss above 5%	30	0.0200
+titleclass	title	a loss above 5%	50	0.0090
+titleclass	alltext	a gain above 5%	10	0.3260
+titleclass	alltext	a gain above 5%	20	0.4230
+titleclass	alltext	a gain above 5%	30	0.4930
+titleclass	alltext	a gain above 5%	50	0.6270
+titleclass	dense	a loss above 5%	10	0.0920
+titleclass	dense	a loss above 5%	20	0.0990
+titleclass	dense	a loss above 5%	30	0.1010
+titleclass	dense	a loss above 5%	50	0.1000
+titleclass	hybrid	a loss above 5%	10	0.1770
+titleclass	hybrid	a loss above 5%	20	0.1660
+titleclass	hybrid	a loss above 5%	30	0.2020
+titleclass	hybrid	a loss above 5%	50	0.2220
+titleclass	hybrid-all	a gain above 5%	10	0.2790
+titleclass	hybrid-all	a gain above 5%	20	0.4070
+titleclass	hybrid-all	a gain above 5%	30	0.4980
+titleclass	hybrid-all	a gain above 5%	50	0.6320
+alltext	title	a loss above 5%	10	0.0240
+alltext	title	a loss above 5%	20	0.0050
+alltext	title	a loss above 5%	30	0.0040
+alltext	title	a loss above 5%	50	0.0000
+alltext	titleclass	a loss above 5%	10	0.0210
+alltext	titleclass	a loss above 5%	20	0.0150
+alltext	titleclass	a loss above 5%	30	0.0070
+alltext	titleclass	a loss above 5%	50	0.0030
+alltext	dense	a loss above 5%	10	0.0370
+alltext	dense	a loss above 5%	20	0.0120
+alltext	dense	a loss above 5%	30	0.0110
+alltext	dense	a loss above 5%	50	0.0080
+alltext	hybrid	a loss above 5%	10	0.0340
+alltext	hybrid	a loss above 5%	20	0.0260
+alltext	hybrid	a loss above 5%	30	0.0160
+alltext	hybrid	a loss above 5%	50	0.0080
+alltext	hybrid-all	a loss up to 5%	10	0.1030
+alltext	hybrid-all	a loss up to 5%	20	0.0850
+alltext	hybrid-all	a loss up to 5%	30	0.0880
+alltext	hybrid-all	a loss up to 5%	50	0.0840
+dense	title	a gain above 5%	10	0.0970
+dense	title	a gain above 5%	20	0.0590
+dense	title	a gain above 5%	30	0.0490
+dense	title	a gain above 5%	50	0.0280
+dense	titleclass	a gain above 5%	10	0.1020
+dense	titleclass	a gain above 5%	20	0.1030
+dense	titleclass	a gain above 5%	30	0.0840
+dense	titleclass	a gain above 5%	50	0.0820
+dense	alltext	a gain above 5%	10	0.2700
+dense	alltext	a gain above 5%	20	0.3100
+dense	alltext	a gain above 5%	30	0.3610
+dense	alltext	a gain above 5%	50	0.4520
+dense	hybrid	a gain above 5%	10	0.1570
+dense	hybrid	a gain above 5%	20	0.1560
+dense	hybrid	a gain above 5%	30	0.1540
+dense	hybrid	a gain above 5%	50	0.1570
+dense	hybrid-all	a gain above 5%	10	0.3050
+dense	hybrid-all	a gain above 5%	20	0.3640
+dense	hybrid-all	a gain above 5%	30	0.4830
+dense	hybrid-all	a gain above 5%	50	0.6190
+hybrid	title	a gain up to 5%	10	0.0480
+hybrid	title	a gain up to 5%	20	0.0150
+hybrid	title	a gain up to 5%	30	0.0120
+hybrid	title	a gain up to 5%	50	0.0050
+hybrid	titleclass	a gain above 5%	10	0.0770
+hybrid	titleclass	a gain above 5%	20	0.0550
+hybrid	titleclass	a gain above 5%	30	0.0580
+hybrid	titleclass	a gain above 5%	50	0.0300
+hybrid	alltext	a gain above 5%	10	0.2590
+hybrid	alltext	a gain above 5%	20	0.2970
+hybrid	alltext	a gain above 5%	30	0.3400
+hybrid	alltext	a gain above 5%	50	0.4010
+hybrid	dense	a loss above 5%	10	0.1080
+hybrid	dense	a loss above 5%	20	0.0750
+hybrid	dense	a loss above 5%	30	0.0650
+hybrid	dense	a loss above 5%	50	0.0480
+hybrid	hybrid-all	a gain above 5%	10	0.3300
+hybrid	hybrid-all	a gain above 5%	20	0.3950
+hybrid	hybrid-all	a gain above 5%	30	0.4570
+hybrid	hybrid-all	a gain above 5%	50	0.6010
+hybrid-all	title	a loss above 5%	10	0.0230
+hybrid-all	title	a loss above 5%	20	0.0090
+hybrid-all	title	a loss above 5%	30	0.0030
+hybrid-all	title	a loss above 5%	50	0.0000
+hybrid-all	titleclass	a loss above 5%	10	0.0340
+hybrid-all	titleclass	a loss above 5%	20	0.0100
+hybrid-all	titleclass	a loss above 5%	30	0.0060
+hybrid-all	titleclass	a loss above 5%	50	0.0010
+hybrid-all	alltext	a gain up to 5%	10	0.1200
+hybrid-all	alltext	a gain up to 5%	20	0.1180
+hybrid-all	alltext	a gain up to 5%	30	0.1030
+hybrid-all	alltext	a gain up to 5%	50	0.0960
+hybrid-all	dense	a loss above 5%	10	0.0330
+hybrid-all	dense	a loss above 5%	20	0.0100
+hybrid-all	dense	a loss above 5%	30	0.0080
+hybrid-all	dense	a loss above 5%	50	0.0030
+hybrid-all	hybrid	a loss above 5%	10	0.0270
+hybrid-all	hybrid	a loss above 5%	20	0.0090
+hybrid-all	hybrid	a loss above 5%	30	0.0060
+hybrid-all	hybrid	a loss above 5%	50	0.0030

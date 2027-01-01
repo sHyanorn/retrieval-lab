@@ -2590,7 +2590,7 @@ func TestStatedCuts(t *testing.T) {
 	for _, want := range []string{
 		fmt.Sprintf("On %d pairs of runs that nothing cut this way gives %d errors and the other %d,", uncut[0], uncut[1], uncut[2]),
 		fmt.Sprintf("On %d pairs with a run cut at 10 documents", cut[0]),
-		fmt.Sprintf("this way gives %d errors and leaves %d pairs without a word", cut[1], cut[3]),
+		fmt.Sprintf("this way gives %d errors and leaves %d without a word", cut[1], cut[3]),
 		fmt.Sprintf("The other gives %d and leaves %d\n", cut[2], cut[4]),
 	} {
 		if !strings.Contains(strings.ReplaceAll(doc, "\r\n", "\n"), want) {

@@ -13,16 +13,19 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def execute(tmp_path, files, first="import csv", prompt=None, args=(), gate="#!/bin/sh\n"):
-    """Run the document's Python that starts with first on files, with prompt as its PROMPT if given, and with this script as the only gate, or none."""
+def execute(tmp_path, files, first="import csv", prompt=None, args=(), gate="#!/bin/sh\n", ask=None):
+    """Run the document's Python that starts with first on files, with prompt as its PROMPT and ask as what its ask returns if given, and with this script as the only gate, or none."""
     with open(os.path.join(REPO, "docs", "OWN-DATA.md"), encoding="utf-8") as f:
         [block] = re.findall(rf"(?ms)^```python\n({first}\n.*?)^```$", f.read())
     if prompt:
         block, n = re.subn(r"(?m)^PROMPT = \{.*?\}", f"PROMPT = {prompt}", block)
         assert n == 1
+    if ask:
+        block, n = re.subn(r"(?m)^    sys\.exit\(\"write the call of your model into ask\"\)$", f"    return {ask}", block)
+        assert n == 1
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin").mkdir(exist_ok=True)
     if gate:
         (tmp_path / "bin" / "gate").write_text(gate, encoding="utf-8")
         (tmp_path / "bin" / "gate").chmod(0o755)
@@ -47,7 +50,7 @@ def answers(tmp_path, quotes, *texts, ids=None):
     """Run it on one question with these quotes, and these passages for both searches."""
     found = {"q1": [{"id": i, "text": t} for i, t in zip(ids or "abcdef", texts)]}
     files = {"questions": {"q1": {"question": "?", "quotes": quotes}}, "serving": found, "candidate": found}
-    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", dict.fromkeys(("serving", "candidate"), len(texts)))
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json\nimport re", dict.fromkeys(("serving", "candidate"), len(texts)))
     return done, done.returncode or json.loads((tmp_path / "serving-run.json").read_text(encoding="utf-8"))["q1"]
 
 
@@ -60,7 +63,7 @@ def test_answers(tmp_path):
         "q3": [],
     }
     candidate = serving | {"q2": []}
-    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json", {"serving": 3, "candidate": 3})
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json\nimport re", {"serving": 3, "candidate": 3})
     assert (done.returncode, done.stderr) == (0, "serving: 20 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q3\n"
                                               "candidate: 18 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q2, q3\n")
     written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
@@ -73,7 +76,7 @@ def runs(tmp_path, serving, candidate, prompt, code=0, **how):
     """Run it on questions whose passages have these IDs, a text for each question, those in capitals with a quote. Return what it did and the two runs."""
     found = {n: {f"q{q}": [{"id": i, "text": "within 30 days" if i.isupper() else "wool"} for i in ids] for q, ids in enumerate(each)} for n, each in (("serving", serving), ("candidate", candidate))}
     files = found | {"questions": {q: {"question": "?", "quotes": ["within 30 days"]} for q in found["serving"]}}
-    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", prompt, **how)
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json\nimport re", prompt, **how)
     assert done.returncode == code, done.stderr
     return done, *(code or json.loads((tmp_path / (n + "-run.json")).read_text(encoding="utf-8")) for n in found)
 
@@ -103,7 +106,7 @@ def test_other_passages_than_the_prompt_takes(tmp_path, most, number):
 
 def test_questions_that_a_file_lacks(tmp_path):
     files = {"questions": {q: {"question": "?", "quotes": ["wool"]} for q in ("q1", "q2", "q3")}, "serving": {"q1": [], "q2": [{"id": "a", "text": "wool"}]}}
-    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json", {"serving": 1, "candidate": 1})
+    done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in files.items()}, "import json\nimport re", {"serving": 1, "candidate": 1})
     assert (done.returncode, done.stderr) == (1, "serving.json lacks 1 of the questions: q3; run the search on them, and write [] only where it ran and found nothing\n")
 
 
@@ -185,3 +188,33 @@ def test_msearch(tmp_path):
     jq = subprocess.run(shlex.split(re.search(r"`(jq .*?)`", text)[1]), cwd=tmp_path, check=True, capture_output=True, text=True).stdout
     saved = [json.loads(x, object_pairs_hook=list) for x in (out.getvalue(), jq)]
     assert saved[0] == saved[1] and dict(saved[0])["queries"] == list(queries.items()) and "responses" in dict(saved[0])
+
+
+def test_a_model_as_the_judge(tmp_path, real):
+    """From the gate's own report to qrels that hold every document, with the grades of a person before the model's. A file without some questions is no person's judgement of these."""
+    runs = {"baseline": {f"q{q}": [{"id": "old", "text": "wool"}, {"id": "both", "text": "within 30 days"}] for q in range(12)}, "candidate": {f"q{q}": [{"id": "both", "text": "within 30 days"}, {"id": "new", "text": "cotton"}] for q in range(12)}}
+    (tmp_path / "gate").write_text(real)
+    (tmp_path / "gate").chmod(0o755)
+    args = ["-judge", "judge.html", "-out", "report.json"]
+    for name, c in (runs | {"queries": {f"q{q}": f"how long {q}" for q in range(12)}}).items():
+        (tmp_path / name).write_text(json.dumps(c))
+        args += ["-" + name, name]
+    assert subprocess.run([tmp_path / "gate", *args], cwd=tmp_path, check=False, capture_output=True).returncode == 3
+    person = {f"q{q}": {"old": 0, "both": 1, "new": int(q == 3)} for q in range(12)}
+
+    def judge(ask, person):
+        (tmp_path / "qrels.json").unlink(missing_ok=True)
+        (tmp_path / "model.json").unlink(missing_ok=True)
+        done = execute(tmp_path, {"person.json": json.dumps(person)}, "import json\nimport os", ask=ask)
+        return done, json.loads((tmp_path / "qrels.json").read_text()) if (tmp_path / "qrels.json").exists() else None
+
+    done, qrels = judge('"1" if "30" in text and question.startswith("how long") else "0"', {q: person[q] for q in list(person)[:10]})
+    assert done.returncode == 0 and qrels == {q: {"old": 0, "both": 1, "new": int(q == "q3")} for q in person}, done.stderr
+    assert "12 documents" not in done.stdout and "10 documents that the candidate alone found: the model calls 0 right, you 1\n" in done.stdout
+    # A model that likes what the candidate brings, or what the serving search brings, which the check lets through.
+    done, qrels = judge('"0" if text == "wool" else "1"', person)
+    assert qrels is None and done.stderr == "the model leans to what the candidate finds: do not use it\n"
+    assert judge('"0" if text == "cotton" else "1"', person)[1] is not None
+    for ask, people, says in (('"yes"', person, "q0, old: the model says 'yes', and not 0 or 1\n"), ('"0"', {"q1": person["q1"]}, "judge 50 of the questions yourself first; person.json has 1\n"), ('"0"', {}, "judge 50 of the questions yourself first; person.json has 0\n")):
+        done, qrels = judge(ask, people)
+        assert (qrels, done.stderr) == (None, says)

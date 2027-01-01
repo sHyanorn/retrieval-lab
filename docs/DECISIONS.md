@@ -1774,7 +1774,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | 200 | 10 | 3182 | 0.2% | 79% | 95% | 70% |
 
 - What follows for a team with little time: 100 queries at `-k 5` take as many documents as 50 at `-k 10` and decide more, either way. The pair that hides its loss best passes in 3.3% of the draws of 100 there, and in 1.4% at `-k 10`
-- Limits: one set, product searches whose texts are short, and six systems of two kinds. On it those that find more right documents also share more words with the query, so a lean to words helps the better candidate. Elsewhere it can help the worse one
+- Limits: one set, of product searches, and six systems. A lean to words or to length made the gate fail more of the bad candidates here. That can be the other way round where the worse search is the one that brings such documents
 
 ## D128 One line in CI, an action in this repository
 - Date: 2027-01-01

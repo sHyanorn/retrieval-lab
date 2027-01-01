@@ -1762,7 +1762,18 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   | the candidate's finds, mild | 59.2% | 83.4% | 1% | 100% | 73%, 63% | 91%, 81% | 97%, 90% | 100%, 97% |
 
 - What that adds: a difference between the two sides that no one would notice lets one in six of the bad candidates pass, and a person who judges 50 queries misses it in 13% of the draws. The gate takes the judgements for facts, so its interval does not cover this
-- With a person's grades, over the same pairs, reported without a line. The true change is that of nDCG@10 with both depths:
+- Result of the real model, counted once on 2027-01-01 after its last answer, in `model.tsv` and `model-audit.tsv`. It answered for 4,859 documents of 170 queries in 2 hours, stopped once on the way and gone on with from its last whole query. Every answer was 0 or 1. It finds 86.9% of the right documents and takes 31.5% of the wrong ones. Cohen's kappa is 0.444. The pairs with 100 queries:
+
+  | Candidates | Pairs | A person: pass, cannot tell, fail | The model: pass, cannot tell, fail |
+  |---|---|---|---|
+  | a loss above 5% | 13 | 0.5%, 46%, 54% | 1.6%, 32%, 66% |
+  | a loss up to 5% | 2 | 11%, 83%, 6.5% | 43%, 54%, 3.5% |
+  | a gain up to 5% | 2 | 25%, 74%, 1.3% | 20%, 61%, 19% |
+  | a gain above 5% | 13 | 78%, 22%, 0.1% | 83%, 17%, 0.5% |
+
+- Line 3: kappa is at least 0.4 and bad candidates pass in at most 2.5% of the draws, so the model meets both, and docs/OWN-DATA.md has it as the example
+- What the average hides: of the 13 bad candidates two pass far more often than with a person, from titleclass to hybrid in 13.9%, against 0.6%, and from title to dense in 7.0%, against 0.2%. Both go from word search to one with embeddings. A person who judges 50 queries refuses the model there in 22% and 23% of the draws. So docs/OWN-DATA.md names the worst pair beside the average, and its advice against a release on a model's judgements alone stays
+- With a person's grades, over the 30 pairs and all 480 queries, reported without a line. The true change is that of nDCG@10 with both depths:
 
   | Queries | -k | Documents to judge | Pass, lose more than 5% | Fail, lose more than 5% | Pass, gain more than 5% | Pass, gain up to 5% |
   |---|---|---|---|---|---|---|

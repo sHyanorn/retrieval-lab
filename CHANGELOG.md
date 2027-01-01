@@ -23,6 +23,7 @@ Changes since gate-v0.7.0. **Some lines of the summary and some sentences of `fa
 
 - **`-judge judge.html` writes a page to judge the results with,** in a browser. It shows each document of both top 10s beside its question, does not say which search found it, and saves the grades as the qrels. With `-qrels` it holds what the last line asks for, and the last line names the page ([D126](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - **A GitHub action,** `uses: sHyanorn/retrieval-lab@gate-v0.8.0`, in place of the workflow to copy, which has left docs/GATE.md. It runs the released binary on Linux, macOS on Apple silicon and Windows ([D128](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#start-without-judgements) says how long judging takes and what 50, 100 and 200 questions settle, and has Python that lets a language model judge beside a person. A model that leans to what the new search finds lets bad candidates pass ([D127](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - A run may hold the texts of its documents, `{"q1": [{"id": "d1", "text": "text of the document"}]}`, the best first, as `judge.py` reads them. The gate took this form for an error before. `to_judge` in the report then has the `text`, and a line of the summary says where the two runs give a document different texts.
 
 ## gate-v0.7.0 - 2027-01-14

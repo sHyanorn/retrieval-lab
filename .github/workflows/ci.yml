@@ -66,12 +66,6 @@ jobs:
           go build -o "$dir/$file" ./cmd/gate
           cd "$dir" && openssl dgst -sha256 -r "$file" > SHA256SUMS
           cd .. && if [ "$RUNNER_OS" = Windows ]; then echo "GATE_RELEASES=file:///$(pwd -W)"; else echo "GATE_RELEASES=file://$PWD"; fi >> "$GITHUB_ENV"
-      # For one run: how long a whole archive of this repository takes here.
-      - run: |
-          kind=$([ "$RUNNER_OS" = Windows ] && echo zip || echo tar.gz)
-          for i in 1 2 3; do curl -fsSL -o archive -w '%{size_download} bytes in %{time_total} s\n' "https://codeload.github.com/sHyanorn/retrieval-lab/$kind/refs/tags/gate-v0.5.0"; done
-          mkdir unpacked && time if [ "$RUNNER_OS" = Windows ]; then unzip -q archive -d unpacked; else tar xzf archive -C unpacked; fi
-          rm -rf unpacked archive
       - run: |
           for q in {1..20}; do echo "q$q 0 right 1"; echo "q$q 0 wrong 0"; done > qrels.txt
           for q in {1..20}; do echo "q$q Q0 right 1 2 x"; echo "q$q Q0 wrong 2 1 x"; done > serving.run

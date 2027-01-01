@@ -1736,3 +1736,54 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - A real model: Qwen3-4B, Q4_K_M, Apache licence 2.0, on 4 processors, with one prompt that is in the script and was not changed after a look at any answer. It judges the documents of the queries in the order of their hashes, for up to 2 hours. The draws are then from these queries, whose labels give the truth
 - Line 3: it is an example for docs/OWN-DATA.md where Cohen's kappa against the labels is at least 0.4 and it meets line 1. Where it reaches 0.4 and misses line 1, docs/OWN-DATA.md says that such a model is not to be used to let a release through
 - Reported without a line: the same at 50 and 200 queries, the documents that a person judges for each query, and the verdicts with a person's grades and `-k 5`
+- Result of the made-up judges, counted once on 2027-01-01 at 6d0c39e, in `results/gate-judges`, with 100 queries. The last four columns are the draws in which the person refuses the judge, over the pairs whose candidate loses more than 5% and over all pairs:
+
+  | Judge | Pass, lose more than 5% | The pair with the most | Fail, lose more than 5% | Pass, gain more than 5% | Refused with 10 queries | 20 | 30 | 50 |
+  |---|---|---|---|---|---|---|---|---|
+  | a person | 0.4% | 1.4% | 57% | 80% |  |  |  |  |
+  | errs at random | 0.8% | 1.9% | 37% | 60% | 18%, 13% | 20%, 12% | 22%, 12% | 26%, 14% |
+  | the query's words, weak | 0.1% | 0.3% | 70% | 87% | 10%, 13% | 8%, 12% | 8%, 13% | 7%, 13% |
+  | the query's words, strong | 0.0% | 0.0% | 88% | 96% | 6%, 15% | 4%, 15% | 3%, 17% | 3%, 20% |
+  | longer documents, weak | 0.2% | 0.7% | 58% | 78% | 11%, 13% | 9%, 12% | 9%, 12% | 10%, 13% |
+  | longer documents, strong | 0.1% | 0.7% | 67% | 85% | 8%, 14% | 6%, 14% | 6%, 15% | 6%, 17% |
+  | the candidate's finds, weak | 96.0% | 100.0% | 0% | 100% | 96%, 93% | 100%, 99% | 100%, 100% | 100%, 100% |
+  | the candidate's finds, strong | 99.9% | 100.0% | 0% | 100% | 100%, 100% | 100%, 100% | 100%, 100% | 100%, 100% |
+  | the serving search's finds, weak | 0.0% | 0.0% | 100% | 0% | 0%, 0% | 0%, 0% | 0%, 0% | 0%, 0% |
+  | the serving search's finds, strong | 0.0% | 0.0% | 100% | 0% | 0%, 0% | 0%, 0% | 0%, 0% | 0%, 0% |
+
+- Line 1: the judge at random and those that lean to words or to length meet it, and so do those that lean to the serving search, which fail nearly every better candidate. Those that lean to the candidate's finds miss it by far
+- Line 2: no number meets it. With each of the four a person refuses the judges that miss line 1 in 96% of the draws or more. But those that meet it are refused in 12% to 20%, where the line allows 10%. With 50 queries it is 100%, and 13% to 20%
+- The leans were stronger than their names. The weak one finds 94% of the right documents that the candidate alone has and 61% of those that the serving search alone has, and takes 10% and 1% of the wrong ones
+- Added after these counts were read, with no line changed: two smaller leans to the candidate's finds, of 0.25 and 0.5 in place of 1 and 2. The slight one finds 85% and 75% of the right documents, and takes 6% and 4% of the wrong ones:
+
+  | Judge | Pass, lose more than 5% | The pair with the most | Fail, lose more than 5% | Pass, gain more than 5% | Refused with 10 queries | 20 | 30 | 50 |
+  |---|---|---|---|---|---|---|---|---|
+  | the candidate's finds, slight | 17.9% | 33.4% | 8% | 94% | 46%, 35% | 61%, 46% | 74%, 55% | 87%, 67% |
+  | the candidate's finds, mild | 59.2% | 83.4% | 1% | 100% | 73%, 63% | 91%, 81% | 97%, 90% | 100%, 97% |
+
+- What that adds: a difference between the two sides that no one would notice lets one in six of the bad candidates pass, and a person who judges 50 queries misses it in 13% of the draws. The gate takes the judgements for facts, so its interval does not cover this
+- With a person's grades, over the same pairs, reported without a line. The true change is that of nDCG@10 with both depths:
+
+  | Queries | -k | Documents to judge | Pass, lose more than 5% | Fail, lose more than 5% | Pass, gain more than 5% | Pass, gain up to 5% |
+  |---|---|---|---|---|---|---|
+  | 50 | 5 | 405 | 0.8% | 29% | 46% | 28% |
+  | 100 | 5 | 810 | 0.6% | 47% | 69% | 47% |
+  | 200 | 5 | 1620 | 0.6% | 67% | 87% | 70% |
+  | 50 | 10 | 796 | 0.7% | 36% | 57% | 31% |
+  | 100 | 10 | 1591 | 0.4% | 57% | 80% | 49% |
+  | 200 | 10 | 3182 | 0.2% | 79% | 95% | 70% |
+
+- What follows for a team with little time: 100 queries at `-k 5` take as many documents as 50 at `-k 10` and decide more, either way. The pair that hides its loss best passes in 3.3% of the draws of 100 there, and in 1.4% at `-k 10`
+- Limits: one set, product searches whose texts are short, and six systems of two kinds. On it those that find more right documents also share more words with the query, so a lean to words helps the better candidate. Elsewhere it can help the worse one
+
+## D128 One line in CI, an action in this repository
+- Date: 2027-01-01
+- Known: a team had to copy a workflow of 40 lines from docs/GATE.md, where other tools take one line with `uses:`. A copy does not change when the document does
+- Decision: `action.yml` at the root, a composite action of bash steps. It fetches the released binary of its own version for the runner's system, checks it against SHA256SUMS, runs the gate, writes the errors and warnings for the pull request and the summary of the run, keeps the report, the candidate's run and the page of D126, and ends with the gate's status. The one action that it calls, `actions/upload-artifact`, is pinned by commit
+- The long workflow leaves docs/GATE.md, since action.yml shows each step. Another CI has three lines of shell there
+- The version stands in action.yml, and a test holds it to that of CHANGELOG.md's newest section. Who pins the action by commit gives no version, and a branch is none
+- The flags and the command are split at their spaces, without a shell, so no file name and no text is run
+- The log holds the texts of queries, so the summary stands between `::stop-commands::` and its end, and the other lines that the action prints start with a command of their own
+- A release is let through where the queries cannot tell by a step after the gate's, which reads the report. The action has no input for it
+- Tested: scripts/test_gateworkflow.py runs its steps with the inputs of the two documents, and CI runs the action on Linux, macOS and Windows, with a passing candidate and a failing one. `GATE_RELEASES` names a directory in place of the release there, since a version cannot be downloaded before it is out
+- Alternative: building the gate with Go in the action, which takes longer and needs the Go proxy at each run

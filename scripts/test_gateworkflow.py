@@ -1,15 +1,16 @@
-"""The GitHub Actions workflow of docs/GATE.md, In CI, run as it is written there, with a candidate that
-passes, one that fails and one of which the queries cannot tell, with the line that lets the last through,
-but not a loss that nobody has judged, and with searches that fail before the gate runs.
+"""action.yml as the workflows of docs/GATE.md and docs/OWN-DATA.md call it: a candidate that passes, one that fails and
+one of which the queries cannot tell, the line that lets the last through, no qrels, and a binary that is not the release's.
 
-GitHub runs a step's script with bash -e, skips the steps after a failed one but for those with
-if: always(), runs one with if: failure() after a failed one alone, and fails the job when a step fails;
-run_job does the same, gives the text of the file that a step uploads as its output, and refuses a key it does not know. A bare clone of this checkout with the version's tag on HEAD stands in for GitHub, so go install
-builds this commit's gate under the version that the document names.
+GitHub runs a composite action's steps with bash -eo pipefail and skips those after a failed one; run_action does the
+same, puts the inputs and the outputs of steps into the expressions, gives the files that upload-artifact would keep,
+and refuses a key that it does not know. GATE_RELEASES points to a directory with this checkout's gate. CI also runs the
+action itself, on three systems.
 """
 
+import hashlib
 import json
 import os
+import platform
 import re
 import subprocess
 
@@ -17,34 +18,6 @@ import pytest
 import yaml
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODULE = "github.com/sHyanorn/retrieval-lab"
-
-
-def workflow():
-    with open(os.path.join(REPO, "docs", "GATE.md"), encoding="utf-8") as f:
-        return yaml.safe_load(re.search(r"(?ms)^```yaml\n(.*?)^```$", f.read())[1])
-
-
-def run_job(steps, cwd, env):
-    """Run the steps in cwd, and return the exit status and the output of each that ran, by its name or script."""
-    done, failed = {}, False
-    for s in steps:
-        when = s.get("if", "success()")
-        assert set(s) <= {"uses", "with", "name", "if", "run"} and when in ("success()", "failure()", "always()"), s
-        if re.fullmatch(r"actions/(checkout|setup-go)@v\d+", s.get("uses", "")):  # the checkout is cwd, and Go is installed
-            continue
-        if when != "always()" and failed != (when == "failure()"):
-            continue
-        if "uses" in s:
-            assert re.fullmatch(r"actions/upload-artifact@v\d+", s["uses"]) and s["with"]["if-no-files-found"] == "ignore", s
-            kept = {f.name: f.read_text(encoding="utf-8") for path in s["with"]["path"].split() for f in cwd.glob(path)}
-            done[s["name"]] = 0, kept
-        else:
-            (cwd / "step.sh").write_text(s["run"], encoding="utf-8")
-            step = subprocess.run(["bash", "-e", "step.sh"], cwd=cwd, env=env, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            done[s.get("name", s["run"])] = step.returncode, step.stdout
-            failed = failed or step.returncode != 0
-    return done
 
 
 def file_of(name, pattern):
@@ -52,117 +25,160 @@ def file_of(name, pattern):
         return re.search(pattern, f.read())[1]
 
 
-def git(*args):
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
+def call_in(name):
+    """What the workflow of the document hands to the action."""
+    steps = yaml.safe_load(file_of(name, r"(?ms)^```yaml\n(.*?)^```$"))
+    steps = steps["jobs"]["gate"]["steps"] if isinstance(steps, dict) else steps
+    [step] = [s for s in steps if s.get("uses", "").startswith("sHyanorn/retrieval-lab@")]
+    return step["with"]
+
+
+with open(os.path.join(REPO, "action.yml"), encoding="utf-8") as action:
+    ACTION = yaml.safe_load(action)
+VERSION = re.search(r"version=(\S+)", ACTION["runs"]["steps"][0]["run"])[1]
 
 
 @pytest.fixture(scope="module")
-def installed(tmp_path_factory):
-    """The document's steps, the version they install, and an environment in which go install finds it."""
-    jobs = workflow()["jobs"]
-    assert list(jobs) == ["gate"] and set(jobs["gate"]) == {"runs-on", "steps"}
-    steps = jobs["gate"]["steps"]
-    tag = re.search(r"cmd/gate@(\S+)", " ".join(s.get("run", "") for s in steps))[1]
-    tmp = tmp_path_factory.mktemp("go")
-    git("clone", "-q", "--bare", REPO, str(tmp / "origin"))
-    git("-C", str(tmp / "origin"), "tag", "-f", tag, git("-C", REPO, "rev-parse", "HEAD"))
-    env = {**os.environ, "GOBIN": str(tmp / "bin"), "PATH": f"{tmp / 'bin'}:{os.environ['PATH']}", "GOPRIVATE": MODULE,
-           "GOMODCACHE": str(tmp / "mod"), "GOFLAGS": "-modcacherw", "GIT_CONFIG_COUNT": "1",
-           "GIT_CONFIG_KEY_0": f"url.{tmp / 'origin'}.insteadOf", "GIT_CONFIG_VALUE_0": f"https://{MODULE}"}
-    return steps, tag, env
+def release(tmp_path_factory):
+    """The files of a release, of this checkout's gate."""
+    files = tmp_path_factory.mktemp("releases") / VERSION
+    files.mkdir()
+    name = "gate-linux-arm64" if platform.machine() == "aarch64" else "gate-linux-amd64"
+    subprocess.run(["go", "build", "-o", str(files / name), "./cmd/gate"], cwd=REPO, check=True)
+    (files / "SHA256SUMS").write_text(f"{hashlib.sha256((files / name).read_bytes()).hexdigest()}  {name}\n{'0' * 64}  another\n")
+    return files
 
 
-@pytest.mark.parametrize("lost, empty, judged, let_through, status, verdict", [
-    (0, 0, True, False, 0, "gate: pass: "),
-    (20, 0, True, False, 2, "gate: fail: searches that got much worse: 20, "),
-    (1, 0, True, False, 3, "gate: cannot tell: the average "),
-    (1, 0, True, True, 0, "gate: cannot tell: the average "),
-    (3, 0, True, True, 1, "gate: cannot tell: the average "),
-    (20, 0, True, True, 1, "gate: fail: searches that got much worse: 20, "),
-    (20, 0, False, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 0 of the 20 relevant ones in the baseline's; to_judge in the report lists 40: "),
-    (20, 0, False, True, 1, "gate: cannot tell: the loss may come from documents that nobody has judged; "),
-    (0, 1, True, True, 0, "gate: cannot tell: the average "),
-], ids=["passes", "fails", "cannot tell", "let through", "would probably not pass", "fails even so", "unjudged", "unjudged even so", "found nothing"])
-def test_workflow(tmp_path, installed, lost, empty, judged, let_through, status, verdict):
-    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others that the serving run lacks, judged or not, and the last empty ones find nothing.
+def run_action(tmp_path, release, given, **env):
+    """Run the action in tmp_path/repo. Return its exit status, its log, the summary of the run and the files that it keeps."""
+    assert set(given) <= set(ACTION["inputs"])
+    inputs = {name: given.get(name, about.get("default", "")) for name, about in ACTION["inputs"].items()}
+    repo, files = tmp_path / "repo", {n: tmp_path / n for n in ("GITHUB_PATH", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY")}
+    for f in files.values():
+        f.write_text("")
+    machine = {"RUNNER_OS": "Linux", "RUNNER_ARCH": "ARM64" if platform.machine() == "aarch64" else "X64", "RUNNER_TEMP": str(tmp_path / "temp"), "GATE_RELEASES": release.parent.as_uri()}
+    outputs, log, kept, status = {}, "", None, 0
 
-    With one lost, more queries can settle it. With 3 the mean itself loses more than is accepted, though no rule fails.
-    """
-    steps, tag, env = installed
-    if let_through:
-        with open(os.path.join(REPO, "docs", "GATE.md"), encoding="utf-8") as f:
-            line = re.search(r"end the gate's line with `(2> summary\.txt [^`]+)`", f.read())[1]
-        steps = [{**s, "run": s["run"].replace("2> summary.txt", line)} if s.get("name") == "Gate" else s for s in steps]
-    search, summary = tmp_path / "repo" / "search", tmp_path / "step-summary.md"
-    search.mkdir(parents=True)
+    def filled(text):
+        return re.sub(r"\$\{\{ (inputs|steps\.gate\.outputs)\.(\w+) \}\}", lambda m: (inputs if m[1] == "inputs" else outputs)[m[2]], str(text))
 
-    def run(lost, empty=0):
-        ranked = {q: "new worse good" if q <= lost else "none" if q > 20 - empty else "good bad" for q in range(1, 21)}
+    for s in ACTION["runs"]["steps"]:
+        assert set(s) <= {"name", "id", "shell", "env", "run", "uses", "with"}, s
+        if "uses" in s:
+            assert re.fullmatch(r"actions/upload-artifact@[0-9a-f]{40}", s["uses"])
+            kept = filled(s["with"]["name"]), {p: (repo / p).read_text(encoding="utf-8") for p in filled(s["with"]["path"]).split() if (repo / p).is_file()}
+            continue
+        path = os.pathsep.join([*files["GITHUB_PATH"].read_text().split(), os.environ["PATH"]])
+        (tmp_path / "step.sh").write_text(filled(s["run"]), encoding="utf-8")
+        step = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", str(tmp_path / "step.sh")], cwd=repo, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                              env={**os.environ, **machine, **{n: str(f) for n, f in files.items()}, **env, **{n: filled(v) for n, v in s.get("env", {}).items()}, "PATH": path})
+        log, status = log + step.stdout, step.returncode
+        if status:
+            break
+        outputs.update(line.split("=", 1) for line in files["GITHUB_OUTPUT"].read_text().split())
+    return status, log, files["GITHUB_STEP_SUMMARY"].read_text(encoding="utf-8"), kept
+
+
+def annotations(log, kind):
+    return [line.removeprefix(f"::{kind}::") for line in log.splitlines() if line.startswith(f"::{kind}::")]
+
+
+@pytest.mark.parametrize("lost, empty, lacks, judged, status, verdict, let_through", [
+    (0, 0, 0, True, 0, "gate: pass: ", None),
+    (20, 0, 0, True, 2, "gate: fail: searches that got much worse: 20, ", False),
+    (1, 0, 0, True, 3, "gate: cannot tell: the average ", True),
+    (3, 0, 0, True, 3, "gate: cannot tell: the average ", False),
+    (20, 0, 0, False, 3, "gate: cannot tell: the loss may come from documents that nobody has judged; the candidate's top 10 lacks 0 of the 20 relevant ones in the baseline's; to_judge in the report lists 40: ", False),
+    (0, 1, 0, True, 3, "gate: cannot tell: the average ", True),
+    (0, 0, 1, True, 0, "gate: pass: ", None),
+], ids=["passes", "fails", "cannot tell", "would probably not pass", "unjudged", "found nothing", "did not run one"])
+def test_verdicts(tmp_path, release, lost, empty, lacks, judged, status, verdict, let_through):
+    """The relevant document of the first lost queries of 20 falls from rank 1 to rank 3, below two others that the serving run lacks, judged or not, and the last empty ones find nothing. Of 40 more queries, none of which changes, the candidate does not run one that the serving search finds nothing relevant for."""
+    given = call_in("GATE.md")
+    repo = tmp_path / "repo"
+    (repo / "search").mkdir(parents=True)
+    n = 60 if lacks else 20
+
+    def run(lost, empty=0, lacks=0):
+        ranked = {q: "new worse good" if q <= lost else "none" if n - empty < q else "bad" if q == 60 else "good bad" for q in range(1, n + 1 - lacks)}
         return "".join(f"q{q} Q0 {d} {i} {9 - i} t\n" for q, docs in ranked.items() for i, d in enumerate(docs.split()))
 
     others = "q{0} 0 bad 0\n" + ("q{0} 0 new 0\nq{0} 0 worse 0\n" if judged else "")
-    (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" + others.format(q) for q in range(1, 21)))
-    (search / "serving.run").write_text(run(0))
-    (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(lost, empty)}END\n")
-    (search / "run-queries.sh").chmod(0o755)
-    done = run_job(steps, search.parent, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
-    assert done.pop("Gate")[0] == status and {code for code, _ in done.values()} == {0} and "Show the gate's summary" in done
-    text = summary.read_text(encoding="utf-8")
+    contents = {"qrels": "".join(f"q{q} 0 good 1\n" + others.format(q) for q in range(1, n + 1)), "queries": json.dumps({f"q{q}": f"what is {q}" for q in range(1, n + 1)}),
+                "baseline": run(0), "candidate": run(lost, empty, lacks)}
+    assert set(given) == set(contents)
+    for name, text in contents.items():
+        (repo / given[name]).write_text(text)
+    got, log, summary, (name, kept) = run_action(tmp_path, release, given)
+    assert got == status and name == "gate-report" and "    " + verdict in summary, log
     # A red job has every reason for a failure as an annotation, or else the summary's last line, and a green one none.
-    said = done.get("Say why on the pull request", (0, ""))[1]
-    lines = text.replace("    gate: ", "gate: ").splitlines()
+    lines = summary.replace("    gate: ", "gate: ").splitlines()
     reasons = [x for x in lines if x.startswith("gate: fail: ")] or lines[-1:]
-    assert said == ("" if status == 0 else "".join(f"::error::{x}\n" for x in reasons))
-    assert (len(reasons) > 1) == (lost == 20 and judged)
-    assert (lost == 3) == lines[-1].endswith("; more judged queries like these would probably not pass it")
-    # A green job warns of the queries for which the candidate found nothing, and of a release that was let through.
-    warned = done.get("Warn on the pull request", (0, None))[1]
-    unrun = "::warning::gate: 1 queries missing from the candidate run, scored 0: q20\n" if empty else ""
-    assert warned == (None if status else unrun + f"::warning::{lines[-1]}\n" if empty or let_through else "")
-    assert not empty or warned.endswith("; the candidate found nothing for 1 queries that scored above 0 in the baseline run: q20\n")
-    # The documents that the last line asks to judge are in the file that the run keeps.
-    assert len(json.loads(done["Keep the report"][1]["report.json"])["to_judge"]) == (40 if "documents that nobody has judged" in verdict else 0)
-    assert "    " + verdict in text
-    # go install writes the tag's commit into the binary, which -version prints.
-    version = subprocess.run(["gate", "-version"], env=env, check=True, capture_output=True, text=True).stdout
-    assert version == f"{tag}, commit {git('-C', REPO, 'rev-parse', 'HEAD')[:12]}\n"
+    assert annotations(log, "error") == ([] if status == 0 else reasons) and (len(reasons) > 1) == (status == 2)
+    # A green one names the queries that the candidate did not run.
+    assert annotations(log, "warning") == (['gate: 1 queries missing from the candidate run, scored 0: q60 "what is 60"'] if lacks else [])
+    assert set(kept) == {"report.json", "judge.html", given["candidate"]}
+    report = json.loads(kept["report.json"])
+    assert len(report["to_judge"]) == (0 if judged else 40) and ('"id":"new"' in kept["judge.html"]) == (not judged)
+    if status:  # the step of docs/GATE.md that lets a release through
+        condition = file_of("GATE.md", r"jq -e '([^']+)' report\.json")
+        assert (subprocess.run(["jq", "-e", condition], input=kept["report.json"], check=False, capture_output=True, text=True).returncode == 0) == let_through
 
 
-def test_searches_fail(tmp_path, installed):
-    """Where the script of the searches fails, the steps after it say nothing of a summary that is not there."""
-    steps, _, env = installed
-    summary = tmp_path / "step-summary.md"
-    (tmp_path / "search").mkdir()
-    (tmp_path / "search" / "run-queries.sh").write_text("#!/bin/sh\necho no engine >&2\nexit 7\n")
-    (tmp_path / "search" / "run-queries.sh").chmod(0o755)
-    done = run_job(steps, tmp_path, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
-    assert done.pop("search/run-queries.sh > candidate.run") == (7, "no engine\n") and "Gate" not in done and not summary.exists()
-    assert [done[name] for name in ("Say why on the pull request", "Show the gate's summary")] == [(0, "")] * 2
+def test_a_question_is_no_command(tmp_path, release):
+    """GitHub takes ##[...] anywhere in a line, and :: after spaces, for a command, unless the log has stopped them."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    text = "::add-mask::x ##[add-mask]y"
+    for name, c in {"qrels": {"q1": {"a": 1}}, "queries": {"q1": text}, "baseline": {"q1": {"a": 1}}, "candidate": {"q1": {"b": 1, "a": 0.5}}}.items():
+        (repo / name).write_text(json.dumps(c))
+    _, log, summary, _ = run_action(tmp_path, release, {n: n for n in ("qrels", "queries", "baseline", "candidate")})
+    before, token, inside, after = re.fullmatch(r"(?s)(.*?)::stop-commands::(\d+)\n(.*)::\2::\n(.*)", log).groups()
+    assert text in inside and text in summary and after == "" and token not in inside
+    assert all(line.startswith(("::error::", "gate-linux")) for line in before.splitlines())
+
+
+def test_without_qrels(tmp_path, release):
+    """The first look: a red job whose page has the documents. The error names it."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for name, c in {"queries": {"q1": "what"}, "baseline": {"q1": [{"id": "a", "text": "A"}]}, "candidate": {"q1": [{"id": "b", "text": "B"}]}}.items():
+        (repo / name).write_text(json.dumps(c))
+    status, log, _, (_, kept) = run_action(tmp_path, release, {n: n for n in ("queries", "baseline", "candidate")})
+    assert status == 3 and annotations(log, "error") == ["gate: cannot tell: nobody has judged a document yet; judge.html holds 2 documents of 1 queries to judge, in a browser"]
+    assert '"text":"A"' in kept["judge.html"]
+
+
+@pytest.mark.parametrize("env, says", [
+    ({"RUNNER_ARCH": "RISCV"}, "::error::" + VERSION + " has no binary for Linux on RISCV"),
+    ({}, "FAILED"),
+], ids=["no binary", "another file"])
+def test_binary_that_is_not_the_release_s(tmp_path, release, env, says):
+    (tmp_path / "repo").mkdir()
+    other = tmp_path / "other" / VERSION
+    other.mkdir(parents=True)
+    for f in release.iterdir():
+        (other / f.name).write_bytes(f.read_bytes() + (b"" if f.name == "SHA256SUMS" else b"x"))
+    status, log, summary, kept = run_action(tmp_path, other, {}, **env)
+    assert status == 1 and says in log and summary == "" and kept is None
 
 
 @pytest.mark.parametrize("lost, unserved, status, verdict", [(0, 0, 0, "gate: pass: "), (30, 0, 2, "gate: fail: "), (0, 1, 0, "gate: pass: ")], ids=["passes", "fails", "production found nothing for one"])
-def test_workflow_of_a_list_of_questions(tmp_path, installed, lost, unserved, status, verdict):
-    """The two steps of docs/OWN-DATA.md in place of the workflow's, on 100 questions of which the candidate loses the first lost and production has none for the first unserved."""
-    steps, _, env = installed
-    own = {s.get("name"): s for s in yaml.safe_load(file_of("OWN-DATA.md", r"(?ms)^```yaml\n(.*?)^```$"))}
-    script = next(s["run"] for s in steps if "run-queries.sh" in s.get("run", ""))
-    steps = [own[s.get("name")] if s.get("name") == "Gate" or s.get("run") == script else s for s in steps]
-    repo, summary = tmp_path / "repo", tmp_path / "step-summary.md"
-    (repo / "search").mkdir(parents=True)
+def test_a_list_of_questions(tmp_path, release, lost, unserved, status, verdict):
+    """The call of docs/OWN-DATA.md, on 100 questions of which the candidate loses the first lost and production has none for the first unserved."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
 
     def found(lost):
-        return json.dumps({f"q{q}": [{"id": f"{q}-{i}", "text": "within 30 days" if i == 3 and q > lost else "wool"} for i in range(5)] for q in range(1, 101)})
+        return {f"q{q}": [{"id": f"{q}-{i}", "text": "within 30 days" if i == 3 and q > lost else "wool"} for i in range(5)] for q in range(1, 101)}
 
-    (repo / "judge.py").write_text(file_of("OWN-DATA.md", r"(?ms)^```python\n(import json\n.*?)^```$"), encoding="utf-8")
-    (repo / "questions.json").write_text(json.dumps({f"q{q}": {"question": "?", "quotes": ["within 30 days"]} for q in range(1, 101)}))
-    (repo / "serving.json").write_text(json.dumps(json.loads(found(0)) | {f"q{q}": [] for q in range(1, unserved + 1)}))
-    (repo / "search" / "run-queries.sh").write_text(f"#!/bin/sh\ncat > candidate.json <<'END'\n{found(lost)}\nEND\n")
-    (repo / "search" / "run-queries.sh").chmod(0o755)
-    done = run_job(steps, repo, {**env, "GITHUB_STEP_SUMMARY": str(summary)})
-    assert done.pop("Gate")[0] == status and {code for code, _ in done.values()} == {0}
-    assert "    " + verdict in summary.read_text(encoding="utf-8") and "Recall@5" in summary.read_text(encoding="utf-8")
-    assert ("::error::" + verdict in done.get("Say why on the pull request", (0, ""))[1]) == (status != 0)
-    assert status or done["Warn on the pull request"][1] == ("::warning::gate: 1 queries missing from the baseline run, scored 0: q1 \"?\"\n" if unserved else "")
+    (repo / "judge.py").write_text(file_of("OWN-DATA.md", r"(?ms)^```python\n(import json\nimport re\n.*?)^```$"), encoding="utf-8")
+    for name, c in {"questions": {f"q{q}": {"question": "?", "quotes": ["within 30 days"]} for q in range(1, 101)}, "serving": found(0) | {f"q{q}": [] for q in range(1, unserved + 1)}, "candidate": found(lost)}.items():
+        (repo / f"{name}.json").write_text(json.dumps(c))
+    got, log, summary, (_, kept) = run_action(tmp_path, release, call_in("OWN-DATA.md"))
+    assert got == status and "    " + verdict in summary and "Recall@5" in summary
+    errors = annotations(log, "error")
+    assert bool(errors) == (status != 0) and all(x.startswith(verdict) for x in errors)
+    assert annotations(log, "warning") == (['gate: 1 queries missing from the baseline run, scored 0: q1 "?"'] if unserved else [])
     # The run keeps the file that becomes serving.json with the release.
-    kept = done["Keep the report"][1]
-    assert json.loads(kept["report.json"])["metric"] == "recall@5" and json.loads(kept["candidate.json"]) == json.loads(found(lost))
+    assert json.loads(kept["report.json"])["metric"] == "recall@5" and json.loads(kept["candidate.json"]) == found(lost)

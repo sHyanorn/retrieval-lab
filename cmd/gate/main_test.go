@@ -1889,8 +1889,8 @@ func TestVersion(t *testing.T) {
 	if newest == nil || string(newest[1]) != version {
 		t.Errorf("version is %s, CHANGELOG.md's newest section %q", version, newest)
 	}
-	for _, path := range []string{"README.md", "docs/GATE.md"} {
-		installs := regexp.MustCompile(`cmd/gate@(\S+)`).FindAllSubmatch(document(t, path), -1)
+	for path, names := range map[string]string{"README.md": `(?:cmd/gate|sHyanorn/retrieval-lab)@(\S+)`, "docs/GATE.md": `(?:cmd/gate|sHyanorn/retrieval-lab)@(\S+)`, "action.yml": `version=(\S+)`} {
+		installs := regexp.MustCompile(names).FindAllSubmatch(document(t, path), -1)
 		if len(installs) == 0 {
 			t.Errorf("%s does not install the gate", path)
 		}

@@ -42,6 +42,58 @@ jobs:
           go-version-file: go.mod
       - run: go test -v ./cmd/gate ./internal/eval
 
+  # action.yml as another repository calls it, but for the release: GATE_RELEASES
+  # names a directory with this commit's gate under the version that it fetches.
+  # A candidate that passes, and one that fails.
+  action:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - run: |
+          dir="$RUNNER_TEMP/releases/$(sed -n 's/^ *version=//p' action.yml)"
+          mkdir -p "$dir"
+          file="gate-$(go env GOOS)-$(go env GOARCH)$(go env GOEXE)"
+          go build -o "$dir/$file" ./cmd/gate
+          cd "$dir" && shasum -a 256 "$file" > SHA256SUMS
+          cd .. && if [ "$RUNNER_OS" = Windows ]; then echo "GATE_RELEASES=file:///$(pwd -W)"; else echo "GATE_RELEASES=file://$PWD"; fi >> "$GITHUB_ENV"
+      # For one run: how long a whole archive of this repository takes here.
+      - run: |
+          kind=$([ "$RUNNER_OS" = Windows ] && echo zip || echo tar.gz)
+          for i in 1 2 3; do curl -fsSL -o archive -w '%{size_download} bytes in %{time_total} s\n' "https://codeload.github.com/sHyanorn/retrieval-lab/$kind/refs/tags/gate-v0.5.0"; done
+          mkdir unpacked && time if [ "$RUNNER_OS" = Windows ]; then unzip -q archive -d unpacked; else tar xzf archive -C unpacked; fi
+          rm -rf unpacked archive
+      - run: |
+          for q in {1..20}; do echo "q$q 0 right 1"; echo "q$q 0 wrong 0"; done > qrels.txt
+          for q in {1..20}; do echo "q$q Q0 right 1 2 x"; echo "q$q Q0 wrong 2 1 x"; done > serving.run
+          for q in {1..20}; do echo "q$q Q0 wrong 1 2 x"; done > worse.run
+      - uses: ./
+        with:
+          qrels: qrels.txt
+          baseline: serving.run
+          candidate: serving.run
+          name: gate-pass-${{ matrix.os }}
+      - id: worse
+        uses: ./
+        continue-on-error: true
+        with:
+          qrels: qrels.txt
+          baseline: serving.run
+          candidate: worse.run
+          flags: -max-loss 3%
+          name: gate-fail-${{ matrix.os }}
+      - run: '[ "$OUTCOME" = failure ] && jq -e ''.verdict == "fail" and .max_loss == 0.03'' report.json'
+        env:
+          OUTCOME: ${{ steps.worse.outcome }}
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -200,8 +252,9 @@ jobs:
         working-directory: step5
       # The test of the log route: its files at full size, their check, a
       # truncated or changed log, the start command in its dry run. And the
-      # workflow of docs/GATE.md with a candidate that passes and one that
-      # fails, and the conversion of docs/OWN-DATA.md.
+      # action of docs/GATE.md with a candidate that passes and one that
+      # fails, the page of gate -judge in Chrome, and the Python of
+      # docs/OWN-DATA.md.
       - run: python -m pytest -q -p no:cacheprovider
         working-directory: scripts
       # How many of the dry run's CPU reference files equal step 3's.

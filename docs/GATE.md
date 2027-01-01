@@ -19,13 +19,14 @@ Name a version, as here: `@latest` follows the main branch, where the rules can 
 | macOS on Apple silicon | `gate-darwin-arm64` |
 | Windows x86-64 | `gate-windows-amd64.exe` |
 
-Rename the file to `gate`, or `gate.exe` on Windows. On Linux and macOS make it executable with `chmod +x gate`. macOS quarantines a binary downloaded in a browser, and `xattr -d com.apple.quarantine gate` clears it once.
+Check the file with `sha256sum --ignore-missing -c SHA256SUMS`, on macOS with `shasum -a 256 --ignore-missing -c SHA256SUMS`. Rename it to `gate`, or `gate.exe` on Windows. On Linux and macOS make it executable with `chmod +x gate`. macOS quarantines a binary downloaded in a browser, and `xattr -d com.apple.quarantine gate` clears it once.
 
 [CHANGELOG.md](../CHANGELOG.md) lists what changed since each release.
 
 ## Files
 
 - The runs and the qrels are TREC files, or JSON: `{"q1": {"d1": 0.9}}` with a score for each document of a run, and `{"q1": {"d1": 1}}` with a grade for each of the qrels. An ID with a space needs JSON. BEIR's `qrels/test.tsv`, three columns under a header, reads as TREC qrels with iteration 0.
+- A run may hold the texts of the documents too, the best first: `{"q1": [{"id": "d1", "text": "text of the document"}]}`. The [page to judge with](#judge-in-a-browser) then shows them. `"q2": []` says that the search found nothing. Where the two runs give a document different texts, a line of the summary says so: a grade counts for the ID, so give a passage that was cut anew an ID of its own.
 - A run may be the answer of Elasticsearch or OpenSearch to an `_msearch`, saved whole [with its queries](OWN-DATA.md#convert-a-json-or-csv-file).
 - `-groups` takes lines of query ID, tab and group name. Spaces around the name do not count.
 - `-must` takes one query ID per line. Each needs a relevant document in the qrels.
@@ -109,11 +110,25 @@ A candidate that no rule fails passes when the queries show that the average los
 
 **When the gate asks for them.** This takes qrels that judge at least 80% of the serving run's top 10. A candidate that fails by rule 2 or 3 gets `cannot tell` instead if it would not fail with each unjudged document as good as the judged ones at its place in the serving run are on average. And where the queries cannot tell, the last line asks for the unjudged documents of both top 10s before it asks for more queries. In draws from five public collections where the queries could not tell at first, a better candidate then took a third of the judgements for each right verdict that more queries took. One that loses more than 5% took about as many ([D116](DECISIONS.md)).
 
-**What to do.** Judge the first 300 documents of `to_judge` in the report, add them to the qrels, those that are not relevant with the grade 0, and run the same command again, until the list is empty or the verdict is another. With the relevant ones alone added, a bad candidate stays at `cannot tell`.
+**What to do.** Run the same command with `-judge judge.html` and [judge the documents of the page](#judge-in-a-browser), which are the first 300 of `to_judge` in the report. Or add these to the qrels yourself, those that are not relevant with the grade 0. Then run the command again, until the list is empty or the verdict is another. With the relevant ones alone added, a bad candidate stays at `cannot tell`.
 
 **How often a worse candidate passes.** Of candidates that lose 5% to 8%, 20 pairs of systems on six collections, 1.2% of the draws of 50 queries pass and 0.7% of those of 100 when both top 10s are judged before the first look. Where the serving run's top 10 is judged to begin with, judging the list 300 documents at a time lets no more of them pass. Adding queries as the last line asks, up to 1,000, does: 1.7% and 1.0%, and on the collection with the most 3.2% and 2.3%. Over the six together, gate-v0.5.0 passed 0.2% or fewer from the same start, because it counted what only the new search had found as not relevant. That held back the better candidates too ([D116](DECISIONS.md)).
 
 **A broken search** can get this verdict too, and the last line shows it by the known relevant documents in the serving run's top 10 that the candidate lacks: nearly all of them where every query gets random results, and about half where half of the queries do ([D100 and D102](DECISIONS.md)). With a misspelt field name nearly all lines of [relevant documents that fell](#the-summary) end in `to none`: look at the query that the search sends before you judge anything.
+
+## Judge in a browser
+
+```bash
+gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html
+```
+
+`judge.html` shows a question and one document at a time. Press 1 if the document answers the question and 0 if it does not, and save `qrels.json` at the end or at any time before. The page does not say which search found a document, or where.
+
+- **What it holds.** Without `-qrels`, the first 10 documents of both runs for each query of `-queries`, or as many as `-k` or `-metric` says. With `-qrels`, what the last line of the summary asks for: the first 300 documents of `to_judge`, or the queries that have a text and no judgement. Where nothing is to be judged, it says so.
+- **The file that it saves** has the old judgements and the new ones, and takes the place of the old file. A query of which you have not judged every document is left out, since a missing grade counts as not relevant.
+- **You can stop and go on.** The browser keeps the grades of each page. In a private window it loses them when you close it, so save the file first and load it into the page later.
+- **The queries stand in a random order,** the same each time. The first 50 are a fair sample of all. Say before you start how many you will judge.
+- **The page loads nothing from the network.** It holds the questions and the documents, so handle the file as you handle them.
 
 ## How often each verdict comes
 
@@ -337,7 +352,7 @@ On NQ, BM25 fused by RRF with BGE-base on HNSW at ef 100 has 13 to 33 queries dr
 
 ## In CI
 
-This GitHub Actions workflow gates each pull request. `search/run-queries.sh` stands for your own script, which runs the judged queries on the changed search and prints a TREC run:
+This GitHub Actions workflow gates each pull request. `search/run-queries.sh` stands for your own script, which runs the judged queries on the changed search and prints a run:
 
 ```yaml
 name: search-gate
@@ -349,40 +364,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.27.5'
-          cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.8.0
       - run: search/run-queries.sh > candidate.run
-      - name: Gate
-        run: gate -qrels search/qrels.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
-      - name: Say why on the pull request
-        if: failure()
-        run: "{ grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } 2> /dev/null | sed 's/^/::error::/'"
-      - name: Warn on the pull request
-        run: sed -n '/cannot tell\|missing from the baseline run\|missing from the candidate run\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
-      - name: Show the gate's summary
-        if: always()
-        run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
-      - name: Keep the report
-        if: always()
-        uses: actions/upload-artifact@v7
+      - uses: sHyanorn/retrieval-lab@gate-v0.8.0
         with:
-          name: gate-report
-          path: |
-            report.json
-            candidate.*
-          if-no-files-found: ignore
+          qrels: search/qrels.txt
+          queries: search/queries.json
+          baseline: search/serving.run
+          candidate: candidate.run
 ```
 
-The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. A green job names there, as a warning, the queries for which one of the two runs holds nothing, and says when the document IDs may have changed. The run's page has the whole summary, and the [report](#the-json-report) with the candidate's run as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
-
-**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, with its last line as a warning on the pull request's page, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
-
-Add `-queries search/queries.json` to the line of the gate, and each line names a query with its text. Add `-groups search/groups.txt` for the [classes of searches](#groups) that must not break.
-
 `search/serving.run` is what the same script prints for the search in production. Commit it beside the qrels, and replace it with `candidate.run` when that candidate is released, never before: a serving run taken from a candidate that failed hides what it lost. Run the script on production again as well when its documents or the judged queries change, so that both runs search the same documents.
+
+**What the action does.** It downloads the [binary](#install) of its own version for the runner's system, checks it against `SHA256SUMS`, runs the gate and ends with its [exit status](#exit-status-and-errors). [action.yml](../action.yml) has each step. It has these inputs, and none has to be there:
+
+| Input | What it is |
+|---|---|
+| `qrels`, `queries`, `baseline`, `candidate`, `groups`, `must` | the files of the [flags](#flags) of these names. Leave `queries` out if you have no file with the texts |
+| `flags` | further flags, such as `-metric recall@20 -max-loss 3%`, split at the spaces |
+| `command` | what to run in place of the gate, such as [`python3 judge.py`](OWN-DATA.md#judge-a-list-of-questions-with-answers) |
+| `name` | the name under which the run keeps the files, `gate-report` without it. Two gates in one workflow need two names |
+
+**What you see.** The reasons for a failure, or the last line of the summary with the exit statuses 1 and 3, stand on the pull request's page as errors. With a pass the page names, as warnings, the queries for which one of the two runs holds nothing, and says when the document IDs or texts may have changed. The run's page has the whole summary.
+
+**What the run keeps.** `gate-report` holds the [report](#the-json-report), the candidate's run and the [page](#judge-in-a-browser) with the documents that are left to judge. In a public repository anyone who is signed in to GitHub can download it, with the texts of your documents where the runs hold them.
+
+**When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, give the step of the gate `id: gate` and `continue-on-error: true`, and put this step after it:
+
+```yaml
+      - if: steps.gate.outcome == 'failure'
+        run: jq -e '.verdict == "cannot tell" and .to_judge == [] and .more_queries > 0' report.json
+```
+
+It stops at a failure, while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries.
+
+**With another CI,** these lines do the same on Linux x86-64, and the job ends with the gate's status:
+
+```bash
+curl -fsSLO "https://github.com/sHyanorn/retrieval-lab/releases/download/gate-v0.8.0/{gate-linux-amd64,SHA256SUMS}"
+sha256sum --ignore-missing -c SHA256SUMS && install gate-linux-amd64 gate
+./gate -qrels search/qrels.txt -queries search/queries.json -baseline search/serving.run -candidate candidate.run -out report.json -judge judge.html
+```
+
+Keep the gate out of a pipe: in `gate ... | tee`, most shells take the exit status of `tee`, and a failed candidate turns the job green.
 
 ## Over many releases
 

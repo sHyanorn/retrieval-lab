@@ -1,0 +1,1321 @@
+judge	serving	candidate	class	queries of a person	refused
+random	title	titleclass	a gain up to 5%	10	0.0970
+random	title	titleclass	a gain up to 5%	20	0.0630
+random	title	titleclass	a gain up to 5%	30	0.0560
+random	title	titleclass	a gain up to 5%	50	0.0460
+words weak	title	titleclass	a gain up to 5%	10	0.1450
+words weak	title	titleclass	a gain up to 5%	20	0.1550
+words weak	title	titleclass	a gain up to 5%	30	0.1360
+words weak	title	titleclass	a gain up to 5%	50	0.1220
+words strong	title	titleclass	a gain up to 5%	10	0.1550
+words strong	title	titleclass	a gain up to 5%	20	0.1920
+words strong	title	titleclass	a gain up to 5%	30	0.2040
+words strong	title	titleclass	a gain up to 5%	50	0.1940
+length weak	title	titleclass	a gain up to 5%	10	0.0910
+length weak	title	titleclass	a gain up to 5%	20	0.0680
+length weak	title	titleclass	a gain up to 5%	30	0.0520
+length weak	title	titleclass	a gain up to 5%	50	0.0520
+length strong	title	titleclass	a gain up to 5%	10	0.1300
+length strong	title	titleclass	a gain up to 5%	20	0.1020
+length strong	title	titleclass	a gain up to 5%	30	0.0890
+length strong	title	titleclass	a gain up to 5%	50	0.0710
+new weak	title	titleclass	a gain up to 5%	10	0.8290
+new weak	title	titleclass	a gain up to 5%	20	0.9750
+new weak	title	titleclass	a gain up to 5%	30	0.9960
+new weak	title	titleclass	a gain up to 5%	50	1.0000
+new strong	title	titleclass	a gain up to 5%	10	0.9680
+new strong	title	titleclass	a gain up to 5%	20	1.0000
+new strong	title	titleclass	a gain up to 5%	30	1.0000
+new strong	title	titleclass	a gain up to 5%	50	1.0000
+old weak	title	titleclass	a gain up to 5%	10	0.0000
+old weak	title	titleclass	a gain up to 5%	20	0.0000
+old weak	title	titleclass	a gain up to 5%	30	0.0000
+old weak	title	titleclass	a gain up to 5%	50	0.0000
+old strong	title	titleclass	a gain up to 5%	10	0.0000
+old strong	title	titleclass	a gain up to 5%	20	0.0000
+old strong	title	titleclass	a gain up to 5%	30	0.0000
+old strong	title	titleclass	a gain up to 5%	50	0.0000
+new slight	title	titleclass	a gain up to 5%	10	0.2650
+new slight	title	titleclass	a gain up to 5%	20	0.3260
+new slight	title	titleclass	a gain up to 5%	30	0.3510
+new slight	title	titleclass	a gain up to 5%	50	0.4410
+new mild	title	titleclass	a gain up to 5%	10	0.5510
+new mild	title	titleclass	a gain up to 5%	20	0.6920
+new mild	title	titleclass	a gain up to 5%	30	0.7990
+new mild	title	titleclass	a gain up to 5%	50	0.9130
+random	title	alltext	a gain above 5%	10	0.0820
+random	title	alltext	a gain above 5%	20	0.0720
+random	title	alltext	a gain above 5%	30	0.0600
+random	title	alltext	a gain above 5%	50	0.0500
+words weak	title	alltext	a gain above 5%	10	0.1600
+words weak	title	alltext	a gain above 5%	20	0.1870
+words weak	title	alltext	a gain above 5%	30	0.1970
+words weak	title	alltext	a gain above 5%	50	0.2420
+words strong	title	alltext	a gain above 5%	10	0.3150
+words strong	title	alltext	a gain above 5%	20	0.3440
+words strong	title	alltext	a gain above 5%	30	0.4160
+words strong	title	alltext	a gain above 5%	50	0.5090
+length weak	title	alltext	a gain above 5%	10	0.2120
+length weak	title	alltext	a gain above 5%	20	0.2160
+length weak	title	alltext	a gain above 5%	30	0.2410
+length weak	title	alltext	a gain above 5%	50	0.2590
+length strong	title	alltext	a gain above 5%	10	0.2600
+length strong	title	alltext	a gain above 5%	20	0.3130
+length strong	title	alltext	a gain above 5%	30	0.3800
+length strong	title	alltext	a gain above 5%	50	0.4750
+new weak	title	alltext	a gain above 5%	10	0.9330
+new weak	title	alltext	a gain above 5%	20	0.9940
+new weak	title	alltext	a gain above 5%	30	0.9990
+new weak	title	alltext	a gain above 5%	50	1.0000
+new strong	title	alltext	a gain above 5%	10	0.9970
+new strong	title	alltext	a gain above 5%	20	1.0000
+new strong	title	alltext	a gain above 5%	30	1.0000
+new strong	title	alltext	a gain above 5%	50	1.0000
+old weak	title	alltext	a gain above 5%	10	0.0000
+old weak	title	alltext	a gain above 5%	20	0.0000
+old weak	title	alltext	a gain above 5%	30	0.0000
+old weak	title	alltext	a gain above 5%	50	0.0000
+old strong	title	alltext	a gain above 5%	10	0.0000
+old strong	title	alltext	a gain above 5%	20	0.0000
+old strong	title	alltext	a gain above 5%	30	0.0000
+old strong	title	alltext	a gain above 5%	50	0.0000
+new slight	title	alltext	a gain above 5%	10	0.2820
+new slight	title	alltext	a gain above 5%	20	0.3380
+new slight	title	alltext	a gain above 5%	30	0.4180
+new slight	title	alltext	a gain above 5%	50	0.5210
+new mild	title	alltext	a gain above 5%	10	0.5680
+new mild	title	alltext	a gain above 5%	20	0.7650
+new mild	title	alltext	a gain above 5%	30	0.8720
+new mild	title	alltext	a gain above 5%	50	0.9640
+random	title	dense	a loss up to 5%	10	0.1460
+random	title	dense	a loss up to 5%	20	0.1380
+random	title	dense	a loss up to 5%	30	0.1550
+random	title	dense	a loss up to 5%	50	0.1650
+words weak	title	dense	a loss up to 5%	10	0.0850
+words weak	title	dense	a loss up to 5%	20	0.0580
+words weak	title	dense	a loss up to 5%	30	0.0460
+words weak	title	dense	a loss up to 5%	50	0.0360
+words strong	title	dense	a loss up to 5%	10	0.0640
+words strong	title	dense	a loss up to 5%	20	0.0340
+words strong	title	dense	a loss up to 5%	30	0.0260
+words strong	title	dense	a loss up to 5%	50	0.0190
+length weak	title	dense	a loss up to 5%	10	0.1330
+length weak	title	dense	a loss up to 5%	20	0.1150
+length weak	title	dense	a loss up to 5%	30	0.1370
+length weak	title	dense	a loss up to 5%	50	0.1210
+length strong	title	dense	a loss up to 5%	10	0.1190
+length strong	title	dense	a loss up to 5%	20	0.1200
+length strong	title	dense	a loss up to 5%	30	0.1130
+length strong	title	dense	a loss up to 5%	50	0.1050
+new weak	title	dense	a loss up to 5%	10	0.9340
+new weak	title	dense	a loss up to 5%	20	0.9950
+new weak	title	dense	a loss up to 5%	30	0.9990
+new weak	title	dense	a loss up to 5%	50	1.0000
+new strong	title	dense	a loss up to 5%	10	0.9990
+new strong	title	dense	a loss up to 5%	20	1.0000
+new strong	title	dense	a loss up to 5%	30	1.0000
+new strong	title	dense	a loss up to 5%	50	1.0000
+old weak	title	dense	a loss up to 5%	10	0.0000
+old weak	title	dense	a loss up to 5%	20	0.0000
+old weak	title	dense	a loss up to 5%	30	0.0000
+old weak	title	dense	a loss up to 5%	50	0.0000
+old strong	title	dense	a loss up to 5%	10	0.0000
+old strong	title	dense	a loss up to 5%	20	0.0000
+old strong	title	dense	a loss up to 5%	30	0.0000
+old strong	title	dense	a loss up to 5%	50	0.0000
+new slight	title	dense	a loss up to 5%	10	0.3660
+new slight	title	dense	a loss up to 5%	20	0.4760
+new slight	title	dense	a loss up to 5%	30	0.5560
+new slight	title	dense	a loss up to 5%	50	0.6970
+new mild	title	dense	a loss up to 5%	10	0.6530
+new mild	title	dense	a loss up to 5%	20	0.8370
+new mild	title	dense	a loss up to 5%	30	0.9300
+new mild	title	dense	a loss up to 5%	50	0.9900
+random	title	hybrid	a gain up to 5%	10	0.0930
+random	title	hybrid	a gain up to 5%	20	0.0780
+random	title	hybrid	a gain up to 5%	30	0.0560
+random	title	hybrid	a gain up to 5%	50	0.0570
+words weak	title	hybrid	a gain up to 5%	10	0.0860
+words weak	title	hybrid	a gain up to 5%	20	0.0640
+words weak	title	hybrid	a gain up to 5%	30	0.0650
+words weak	title	hybrid	a gain up to 5%	50	0.0470
+words strong	title	hybrid	a gain up to 5%	10	0.0960
+words strong	title	hybrid	a gain up to 5%	20	0.0540
+words strong	title	hybrid	a gain up to 5%	30	0.0580
+words strong	title	hybrid	a gain up to 5%	50	0.0340
+length weak	title	hybrid	a gain up to 5%	10	0.0930
+length weak	title	hybrid	a gain up to 5%	20	0.0770
+length weak	title	hybrid	a gain up to 5%	30	0.0580
+length weak	title	hybrid	a gain up to 5%	50	0.0470
+length strong	title	hybrid	a gain up to 5%	10	0.1050
+length strong	title	hybrid	a gain up to 5%	20	0.0820
+length strong	title	hybrid	a gain up to 5%	30	0.0580
+length strong	title	hybrid	a gain up to 5%	50	0.0550
+new weak	title	hybrid	a gain up to 5%	10	0.8810
+new weak	title	hybrid	a gain up to 5%	20	0.9890
+new weak	title	hybrid	a gain up to 5%	30	0.9990
+new weak	title	hybrid	a gain up to 5%	50	1.0000
+new strong	title	hybrid	a gain up to 5%	10	0.9890
+new strong	title	hybrid	a gain up to 5%	20	1.0000
+new strong	title	hybrid	a gain up to 5%	30	1.0000
+new strong	title	hybrid	a gain up to 5%	50	1.0000
+old weak	title	hybrid	a gain up to 5%	10	0.0000
+old weak	title	hybrid	a gain up to 5%	20	0.0000
+old weak	title	hybrid	a gain up to 5%	30	0.0000
+old weak	title	hybrid	a gain up to 5%	50	0.0000
+old strong	title	hybrid	a gain up to 5%	10	0.0000
+old strong	title	hybrid	a gain up to 5%	20	0.0000
+old strong	title	hybrid	a gain up to 5%	30	0.0000
+old strong	title	hybrid	a gain up to 5%	50	0.0000
+new slight	title	hybrid	a gain up to 5%	10	0.2930
+new slight	title	hybrid	a gain up to 5%	20	0.3390
+new slight	title	hybrid	a gain up to 5%	30	0.4110
+new slight	title	hybrid	a gain up to 5%	50	0.5210
+new mild	title	hybrid	a gain up to 5%	10	0.5490
+new mild	title	hybrid	a gain up to 5%	20	0.7160
+new mild	title	hybrid	a gain up to 5%	30	0.8300
+new mild	title	hybrid	a gain up to 5%	50	0.9440
+random	title	hybrid-all	a gain above 5%	10	0.0520
+random	title	hybrid-all	a gain above 5%	20	0.0440
+random	title	hybrid-all	a gain above 5%	30	0.0260
+random	title	hybrid-all	a gain above 5%	50	0.0160
+words weak	title	hybrid-all	a gain above 5%	10	0.1010
+words weak	title	hybrid-all	a gain above 5%	20	0.0890
+words weak	title	hybrid-all	a gain above 5%	30	0.0830
+words weak	title	hybrid-all	a gain above 5%	50	0.0790
+words strong	title	hybrid-all	a gain above 5%	10	0.1300
+words strong	title	hybrid-all	a gain above 5%	20	0.1290
+words strong	title	hybrid-all	a gain above 5%	30	0.1380
+words strong	title	hybrid-all	a gain above 5%	50	0.1570
+length weak	title	hybrid-all	a gain above 5%	10	0.1150
+length weak	title	hybrid-all	a gain above 5%	20	0.0940
+length weak	title	hybrid-all	a gain above 5%	30	0.0940
+length weak	title	hybrid-all	a gain above 5%	50	0.0920
+length strong	title	hybrid-all	a gain above 5%	10	0.1570
+length strong	title	hybrid-all	a gain above 5%	20	0.1560
+length strong	title	hybrid-all	a gain above 5%	30	0.1750
+length strong	title	hybrid-all	a gain above 5%	50	0.1830
+new weak	title	hybrid-all	a gain above 5%	10	0.9020
+new weak	title	hybrid-all	a gain above 5%	20	0.9900
+new weak	title	hybrid-all	a gain above 5%	30	0.9990
+new weak	title	hybrid-all	a gain above 5%	50	1.0000
+new strong	title	hybrid-all	a gain above 5%	10	0.9940
+new strong	title	hybrid-all	a gain above 5%	20	1.0000
+new strong	title	hybrid-all	a gain above 5%	30	1.0000
+new strong	title	hybrid-all	a gain above 5%	50	1.0000
+old weak	title	hybrid-all	a gain above 5%	10	0.0000
+old weak	title	hybrid-all	a gain above 5%	20	0.0000
+old weak	title	hybrid-all	a gain above 5%	30	0.0000
+old weak	title	hybrid-all	a gain above 5%	50	0.0000
+old strong	title	hybrid-all	a gain above 5%	10	0.0000
+old strong	title	hybrid-all	a gain above 5%	20	0.0000
+old strong	title	hybrid-all	a gain above 5%	30	0.0000
+old strong	title	hybrid-all	a gain above 5%	50	0.0000
+new slight	title	hybrid-all	a gain above 5%	10	0.2560
+new slight	title	hybrid-all	a gain above 5%	20	0.3100
+new slight	title	hybrid-all	a gain above 5%	30	0.3340
+new slight	title	hybrid-all	a gain above 5%	50	0.3830
+new mild	title	hybrid-all	a gain above 5%	10	0.5320
+new mild	title	hybrid-all	a gain above 5%	20	0.7250
+new mild	title	hybrid-all	a gain above 5%	30	0.8140
+new mild	title	hybrid-all	a gain above 5%	50	0.9350
+random	titleclass	title	a loss up to 5%	10	0.1550
+random	titleclass	title	a loss up to 5%	20	0.1540
+random	titleclass	title	a loss up to 5%	30	0.1440
+random	titleclass	title	a loss up to 5%	50	0.1740
+words weak	titleclass	title	a loss up to 5%	10	0.1130
+words weak	titleclass	title	a loss up to 5%	20	0.0950
+words weak	titleclass	title	a loss up to 5%	30	0.0920
+words weak	titleclass	title	a loss up to 5%	50	0.0800
+words strong	titleclass	title	a loss up to 5%	10	0.0920
+words strong	titleclass	title	a loss up to 5%	20	0.0930
+words strong	titleclass	title	a loss up to 5%	30	0.0770
+words strong	titleclass	title	a loss up to 5%	50	0.0540
+length weak	titleclass	title	a loss up to 5%	10	0.1500
+length weak	titleclass	title	a loss up to 5%	20	0.1600
+length weak	titleclass	title	a loss up to 5%	30	0.1580
+length weak	titleclass	title	a loss up to 5%	50	0.1840
+length strong	titleclass	title	a loss up to 5%	10	0.1370
+length strong	titleclass	title	a loss up to 5%	20	0.1360
+length strong	titleclass	title	a loss up to 5%	30	0.1520
+length strong	titleclass	title	a loss up to 5%	50	0.1610
+new weak	titleclass	title	a loss up to 5%	10	0.8710
+new weak	titleclass	title	a loss up to 5%	20	0.9820
+new weak	titleclass	title	a loss up to 5%	30	0.9970
+new weak	titleclass	title	a loss up to 5%	50	1.0000
+new strong	titleclass	title	a loss up to 5%	10	0.9760
+new strong	titleclass	title	a loss up to 5%	20	1.0000
+new strong	titleclass	title	a loss up to 5%	30	1.0000
+new strong	titleclass	title	a loss up to 5%	50	1.0000
+old weak	titleclass	title	a loss up to 5%	10	0.0000
+old weak	titleclass	title	a loss up to 5%	20	0.0000
+old weak	titleclass	title	a loss up to 5%	30	0.0000
+old weak	titleclass	title	a loss up to 5%	50	0.0000
+old strong	titleclass	title	a loss up to 5%	10	0.0000
+old strong	titleclass	title	a loss up to 5%	20	0.0000
+old strong	titleclass	title	a loss up to 5%	30	0.0000
+old strong	titleclass	title	a loss up to 5%	50	0.0000
+new slight	titleclass	title	a loss up to 5%	10	0.3330
+new slight	titleclass	title	a loss up to 5%	20	0.4530
+new slight	titleclass	title	a loss up to 5%	30	0.5450
+new slight	titleclass	title	a loss up to 5%	50	0.6890
+new mild	titleclass	title	a loss up to 5%	10	0.5840
+new mild	titleclass	title	a loss up to 5%	20	0.7680
+new mild	titleclass	title	a loss up to 5%	30	0.9010
+new mild	titleclass	title	a loss up to 5%	50	0.9700
+random	titleclass	alltext	a gain above 5%	10	0.0900
+random	titleclass	alltext	a gain above 5%	20	0.0760
+random	titleclass	alltext	a gain above 5%	30	0.0650
+random	titleclass	alltext	a gain above 5%	50	0.0610
+words weak	titleclass	alltext	a gain above 5%	10	0.1440
+words weak	titleclass	alltext	a gain above 5%	20	0.1720
+words weak	titleclass	alltext	a gain above 5%	30	0.1870
+words weak	titleclass	alltext	a gain above 5%	50	0.2240
+words strong	titleclass	alltext	a gain above 5%	10	0.2330
+words strong	titleclass	alltext	a gain above 5%	20	0.3070
+words strong	titleclass	alltext	a gain above 5%	30	0.3690
+words strong	titleclass	alltext	a gain above 5%	50	0.4480
+length weak	titleclass	alltext	a gain above 5%	10	0.1860
+length weak	titleclass	alltext	a gain above 5%	20	0.2520
+length weak	titleclass	alltext	a gain above 5%	30	0.2820
+length weak	titleclass	alltext	a gain above 5%	50	0.3300
+length strong	titleclass	alltext	a gain above 5%	10	0.3000
+length strong	titleclass	alltext	a gain above 5%	20	0.3670
+length strong	titleclass	alltext	a gain above 5%	30	0.4520
+length strong	titleclass	alltext	a gain above 5%	50	0.5610
+new weak	titleclass	alltext	a gain above 5%	10	0.9360
+new weak	titleclass	alltext	a gain above 5%	20	0.9980
+new weak	titleclass	alltext	a gain above 5%	30	1.0000
+new weak	titleclass	alltext	a gain above 5%	50	1.0000
+new strong	titleclass	alltext	a gain above 5%	10	0.9960
+new strong	titleclass	alltext	a gain above 5%	20	1.0000
+new strong	titleclass	alltext	a gain above 5%	30	1.0000
+new strong	titleclass	alltext	a gain above 5%	50	1.0000
+old weak	titleclass	alltext	a gain above 5%	10	0.0000
+old weak	titleclass	alltext	a gain above 5%	20	0.0000
+old weak	titleclass	alltext	a gain above 5%	30	0.0000
+old weak	titleclass	alltext	a gain above 5%	50	0.0000
+old strong	titleclass	alltext	a gain above 5%	10	0.0000
+old strong	titleclass	alltext	a gain above 5%	20	0.0000
+old strong	titleclass	alltext	a gain above 5%	30	0.0000
+old strong	titleclass	alltext	a gain above 5%	50	0.0000
+new slight	titleclass	alltext	a gain above 5%	10	0.3080
+new slight	titleclass	alltext	a gain above 5%	20	0.3880
+new slight	titleclass	alltext	a gain above 5%	30	0.4790
+new slight	titleclass	alltext	a gain above 5%	50	0.6160
+new mild	titleclass	alltext	a gain above 5%	10	0.6090
+new mild	titleclass	alltext	a gain above 5%	20	0.8040
+new mild	titleclass	alltext	a gain above 5%	30	0.9080
+new mild	titleclass	alltext	a gain above 5%	50	0.9780
+random	titleclass	dense	a loss above 5%	10	0.1780
+random	titleclass	dense	a loss above 5%	20	0.1750
+random	titleclass	dense	a loss above 5%	30	0.1740
+random	titleclass	dense	a loss above 5%	50	0.1790
+words weak	titleclass	dense	a loss above 5%	10	0.0900
+words weak	titleclass	dense	a loss above 5%	20	0.0620
+words weak	titleclass	dense	a loss above 5%	30	0.0460
+words weak	titleclass	dense	a loss above 5%	50	0.0430
+words strong	titleclass	dense	a loss above 5%	10	0.0590
+words strong	titleclass	dense	a loss above 5%	20	0.0360
+words strong	titleclass	dense	a loss above 5%	30	0.0280
+words strong	titleclass	dense	a loss above 5%	50	0.0170
+length weak	titleclass	dense	a loss above 5%	10	0.1450
+length weak	titleclass	dense	a loss above 5%	20	0.1620
+length weak	titleclass	dense	a loss above 5%	30	0.1440
+length weak	titleclass	dense	a loss above 5%	50	0.1660
+length strong	titleclass	dense	a loss above 5%	10	0.1500
+length strong	titleclass	dense	a loss above 5%	20	0.1440
+length strong	titleclass	dense	a loss above 5%	30	0.1550
+length strong	titleclass	dense	a loss above 5%	50	0.1680
+new weak	titleclass	dense	a loss above 5%	10	0.9440
+new weak	titleclass	dense	a loss above 5%	20	0.9990
+new weak	titleclass	dense	a loss above 5%	30	1.0000
+new weak	titleclass	dense	a loss above 5%	50	1.0000
+new strong	titleclass	dense	a loss above 5%	10	0.9980
+new strong	titleclass	dense	a loss above 5%	20	1.0000
+new strong	titleclass	dense	a loss above 5%	30	1.0000
+new strong	titleclass	dense	a loss above 5%	50	1.0000
+old weak	titleclass	dense	a loss above 5%	10	0.0000
+old weak	titleclass	dense	a loss above 5%	20	0.0000
+old weak	titleclass	dense	a loss above 5%	30	0.0000
+old weak	titleclass	dense	a loss above 5%	50	0.0000
+old strong	titleclass	dense	a loss above 5%	10	0.0000
+old strong	titleclass	dense	a loss above 5%	20	0.0000
+old strong	titleclass	dense	a loss above 5%	30	0.0000
+old strong	titleclass	dense	a loss above 5%	50	0.0000
+new slight	titleclass	dense	a loss above 5%	10	0.4390
+new slight	titleclass	dense	a loss above 5%	20	0.5220
+new slight	titleclass	dense	a loss above 5%	30	0.6350
+new slight	titleclass	dense	a loss above 5%	50	0.7750
+new mild	titleclass	dense	a loss above 5%	10	0.6880
+new mild	titleclass	dense	a loss above 5%	20	0.8840
+new mild	titleclass	dense	a loss above 5%	30	0.9600
+new mild	titleclass	dense	a loss above 5%	50	0.9910
+random	titleclass	hybrid	a loss up to 5%	10	0.1070
+random	titleclass	hybrid	a loss up to 5%	20	0.0930
+random	titleclass	hybrid	a loss up to 5%	30	0.0940
+random	titleclass	hybrid	a loss up to 5%	50	0.0920
+words weak	titleclass	hybrid	a loss up to 5%	10	0.0940
+words weak	titleclass	hybrid	a loss up to 5%	20	0.0590
+words weak	titleclass	hybrid	a loss up to 5%	30	0.0520
+words weak	titleclass	hybrid	a loss up to 5%	50	0.0380
+words strong	titleclass	hybrid	a loss up to 5%	10	0.0650
+words strong	titleclass	hybrid	a loss up to 5%	20	0.0390
+words strong	titleclass	hybrid	a loss up to 5%	30	0.0270
+words strong	titleclass	hybrid	a loss up to 5%	50	0.0140
+length weak	titleclass	hybrid	a loss up to 5%	10	0.1230
+length weak	titleclass	hybrid	a loss up to 5%	20	0.0830
+length weak	titleclass	hybrid	a loss up to 5%	30	0.0660
+length weak	titleclass	hybrid	a loss up to 5%	50	0.0670
+length strong	titleclass	hybrid	a loss up to 5%	10	0.1250
+length strong	titleclass	hybrid	a loss up to 5%	20	0.1130
+length strong	titleclass	hybrid	a loss up to 5%	30	0.0950
+length strong	titleclass	hybrid	a loss up to 5%	50	0.1010
+new weak	titleclass	hybrid	a loss up to 5%	10	0.9040
+new weak	titleclass	hybrid	a loss up to 5%	20	0.9920
+new weak	titleclass	hybrid	a loss up to 5%	30	0.9980
+new weak	titleclass	hybrid	a loss up to 5%	50	1.0000
+new strong	titleclass	hybrid	a loss up to 5%	10	0.9970
+new strong	titleclass	hybrid	a loss up to 5%	20	1.0000
+new strong	titleclass	hybrid	a loss up to 5%	30	1.0000
+new strong	titleclass	hybrid	a loss up to 5%	50	1.0000
+old weak	titleclass	hybrid	a loss up to 5%	10	0.0000
+old weak	titleclass	hybrid	a loss up to 5%	20	0.0000
+old weak	titleclass	hybrid	a loss up to 5%	30	0.0000
+old weak	titleclass	hybrid	a loss up to 5%	50	0.0000
+old strong	titleclass	hybrid	a loss up to 5%	10	0.0000
+old strong	titleclass	hybrid	a loss up to 5%	20	0.0000
+old strong	titleclass	hybrid	a loss up to 5%	30	0.0000
+old strong	titleclass	hybrid	a loss up to 5%	50	0.0000
+new slight	titleclass	hybrid	a loss up to 5%	10	0.3440
+new slight	titleclass	hybrid	a loss up to 5%	20	0.4240
+new slight	titleclass	hybrid	a loss up to 5%	30	0.5200
+new slight	titleclass	hybrid	a loss up to 5%	50	0.6420
+new mild	titleclass	hybrid	a loss up to 5%	10	0.5940
+new mild	titleclass	hybrid	a loss up to 5%	20	0.7850
+new mild	titleclass	hybrid	a loss up to 5%	30	0.8990
+new mild	titleclass	hybrid	a loss up to 5%	50	0.9760
+random	titleclass	hybrid-all	a gain above 5%	10	0.0770
+random	titleclass	hybrid-all	a gain above 5%	20	0.0740
+random	titleclass	hybrid-all	a gain above 5%	30	0.0620
+random	titleclass	hybrid-all	a gain above 5%	50	0.0410
+words weak	titleclass	hybrid-all	a gain above 5%	10	0.1240
+words weak	titleclass	hybrid-all	a gain above 5%	20	0.1130
+words weak	titleclass	hybrid-all	a gain above 5%	30	0.1020
+words weak	titleclass	hybrid-all	a gain above 5%	50	0.0890
+words strong	titleclass	hybrid-all	a gain above 5%	10	0.1240
+words strong	titleclass	hybrid-all	a gain above 5%	20	0.1160
+words strong	titleclass	hybrid-all	a gain above 5%	30	0.1200
+words strong	titleclass	hybrid-all	a gain above 5%	50	0.1170
+length weak	titleclass	hybrid-all	a gain above 5%	10	0.1510
+length weak	titleclass	hybrid-all	a gain above 5%	20	0.1290
+length weak	titleclass	hybrid-all	a gain above 5%	30	0.1480
+length weak	titleclass	hybrid-all	a gain above 5%	50	0.1390
+length strong	titleclass	hybrid-all	a gain above 5%	10	0.1740
+length strong	titleclass	hybrid-all	a gain above 5%	20	0.1880
+length strong	titleclass	hybrid-all	a gain above 5%	30	0.1950
+length strong	titleclass	hybrid-all	a gain above 5%	50	0.2400
+new weak	titleclass	hybrid-all	a gain above 5%	10	0.9030
+new weak	titleclass	hybrid-all	a gain above 5%	20	0.9930
+new weak	titleclass	hybrid-all	a gain above 5%	30	0.9990
+new weak	titleclass	hybrid-all	a gain above 5%	50	1.0000
+new strong	titleclass	hybrid-all	a gain above 5%	10	0.9990
+new strong	titleclass	hybrid-all	a gain above 5%	20	1.0000
+new strong	titleclass	hybrid-all	a gain above 5%	30	1.0000
+new strong	titleclass	hybrid-all	a gain above 5%	50	1.0000
+old weak	titleclass	hybrid-all	a gain above 5%	10	0.0000
+old weak	titleclass	hybrid-all	a gain above 5%	20	0.0000
+old weak	titleclass	hybrid-all	a gain above 5%	30	0.0000
+old weak	titleclass	hybrid-all	a gain above 5%	50	0.0000
+old strong	titleclass	hybrid-all	a gain above 5%	10	0.0000
+old strong	titleclass	hybrid-all	a gain above 5%	20	0.0000
+old strong	titleclass	hybrid-all	a gain above 5%	30	0.0000
+old strong	titleclass	hybrid-all	a gain above 5%	50	0.0000
+new slight	titleclass	hybrid-all	a gain above 5%	10	0.2740
+new slight	titleclass	hybrid-all	a gain above 5%	20	0.3150
+new slight	titleclass	hybrid-all	a gain above 5%	30	0.3870
+new slight	titleclass	hybrid-all	a gain above 5%	50	0.4850
+new mild	titleclass	hybrid-all	a gain above 5%	10	0.5140
+new mild	titleclass	hybrid-all	a gain above 5%	20	0.7280
+new mild	titleclass	hybrid-all	a gain above 5%	30	0.8600
+new mild	titleclass	hybrid-all	a gain above 5%	50	0.9520
+random	alltext	title	a loss above 5%	10	0.1780
+random	alltext	title	a loss above 5%	20	0.1750
+random	alltext	title	a loss above 5%	30	0.1930
+random	alltext	title	a loss above 5%	50	0.2260
+words weak	alltext	title	a loss above 5%	10	0.0770
+words weak	alltext	title	a loss above 5%	20	0.0590
+words weak	alltext	title	a loss above 5%	30	0.0500
+words weak	alltext	title	a loss above 5%	50	0.0510
+words strong	alltext	title	a loss above 5%	10	0.0470
+words strong	alltext	title	a loss above 5%	20	0.0250
+words strong	alltext	title	a loss above 5%	30	0.0120
+words strong	alltext	title	a loss above 5%	50	0.0030
+length weak	alltext	title	a loss above 5%	10	0.0700
+length weak	alltext	title	a loss above 5%	20	0.0430
+length weak	alltext	title	a loss above 5%	30	0.0380
+length weak	alltext	title	a loss above 5%	50	0.0310
+length strong	alltext	title	a loss above 5%	10	0.0510
+length strong	alltext	title	a loss above 5%	20	0.0210
+length strong	alltext	title	a loss above 5%	30	0.0170
+length strong	alltext	title	a loss above 5%	50	0.0050
+new weak	alltext	title	a loss above 5%	10	0.9740
+new weak	alltext	title	a loss above 5%	20	0.9990
+new weak	alltext	title	a loss above 5%	30	1.0000
+new weak	alltext	title	a loss above 5%	50	1.0000
+new strong	alltext	title	a loss above 5%	10	1.0000
+new strong	alltext	title	a loss above 5%	20	1.0000
+new strong	alltext	title	a loss above 5%	30	1.0000
+new strong	alltext	title	a loss above 5%	50	1.0000
+old weak	alltext	title	a loss above 5%	10	0.0000
+old weak	alltext	title	a loss above 5%	20	0.0000
+old weak	alltext	title	a loss above 5%	30	0.0000
+old weak	alltext	title	a loss above 5%	50	0.0000
+old strong	alltext	title	a loss above 5%	10	0.0000
+old strong	alltext	title	a loss above 5%	20	0.0000
+old strong	alltext	title	a loss above 5%	30	0.0000
+old strong	alltext	title	a loss above 5%	50	0.0000
+new slight	alltext	title	a loss above 5%	10	0.4700
+new slight	alltext	title	a loss above 5%	20	0.6410
+new slight	alltext	title	a loss above 5%	30	0.7720
+new slight	alltext	title	a loss above 5%	50	0.8910
+new mild	alltext	title	a loss above 5%	10	0.7520
+new mild	alltext	title	a loss above 5%	20	0.9140
+new mild	alltext	title	a loss above 5%	30	0.9660
+new mild	alltext	title	a loss above 5%	50	0.9990
+random	alltext	titleclass	a loss above 5%	10	0.1540
+random	alltext	titleclass	a loss above 5%	20	0.1690
+random	alltext	titleclass	a loss above 5%	30	0.1800
+random	alltext	titleclass	a loss above 5%	50	0.2080
+words weak	alltext	titleclass	a loss above 5%	10	0.0760
+words weak	alltext	titleclass	a loss above 5%	20	0.0630
+words weak	alltext	titleclass	a loss above 5%	30	0.0560
+words weak	alltext	titleclass	a loss above 5%	50	0.0540
+words strong	alltext	titleclass	a loss above 5%	10	0.0360
+words strong	alltext	titleclass	a loss above 5%	20	0.0180
+words strong	alltext	titleclass	a loss above 5%	30	0.0110
+words strong	alltext	titleclass	a loss above 5%	50	0.0110
+length weak	alltext	titleclass	a loss above 5%	10	0.0710
+length weak	alltext	titleclass	a loss above 5%	20	0.0450
+length weak	alltext	titleclass	a loss above 5%	30	0.0370
+length weak	alltext	titleclass	a loss above 5%	50	0.0190
+length strong	alltext	titleclass	a loss above 5%	10	0.0330
+length strong	alltext	titleclass	a loss above 5%	20	0.0150
+length strong	alltext	titleclass	a loss above 5%	30	0.0120
+length strong	alltext	titleclass	a loss above 5%	50	0.0030
+new weak	alltext	titleclass	a loss above 5%	10	0.9750
+new weak	alltext	titleclass	a loss above 5%	20	0.9990
+new weak	alltext	titleclass	a loss above 5%	30	1.0000
+new weak	alltext	titleclass	a loss above 5%	50	1.0000
+new strong	alltext	titleclass	a loss above 5%	10	1.0000
+new strong	alltext	titleclass	a loss above 5%	20	1.0000
+new strong	alltext	titleclass	a loss above 5%	30	1.0000
+new strong	alltext	titleclass	a loss above 5%	50	1.0000
+old weak	alltext	titleclass	a loss above 5%	10	0.0000
+old weak	alltext	titleclass	a loss above 5%	20	0.0000
+old weak	alltext	titleclass	a loss above 5%	30	0.0000
+old weak	alltext	titleclass	a loss above 5%	50	0.0000
+old strong	alltext	titleclass	a loss above 5%	10	0.0000
+old strong	alltext	titleclass	a loss above 5%	20	0.0000
+old strong	alltext	titleclass	a loss above 5%	30	0.0000
+old strong	alltext	titleclass	a loss above 5%	50	0.0000
+new slight	alltext	titleclass	a loss above 5%	10	0.4480
+new slight	alltext	titleclass	a loss above 5%	20	0.5910
+new slight	alltext	titleclass	a loss above 5%	30	0.7110
+new slight	alltext	titleclass	a loss above 5%	50	0.8520
+new mild	alltext	titleclass	a loss above 5%	10	0.7260
+new mild	alltext	titleclass	a loss above 5%	20	0.9150
+new mild	alltext	titleclass	a loss above 5%	30	0.9700
+new mild	alltext	titleclass	a loss above 5%	50	0.9970
+random	alltext	dense	a loss above 5%	10	0.1900
+random	alltext	dense	a loss above 5%	20	0.2020
+random	alltext	dense	a loss above 5%	30	0.2190
+random	alltext	dense	a loss above 5%	50	0.2930
+words weak	alltext	dense	a loss above 5%	10	0.0680
+words weak	alltext	dense	a loss above 5%	20	0.0430
+words weak	alltext	dense	a loss above 5%	30	0.0320
+words weak	alltext	dense	a loss above 5%	50	0.0280
+words strong	alltext	dense	a loss above 5%	10	0.0320
+words strong	alltext	dense	a loss above 5%	20	0.0180
+words strong	alltext	dense	a loss above 5%	30	0.0050
+words strong	alltext	dense	a loss above 5%	50	0.0000
+length weak	alltext	dense	a loss above 5%	10	0.0770
+length weak	alltext	dense	a loss above 5%	20	0.0530
+length weak	alltext	dense	a loss above 5%	30	0.0470
+length weak	alltext	dense	a loss above 5%	50	0.0420
+length strong	alltext	dense	a loss above 5%	10	0.0480
+length strong	alltext	dense	a loss above 5%	20	0.0270
+length strong	alltext	dense	a loss above 5%	30	0.0180
+length strong	alltext	dense	a loss above 5%	50	0.0120
+new weak	alltext	dense	a loss above 5%	10	0.9810
+new weak	alltext	dense	a loss above 5%	20	1.0000
+new weak	alltext	dense	a loss above 5%	30	1.0000
+new weak	alltext	dense	a loss above 5%	50	1.0000
+new strong	alltext	dense	a loss above 5%	10	1.0000
+new strong	alltext	dense	a loss above 5%	20	1.0000
+new strong	alltext	dense	a loss above 5%	30	1.0000
+new strong	alltext	dense	a loss above 5%	50	1.0000
+old weak	alltext	dense	a loss above 5%	10	0.0000
+old weak	alltext	dense	a loss above 5%	20	0.0000
+old weak	alltext	dense	a loss above 5%	30	0.0000
+old weak	alltext	dense	a loss above 5%	50	0.0000
+old strong	alltext	dense	a loss above 5%	10	0.0000
+old strong	alltext	dense	a loss above 5%	20	0.0000
+old strong	alltext	dense	a loss above 5%	30	0.0000
+old strong	alltext	dense	a loss above 5%	50	0.0000
+new slight	alltext	dense	a loss above 5%	10	0.4840
+new slight	alltext	dense	a loss above 5%	20	0.6530
+new slight	alltext	dense	a loss above 5%	30	0.7890
+new slight	alltext	dense	a loss above 5%	50	0.9160
+new mild	alltext	dense	a loss above 5%	10	0.7660
+new mild	alltext	dense	a loss above 5%	20	0.9420
+new mild	alltext	dense	a loss above 5%	30	0.9850
+new mild	alltext	dense	a loss above 5%	50	1.0000
+random	alltext	hybrid	a loss above 5%	10	0.1550
+random	alltext	hybrid	a loss above 5%	20	0.1430
+random	alltext	hybrid	a loss above 5%	30	0.1440
+random	alltext	hybrid	a loss above 5%	50	0.1590
+words weak	alltext	hybrid	a loss above 5%	10	0.0730
+words weak	alltext	hybrid	a loss above 5%	20	0.0450
+words weak	alltext	hybrid	a loss above 5%	30	0.0340
+words weak	alltext	hybrid	a loss above 5%	50	0.0240
+words strong	alltext	hybrid	a loss above 5%	10	0.0380
+words strong	alltext	hybrid	a loss above 5%	20	0.0080
+words strong	alltext	hybrid	a loss above 5%	30	0.0100
+words strong	alltext	hybrid	a loss above 5%	50	0.0030
+length weak	alltext	hybrid	a loss above 5%	10	0.0610
+length weak	alltext	hybrid	a loss above 5%	20	0.0420
+length weak	alltext	hybrid	a loss above 5%	30	0.0320
+length weak	alltext	hybrid	a loss above 5%	50	0.0210
+length strong	alltext	hybrid	a loss above 5%	10	0.0340
+length strong	alltext	hybrid	a loss above 5%	20	0.0110
+length strong	alltext	hybrid	a loss above 5%	30	0.0100
+length strong	alltext	hybrid	a loss above 5%	50	0.0080
+new weak	alltext	hybrid	a loss above 5%	10	0.9690
+new weak	alltext	hybrid	a loss above 5%	20	0.9990
+new weak	alltext	hybrid	a loss above 5%	30	1.0000
+new weak	alltext	hybrid	a loss above 5%	50	1.0000
+new strong	alltext	hybrid	a loss above 5%	10	0.9990
+new strong	alltext	hybrid	a loss above 5%	20	1.0000
+new strong	alltext	hybrid	a loss above 5%	30	1.0000
+new strong	alltext	hybrid	a loss above 5%	50	1.0000
+old weak	alltext	hybrid	a loss above 5%	10	0.0000
+old weak	alltext	hybrid	a loss above 5%	20	0.0000
+old weak	alltext	hybrid	a loss above 5%	30	0.0000
+old weak	alltext	hybrid	a loss above 5%	50	0.0000
+old strong	alltext	hybrid	a loss above 5%	10	0.0000
+old strong	alltext	hybrid	a loss above 5%	20	0.0000
+old strong	alltext	hybrid	a loss above 5%	30	0.0000
+old strong	alltext	hybrid	a loss above 5%	50	0.0000
+new slight	alltext	hybrid	a loss above 5%	10	0.4330
+new slight	alltext	hybrid	a loss above 5%	20	0.6000
+new slight	alltext	hybrid	a loss above 5%	30	0.7300
+new slight	alltext	hybrid	a loss above 5%	50	0.8440
+new mild	alltext	hybrid	a loss above 5%	10	0.7140
+new mild	alltext	hybrid	a loss above 5%	20	0.9080
+new mild	alltext	hybrid	a loss above 5%	30	0.9700
+new mild	alltext	hybrid	a loss above 5%	50	0.9940
+random	alltext	hybrid-all	a gain up to 5%	10	0.1420
+random	alltext	hybrid-all	a gain up to 5%	20	0.1120
+random	alltext	hybrid-all	a gain up to 5%	30	0.0960
+random	alltext	hybrid-all	a gain up to 5%	50	0.0990
+words weak	alltext	hybrid-all	a gain up to 5%	10	0.0740
+words weak	alltext	hybrid-all	a gain up to 5%	20	0.0520
+words weak	alltext	hybrid-all	a gain up to 5%	30	0.0280
+words weak	alltext	hybrid-all	a gain up to 5%	50	0.0200
+words strong	alltext	hybrid-all	a gain up to 5%	10	0.0480
+words strong	alltext	hybrid-all	a gain up to 5%	20	0.0230
+words strong	alltext	hybrid-all	a gain up to 5%	30	0.0200
+words strong	alltext	hybrid-all	a gain up to 5%	50	0.0080
+length weak	alltext	hybrid-all	a gain up to 5%	10	0.0600
+length weak	alltext	hybrid-all	a gain up to 5%	20	0.0380
+length weak	alltext	hybrid-all	a gain up to 5%	30	0.0280
+length weak	alltext	hybrid-all	a gain up to 5%	50	0.0240
+length strong	alltext	hybrid-all	a gain up to 5%	10	0.0480
+length strong	alltext	hybrid-all	a gain up to 5%	20	0.0200
+length strong	alltext	hybrid-all	a gain up to 5%	30	0.0080
+length strong	alltext	hybrid-all	a gain up to 5%	50	0.0080
+new weak	alltext	hybrid-all	a gain up to 5%	10	0.9390
+new weak	alltext	hybrid-all	a gain up to 5%	20	0.9930
+new weak	alltext	hybrid-all	a gain up to 5%	30	1.0000
+new weak	alltext	hybrid-all	a gain up to 5%	50	1.0000
+new strong	alltext	hybrid-all	a gain up to 5%	10	0.9980
+new strong	alltext	hybrid-all	a gain up to 5%	20	1.0000
+new strong	alltext	hybrid-all	a gain up to 5%	30	1.0000
+new strong	alltext	hybrid-all	a gain up to 5%	50	1.0000
+old weak	alltext	hybrid-all	a gain up to 5%	10	0.0000
+old weak	alltext	hybrid-all	a gain up to 5%	20	0.0000
+old weak	alltext	hybrid-all	a gain up to 5%	30	0.0000
+old weak	alltext	hybrid-all	a gain up to 5%	50	0.0000
+old strong	alltext	hybrid-all	a gain up to 5%	10	0.0000
+old strong	alltext	hybrid-all	a gain up to 5%	20	0.0000
+old strong	alltext	hybrid-all	a gain up to 5%	30	0.0000
+old strong	alltext	hybrid-all	a gain up to 5%	50	0.0000
+new slight	alltext	hybrid-all	a gain up to 5%	10	0.3490
+new slight	alltext	hybrid-all	a gain up to 5%	20	0.4500
+new slight	alltext	hybrid-all	a gain up to 5%	30	0.5310
+new slight	alltext	hybrid-all	a gain up to 5%	50	0.6350
+new mild	alltext	hybrid-all	a gain up to 5%	10	0.6100
+new mild	alltext	hybrid-all	a gain up to 5%	20	0.8120
+new mild	alltext	hybrid-all	a gain up to 5%	30	0.9060
+new mild	alltext	hybrid-all	a gain up to 5%	50	0.9770
+random	dense	title	a gain up to 5%	10	0.0910
+random	dense	title	a gain up to 5%	20	0.0800
+random	dense	title	a gain up to 5%	30	0.0740
+random	dense	title	a gain up to 5%	50	0.0730
+words weak	dense	title	a gain up to 5%	10	0.1700
+words weak	dense	title	a gain up to 5%	20	0.1920
+words weak	dense	title	a gain up to 5%	30	0.2150
+words weak	dense	title	a gain up to 5%	50	0.2500
+words strong	dense	title	a gain up to 5%	10	0.2210
+words strong	dense	title	a gain up to 5%	20	0.2440
+words strong	dense	title	a gain up to 5%	30	0.2780
+words strong	dense	title	a gain up to 5%	50	0.3410
+length weak	dense	title	a gain up to 5%	10	0.1130
+length weak	dense	title	a gain up to 5%	20	0.0890
+length weak	dense	title	a gain up to 5%	30	0.0890
+length weak	dense	title	a gain up to 5%	50	0.0710
+length strong	dense	title	a gain up to 5%	10	0.1230
+length strong	dense	title	a gain up to 5%	20	0.1000
+length strong	dense	title	a gain up to 5%	30	0.0940
+length strong	dense	title	a gain up to 5%	50	0.0860
+new weak	dense	title	a gain up to 5%	10	0.8860
+new weak	dense	title	a gain up to 5%	20	0.9900
+new weak	dense	title	a gain up to 5%	30	0.9990
+new weak	dense	title	a gain up to 5%	50	1.0000
+new strong	dense	title	a gain up to 5%	10	0.9970
+new strong	dense	title	a gain up to 5%	20	1.0000
+new strong	dense	title	a gain up to 5%	30	1.0000
+new strong	dense	title	a gain up to 5%	50	1.0000
+old weak	dense	title	a gain up to 5%	10	0.0000
+old weak	dense	title	a gain up to 5%	20	0.0000
+old weak	dense	title	a gain up to 5%	30	0.0000
+old weak	dense	title	a gain up to 5%	50	0.0000
+old strong	dense	title	a gain up to 5%	10	0.0000
+old strong	dense	title	a gain up to 5%	20	0.0000
+old strong	dense	title	a gain up to 5%	30	0.0000
+old strong	dense	title	a gain up to 5%	50	0.0000
+new slight	dense	title	a gain up to 5%	10	0.3260
+new slight	dense	title	a gain up to 5%	20	0.4140
+new slight	dense	title	a gain up to 5%	30	0.4930
+new slight	dense	title	a gain up to 5%	50	0.6290
+new mild	dense	title	a gain up to 5%	10	0.5850
+new mild	dense	title	a gain up to 5%	20	0.7830
+new mild	dense	title	a gain up to 5%	30	0.8680
+new mild	dense	title	a gain up to 5%	50	0.9730
+random	dense	titleclass	a gain above 5%	10	0.1040
+random	dense	titleclass	a gain above 5%	20	0.0750
+random	dense	titleclass	a gain above 5%	30	0.0610
+random	dense	titleclass	a gain above 5%	50	0.0520
+words weak	dense	titleclass	a gain above 5%	10	0.1610
+words weak	dense	titleclass	a gain above 5%	20	0.1860
+words weak	dense	titleclass	a gain above 5%	30	0.1850
+words weak	dense	titleclass	a gain above 5%	50	0.2290
+words strong	dense	titleclass	a gain above 5%	10	0.2420
+words strong	dense	titleclass	a gain above 5%	20	0.3020
+words strong	dense	titleclass	a gain above 5%	30	0.3610
+words strong	dense	titleclass	a gain above 5%	50	0.4590
+length weak	dense	titleclass	a gain above 5%	10	0.1050
+length weak	dense	titleclass	a gain above 5%	20	0.0740
+length weak	dense	titleclass	a gain above 5%	30	0.0710
+length weak	dense	titleclass	a gain above 5%	50	0.0540
+length strong	dense	titleclass	a gain above 5%	10	0.1210
+length strong	dense	titleclass	a gain above 5%	20	0.1010
+length strong	dense	titleclass	a gain above 5%	30	0.0920
+length strong	dense	titleclass	a gain above 5%	50	0.0720
+new weak	dense	titleclass	a gain above 5%	10	0.9010
+new weak	dense	titleclass	a gain above 5%	20	0.9920
+new weak	dense	titleclass	a gain above 5%	30	0.9990
+new weak	dense	titleclass	a gain above 5%	50	1.0000
+new strong	dense	titleclass	a gain above 5%	10	0.9980
+new strong	dense	titleclass	a gain above 5%	20	1.0000
+new strong	dense	titleclass	a gain above 5%	30	1.0000
+new strong	dense	titleclass	a gain above 5%	50	1.0000
+old weak	dense	titleclass	a gain above 5%	10	0.0000
+old weak	dense	titleclass	a gain above 5%	20	0.0000
+old weak	dense	titleclass	a gain above 5%	30	0.0000
+old weak	dense	titleclass	a gain above 5%	50	0.0000
+old strong	dense	titleclass	a gain above 5%	10	0.0000
+old strong	dense	titleclass	a gain above 5%	20	0.0000
+old strong	dense	titleclass	a gain above 5%	30	0.0000
+old strong	dense	titleclass	a gain above 5%	50	0.0000
+new slight	dense	titleclass	a gain above 5%	10	0.2840
+new slight	dense	titleclass	a gain above 5%	20	0.3520
+new slight	dense	titleclass	a gain above 5%	30	0.4390
+new slight	dense	titleclass	a gain above 5%	50	0.5580
+new mild	dense	titleclass	a gain above 5%	10	0.5390
+new mild	dense	titleclass	a gain above 5%	20	0.7380
+new mild	dense	titleclass	a gain above 5%	30	0.8560
+new mild	dense	titleclass	a gain above 5%	50	0.9500
+random	dense	alltext	a gain above 5%	10	0.0720
+random	dense	alltext	a gain above 5%	20	0.0380
+random	dense	alltext	a gain above 5%	30	0.0340
+random	dense	alltext	a gain above 5%	50	0.0180
+words weak	dense	alltext	a gain above 5%	10	0.2050
+words weak	dense	alltext	a gain above 5%	20	0.2450
+words weak	dense	alltext	a gain above 5%	30	0.2470
+words weak	dense	alltext	a gain above 5%	50	0.2930
+words strong	dense	alltext	a gain above 5%	10	0.3550
+words strong	dense	alltext	a gain above 5%	20	0.4470
+words strong	dense	alltext	a gain above 5%	30	0.5460
+words strong	dense	alltext	a gain above 5%	50	0.6890
+length weak	dense	alltext	a gain above 5%	10	0.1720
+length weak	dense	alltext	a gain above 5%	20	0.1810
+length weak	dense	alltext	a gain above 5%	30	0.2050
+length weak	dense	alltext	a gain above 5%	50	0.2400
+length strong	dense	alltext	a gain above 5%	10	0.2360
+length strong	dense	alltext	a gain above 5%	20	0.3020
+length strong	dense	alltext	a gain above 5%	30	0.3590
+length strong	dense	alltext	a gain above 5%	50	0.4500
+new weak	dense	alltext	a gain above 5%	10	0.9190
+new weak	dense	alltext	a gain above 5%	20	0.9940
+new weak	dense	alltext	a gain above 5%	30	1.0000
+new weak	dense	alltext	a gain above 5%	50	1.0000
+new strong	dense	alltext	a gain above 5%	10	0.9990
+new strong	dense	alltext	a gain above 5%	20	1.0000
+new strong	dense	alltext	a gain above 5%	30	1.0000
+new strong	dense	alltext	a gain above 5%	50	1.0000
+old weak	dense	alltext	a gain above 5%	10	0.0000
+old weak	dense	alltext	a gain above 5%	20	0.0000
+old weak	dense	alltext	a gain above 5%	30	0.0000
+old weak	dense	alltext	a gain above 5%	50	0.0000
+old strong	dense	alltext	a gain above 5%	10	0.0000
+old strong	dense	alltext	a gain above 5%	20	0.0000
+old strong	dense	alltext	a gain above 5%	30	0.0000
+old strong	dense	alltext	a gain above 5%	50	0.0000
+new slight	dense	alltext	a gain above 5%	10	0.2640
+new slight	dense	alltext	a gain above 5%	20	0.3350
+new slight	dense	alltext	a gain above 5%	30	0.3760
+new slight	dense	alltext	a gain above 5%	50	0.4720
+new mild	dense	alltext	a gain above 5%	10	0.5470
+new mild	dense	alltext	a gain above 5%	20	0.7560
+new mild	dense	alltext	a gain above 5%	30	0.8910
+new mild	dense	alltext	a gain above 5%	50	0.9690
+random	dense	hybrid	a gain above 5%	10	0.1060
+random	dense	hybrid	a gain above 5%	20	0.0500
+random	dense	hybrid	a gain above 5%	30	0.0480
+random	dense	hybrid	a gain above 5%	50	0.0470
+words weak	dense	hybrid	a gain above 5%	10	0.1540
+words weak	dense	hybrid	a gain above 5%	20	0.1560
+words weak	dense	hybrid	a gain above 5%	30	0.1430
+words weak	dense	hybrid	a gain above 5%	50	0.1440
+words strong	dense	hybrid	a gain above 5%	10	0.1990
+words strong	dense	hybrid	a gain above 5%	20	0.1920
+words strong	dense	hybrid	a gain above 5%	30	0.2100
+words strong	dense	hybrid	a gain above 5%	50	0.2150
+length weak	dense	hybrid	a gain above 5%	10	0.0790
+length weak	dense	hybrid	a gain above 5%	20	0.0570
+length weak	dense	hybrid	a gain above 5%	30	0.0420
+length weak	dense	hybrid	a gain above 5%	50	0.0310
+length strong	dense	hybrid	a gain above 5%	10	0.0840
+length strong	dense	hybrid	a gain above 5%	20	0.0590
+length strong	dense	hybrid	a gain above 5%	30	0.0460
+length strong	dense	hybrid	a gain above 5%	50	0.0380
+new weak	dense	hybrid	a gain above 5%	10	0.8700
+new weak	dense	hybrid	a gain above 5%	20	0.9740
+new weak	dense	hybrid	a gain above 5%	30	0.9980
+new weak	dense	hybrid	a gain above 5%	50	1.0000
+new strong	dense	hybrid	a gain above 5%	10	0.9920
+new strong	dense	hybrid	a gain above 5%	20	0.9990
+new strong	dense	hybrid	a gain above 5%	30	1.0000
+new strong	dense	hybrid	a gain above 5%	50	1.0000
+old weak	dense	hybrid	a gain above 5%	10	0.0000
+old weak	dense	hybrid	a gain above 5%	20	0.0000
+old weak	dense	hybrid	a gain above 5%	30	0.0000
+old weak	dense	hybrid	a gain above 5%	50	0.0000
+old strong	dense	hybrid	a gain above 5%	10	0.0000
+old strong	dense	hybrid	a gain above 5%	20	0.0000
+old strong	dense	hybrid	a gain above 5%	30	0.0000
+old strong	dense	hybrid	a gain above 5%	50	0.0000
+new slight	dense	hybrid	a gain above 5%	10	0.2230
+new slight	dense	hybrid	a gain above 5%	20	0.2670
+new slight	dense	hybrid	a gain above 5%	30	0.3120
+new slight	dense	hybrid	a gain above 5%	50	0.3780
+new mild	dense	hybrid	a gain above 5%	10	0.4830
+new mild	dense	hybrid	a gain above 5%	20	0.6540
+new mild	dense	hybrid	a gain above 5%	30	0.7620
+new mild	dense	hybrid	a gain above 5%	50	0.8870
+random	dense	hybrid-all	a gain above 5%	10	0.0590
+random	dense	hybrid-all	a gain above 5%	20	0.0420
+random	dense	hybrid-all	a gain above 5%	30	0.0240
+random	dense	hybrid-all	a gain above 5%	50	0.0220
+words weak	dense	hybrid-all	a gain above 5%	10	0.1510
+words weak	dense	hybrid-all	a gain above 5%	20	0.1410
+words weak	dense	hybrid-all	a gain above 5%	30	0.1510
+words weak	dense	hybrid-all	a gain above 5%	50	0.1510
+words strong	dense	hybrid-all	a gain above 5%	10	0.2540
+words strong	dense	hybrid-all	a gain above 5%	20	0.2990
+words strong	dense	hybrid-all	a gain above 5%	30	0.3530
+words strong	dense	hybrid-all	a gain above 5%	50	0.4500
+length weak	dense	hybrid-all	a gain above 5%	10	0.0970
+length weak	dense	hybrid-all	a gain above 5%	20	0.0850
+length weak	dense	hybrid-all	a gain above 5%	30	0.0790
+length weak	dense	hybrid-all	a gain above 5%	50	0.0740
+length strong	dense	hybrid-all	a gain above 5%	10	0.1500
+length strong	dense	hybrid-all	a gain above 5%	20	0.1390
+length strong	dense	hybrid-all	a gain above 5%	30	0.1450
+length strong	dense	hybrid-all	a gain above 5%	50	0.1600
+new weak	dense	hybrid-all	a gain above 5%	10	0.8790
+new weak	dense	hybrid-all	a gain above 5%	20	0.9790
+new weak	dense	hybrid-all	a gain above 5%	30	0.9930
+new weak	dense	hybrid-all	a gain above 5%	50	1.0000
+new strong	dense	hybrid-all	a gain above 5%	10	0.9930
+new strong	dense	hybrid-all	a gain above 5%	20	1.0000
+new strong	dense	hybrid-all	a gain above 5%	30	1.0000
+new strong	dense	hybrid-all	a gain above 5%	50	1.0000
+old weak	dense	hybrid-all	a gain above 5%	10	0.0000
+old weak	dense	hybrid-all	a gain above 5%	20	0.0000
+old weak	dense	hybrid-all	a gain above 5%	30	0.0000
+old weak	dense	hybrid-all	a gain above 5%	50	0.0000
+old strong	dense	hybrid-all	a gain above 5%	10	0.0000
+old strong	dense	hybrid-all	a gain above 5%	20	0.0000
+old strong	dense	hybrid-all	a gain above 5%	30	0.0000
+old strong	dense	hybrid-all	a gain above 5%	50	0.0000
+new slight	dense	hybrid-all	a gain above 5%	10	0.1980
+new slight	dense	hybrid-all	a gain above 5%	20	0.2300
+new slight	dense	hybrid-all	a gain above 5%	30	0.2720
+new slight	dense	hybrid-all	a gain above 5%	50	0.3660
+new mild	dense	hybrid-all	a gain above 5%	10	0.5070
+new mild	dense	hybrid-all	a gain above 5%	20	0.6360
+new mild	dense	hybrid-all	a gain above 5%	30	0.7410
+new mild	dense	hybrid-all	a gain above 5%	50	0.8690
+random	hybrid	title	a loss up to 5%	10	0.1450
+random	hybrid	title	a loss up to 5%	20	0.1510
+random	hybrid	title	a loss up to 5%	30	0.1640
+random	hybrid	title	a loss up to 5%	50	0.1870
+words weak	hybrid	title	a loss up to 5%	10	0.1700
+words weak	hybrid	title	a loss up to 5%	20	0.1810
+words weak	hybrid	title	a loss up to 5%	30	0.1740
+words weak	hybrid	title	a loss up to 5%	50	0.2260
+words strong	hybrid	title	a loss up to 5%	10	0.1670
+words strong	hybrid	title	a loss up to 5%	20	0.1790
+words strong	hybrid	title	a loss up to 5%	30	0.1810
+words strong	hybrid	title	a loss up to 5%	50	0.2430
+length weak	hybrid	title	a loss up to 5%	10	0.1610
+length weak	hybrid	title	a loss up to 5%	20	0.1700
+length weak	hybrid	title	a loss up to 5%	30	0.1910
+length weak	hybrid	title	a loss up to 5%	50	0.2200
+length strong	hybrid	title	a loss up to 5%	10	0.1440
+length strong	hybrid	title	a loss up to 5%	20	0.1390
+length strong	hybrid	title	a loss up to 5%	30	0.1560
+length strong	hybrid	title	a loss up to 5%	50	0.1710
+new weak	hybrid	title	a loss up to 5%	10	0.9370
+new weak	hybrid	title	a loss up to 5%	20	0.9970
+new weak	hybrid	title	a loss up to 5%	30	1.0000
+new weak	hybrid	title	a loss up to 5%	50	1.0000
+new strong	hybrid	title	a loss up to 5%	10	0.9970
+new strong	hybrid	title	a loss up to 5%	20	1.0000
+new strong	hybrid	title	a loss up to 5%	30	1.0000
+new strong	hybrid	title	a loss up to 5%	50	1.0000
+old weak	hybrid	title	a loss up to 5%	10	0.0000
+old weak	hybrid	title	a loss up to 5%	20	0.0000
+old weak	hybrid	title	a loss up to 5%	30	0.0000
+old weak	hybrid	title	a loss up to 5%	50	0.0000
+old strong	hybrid	title	a loss up to 5%	10	0.0000
+old strong	hybrid	title	a loss up to 5%	20	0.0000
+old strong	hybrid	title	a loss up to 5%	30	0.0000
+old strong	hybrid	title	a loss up to 5%	50	0.0000
+new slight	hybrid	title	a loss up to 5%	10	0.3750
+new slight	hybrid	title	a loss up to 5%	20	0.5050
+new slight	hybrid	title	a loss up to 5%	30	0.6260
+new slight	hybrid	title	a loss up to 5%	50	0.7850
+new mild	hybrid	title	a loss up to 5%	10	0.6490
+new mild	hybrid	title	a loss up to 5%	20	0.8340
+new mild	hybrid	title	a loss up to 5%	30	0.9160
+new mild	hybrid	title	a loss up to 5%	50	0.9830
+random	hybrid	titleclass	a gain up to 5%	10	0.1490
+random	hybrid	titleclass	a gain up to 5%	20	0.1200
+random	hybrid	titleclass	a gain up to 5%	30	0.1160
+random	hybrid	titleclass	a gain up to 5%	50	0.1200
+words weak	hybrid	titleclass	a gain up to 5%	10	0.1690
+words weak	hybrid	titleclass	a gain up to 5%	20	0.1690
+words weak	hybrid	titleclass	a gain up to 5%	30	0.1990
+words weak	hybrid	titleclass	a gain up to 5%	50	0.2370
+words strong	hybrid	titleclass	a gain up to 5%	10	0.2240
+words strong	hybrid	titleclass	a gain up to 5%	20	0.2720
+words strong	hybrid	titleclass	a gain up to 5%	30	0.2970
+words strong	hybrid	titleclass	a gain up to 5%	50	0.3910
+length weak	hybrid	titleclass	a gain up to 5%	10	0.1250
+length weak	hybrid	titleclass	a gain up to 5%	20	0.1290
+length weak	hybrid	titleclass	a gain up to 5%	30	0.1120
+length weak	hybrid	titleclass	a gain up to 5%	50	0.1270
+length strong	hybrid	titleclass	a gain up to 5%	10	0.1410
+length strong	hybrid	titleclass	a gain up to 5%	20	0.1350
+length strong	hybrid	titleclass	a gain up to 5%	30	0.1460
+length strong	hybrid	titleclass	a gain up to 5%	50	0.1510
+new weak	hybrid	titleclass	a gain up to 5%	10	0.9220
+new weak	hybrid	titleclass	a gain up to 5%	20	0.9930
+new weak	hybrid	titleclass	a gain up to 5%	30	1.0000
+new weak	hybrid	titleclass	a gain up to 5%	50	1.0000
+new strong	hybrid	titleclass	a gain up to 5%	10	0.9870
+new strong	hybrid	titleclass	a gain up to 5%	20	1.0000
+new strong	hybrid	titleclass	a gain up to 5%	30	1.0000
+new strong	hybrid	titleclass	a gain up to 5%	50	1.0000
+old weak	hybrid	titleclass	a gain up to 5%	10	0.0000
+old weak	hybrid	titleclass	a gain up to 5%	20	0.0000
+old weak	hybrid	titleclass	a gain up to 5%	30	0.0000
+old weak	hybrid	titleclass	a gain up to 5%	50	0.0000
+old strong	hybrid	titleclass	a gain up to 5%	10	0.0000
+old strong	hybrid	titleclass	a gain up to 5%	20	0.0000
+old strong	hybrid	titleclass	a gain up to 5%	30	0.0000
+old strong	hybrid	titleclass	a gain up to 5%	50	0.0000
+new slight	hybrid	titleclass	a gain up to 5%	10	0.3090
+new slight	hybrid	titleclass	a gain up to 5%	20	0.4240
+new slight	hybrid	titleclass	a gain up to 5%	30	0.5210
+new slight	hybrid	titleclass	a gain up to 5%	50	0.6670
+new mild	hybrid	titleclass	a gain up to 5%	10	0.5970
+new mild	hybrid	titleclass	a gain up to 5%	20	0.8060
+new mild	hybrid	titleclass	a gain up to 5%	30	0.9040
+new mild	hybrid	titleclass	a gain up to 5%	50	0.9790
+random	hybrid	alltext	a gain above 5%	10	0.1000
+random	hybrid	alltext	a gain above 5%	20	0.0660
+random	hybrid	alltext	a gain above 5%	30	0.0670
+random	hybrid	alltext	a gain above 5%	50	0.0590
+words weak	hybrid	alltext	a gain above 5%	10	0.1910
+words weak	hybrid	alltext	a gain above 5%	20	0.2410
+words weak	hybrid	alltext	a gain above 5%	30	0.2620
+words weak	hybrid	alltext	a gain above 5%	50	0.3460
+words strong	hybrid	alltext	a gain above 5%	10	0.3060
+words strong	hybrid	alltext	a gain above 5%	20	0.4150
+words strong	hybrid	alltext	a gain above 5%	30	0.5010
+words strong	hybrid	alltext	a gain above 5%	50	0.6350
+length weak	hybrid	alltext	a gain above 5%	10	0.2180
+length weak	hybrid	alltext	a gain above 5%	20	0.2490
+length weak	hybrid	alltext	a gain above 5%	30	0.2770
+length weak	hybrid	alltext	a gain above 5%	50	0.3750
+length strong	hybrid	alltext	a gain above 5%	10	0.2980
+length strong	hybrid	alltext	a gain above 5%	20	0.3700
+length strong	hybrid	alltext	a gain above 5%	30	0.4660
+length strong	hybrid	alltext	a gain above 5%	50	0.5850
+new weak	hybrid	alltext	a gain above 5%	10	0.9440
+new weak	hybrid	alltext	a gain above 5%	20	0.9960
+new weak	hybrid	alltext	a gain above 5%	30	1.0000
+new weak	hybrid	alltext	a gain above 5%	50	1.0000
+new strong	hybrid	alltext	a gain above 5%	10	0.9990
+new strong	hybrid	alltext	a gain above 5%	20	1.0000
+new strong	hybrid	alltext	a gain above 5%	30	1.0000
+new strong	hybrid	alltext	a gain above 5%	50	1.0000
+old weak	hybrid	alltext	a gain above 5%	10	0.0000
+old weak	hybrid	alltext	a gain above 5%	20	0.0000
+old weak	hybrid	alltext	a gain above 5%	30	0.0000
+old weak	hybrid	alltext	a gain above 5%	50	0.0000
+old strong	hybrid	alltext	a gain above 5%	10	0.0000
+old strong	hybrid	alltext	a gain above 5%	20	0.0000
+old strong	hybrid	alltext	a gain above 5%	30	0.0000
+old strong	hybrid	alltext	a gain above 5%	50	0.0000
+new slight	hybrid	alltext	a gain above 5%	10	0.3080
+new slight	hybrid	alltext	a gain above 5%	20	0.3840
+new slight	hybrid	alltext	a gain above 5%	30	0.4610
+new slight	hybrid	alltext	a gain above 5%	50	0.5930
+new mild	hybrid	alltext	a gain above 5%	10	0.6480
+new mild	hybrid	alltext	a gain above 5%	20	0.8310
+new mild	hybrid	alltext	a gain above 5%	30	0.9260
+new mild	hybrid	alltext	a gain above 5%	50	0.9850
+random	hybrid	dense	a loss above 5%	10	0.1960
+random	hybrid	dense	a loss above 5%	20	0.2030
+random	hybrid	dense	a loss above 5%	30	0.2410
+random	hybrid	dense	a loss above 5%	50	0.2840
+words weak	hybrid	dense	a loss above 5%	10	0.1100
+words weak	hybrid	dense	a loss above 5%	20	0.0900
+words weak	hybrid	dense	a loss above 5%	30	0.0820
+words weak	hybrid	dense	a loss above 5%	50	0.0730
+words strong	hybrid	dense	a loss above 5%	10	0.0720
+words strong	hybrid	dense	a loss above 5%	20	0.0550
+words strong	hybrid	dense	a loss above 5%	30	0.0520
+words strong	hybrid	dense	a loss above 5%	50	0.0360
+length weak	hybrid	dense	a loss above 5%	10	0.1690
+length weak	hybrid	dense	a loss above 5%	20	0.1690
+length weak	hybrid	dense	a loss above 5%	30	0.1930
+length weak	hybrid	dense	a loss above 5%	50	0.2390
+length strong	hybrid	dense	a loss above 5%	10	0.1740
+length strong	hybrid	dense	a loss above 5%	20	0.1620
+length strong	hybrid	dense	a loss above 5%	30	0.1730
+length strong	hybrid	dense	a loss above 5%	50	0.2020
+new weak	hybrid	dense	a loss above 5%	10	0.9360
+new weak	hybrid	dense	a loss above 5%	20	0.9970
+new weak	hybrid	dense	a loss above 5%	30	0.9990
+new weak	hybrid	dense	a loss above 5%	50	1.0000
+new strong	hybrid	dense	a loss above 5%	10	0.9990
+new strong	hybrid	dense	a loss above 5%	20	1.0000
+new strong	hybrid	dense	a loss above 5%	30	1.0000
+new strong	hybrid	dense	a loss above 5%	50	1.0000
+old weak	hybrid	dense	a loss above 5%	10	0.0020
+old weak	hybrid	dense	a loss above 5%	20	0.0000
+old weak	hybrid	dense	a loss above 5%	30	0.0000
+old weak	hybrid	dense	a loss above 5%	50	0.0000
+old strong	hybrid	dense	a loss above 5%	10	0.0000
+old strong	hybrid	dense	a loss above 5%	20	0.0000
+old strong	hybrid	dense	a loss above 5%	30	0.0000
+old strong	hybrid	dense	a loss above 5%	50	0.0000
+new slight	hybrid	dense	a loss above 5%	10	0.4320
+new slight	hybrid	dense	a loss above 5%	20	0.5730
+new slight	hybrid	dense	a loss above 5%	30	0.7090
+new slight	hybrid	dense	a loss above 5%	50	0.8240
+new mild	hybrid	dense	a loss above 5%	10	0.6870
+new mild	hybrid	dense	a loss above 5%	20	0.8780
+new mild	hybrid	dense	a loss above 5%	30	0.9600
+new mild	hybrid	dense	a loss above 5%	50	0.9950
+random	hybrid	hybrid-all	a gain above 5%	10	0.0780
+random	hybrid	hybrid-all	a gain above 5%	20	0.0480
+random	hybrid	hybrid-all	a gain above 5%	30	0.0470
+random	hybrid	hybrid-all	a gain above 5%	50	0.0420
+words weak	hybrid	hybrid-all	a gain above 5%	10	0.1510
+words weak	hybrid	hybrid-all	a gain above 5%	20	0.1360
+words weak	hybrid	hybrid-all	a gain above 5%	30	0.1540
+words weak	hybrid	hybrid-all	a gain above 5%	50	0.1580
+words strong	hybrid	hybrid-all	a gain above 5%	10	0.2270
+words strong	hybrid	hybrid-all	a gain above 5%	20	0.2330
+words strong	hybrid	hybrid-all	a gain above 5%	30	0.2770
+words strong	hybrid	hybrid-all	a gain above 5%	50	0.3300
+length weak	hybrid	hybrid-all	a gain above 5%	10	0.1460
+length weak	hybrid	hybrid-all	a gain above 5%	20	0.1490
+length weak	hybrid	hybrid-all	a gain above 5%	30	0.1620
+length weak	hybrid	hybrid-all	a gain above 5%	50	0.1770
+length strong	hybrid	hybrid-all	a gain above 5%	10	0.2110
+length strong	hybrid	hybrid-all	a gain above 5%	20	0.2530
+length strong	hybrid	hybrid-all	a gain above 5%	30	0.2910
+length strong	hybrid	hybrid-all	a gain above 5%	50	0.3530
+new weak	hybrid	hybrid-all	a gain above 5%	10	0.9040
+new weak	hybrid	hybrid-all	a gain above 5%	20	0.9910
+new weak	hybrid	hybrid-all	a gain above 5%	30	0.9980
+new weak	hybrid	hybrid-all	a gain above 5%	50	1.0000
+new strong	hybrid	hybrid-all	a gain above 5%	10	0.9960
+new strong	hybrid	hybrid-all	a gain above 5%	20	1.0000
+new strong	hybrid	hybrid-all	a gain above 5%	30	1.0000
+new strong	hybrid	hybrid-all	a gain above 5%	50	1.0000
+old weak	hybrid	hybrid-all	a gain above 5%	10	0.0010
+old weak	hybrid	hybrid-all	a gain above 5%	20	0.0000
+old weak	hybrid	hybrid-all	a gain above 5%	30	0.0000
+old weak	hybrid	hybrid-all	a gain above 5%	50	0.0000
+old strong	hybrid	hybrid-all	a gain above 5%	10	0.0000
+old strong	hybrid	hybrid-all	a gain above 5%	20	0.0000
+old strong	hybrid	hybrid-all	a gain above 5%	30	0.0000
+old strong	hybrid	hybrid-all	a gain above 5%	50	0.0000
+new slight	hybrid	hybrid-all	a gain above 5%	10	0.2490
+new slight	hybrid	hybrid-all	a gain above 5%	20	0.3270
+new slight	hybrid	hybrid-all	a gain above 5%	30	0.3660
+new slight	hybrid	hybrid-all	a gain above 5%	50	0.5000
+new mild	hybrid	hybrid-all	a gain above 5%	10	0.5220
+new mild	hybrid	hybrid-all	a gain above 5%	20	0.7090
+new mild	hybrid	hybrid-all	a gain above 5%	30	0.8250
+new mild	hybrid	hybrid-all	a gain above 5%	50	0.9330
+random	hybrid-all	title	a loss above 5%	10	0.1970
+random	hybrid-all	title	a loss above 5%	20	0.2560
+random	hybrid-all	title	a loss above 5%	30	0.2830
+random	hybrid-all	title	a loss above 5%	50	0.3310
+words weak	hybrid-all	title	a loss above 5%	10	0.1480
+words weak	hybrid-all	title	a loss above 5%	20	0.1510
+words weak	hybrid-all	title	a loss above 5%	30	0.1610
+words weak	hybrid-all	title	a loss above 5%	50	0.1510
+words strong	hybrid-all	title	a loss above 5%	10	0.1000
+words strong	hybrid-all	title	a loss above 5%	20	0.0730
+words strong	hybrid-all	title	a loss above 5%	30	0.0740
+words strong	hybrid-all	title	a loss above 5%	50	0.0560
+length weak	hybrid-all	title	a loss above 5%	10	0.1320
+length weak	hybrid-all	title	a loss above 5%	20	0.1160
+length weak	hybrid-all	title	a loss above 5%	30	0.1180
+length weak	hybrid-all	title	a loss above 5%	50	0.1360
+length strong	hybrid-all	title	a loss above 5%	10	0.0980
+length strong	hybrid-all	title	a loss above 5%	20	0.0920
+length strong	hybrid-all	title	a loss above 5%	30	0.0670
+length strong	hybrid-all	title	a loss above 5%	50	0.0660
+new weak	hybrid-all	title	a loss above 5%	10	0.9550
+new weak	hybrid-all	title	a loss above 5%	20	0.9980
+new weak	hybrid-all	title	a loss above 5%	30	1.0000
+new weak	hybrid-all	title	a loss above 5%	50	1.0000
+new strong	hybrid-all	title	a loss above 5%	10	0.9980
+new strong	hybrid-all	title	a loss above 5%	20	1.0000
+new strong	hybrid-all	title	a loss above 5%	30	1.0000
+new strong	hybrid-all	title	a loss above 5%	50	1.0000
+old weak	hybrid-all	title	a loss above 5%	10	0.0000
+old weak	hybrid-all	title	a loss above 5%	20	0.0000
+old weak	hybrid-all	title	a loss above 5%	30	0.0000
+old weak	hybrid-all	title	a loss above 5%	50	0.0000
+old strong	hybrid-all	title	a loss above 5%	10	0.0000
+old strong	hybrid-all	title	a loss above 5%	20	0.0000
+old strong	hybrid-all	title	a loss above 5%	30	0.0000
+old strong	hybrid-all	title	a loss above 5%	50	0.0000
+new slight	hybrid-all	title	a loss above 5%	10	0.4550
+new slight	hybrid-all	title	a loss above 5%	20	0.6520
+new slight	hybrid-all	title	a loss above 5%	30	0.7690
+new slight	hybrid-all	title	a loss above 5%	50	0.9040
+new mild	hybrid-all	title	a loss above 5%	10	0.7410
+new mild	hybrid-all	title	a loss above 5%	20	0.9040
+new mild	hybrid-all	title	a loss above 5%	30	0.9700
+new mild	hybrid-all	title	a loss above 5%	50	0.9990
+random	hybrid-all	titleclass	a loss above 5%	10	0.1680
+random	hybrid-all	titleclass	a loss above 5%	20	0.1640
+random	hybrid-all	titleclass	a loss above 5%	30	0.1870
+random	hybrid-all	titleclass	a loss above 5%	50	0.2390
+words weak	hybrid-all	titleclass	a loss above 5%	10	0.1260
+words weak	hybrid-all	titleclass	a loss above 5%	20	0.1190
+words weak	hybrid-all	titleclass	a loss above 5%	30	0.1560
+words weak	hybrid-all	titleclass	a loss above 5%	50	0.1630
+words strong	hybrid-all	titleclass	a loss above 5%	10	0.1310
+words strong	hybrid-all	titleclass	a loss above 5%	20	0.1150
+words strong	hybrid-all	titleclass	a loss above 5%	30	0.1120
+words strong	hybrid-all	titleclass	a loss above 5%	50	0.1100
+length weak	hybrid-all	titleclass	a loss above 5%	10	0.1130
+length weak	hybrid-all	titleclass	a loss above 5%	20	0.1040
+length weak	hybrid-all	titleclass	a loss above 5%	30	0.0920
+length weak	hybrid-all	titleclass	a loss above 5%	50	0.0790
+length strong	hybrid-all	titleclass	a loss above 5%	10	0.0890
+length strong	hybrid-all	titleclass	a loss above 5%	20	0.0550
+length strong	hybrid-all	titleclass	a loss above 5%	30	0.0540
+length strong	hybrid-all	titleclass	a loss above 5%	50	0.0380
+new weak	hybrid-all	titleclass	a loss above 5%	10	0.9560
+new weak	hybrid-all	titleclass	a loss above 5%	20	0.9990
+new weak	hybrid-all	titleclass	a loss above 5%	30	1.0000
+new weak	hybrid-all	titleclass	a loss above 5%	50	1.0000
+new strong	hybrid-all	titleclass	a loss above 5%	10	0.9990
+new strong	hybrid-all	titleclass	a loss above 5%	20	1.0000
+new strong	hybrid-all	titleclass	a loss above 5%	30	1.0000
+new strong	hybrid-all	titleclass	a loss above 5%	50	1.0000
+old weak	hybrid-all	titleclass	a loss above 5%	10	0.0010
+old weak	hybrid-all	titleclass	a loss above 5%	20	0.0000
+old weak	hybrid-all	titleclass	a loss above 5%	30	0.0000
+old weak	hybrid-all	titleclass	a loss above 5%	50	0.0000
+old strong	hybrid-all	titleclass	a loss above 5%	10	0.0000
+old strong	hybrid-all	titleclass	a loss above 5%	20	0.0000
+old strong	hybrid-all	titleclass	a loss above 5%	30	0.0000
+old strong	hybrid-all	titleclass	a loss above 5%	50	0.0000
+new slight	hybrid-all	titleclass	a loss above 5%	10	0.4740
+new slight	hybrid-all	titleclass	a loss above 5%	20	0.6250
+new slight	hybrid-all	titleclass	a loss above 5%	30	0.7470
+new slight	hybrid-all	titleclass	a loss above 5%	50	0.8780
+new mild	hybrid-all	titleclass	a loss above 5%	10	0.7210
+new mild	hybrid-all	titleclass	a loss above 5%	20	0.9030
+new mild	hybrid-all	titleclass	a loss above 5%	30	0.9660
+new mild	hybrid-all	titleclass	a loss above 5%	50	0.9980
+random	hybrid-all	alltext	a loss up to 5%	10	0.1380
+random	hybrid-all	alltext	a loss up to 5%	20	0.1310
+random	hybrid-all	alltext	a loss up to 5%	30	0.1170
+random	hybrid-all	alltext	a loss up to 5%	50	0.1040
+words weak	hybrid-all	alltext	a loss up to 5%	10	0.1970
+words weak	hybrid-all	alltext	a loss up to 5%	20	0.2100
+words weak	hybrid-all	alltext	a loss up to 5%	30	0.2550
+words weak	hybrid-all	alltext	a loss up to 5%	50	0.3110
+words strong	hybrid-all	alltext	a loss up to 5%	10	0.2160
+words strong	hybrid-all	alltext	a loss up to 5%	20	0.2830
+words strong	hybrid-all	alltext	a loss up to 5%	30	0.3580
+words strong	hybrid-all	alltext	a loss up to 5%	50	0.4510
+length weak	hybrid-all	alltext	a loss up to 5%	10	0.2260
+length weak	hybrid-all	alltext	a loss up to 5%	20	0.2560
+length weak	hybrid-all	alltext	a loss up to 5%	30	0.2890
+length weak	hybrid-all	alltext	a loss up to 5%	50	0.3550
+length strong	hybrid-all	alltext	a loss up to 5%	10	0.2410
+length strong	hybrid-all	alltext	a loss up to 5%	20	0.2940
+length strong	hybrid-all	alltext	a loss up to 5%	30	0.3350
+length strong	hybrid-all	alltext	a loss up to 5%	50	0.4410
+new weak	hybrid-all	alltext	a loss up to 5%	10	0.9490
+new weak	hybrid-all	alltext	a loss up to 5%	20	0.9970
+new weak	hybrid-all	alltext	a loss up to 5%	30	1.0000
+new weak	hybrid-all	alltext	a loss up to 5%	50	1.0000
+new strong	hybrid-all	alltext	a loss up to 5%	10	0.9980
+new strong	hybrid-all	alltext	a loss up to 5%	20	1.0000
+new strong	hybrid-all	alltext	a loss up to 5%	30	1.0000
+new strong	hybrid-all	alltext	a loss up to 5%	50	1.0000
+old weak	hybrid-all	alltext	a loss up to 5%	10	0.0000
+old weak	hybrid-all	alltext	a loss up to 5%	20	0.0000
+old weak	hybrid-all	alltext	a loss up to 5%	30	0.0000
+old weak	hybrid-all	alltext	a loss up to 5%	50	0.0000
+old strong	hybrid-all	alltext	a loss up to 5%	10	0.0000
+old strong	hybrid-all	alltext	a loss up to 5%	20	0.0000
+old strong	hybrid-all	alltext	a loss up to 5%	30	0.0000
+old strong	hybrid-all	alltext	a loss up to 5%	50	0.0000
+new slight	hybrid-all	alltext	a loss up to 5%	10	0.3800
+new slight	hybrid-all	alltext	a loss up to 5%	20	0.4730
+new slight	hybrid-all	alltext	a loss up to 5%	30	0.5950
+new slight	hybrid-all	alltext	a loss up to 5%	50	0.7460
+new mild	hybrid-all	alltext	a loss up to 5%	10	0.6740
+new mild	hybrid-all	alltext	a loss up to 5%	20	0.8580
+new mild	hybrid-all	alltext	a loss up to 5%	30	0.9430
+new mild	hybrid-all	alltext	a loss up to 5%	50	0.9930
+random	hybrid-all	dense	a loss above 5%	10	0.2380
+random	hybrid-all	dense	a loss above 5%	20	0.2970
+random	hybrid-all	dense	a loss above 5%	30	0.3430
+random	hybrid-all	dense	a loss above 5%	50	0.4290
+words weak	hybrid-all	dense	a loss above 5%	10	0.1070
+words weak	hybrid-all	dense	a loss above 5%	20	0.0900
+words weak	hybrid-all	dense	a loss above 5%	30	0.0820
+words weak	hybrid-all	dense	a loss above 5%	50	0.0710
+words strong	hybrid-all	dense	a loss above 5%	10	0.0510
+words strong	hybrid-all	dense	a loss above 5%	20	0.0280
+words strong	hybrid-all	dense	a loss above 5%	30	0.0130
+words strong	hybrid-all	dense	a loss above 5%	50	0.0050
+length weak	hybrid-all	dense	a loss above 5%	10	0.1480
+length weak	hybrid-all	dense	a loss above 5%	20	0.1330
+length weak	hybrid-all	dense	a loss above 5%	30	0.1540
+length weak	hybrid-all	dense	a loss above 5%	50	0.1700
+length strong	hybrid-all	dense	a loss above 5%	10	0.0860
+length strong	hybrid-all	dense	a loss above 5%	20	0.0820
+length strong	hybrid-all	dense	a loss above 5%	30	0.0790
+length strong	hybrid-all	dense	a loss above 5%	50	0.0660
+new weak	hybrid-all	dense	a loss above 5%	10	0.9650
+new weak	hybrid-all	dense	a loss above 5%	20	0.9990
+new weak	hybrid-all	dense	a loss above 5%	30	1.0000
+new weak	hybrid-all	dense	a loss above 5%	50	1.0000
+new strong	hybrid-all	dense	a loss above 5%	10	1.0000
+new strong	hybrid-all	dense	a loss above 5%	20	1.0000
+new strong	hybrid-all	dense	a loss above 5%	30	1.0000
+new strong	hybrid-all	dense	a loss above 5%	50	1.0000
+old weak	hybrid-all	dense	a loss above 5%	10	0.0000
+old weak	hybrid-all	dense	a loss above 5%	20	0.0000
+old weak	hybrid-all	dense	a loss above 5%	30	0.0000
+old weak	hybrid-all	dense	a loss above 5%	50	0.0000
+old strong	hybrid-all	dense	a loss above 5%	10	0.0000
+old strong	hybrid-all	dense	a loss above 5%	20	0.0000
+old strong	hybrid-all	dense	a loss above 5%	30	0.0000
+old strong	hybrid-all	dense	a loss above 5%	50	0.0000
+new slight	hybrid-all	dense	a loss above 5%	10	0.5380
+new slight	hybrid-all	dense	a loss above 5%	20	0.7030
+new slight	hybrid-all	dense	a loss above 5%	30	0.8080
+new slight	hybrid-all	dense	a loss above 5%	50	0.9210
+new mild	hybrid-all	dense	a loss above 5%	10	0.7740
+new mild	hybrid-all	dense	a loss above 5%	20	0.9500
+new mild	hybrid-all	dense	a loss above 5%	30	0.9880
+new mild	hybrid-all	dense	a loss above 5%	50	0.9990
+random	hybrid-all	hybrid	a loss above 5%	10	0.1740
+random	hybrid-all	hybrid	a loss above 5%	20	0.2070
+random	hybrid-all	hybrid	a loss above 5%	30	0.2170
+random	hybrid-all	hybrid	a loss above 5%	50	0.2770
+words weak	hybrid-all	hybrid	a loss above 5%	10	0.1070
+words weak	hybrid-all	hybrid	a loss above 5%	20	0.0930
+words weak	hybrid-all	hybrid	a loss above 5%	30	0.0800
+words weak	hybrid-all	hybrid	a loss above 5%	50	0.0580
+words strong	hybrid-all	hybrid	a loss above 5%	10	0.0610
+words strong	hybrid-all	hybrid	a loss above 5%	20	0.0450
+words strong	hybrid-all	hybrid	a loss above 5%	30	0.0290
+words strong	hybrid-all	hybrid	a loss above 5%	50	0.0240
+length weak	hybrid-all	hybrid	a loss above 5%	10	0.0870
+length weak	hybrid-all	hybrid	a loss above 5%	20	0.0720
+length weak	hybrid-all	hybrid	a loss above 5%	30	0.0620
+length weak	hybrid-all	hybrid	a loss above 5%	50	0.0570
+length strong	hybrid-all	hybrid	a loss above 5%	10	0.0650
+length strong	hybrid-all	hybrid	a loss above 5%	20	0.0400
+length strong	hybrid-all	hybrid	a loss above 5%	30	0.0310
+length strong	hybrid-all	hybrid	a loss above 5%	50	0.0190
+new weak	hybrid-all	hybrid	a loss above 5%	10	0.9560
+new weak	hybrid-all	hybrid	a loss above 5%	20	0.9980
+new weak	hybrid-all	hybrid	a loss above 5%	30	1.0000
+new weak	hybrid-all	hybrid	a loss above 5%	50	1.0000
+new strong	hybrid-all	hybrid	a loss above 5%	10	0.9990
+new strong	hybrid-all	hybrid	a loss above 5%	20	1.0000
+new strong	hybrid-all	hybrid	a loss above 5%	30	1.0000
+new strong	hybrid-all	hybrid	a loss above 5%	50	1.0000
+old weak	hybrid-all	hybrid	a loss above 5%	10	0.0000
+old weak	hybrid-all	hybrid	a loss above 5%	20	0.0000
+old weak	hybrid-all	hybrid	a loss above 5%	30	0.0000
+old weak	hybrid-all	hybrid	a loss above 5%	50	0.0000
+old strong	hybrid-all	hybrid	a loss above 5%	10	0.0000
+old strong	hybrid-all	hybrid	a loss above 5%	20	0.0000
+old strong	hybrid-all	hybrid	a loss above 5%	30	0.0000
+old strong	hybrid-all	hybrid	a loss above 5%	50	0.0000
+new slight	hybrid-all	hybrid	a loss above 5%	10	0.4480
+new slight	hybrid-all	hybrid	a loss above 5%	20	0.5830
+new slight	hybrid-all	hybrid	a loss above 5%	30	0.7100
+new slight	hybrid-all	hybrid	a loss above 5%	50	0.8540
+new mild	hybrid-all	hybrid	a loss above 5%	10	0.7280
+new mild	hybrid-all	hybrid	a loss above 5%	20	0.8980
+new mild	hybrid-all	hybrid	a loss above 5%	30	0.9640
+new mild	hybrid-all	hybrid	a loss above 5%	50	0.9980

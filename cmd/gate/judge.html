@@ -115,14 +115,20 @@ const isObject = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const isQrels = x => isObject(x) && Object.values(x).every(docs => isObject(docs) && Object.values(docs).every(g => Number.isInteger(g) && g >= 0));
 
 async function load(event) {
-  let saved;
+  let saved, text;
   try {
-    saved = JSON.parse(await event.target.files[0].text());
+    text = await event.target.files[0].text();
+    saved = JSON.parse(text);
   } catch {}
   if (!isQrels(saved)) return warn("This file is not one that the page saved.");
+  const given = Object.values(saved).flatMap(docs => Object.values(docs)), all = given.length;
+  // JSON.parse keeps the last of a name given twice, where the gate stops. Each text in qrels is a name.
+  if ((text.match(/"(\\.|[^"\\])*"/g) ?? []).length !== Object.keys(saved).length + all)
+    return warn("This file has a question twice, or a document twice for a question, and the last alone would count. The page took nothing from it. The gate names the place when you give it the file as -qrels.");
+  // What the gate says of such qrels, which it no longer sees once the page has added a 0 (D138).
+  const noZero = given.every(g => g > 0) && given.some(g => g > 1);
   merge(saved);
-  let all = 0, here = 0;
-  for (const docs of Object.values(saved)) all += Object.keys(docs).length;
+  let here = 0;
   cards.forEach((c, n) => {
     if (!Object.hasOwn(saved, c.q.id) || !Object.hasOwn(saved[c.q.id], c.d.id)) return;
     grades[n] = saved[c.q.id][c.d.id];
@@ -130,7 +136,7 @@ async function load(event) {
   });
   at = grades.indexOf(null) < 0 ? cards.length : grades.indexOf(null);
   show();
-  warn(`Took ${here} grades for this page from the file, and keeps ${all - here} more for the file that you save.` + (keep() ? "" : " This browser does not keep them, so load the file again when you open the page again."));
+  warn(`Took ${here} grades for this page from the file, and keeps ${all - here} more for the file that you save.` + (noZero ? " It has no grade of 0, so every document in it counts as relevant: right if it lists useful documents alone. If its lowest grade means useless, write 0 for it in the file and load it again." : "") + (keep() ? "" : " This browser does not keep them, so load the file again when you open the page again."));
 }
 
 merge(sheet.qrels);

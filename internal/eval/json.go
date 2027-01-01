@@ -15,7 +15,7 @@ import (
 
 // jsonForm is the JSON that the reader of each kind of file takes.
 var jsonForm = map[string]string{
-	"run":     `{"q1": {"d1": 0.9}}, with a score for each document of a query`,
+	"run":     `{"q1": {"d1": 0.9}}, with a score for each document of a query, or {"q1": [{"id": "d1", "text": "text of the document"}]}, the best first`,
 	"qrels":   `{"q1": {"d1": 1}}, with a grade for each document of a query`,
 	"queries": `{"q1": "text of the query"}`,
 }
@@ -128,13 +128,15 @@ func (a answer) failed(qid string) error {
 	return nil
 }
 
-// readJSONRun reads a run of jsonForm, or the answer to an _msearch, which holds
+// readJSONRun reads a run of jsonForm, whose lists give the scores 0, -1, -2 and call
+// passage with each document, its text and its place from 0, or the answer to an
+// _msearch, which holds
 // the queries that were sent, by their IDs and in that order, as the member
 // "queries". It calls sent with these. A query with no documents is in the run
 // without a hit. It calls each as ReadRunEach does, with the place in the file as
 // the rank, written 1.0: a rank that is no integer leaves the order of the lines
 // to the file.
-func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, score float64)) (Run, error) {
+func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, score float64), passage func(qid, doc, text string, place int)) (Run, error) {
 	run := Run{}
 	add := func(qid, doc, score string) error {
 		v, err := parseScore(score)
@@ -148,6 +150,31 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 	var text error // of the first score that is a text, as in the queries of an _msearch under another name
 	documents := func(dec *jsontext.Decoder, qid string) error {
 		run[qid] = []Hit{}
+		if dec.PeekKind() == '[' {
+			var passages []struct {
+				ID   *string `json:"id"`
+				Text string  `json:"text"`
+			}
+			err := json.UnmarshalDecode(dec, &passages)
+			listed := map[string]bool{}
+			for i, p := range passages {
+				switch {
+				case err != nil:
+				case p.ID == nil:
+					err = fmt.Errorf("document %d has no \"id\"", i+1)
+				case listed[*p.ID]:
+					err = fmt.Errorf("document %s listed twice", *p.ID)
+				default:
+					listed[*p.ID] = true
+					passage(qid, *p.ID, p.Text, i)
+					err = add(qid, *p.ID, strconv.Itoa(-i))
+				}
+			}
+			if err != nil {
+				return fmt.Errorf("query %s: %w; write the run file as %s", qid, err, jsonForm["run"])
+			}
+			return nil
+		}
 		return members(dec, "run", func(doc string) error {
 			t, err := dec.ReadToken()
 			if err != nil {

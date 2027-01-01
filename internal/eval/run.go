@@ -107,15 +107,16 @@ func parseScore(text string) (float64, error) {
 // a file in CSV or in JSON of another form, one that names the form. A file
 // that holds a JSON object, {"q1": {"d1": 0.9}}, reads as the run it gives.
 func ReadRun(r io.Reader) (Run, error) {
-	return ReadRunEach(r, func(Queries) {}, func(string, string, float64) {})
+	return ReadRunEach(r, func(Queries) {}, func(string, string, float64) {}, func(string, string, string, int) {})
 }
 
 // ReadRunEach is ReadRun that also calls each with the query ID, the rank
 // column and the score of every line it reads, in file order, so that the
 // ranks can be checked in the same pass, as from a pipe. For the answer of
 // Elasticsearch or OpenSearch to an _msearch it calls sent with the queries that
-// were saved with it.
-func ReadRunEach(r io.Reader, sent func(Queries), each func(qid, rank string, score float64)) (_ Run, err error) {
+// were saved with it, and for a JSON run with the texts of its documents passage with
+// each of them and its place in the query's list, from 0.
+func ReadRunEach(r io.Reader, sent func(Queries), each func(qid, rank string, score float64), passage func(qid, doc, text string, place int)) (_ Run, err error) {
 	// lines holds the line of each hit of run, to name the line of a document
 	// listed twice, which is found once the lines are read: a set of every
 	// query's documents would take more memory than the run.
@@ -126,7 +127,7 @@ func ReadRunEach(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 	head, _ := br.Peek(512) //nolint:errcheck // a short file gives what it holds, and the scan meets its error
 	head = bytes.Clone(head)
 	if jsonObject.Match(head) {
-		return readJSONRun(br, sent, each)
+		return readJSONRun(br, sent, each, passage)
 	}
 	defer func() {
 		if err != nil && len(run) == 0 {

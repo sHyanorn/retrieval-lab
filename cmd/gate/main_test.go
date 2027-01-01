@@ -2527,8 +2527,8 @@ func TestListToJudge(t *testing.T) {
 	qrels := eval.Qrels{"q1": {"a": 4, "b": 1}, "q2": {"a": 2, "low": -2}}
 	base, cand := eval.Run{"q1": hits("a b c d"), "q2": hits("a low y u")}, eval.Run{"q1": hits("z c a e"), "q2": hits("z x low v")}
 	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, map[string]string{"q2": "red shoes"}, 4)
-	want := []unseen{{"q1", "", "z", 0, 1}, {"q2", "red shoes", "z", 0, 1}, {"q1", "", "c", 3, 2}, {"q2", "red shoes", "x", 0, 2}, {"q2", "red shoes", "y", 3, 0},
-		{"q1", "", "d", 4, 0}, {"q1", "", "e", 0, 4}, {"q2", "red shoes", "u", 4, 0}, {"q2", "red shoes", "v", 0, 4}}
+	want := []unseen{{"q1", "", "z", "", 0, 1}, {"q2", "red shoes", "z", "", 0, 1}, {"q1", "", "c", "", 3, 2}, {"q2", "red shoes", "x", "", 0, 2}, {"q2", "red shoes", "y", "", 3, 0},
+		{"q1", "", "d", "", 4, 0}, {"q1", "", "e", "", 0, 4}, {"q2", "red shoes", "u", "", 4, 0}, {"q2", "red shoes", "v", "", 0, 4}}
 	if !reflect.DeepEqual(list, want) {
 		t.Errorf("toJudge = %v, want %v", list, want)
 	}

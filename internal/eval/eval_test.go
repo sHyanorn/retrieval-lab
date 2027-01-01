@@ -431,6 +431,18 @@ func TestReadersReadJSON(t *testing.T) {
 	if want := (Run{"q 1": {{"d 1", 1.5}, {"d2", -20}}, "q2": {}}); err != nil || !reflect.DeepEqual(run, want) {
 		t.Errorf("ReadRun = %v, %v, want %v", run, err, want)
 	}
+	// Lists of documents, the best first, with their texts or without.
+	var texts []string
+	run, err = ReadRunEach(strings.NewReader(`{"q1": [{"id": "b", "text": "B", "score": 1}, {"id": "a"}], "q2": [], "q3": {"d1": 1}, "queries": [{"id": "c", "text": "C"}]}`), func(Queries) {}, func(string, string, float64) {},
+		func(qid, doc, text string, place int) { texts = append(texts, fmt.Sprint(qid, doc, text, place)) })
+	if want := (Run{"q1": {{"b", 0}, {"a", -1}}, "q2": {}, "q3": {{"d1", 1}}, "queries": {{"c", 0}}}); err != nil || !reflect.DeepEqual(run, want) || !slices.Equal(texts, []string{"q1bB0", "q1a1", "queriescC0"}) {
+		t.Errorf("ReadRunEach = %v, %q, %v, want %v", run, texts, err, want)
+	}
+	for list, want := range map[string]string{`[{"id": "a"}, {"text": "A"}]`: `query q1: document 2 has no "id"; write the run file as {`, `[{"id": "a"}, {"id": "a"}]`: "query q1: document a listed twice; ", `[{"id": 7}]`: "query q1: ", `["a"]`: "query q1: "} {
+		if _, err := ReadRun(strings.NewReader(`{"q1": ` + list + `}`)); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", list, err, want)
+		}
+	}
 	// A query may have the ID under which an engine puts its error.
 	run, err = ReadRun(strings.NewReader(`{"q1": {"d1": 1}, "error": {"d1": 2, "reason": 1}}`))
 	if want := (Run{"q1": {{"d1", 1}}, "error": {{"d1", 2}, {"reason", 1}}}); err != nil || !reflect.DeepEqual(run, want) {

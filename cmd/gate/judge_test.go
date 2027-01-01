@@ -1,0 +1,223 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/sHyanorn/retrieval-lab/internal/eval"
+)
+
+// results writes a run as the lists of a JSON file: n queries q1, q2 and on, and for each
+// the documents that docs gives it, best first, with their text.
+func results(n int, docs func(q int) string) string {
+	run := map[string][]passage{}
+	for q := 1; q <= n; q++ {
+		id := fmt.Sprintf("q%d", q)
+		run[id] = []passage{}
+		for d := range strings.FieldsSeq(docs(q)) {
+			run[id] = append(run[id], passage{d, "text of " + d})
+		}
+	}
+	b, err := json.Marshal(run)
+	if err != nil {
+		panic(err) // strings always have a JSON form
+	}
+	return string(b)
+}
+
+// questions writes the texts of q1 to qn.
+func questions(n int) string {
+	texts := map[string]string{}
+	for q := 1; q <= n; q++ {
+		texts[fmt.Sprintf("q%d", q)] = fmt.Sprintf("question %d", q)
+	}
+	b, err := json.Marshal(texts)
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
+}
+
+// withPage runs the gate with -judge, and without -qrels where f has none, and returns its
+// exit status, its report, its summary and the sheet of the page.
+func withPage(t *testing.T, f map[string]string, extra ...string) (int, report, string, sheet) {
+	t.Helper()
+	page := filepath.Join(t.TempDir(), "judge.html")
+	args := append([]string{"-queries", f["queries"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-judge", page}, extra...)
+	if f["qrels"] != "" {
+		args = append(args, "-qrels", f["qrels"])
+	}
+	var stdout, stderr bytes.Buffer
+	code := gate(args, &stdout, &stderr)
+	var rep report
+	var s sheet
+	if code != 1 {
+		b, err := os.ReadFile(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data := regexp.MustCompile(`(?s)<script id="data" type="application/json">(.*?)</script>`).FindSubmatch(b)
+		if data == nil || json.Unmarshal(data[1], &s) != nil || json.Unmarshal(stdout.Bytes(), &rep) != nil {
+			t.Fatalf("no data in the page or no report\n%s", stderr.String())
+		}
+	}
+	return code, rep, strings.ReplaceAll(stderr.String(), page, "PAGE"), s
+}
+
+// pool is the documents of each query of a sheet.
+func (s sheet) pool() map[string][]string {
+	out := map[string][]string{}
+	for _, q := range s.Questions {
+		for _, d := range q.Documents {
+			out[q.ID] = append(out[q.ID], d.ID)
+		}
+		slices.Sort(out[q.ID])
+	}
+	return out
+}
+
+// From two lists of results and the questions to a verdict, and on to the next
+// candidate. The page of the first look holds the first 2 documents of both runs, each
+// once. Once 8 of 20 queries are judged, the gate asks for the 12 others, and for a new
+// candidate for its new documents alone.
+func TestFromResultsToAVerdict(t *testing.T) {
+	// The right answer stands first for the odd queries in one run and for the even in the other.
+	turned := func(odd int) func(q int) string {
+		return func(q int) string {
+			if q%2 == odd {
+				return fmt.Sprintf("good%d other%d deep%d", q, q, q)
+			}
+			return fmt.Sprintf("new%d good%d deep%d", q, q, q)
+		}
+	}
+	f := files(t, map[string]string{"queries": questions(20), "baseline": results(20, turned(1)), "candidate": results(20, turned(0))})
+	code, rep, summary, s := withPage(t, f, "-k", "2")
+	if want := "gate: cannot tell: nobody has judged a document yet; PAGE holds 60 documents of 20 queries to judge, in a browser\n"; code != 3 || summary != want || len(rep.ToJudge) != 60 || rep.Verdict != cannotTell {
+		t.Fatalf("first look: exit %d, %d to judge, %q, want %q", code, len(rep.ToJudge), summary, want)
+	}
+	if got, want := rep.ToJudge[0], (unseen{"q1", "question 1", "good1", "text of good1", 1, 2}); got != want {
+		t.Errorf("to_judge starts with %+v, want %+v", got, want)
+	}
+	pool := s.pool()
+	if want := []string{"good7", "new7", "other7"}; len(pool) != 20 || !slices.Equal(pool["q7"], want) || len(s.Qrels) != 0 {
+		t.Errorf("first look: %d queries, q7 %v, want %v", len(pool), pool["q7"], want)
+	}
+	// The grades that the page saves, of its first n queries.
+	grade := func(s sheet, n int) string {
+		for _, q := range s.Questions[:n] {
+			if s.Qrels[q.ID] == nil {
+				s.Qrels[q.ID] = map[string]int{}
+			}
+			for _, d := range q.Documents {
+				s.Qrels[q.ID][d.ID] = map[bool]int{true: 1}[strings.HasPrefix(d.ID, "good")]
+			}
+		}
+		b, err := json.Marshal(s.Qrels)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return files(t, map[string]string{"qrels.json": string(b)})["qrels.json"]
+	}
+	f["qrels"] = grade(s, 8)
+	code, rep, summary, s = withPage(t, f, "-k", "2", "-max-loss", "0.3")
+	if want := "; PAGE holds 36 documents of 12 queries to judge, in a browser\n"; code != 3 || rep.Queries != 8 || len(rep.ToJudge) != 0 || !strings.HasSuffix(summary, want) {
+		t.Fatalf("8 judged: exit %d, %d queries, want %q in\n%s", code, rep.Queries, want, summary)
+	}
+	f["qrels"] = grade(s, 12)
+	code, rep, summary, s = withPage(t, f, "-k", "2", "-max-loss", "0.3")
+	if code != 0 || rep.Queries != 20 || len(s.Questions) != 0 || strings.Contains(summary, "PAGE") {
+		t.Errorf("all judged: exit %d, %d queries, %d on the page\n%s", code, rep.Queries, len(s.Questions), summary)
+	}
+	f["candidate"] = files(t, map[string]string{"c": results(20, func(q int) string { return fmt.Sprintf("next%d good%d", q, q) })})["c"]
+	code, _, summary, s = withPage(t, f, "-k", "2")
+	if code != 3 || len(s.pool()) != 20 || !slices.Equal(s.pool()["q3"], []string{"next3"}) || s.Qrels["q3"]["good3"] != 1 {
+		t.Errorf("a new candidate: exit %d, %v\n%s", code, s.pool(), summary)
+	}
+}
+
+// Nothing on the page tells the runs apart: with the two in each other's place it is the
+// same, byte for byte, and its order is neither that of the places nor that of the IDs.
+func TestPageDoesNotTellTheRunsApart(t *testing.T) {
+	first := files(t, map[string]string{"queries": questions(12), "baseline": results(12, func(int) string { return "a b c d" }), "candidate": results(12, func(int) string { return "e f b g" })})
+	_, _, _, s := withPage(t, first)
+	_, _, _, other := withPage(t, map[string]string{"queries": first["queries"], "baseline": first["candidate"], "candidate": first["baseline"]})
+	if !reflect.DeepEqual(s, other) {
+		t.Errorf("the page with the runs in each other's place differs")
+	}
+	var qids []string
+	starts := map[string]bool{}
+	for _, q := range s.Questions {
+		qids = append(qids, q.ID)
+		starts[q.Documents[0].ID] = true
+	}
+	if slices.IsSorted(qids) || len(starts) < 4 {
+		t.Errorf("queries %v, first documents %v", qids, starts)
+	}
+	// Another document, or another text, is another page, whose grades a browser keeps apart.
+	changed := files(t, map[string]string{"c": strings.Replace(results(12, func(int) string { return "e f b g" }), "text of e", "another", 1)})
+	if _, _, _, c := withPage(t, map[string]string{"queries": first["queries"], "baseline": first["baseline"], "candidate": changed["c"]}); c.Name == s.Name {
+		t.Error("another text has the same name")
+	}
+}
+
+// No more than the first 300 of to_judge go on the page, as the last line asks.
+func TestPageHoldsTheFirstDocumentsToJudge(t *testing.T) {
+	many := func(q int) string { return strings.Repeat(" ", q%2) + fmt.Sprintf("n1 n2 n3 n4 n5 n6 n7 n8 good%d", q) }
+	f := files(t, map[string]string{"queries": questions(40), "baseline": results(40, func(q int) string { return fmt.Sprintf("good%d", q) }), "candidate": results(40, many)})
+	f["qrels"] = files(t, map[string]string{"q": strings.ReplaceAll(relevantAlone(40), " r", " good")})["q"]
+	code, rep, summary, s := withPage(t, f)
+	if code != 3 || len(rep.ToJudge) != 320 || !strings.HasSuffix(summary, "judge the first 300 and gate again; PAGE holds 300 documents of 40 queries to judge, in a browser\n") {
+		t.Errorf("exit %d, %d to judge\n%s", code, len(rep.ToJudge), summary)
+	}
+	if len(s.pool()["q1"])+len(s.pool()["q40"]) != 15 { // place 8 of q40, q5 and on by ID is past the first 300
+		t.Errorf("q1 %v, q40 %v", s.pool()["q1"], s.pool()["q40"])
+	}
+}
+
+// What the first look cannot do without, and the two forms of a search that found nothing.
+func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
+	two, one := results(2, func(int) string { return "a" }), results(1, func(int) string { return "b" })
+	for name, c := range map[string]struct{ queries, candidate, want string }{
+		"no texts":      {"", two, "-judge shows each question beside its documents, so give the texts with -queries, "},
+		"a query lacks": {questions(2), one, "CAND lacks 1 of the 2 queries: q2 \"question 2\"; run the search on them; only for a query that it was run on and found nothing for, write \"q2\": [], or the line \"q2 Q0 none 1 0 none\"\n"},
+		"distances":     {questions(1), "q1 Q0 a 1 0.1 t\nq1 Q0 b 2 0.2 t\n", "CAND: the score rises with the rank "},
+		"found nothing": {questions(2), "q1 Q0 none 1 0 none\nq2 Q0 b 1 1 t\n", "holds 3 documents of 2 queries"},
+		"an empty list": {questions(2), `{"q1": [], "q2": [{"id": "b"}]}`, "holds 3 documents of 2 queries"},
+		"two texts":     {questions(2), strings.Replace(two, "text of a", "cut anew", 1), "gate: documents with another text in another run: 1, a; a grade counts for the ID, whatever the text, so give a passage that was cut anew an ID of its own\ngate: cannot tell: "},
+	} {
+		f := files(t, map[string]string{"baseline": two, "candidate": c.candidate, "queries": c.queries})
+		if c.queries == "" {
+			f["queries"] = ""
+		}
+		if _, _, summary, _ := withPage(t, f); !strings.Contains(strings.ReplaceAll(summary, f["candidate"], "CAND"), c.want) {
+			t.Errorf("%s: want %q in\n%s", name, c.want, summary)
+		}
+	}
+}
+
+// A text that holds a script's end, HTML and the page's own placeholder stays data: the
+// page has the same tags as one of harmless texts.
+func TestTextsOnThePageAreData(t *testing.T) {
+	tags := func(text string) int {
+		path := filepath.Join(t.TempDir(), "judge.html")
+		if err := newSheet([]unseen{{QID: "q1", Query: text, Document: text, Text: text}}, eval.Qrels{"q0": {text: 1}}).write(path); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return bytes.Count(b, []byte("<"))
+	}
+	if got, want := tags("</script><!--<script>alert(1)</script><img src=x onerror=alert(1)> DATA"), tags("x"); got != want {
+		t.Errorf("%d tags, want %d", got, want)
+	}
+}

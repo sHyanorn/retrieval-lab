@@ -126,9 +126,15 @@ func TestFromResultsToAVerdict(t *testing.T) {
 		}
 		return files(t, map[string]string{"qrels.json": string(b)})["qrels.json"]
 	}
+	// Whatever the last line asks for, each document on the page has its text.
+	texts := func(s sheet) bool {
+		return !slices.ContainsFunc(s.Questions, func(q question) bool {
+			return slices.ContainsFunc(q.Documents, func(d passage) bool { return d.Text != "text of "+d.ID })
+		})
+	}
 	f["qrels"] = grade(s, 8)
 	code, rep, summary, s = withPage(t, f, "-k", "2", "-max-loss", "0.3")
-	if want := "; PAGE holds 36 documents of 12 queries to judge, in a browser\n"; code != 3 || rep.Queries != 8 || len(rep.ToJudge) != 0 || !strings.HasSuffix(summary, want) {
+	if want := "; PAGE holds 36 documents of 12 queries to judge, in a browser\n"; code != 3 || !texts(s) || rep.Queries != 8 || len(rep.ToJudge) != 0 || !strings.HasSuffix(summary, want) {
 		t.Fatalf("8 judged: exit %d, %d queries, want %q in\n%s", code, rep.Queries, want, summary)
 	}
 	f["qrels"] = grade(s, 12)
@@ -136,9 +142,9 @@ func TestFromResultsToAVerdict(t *testing.T) {
 	if code != 0 || rep.Queries != 20 || len(s.Questions) != 0 || strings.Contains(summary, "PAGE") {
 		t.Errorf("all judged: exit %d, %d queries, %d on the page\n%s", code, rep.Queries, len(s.Questions), summary)
 	}
-	f["candidate"] = files(t, map[string]string{"c": results(20, func(q int) string { return fmt.Sprintf("next%d good%d", q, q) })})["c"]
+	f["candidate"] = files(t, map[string]string{"c": strings.Replace(results(20, func(q int) string { return fmt.Sprintf("next%d good%d", q, q) }), "text of good3", "cut anew", 1)})["c"]
 	code, _, summary, s = withPage(t, f, "-k", "2")
-	if code != 3 || len(s.pool()) != 20 || !slices.Equal(s.pool()["q3"], []string{"next3"}) || s.Qrels["q3"]["good3"] != 1 {
+	if code != 3 || !texts(s) || !strings.Contains(summary, "gate: documents with another text in another run: 1, good3; ") || len(s.pool()) != 20 || !slices.Equal(s.pool()["q3"], []string{"next3"}) || s.Qrels["q3"]["good3"] != 1 {
 		t.Errorf("a new candidate: exit %d, %v\n%s", code, s.pool(), summary)
 	}
 }
@@ -229,6 +235,10 @@ func TestFirstLookNeedsTheTwoRunsOfEachQuestion(t *testing.T) {
 			t.Errorf("%s: want %q in\n%s", name, c.want, summary)
 		}
 	}
+	none := files(t, map[string]string{"queries": questions(2), "run": results(2, func(int) string { return "" })})
+	if code, _, summary, _ := withPage(t, map[string]string{"queries": none["queries"], "baseline": none["run"], "candidate": none["run"]}); code != 1 || !strings.Contains(summary, " holds a document for any query\n") {
+		t.Errorf("two runs that found nothing: exit %d\n%s", code, summary)
+	}
 }
 
 // Flags that need judgements say that they count for nothing yet, and the page is there.
@@ -261,6 +271,9 @@ func TestPageSaysThatTheQrelsHaveHigherGrades(t *testing.T) {
 		_, _, summary, s := withPage(t, g, c.extra...)
 		if says := strings.Contains(s.Note, "the highest in your qrels is 3, "); says != c.says || (s.Note != "") != c.says || c.says != strings.Contains(summary, "gate: "+s.Note+"\n") {
 			t.Errorf("%+v: the page says %q\n%s", c, s.Note, summary)
+		}
+		if _, _, summary := gateRun(t, g, c.extra...); strings.Contains(summary, "this page") {
+			t.Errorf("%+v: a line on the page where none is written\n%s", c, summary)
 		}
 		if (len(s.Questions) == 0) != (c.candidate == "same") {
 			t.Errorf("%+v: %d queries on the page", c, len(s.Questions))

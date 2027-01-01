@@ -60,14 +60,14 @@ Replace the three files with your own. They are text in the TREC format, or JSON
 | `qrels.txt`, the judged answers | `q1 0 doc7 1` | query, 0, document, grade |
 | `serving.run`, `candidate.run`, the results | `q1 Q0 doc7 1 12.3 x` | query, Q0, document, rank, score (higher is better), any name |
 
-The gate also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-json-or-csv-file), and a short script there converts CSV. For CI, copy the [workflow](docs/GATE.md#in-ci). The gate's exit status is its verdict:
+It also reads the [answers of Elasticsearch](docs/OWN-DATA.md#convert-a-json-or-csv-file), and a script there converts CSV. Without judged answers, [make them in a browser](docs/OWN-DATA.md#start-without-judgements) from the two results. In [CI](docs/GATE.md#in-ci), `uses: sHyanorn/retrieval-lab@gate-v0.8.0` runs the gate. Its exit status is its verdict:
 
 | Exit status | Verdict | What it means |
 |---|---|---|
 | 0 | pass | No rule below fails the candidate, and the queries show that the average loses at most 5% of the serving run's |
 | 2 | fail | One of the rules below fails it |
-| 3 | cannot tell | It may lose more than 5%. Judge the documents that nobody has judged, or more queries: the line says which, and how many |
-| 1 | | An error, whose cause is printed |
+| 3 | cannot tell | It may lose more than 5%. Judge more documents or queries: the line says which, and how many |
+| 1 | | An error |
 
 **Judge 100 queries or more.** With 25, `cannot tell` is the [most common verdict](docs/GATE.md#how-often-each-verdict-comes). Say what loss you accept with `-max-loss`, such as `-max-loss 3%` or `-max-loss 0.02`.
 

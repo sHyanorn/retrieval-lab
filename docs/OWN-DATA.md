@@ -12,6 +12,123 @@ gate -qrels qrels.txt -baseline serving.run -candidate candidate.run -out report
 
 The gate prints its verdict, pass, fail or cannot tell, with the reason, and writes the details to `report.json`. [GATE.md](GATE.md) has its [rules](GATE.md#rules), its [errors](GATE.md#exit-status-and-errors) with what to do about each, and how to read [the summary](GATE.md#the-summary).
 
+## Start without judgements
+
+You need a list of questions and what the old and the new search find for each, with the text of the documents. Save the questions as `questions.json`, in the words of those who ask:
+
+```json
+{"q1": "How long may I return a bag?", "q2": "Who pays for sending it back?"}
+```
+
+Ask both searches every question, and save the first 10 documents, the best first, as `serving.json` and `candidate.json`. `"q2": []` says that nothing was found:
+
+```json
+{"q1": [{"id": "returns-2", "text": "You can return a bag within 30 days of delivery."}, {"id": "bags-7", "text": "Our bags are made of wool."}],
+ "q2": []}
+```
+
+This writes a page that shows each document beside its question:
+
+```bash
+gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html
+```
+
+Open `judge.html` in a browser. Press 1 if the document answers the question, 0 if it does not, and save `qrels.json`. [GATE.md](GATE.md#judge-in-a-browser) says how to stop and go on. Then the same command gives the verdict:
+
+```bash
+gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html -qrels qrels.json
+```
+
+Where it cannot tell, the page now holds what is left to judge. Open it again, and save over the old `qrels.json`. A later candidate needs the judgements of its new documents alone.
+
+**How long it takes.** Of product searches on [WANDS](GATE.md#how-often-each-verdict-comes), one person judges this many documents for a pair of searches. The hours are for 15 seconds a document, a limit under which people [judged about as well](https://doi.org/10.1145/3331184.3331270) as with 60. These are the candidates that get the right verdict, and the bad ones that pass ([D127](DECISIONS.md)):
+
+| Questions | Depth | Documents | Hours | More than 5% better, pass | More than 5% worse, fail | More than 5% worse, pass |
+|---|---|---|---|---|---|---|
+| 50 | `-k 5` | 405 | 1.7 | 46% | 29% | 0.8% |
+| 50 | 10 | 796 | 3.3 | 57% | 36% | 0.7% |
+| 100 | `-k 5` | 810 | 3.4 | 69% | 47% | 0.6% |
+| 100 | 10 | 1,591 | 6.6 | 80% | 57% | 0.4% |
+| 200 | `-k 5` | 1,620 | 6.7 | 87% | 67% | 0.6% |
+| 200 | 10 | 3,182 | 13 | 95% | 79% | 0.2% |
+
+- **Take more questions before more depth.** 100 questions at `-k 5` are as much work as 50 at 10, and settle more. Give `-k 5` in both commands. What changes at the places 6 to 10 then counts for nothing.
+- **50 questions show a large change.** They seldom let a bad candidate pass, and where the change is small they mostly cannot tell.
+- **Add questions when the gate asks for them.** Put them into the three files and run the command again. The page then holds them alone.
+
+**Clicks do not take the place of judgements.** People click what stands at the top more often, also where it is not better, as [a study that followed their eyes](https://doi.org/10.1145/1076034.1076063) found. So clicks speak for the search that they come from, and a document that only the new search finds has none. Use them to choose which questions to judge. As qrels they would fail a better search.
+
+## Let a language model judge
+
+**Do not let a release through on a model's judgements alone.** A model that leans a little to what the new search finds lets bad candidates pass, and the gate cannot see it. In the count below the made-up judge finds 80% of the right documents and takes 5% of the wrong ones for right, with 100 questions on WANDS ([D127](DECISIONS.md)):
+
+| The judge | More than 5% worse, pass | More than 5% better, pass |
+|---|---|---|
+| a person | 0.4% | 80% |
+| errs at random | 0.8% | 60% |
+| finds 85% of the right documents that only the new search has, and 75% of those that only the old one has | 18% | 94% |
+| finds 89% and 70% of them | 59% | 100% |
+| finds 61% and 94% of them | 0.0% | 0% |
+
+Judges that lean to longer documents, or to those with more of the question's words, did no such harm there. They can where the worse search is the one that brings them.
+
+**To try one,** write the report of the first look, without `-qrels`:
+
+```bash
+gate -queries questions.json -baseline serving.json -candidate candidate.json -judge judge.html -out report.json
+```
+
+Judge the first 50 questions of `judge.html` yourself and save the file as `person.json`. Save this Python as `model.py`, and write the call of your model into `ask`. It asks for each document of the report, one at a time and without saying where it is from, stops at an answer other than 0 or 1, and goes on where it stopped. Your own grades stand before the model's:
+
+```python
+import json
+import os
+import statistics
+import sys
+
+
+def ask(question, text):
+    """Ask your model whether the text answers the question, and return "1" or "0"."""
+    sys.exit("write the call of your model into ask")
+
+
+def read(name):
+    if not os.path.exists(name):
+        return {}
+    with open(name, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write(name, content):
+    with open(name, "w", encoding="utf-8") as f:
+        json.dump(content, f, ensure_ascii=False)
+
+
+found, model, person = read("report.json")["to_judge"], read("model.json"), read("person.json")
+for d in found:
+    grades = model.setdefault(d["qid"], {})
+    if d["document"] not in grades:
+        answer = ask(d["query"], d["text"])
+        if answer not in ("0", "1"):
+            sys.exit(f"{d['qid']}, {d['document']}: the model says {answer!r}, and not 0 or 1")
+        grades[d["document"]] = int(answer)
+        write("model.json", model)
+lean = {q: 0 for q in person if q in model}
+for side, other, sign in (("candidate", "baseline", 1), ("baseline", "candidate", -1)):
+    alone = [(d["qid"], d["document"]) for d in found if d["qid"] in lean and not d[other]]
+    print(f"{len(alone)} documents that the {side} alone found: the model calls {sum(model[q][d] for q, d in alone)} right, you {sum(person[q][d] > 0 for q, d in alone)}")
+    for q, d in alone:
+        lean[q] += sign * (model[q][d] - (person[q][d] > 0))
+if len(lean) < 10:
+    sys.exit(f"judge 50 of the questions yourself first; person.json has {len(lean)}")
+if statistics.mean(lean.values()) > 1.3 * statistics.stdev(lean.values()) / len(lean) ** 0.5:
+    sys.exit("the model leans to what the candidate finds: do not use it")
+write("qrels.json", {q: model[q] | person.get(q, {}) for q in model})
+print("qrels.json is written; a lean too small to see here can still let a bad candidate pass")
+```
+
+**How many questions to judge yourself.** We tried 10, 20, 30 and 50, and none met the line that we had set: to refuse 9 of 10 models that let bad candidates pass, and no more than 1 in 10 of the others. With 50 this check refuses the judge of 89% and 70% in all tries and that of 85% and 75% in 87%. It also refuses 13% to 20% of those that would do. So a refusal is worth more than a pass of the check.
+
 ## Judge a list of questions with answers
 
 For RAG you need questions, and for each the words of your documents that answer it. Write them as `questions.json`, the quotes as the document has them. Where the answer stands in several places, give a quote of each, since a passage that holds none of them counts as wrong:

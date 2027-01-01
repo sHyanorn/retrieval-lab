@@ -39,7 +39,10 @@ runs:
         # GATE_RELEASES is for the tests of this action alone, before the version is out.
         from=${GATE_RELEASES:-https://github.com/sHyanorn/retrieval-lab/releases/download}/$version
         for f in "$file" SHA256SUMS; do curl -fsSL --retry 3 -o "$f" "$from/$f"; done
-        grep " [ *]$file\$" SHA256SUMS | shasum -a 256 -c -
+        # Windows has sha256sum alone, and older versions of macOS shasum alone.
+        check=sha256sum
+        command -v sha256sum > /dev/null || check="shasum -a 256"
+        grep " [ *]$file\$" SHA256SUMS | $check -c -
         case "$file" in *.exe) mv "$file" gate.exe ;; *) mv "$file" gate; chmod +x gate ;; esac
         echo "$RUNNER_TEMP/$version" >> "$GITHUB_PATH"
     - name: Gate

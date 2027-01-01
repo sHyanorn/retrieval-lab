@@ -166,6 +166,21 @@ def test_binary_that_is_not_the_release_s(tmp_path, release, env, says):
     assert status == 1 and says in log and summary == "" and kept is None
 
 
+@pytest.mark.parametrize("loss, status", [("1", 0), ("0", 3)])
+def test_hints(tmp_path, release, loss, status):
+    """Each hint of the summary is a warning on the pull request, also where the job is green, and the summary's one reason no hint."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "qrels").write_text("".join(f"q{q} 0 good 5\nq{q} 0 bad 1\n" for q in range(1, 21)))
+    for name, first in (("baseline", 0), ("candidate", 2)):
+        (repo / name).write_text("".join(f"q{q} Q0 {'bad' if q <= first else 'good'} 1 9 t\nq{q} Q0 {'good' if q <= first else 'bad'} 2 8 t\n" for q in range(1, 21)))
+    got, log, _, _ = run_action(tmp_path, release, {"flags": f"-max-loss {loss}"} | {n: n for n in ("qrels", "baseline", "candidate")})
+    hints = ["gate hint: qrels has no grade of 0 or below, "] + ["gate hint: -max-loss 1 accepts a loss of 1.0000 "] * (loss == "1")
+    lines = annotations(log, "warning")
+    assert got == status and len(lines) == len(hints) and all(x.startswith(h) for x, h in zip(lines, hints)), log
+    assert "gate hint: " not in "".join(annotations(log, "error"))
+
+
 @pytest.mark.parametrize("lost, unserved, status, verdict", [(0, 0, 0, "gate: pass: "), (30, 0, 2, "gate: fail: "), (0, 1, 0, "gate: pass: ")], ids=["passes", "fails", "production found nothing for one"])
 def test_a_list_of_questions(tmp_path, release, lost, unserved, status, verdict):
     """The call of docs/OWN-DATA.md, on 100 questions of which the candidate loses the first lost and production has none for the first unserved."""
@@ -182,6 +197,6 @@ def test_a_list_of_questions(tmp_path, release, lost, unserved, status, verdict)
     assert got == status and "    " + verdict in summary and "Recall@5" in summary
     errors = annotations(log, "error")
     assert bool(errors) == (status != 0) and all(x.startswith(verdict) for x in errors)
-    assert annotations(log, "warning") == (['gate: 1 queries missing from the baseline run, scored 0: q1 "?"'] if unserved else [])
+    assert annotations(log, "warning") == (['gate: 1 queries without a result in the baseline run, scored 0: q1 "?"'] if unserved else [])
     # The run keeps the file that becomes serving.json with the release.
     assert json.loads(kept["report.json"])["metric"] == "recall@5" and json.loads(kept["candidate.json"]) == found(lost)

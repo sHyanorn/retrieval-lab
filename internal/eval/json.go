@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -133,9 +134,11 @@ func (a answer) failed(qid string) error {
 // _msearch, which holds
 // the queries that were sent, by their IDs and in that order, as the member
 // "queries". It calls sent with these. A query with no documents is in the run
-// without a hit. It calls each as ReadRunEach does, with the place in the file as
-// the rank, written 1.0: a rank that is no integer leaves the order of the lines
-// to the file.
+// without a hit. The hits of an engine are what the user saw: where one has a higher
+// score than one before it, as with sort, each of the file gets minus its place as its
+// score (D135). It calls each as ReadRunEach does, once the file is read, with the place
+// in the file as the rank, written 1. as no tool writes a rank: it is no integer, which
+// leaves the order of the lines to the file, and the names of an object have no order.
 func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, score float64), passage func(qid, doc, text string, place int)) (Run, error) {
 	run := Run{}
 	add := func(qid, doc, score string) error {
@@ -144,8 +147,15 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 			return fmt.Errorf("query %s, document %s: %w", qid, doc, err)
 		}
 		run[qid] = append(run[qid], Hit{DocID: doc, Score: v})
-		each(qid, fmt.Sprintf("%d.0", len(run[qid])), v)
 		return nil
+	}
+	finish := func() (Run, error) {
+		for qid, hits := range run {
+			for i, h := range hits {
+				each(qid, fmt.Sprintf("%d.", i+1), h.Score)
+			}
+		}
+		return run, nil
 	}
 	var text error // of the first score that is a text, as in the queries of an _msearch under another name
 	documents := func(dec *jsontext.Decoder, qid string) error {
@@ -219,7 +229,10 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 				return nil, cmp.Or(text, err)
 			}
 		}
-		return run, text
+		if text != nil {
+			return nil, text
+		}
+		return finish()
 	}
 	if asked == nil {
 		return nil, errors.New("the run file is the answer to an _msearch, which names no query; record it again with a script that saves the queries that it sends, in their order, {\"queries\": {\"q1\": \"text of the query\"}, \"responses\": [...]}, in Python json.dump({\"queries\": queries, **answer}, f); do not add them to this answer, since the list may have changed after it")
@@ -231,7 +244,6 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 	if len(answers) != len(queries.IDs) {
 		return nil, fmt.Errorf("the run file answers %d searches and holds %d queries; save the queries that were sent with it, in their order", len(answers), len(queries.IDs))
 	}
-	sent(queries)
 	for i, a := range answers {
 		qid := queries.IDs[i]
 		if err := a.failed(qid); err != nil {
@@ -248,12 +260,26 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 				return nil, fmt.Errorf("document %s listed twice for query %s", id, qid)
 			}
 			listed[id] = true
+			if h.Score.Kind() == 'n' {
+				return nil, fmt.Errorf("query %s, document %s: the score is null, as with sort by a field alone; add \"track_scores\": true to each search and send them again", qid, id)
+			}
 			if err := add(qid, id, string(h.Score)); err != nil {
 				return nil, err
 			}
 		}
+		if !slices.IsSortedFunc(run[qid], func(a, b Hit) int { return cmp.Compare(b.Score, a.Score) }) {
+			queries.ByHits++
+		}
 	}
-	return run, nil
+	if queries.ByHits > 0 {
+		for _, hits := range run {
+			for i := range hits {
+				hits[i].Score = float64(-i)
+			}
+		}
+	}
+	sent(queries)
+	return finish()
 }
 
 // readJSONQrels reads qrels of jsonForm. A query with no documents is left out,
@@ -283,10 +309,13 @@ func readJSONQrels(r io.Reader) (Qrels, error) {
 	return q, nil
 }
 
-// Queries holds the text of queries by ID, and the IDs in the file's order.
+// Queries holds the text of queries by ID, and the IDs in the file's order. ByHits
+// is the number of queries of an _msearch with a hit that has a higher score than one
+// before it: with one such query the run has the order of the hits.
 type Queries struct {
-	IDs  []string
-	Text map[string]string
+	IDs    []string
+	Text   map[string]string
+	ByHits int
 }
 
 // ReadQueries reads the queries of a JSON object, the text of each by its ID.

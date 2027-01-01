@@ -436,7 +436,7 @@ func TestRecallUnjudged(t *testing.T) {
 							if unjudged/float64(n) > mostUnjudged {
 								continue
 							}
-							supposed := supposing(gains, base, toJudge(qids, gains, base, cand, nil, k), k)
+							supposed := supposing(gains, base, toJudge(qids, gains, base, cand, []eval.Run{base, cand}, nil, k), k)
 							for i, id := range qids {
 								if len(cand[id]) > 0 {
 									pairs[i].Baseline, pairs[i].Candidate = opt.score(supposed[id], base[id]), opt.score(supposed[id], cand[id])

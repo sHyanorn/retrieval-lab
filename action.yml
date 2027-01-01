@@ -76,6 +76,7 @@ runs:
         status=0
         "${call[@]}" -out report.json $FLAGS 2> summary.txt || status=$?
         echo "status=$status" >> "$GITHUB_OUTPUT"
+        { grep '^gate hint: ' summary.txt || true; } | sed 's/^/::warning::/'
         if [ "$status" -ne 0 ]; then
           # The first reason of a failure names the three queries that lost the most, which have a line each.
           most=$(sed -n 's/^gate: \(.*\): relevant documents that fell: .*/\1/p' summary.txt | awk 'NR <= 3 { printf "%s%s", (NR == 1 ? "" : ", "), $0 }')
@@ -86,7 +87,7 @@ runs:
             more=
           done
         else
-          warn='missing from the (baseline|candidate) run|the candidate found nothing for|the document IDs changed|another text in another run'
+          warn='missing from the (baseline|candidate) run|without a result in the baseline run|the candidate found nothing for|the document IDs changed|another text in another run'
           { grep -E "$warn" summary.txt || true; } | sed 's/^/::warning::/'
         fi
         # The summary holds the queries' texts, in which GitHub would find commands.

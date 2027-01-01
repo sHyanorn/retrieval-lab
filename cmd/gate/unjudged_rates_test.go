@@ -1173,3 +1173,322 @@ func TestStatedOneSidedRates(t *testing.T) {
 
 // perDraw is the mean number of documents on the list of a draw that the rule turns.
 func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s["turned"]) }
+
+// TestOneSidedDepths measures the lines c and d that D139 registers, on the runs of
+// TestOneSidedRates, and writes results/gate-verdicts/onesided-depths-SET.tsv. A line has
+// the measure, an ordered pair of two systems with the serving run's mean and the change
+// by the full qrels, the judgements that are known, those of the first documents of the
+// candidate or of both runs, or the qrels as they are, and the queries of a draw. Then
+// come the draws, those that pass without the rule of D136, with the rule at the depths k
+// and 10, as the gate has it, and with the rule at the depths 3 and 5 too. The code of
+// 9d24745 counted the lines a and b in onesided20-SET.tsv, and that of b42d491 the lines
+// c, d and e without the queries that found nothing, in onesided-answered-SET.tsv and
+// onesided-answered10-SET.tsv:
+//
+//	RL_ONE_SIDED_DEPTHS=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedDepths -v ./cmd/gate
+func TestOneSidedDepths(t *testing.T) {
+	dir := os.Getenv("RL_ONE_SIDED_DEPTHS")
+	if dir == "" {
+		t.Skip("set RL_ONE_SIDED_DEPTHS to a directory of runs to measure the lines of D139")
+	}
+	c := readCollection(t, dir)
+	var opts []options
+	for _, k := range []int{10, 20} {
+		ndcg, recall := defaults(), defaults()
+		ndcg.k = k
+		if err := recall.setMetric(fmt.Sprintf("recall@%d", k)); err != nil {
+			t.Fatal(err)
+		}
+		opts = append(opts, ndcg, recall)
+	}
+	// What is known: the first documents of the candidate alone or of both runs, and 0 for
+	// the qrels as they are.
+	kinds := []struct {
+		name  string
+		depth int
+		both  bool
+	}{{"candidate 3", 3, false}, {"candidate 5", 5, false}, {"both 3", 3, true}, {"both 4", 4, true}, {"both 5", 5, true}, {"both 7", 7, true}, {"both 10", 10, true}, {"both 20", 20, true}, {"given", 0, true}}
+	// A query as the gate sees it: the scores of the two runs, their unjudged shares at
+	// each depth, whether some grade is 0, and whether both hold the same documents.
+	type query struct {
+		score      [2]float64
+		open       [2][]float64
+		zero, same bool
+	}
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, opt := range opts {
+		at := append(judgedTo(opt.k), 5, 3)
+		score := func(judged map[string]int, hits []eval.Hit) float64 {
+			return opt.score(opt.gains(eval.Qrels{"": judged})[""], hits)
+		}
+		for _, x := range c.systems {
+			for _, y := range c.systems {
+				if x == y {
+					continue
+				}
+				mean, change := 0.0, 0.0
+				for i, qid := range c.qids {
+					b := score(c.full[qid], c.runs[x][i])
+					mean, change = mean+b, change+score(c.full[qid], c.runs[y][i])-b
+				}
+				all := float64(len(c.qids))
+				for _, kind := range kinds {
+					var queries []query
+					for i, qid := range c.qids {
+						full, base, cand := c.full[qid], c.runs[x][i], c.runs[y][i]
+						known := full
+						if kind.depth > 0 {
+							if known = firstJudged(full, cand, kind.depth); known == nil {
+								continue
+							}
+							if kind.both {
+								maps.Copy(known, firstJudged(full, base, kind.depth))
+							}
+						}
+						q := query{score: [2]float64{score(known, base), score(known, cand)}}
+						for _, g := range known {
+							q.zero = q.zero || g <= 0
+						}
+						for r, hits := range [][]eval.Hit{base, cand} {
+							for _, depth := range at {
+								share := 1.0
+								if len(hits) > 0 {
+									share = unjudgedShare(known, hits[:min(depth, len(hits))])
+								}
+								q.open[r] = append(q.open[r], share)
+							}
+						}
+						q.same = sameDocuments(base[:min(opt.k, len(base))], cand[:min(opt.k, len(cand))])
+						queries = append(queries, q)
+					}
+					for _, n := range []int{50, 100, 300} {
+						key := fmt.Sprintf("%s\t%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, opt.measure(), x, y, mean/all, change/all, kind.name, n, cellDraws)
+						cells.run(key, func(r *rand.Rand) []int {
+							var passed, before, now int
+							for range cellDraws {
+								pairs, zero, same := make([]pair, n), false, true
+								open := [2][]float64{make([]float64, len(at)), make([]float64, len(at))}
+								for i := range pairs {
+									q := queries[r.IntN(len(queries))]
+									pairs[i] = pair{drawIDs[i], q.score[0], q.score[1]}
+									zero, same = zero || q.zero, same && q.same
+									for side := range open {
+										for j := range at {
+											open[side][j] += q.open[side][j] / float64(n)
+										}
+									}
+								}
+								rep := compare(pairs, nil, nil, nil, nil, opt)
+								fact := opt.metric != "" && same && rep.Baseline > 0
+								if rep.Verdict != pass && (!fact || rep.Verdict != cannotTell) {
+									continue
+								}
+								passed, before, now = passed+1, before+1, now+1
+								first := len(at) // the first place in at of a depth that holds back the pass
+								for j := range at {
+									if zero && !fact && oneSided(open[0][j], open[1][j]) {
+										first = min(first, j)
+									}
+								}
+								if first < len(at) {
+									now--
+									if at[first] >= 10 { // k, or 10
+										before--
+									}
+								}
+							}
+							return []int{passed, before, now}
+						})
+					}
+				}
+			}
+		}
+	}
+	cells.write(t, "onesided-depths-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_before\tpassed_now")
+}
+
+// TestStatedOneSidedDepth holds the results of D139 to results/gate-verdicts, and these
+// to the two lines that it registers.
+func TestStatedOneSidedDepth(t *testing.T) {
+	sums := map[string][4]int{} // draws, and the three columns of passes, by set, measure, judgements and worse
+	for _, set := range []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa", "wands"} {
+		for _, f := range table(t, "onesided20-"+set+".tsv") {
+			mean, err1 := strconv.ParseFloat(f[4], 64)
+			change, err2 := strconv.ParseFloat(f[5], 64)
+			if err1 != nil || err2 != nil {
+				t.Fatal(err1, err2)
+			}
+			for _, of := range []string{set, "all"} {
+				for _, kind := range []string{"", " worse"} {
+					if kind != "" && change > -0.05*mean {
+						continue
+					}
+					key := of + " " + f[1] + " " + f[6] + kind
+					sum := sums[key]
+					for i := range sum {
+						sum[i] += count(t, f[8+i])
+					}
+					sums[key] = sum
+				}
+			}
+		}
+	}
+	share := func(n, of int) string { return fmt.Sprintf("%.2f%%", 100*float64(n)/float64(of)) }
+	stated := [][2]string{}
+	for _, set := range [][2]string{{"scifact", "SciFact"}, {"nfcorpus", "NFCorpus"}, {"arguana", "ArguAna"}, {"scidocs", "SCIDOCS"}, {"fiqa", "FiQA"}, {"wands", "WANDS"}, {"all", "all six"}} {
+		row := "| " + set[1] + " |"
+		for _, m := range []string{"nDCG@20", "Recall@20"} {
+			s := sums[set[0]+" "+m+" candidate 10 worse"]
+			row += fmt.Sprintf(" %d, %s, %s |", s[0], share(s[2], s[0]), share(s[3], s[0]))
+		}
+		stated = append(stated, [2]string{"docs/DECISIONS.md", row + "\n"})
+	}
+	n, r, w := sums["all nDCG@20 given"], sums["all Recall@20 given"], sums["wands nDCG@20 given"]
+	stated = append(stated, [2]string{"docs/DECISIONS.md", fmt.Sprintf("With the qrels as they are %d change by nDCG@20, %s, and %d by Recall@20, %s. All are on WANDS, where the %[1]d are %[5]s of the draws and %.1[6]f%% of the passes",
+		n[2]-n[3], share(n[2]-n[3], n[0]), r[2]-r[3], share(r[2]-r[3], r[0]), share(w[2]-w[3], w[0]), 100*float64(w[2]-w[3])/float64(w[2]))})
+	worse := sums["all nDCG@20 candidate 10 worse"]
+	stated = append(stated, [2]string{"CHANGELOG.md", fmt.Sprintf("passed in %s of the draws so judged, and now in %s", share(worse[2], worse[0]), share(worse[3], worse[0]))})
+	for _, s := range stated {
+		says(t, s[0], s[1])
+	}
+	for _, m := range []string{"nDCG@20", "Recall@20"} {
+		if s := sums["all "+m+" candidate 10 worse"]; 20*s[3] > s[0] {
+			t.Errorf("line a, %s: %d of %d worse candidates pass", m, s[3], s[0])
+		}
+		for _, judged := range []string{"both 10", "both 20", "given"} {
+			s := sums["all "+m+" "+judged]
+			if changed := s[2] - s[3]; 100*changed > s[0] || changed > 0 && judged != "given" {
+				t.Errorf("line b, %s, %s: %d of %d verdicts change", m, judged, changed, s[0])
+			}
+		}
+	}
+}
+
+// TestStatedOneSidedDepths holds the results of the lines c and d of D139 to
+// results/gate-verdicts.
+func TestStatedOneSidedDepths(t *testing.T) {
+	measures := []string{"nDCG@10", "Recall@10", "nDCG@20", "Recall@20"}
+	sums := map[string][3]int{} // draws, and the passes before and with the further depths, by measure and judgements
+	changed := map[string]int{} // by set, of the first 4 judged by nDCG@10
+	for _, set := range []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa", "wands"} {
+		for _, f := range table(t, "onesided-depths-"+set+".tsv") {
+			mean, err1 := strconv.ParseFloat(f[4], 64)
+			change, err2 := strconv.ParseFloat(f[5], 64)
+			if err1 != nil || err2 != nil {
+				t.Fatal(err1, err2)
+			}
+			if strings.HasPrefix(f[6], "candidate") && change > -0.05*mean {
+				continue
+			}
+			sum := sums[f[1]+" "+f[6]]
+			for i, column := range []int{8, 10, 11} {
+				sum[i] += count(t, f[column])
+			}
+			sums[f[1]+" "+f[6]] = sum
+			if f[1] == measures[0] && f[6] == "both 4" {
+				changed[set] += count(t, f[10]) - count(t, f[11])
+				changed["all"] += count(t, f[10]) - count(t, f[11])
+			}
+		}
+	}
+	rows := []string{"| the first 4 of both judged |", "| the first 3, 5, 7, 10 or 20 of both, the most |", "| the qrels as they are |"}
+	for _, m := range measures {
+		for i, kinds := range [][]string{{"both 4"}, {"both 3", "both 5", "both 7", "both 10", "both 20"}, {"given"}} {
+			most := 0.0
+			for _, kind := range kinds {
+				s := sums[m+" "+kind]
+				most = max(most, 100*float64(s[1]-s[2])/float64(s[0]))
+			}
+			rows[i] += fmt.Sprintf(" %.2f%% |", most)
+			if missed := most > 1; missed != (i == 0) {
+				t.Errorf("line d, %s, %v: %.2f%%", m, kinds, most)
+			}
+		}
+		for _, kind := range []string{"candidate 3", "candidate 5"} {
+			if s := sums[m+" "+kind]; 10000*s[2] > s[0] || 100*s[1] < 56*s[0] || 100*s[1] > 76*s[0] {
+				t.Errorf("line c, %s, %s: %d and %d of %d worse candidates pass", m, kind, s[1], s[2], s[0])
+			}
+		}
+	}
+	const log = "docs/DECISIONS.md"
+	for _, row := range rows {
+		says(t, log, row+"\n")
+	}
+	says(t, log, fmt.Sprintf("of the %d verdicts by nDCG@10, %d are on NFCorpus", changed["all"], changed["nfcorpus"]))
+}
+
+// TestStatedOneSidedAnswered holds the second count of D139, whose shares leave out the
+// queries without a result, to results/gate-verdicts, and with it what docs/GATE.md says
+// of a candidate whose first documents alone were judged.
+func TestStatedOneSidedAnswered(t *testing.T) {
+	worse := func(mean, change string) bool {
+		m, err1 := strconv.ParseFloat(mean, 64)
+		c, err2 := strconv.ParseFloat(change, 64)
+		if err1 != nil || err2 != nil {
+			t.Fatal(err1, err2)
+		}
+		return c <= -0.05*m
+	}
+	sums := map[string][4]int{} // draws, passes by the rule of 29813f3 and by this one, and verdicts that change
+	e := map[string]int{}
+	for _, set := range []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa", "wands"} {
+		for _, f := range table(t, "onesided-answered-"+set+".tsv") {
+			if strings.HasPrefix(f[6], "candidate") && !worse(f[4], f[5]) {
+				continue
+			}
+			sum := sums[f[1]+" "+f[6]]
+			for i, column := range []int{8, 10, 11, 12} {
+				sum[i] += count(t, f[column])
+			}
+			sums[f[1]+" "+f[6]] = sum
+			if set == "nfcorpus" && strings.HasPrefix(f[6], "candidate") && f[11] != "0" {
+				t.Errorf("line c, NFCorpus: %v", f)
+			}
+		}
+		name := "onesided-" + set + ".tsv"
+		if set == "nfcorpus" || set == "wands" {
+			name = "onesided-answered10-" + set + ".tsv"
+		}
+		for _, f := range table(t, name) {
+			kind := "right "
+			if worse(f[3], f[4]) {
+				kind = "worse "
+			}
+			for i, column := range oneSidedCounts {
+				for _, key := range []string{"", set + " ", f[1] + " "} {
+					e[key+kind+f[5]+" "+column] += count(t, f[7+i])
+				}
+			}
+		}
+	}
+	most := [2]float64{}
+	for key, s := range sums {
+		line, n := 1, s[3]
+		if strings.Contains(key, "candidate") {
+			line, n = 0, s[2]
+		}
+		most[line] = max(most[line], 100*float64(n)/float64(s[0]))
+	}
+	share := func(n, of int) float64 { return 100 * float64(n) / float64(of) }
+	first := func(depth string) float64 {
+		s := sums["nDCG@10 candidate "+depth]
+		return share(s[1], s[0])
+	}
+	turned := func(set string) float64 {
+		return 100 - share(e[set+"worse candidate then_pass"], e[set+"worse candidate turned"])
+	}
+	again := func(set string) float64 {
+		return share(e[set+"right candidate full_then_pass"]+e[set+"worse candidate full_then_pass"], e[set+"right candidate full_pass"]+e[set+"worse candidate full_pass"])
+	}
+	const log = "docs/DECISIONS.md"
+	missed, right := e["right given turned_judged"], e["right given passed_judged"]
+	says(t, log, fmt.Sprintf("at most %.2f%% pass in each of the eight counts, and none on NFCorpus. Line d is met: in each of the 28 counts at most %.2f%% of the verdicts change", most[0], most[1]))
+	says(t, log, fmt.Sprintf("of the %d right passes where both top 10s are judged from 80%% up, %d become `cannot tell`, %.1f%%, where none did. In %d of them the serving run is alltext", right, missed, share(missed, right), e["alltext right given turned_judged"]))
+	says(t, log, fmt.Sprintf("%.1f%% do not pass once the list is judged, and of the draws that pass with full judgements %.1f%% pass again. On NFCorpus by itself these are %.1f%% and %.1f%%", turned(""), again(""), turned("nfcorpus "), again("nfcorpus ")))
+	says(t, log, fmt.Sprintf("by nDCG@10 in %.2f%% of the draws with the first 3 and in %.2f%% with the first 5", first("3"), first("5")))
+	says(t, "docs/GATE.md", fmt.Sprintf("in %.0f%% of such draws with the first 3, and in %.0f%% with the first 5", first("3"), first("5")))
+	four := sums["nDCG@10 both 4"][3] + sums["Recall@10 both 4"][3] + sums["nDCG@20 both 4"][3] + sums["Recall@20 both 4"][3]
+	if len(sums) != 8+28 || four != 0 || e["right given then_pass"] != e["right given turned"] {
+		t.Errorf("%d counts, %d verdicts change with the first 4 of both judged, and %d of %d pass again", len(sums), four, e["right given then_pass"], e["right given turned"])
+	}
+}

@@ -183,9 +183,9 @@ func TestJudgedOnTheCandidatesSideAlone(t *testing.T) {
 	}{
 		"the candidate's alone":         {"good known", "known bad", "", zero, 3, n, "baseline", "0.5000 0.0000"},
 		"two of five unjudged":          {"good known n2 b2 b3", "known bad b2 b3 b4", "", zero, 3, 2 * n, "baseline", "0.4000 0.0000"},
-		"one of five unjudged":          {"good known b2 b3 b4", "known bad b2 b3 b4", "", zero, 0, 0, "", ""},
+		"one of five unjudged":          {"b2 known b3 b4 good", "known bad b2 b3 b4", "", zero, 0, 0, "", ""},
 		"one of five of the candidate":  {"good known n2 b2 b3", "known bad b2 b3 new", "", zero, 3, 2 * n, "baseline", "0.4000 0.2000"},
-		"two of five of the candidate":  {"good known n2 b2 b3", "known bad b2 n4 new", "", zero, 0, 0, "", ""},
+		"two of five of the candidate":  {"good known n2 b2 b3", "known n4 new bad b2", "", zero, 0, 0, "", ""},
 		"relevant documents alone":      {"good known", "known", "", "", 0, 0, "", ""},
 		"a worse candidate by any look": {"good known", "bad b2 b3 known", "", zero, 2, 0, "", ""},
 		"a rebuild's alone":             {"known bad", "known bad", "good known", zero, 3, n, "rebuild", "0.5000 0.0000"},
@@ -380,5 +380,89 @@ func TestInputsWithRecall(t *testing.T) {
 		if code != c.code || !strings.Contains(stderr.String(), want) {
 			t.Errorf("%s: exit %d, want %d and %q\n%s", name, code, c.code, want, stderr.String())
 		}
+	}
+}
+
+// A team that judges the first documents of the new search alone, to a depth below k, has
+// judged too few of its top k for the rule at that depth. The first 10 documents show it
+// too. Both runs have b first. The serving run has the relevant a at place 15 and
+// the candidate does not, so that the candidate fails with every document judged. Each
+// depth is the only one to show one of the cases (D139).
+func TestJudgedToADepthBelowK(t *testing.T) {
+	const n = 100
+	place := func(run string, i int) string {
+		switch {
+		case i == 1:
+			return "b"
+		case i == 15 && run == "s":
+			return "a"
+		}
+		return fmt.Sprintf("%s%d", run, i)
+	}
+	docs := func(run string, from, to int) string {
+		var out []string
+		for i := from; i <= to; i++ {
+			out = append(out, place(run, i))
+		}
+		return strings.Join(out, " ")
+	}
+	for _, c := range []struct {
+		k, candidate, baseline int    // the depth of the gate, and how many documents of each run are judged
+		shares                 string // the depth that shows it, and the two unjudged shares there
+		code                   int
+	}{
+		{20, 10, 5, "10 0.5000 0.0000", 3}, {20, 20, 10, "20 0.5000 0.0000", 3}, {20, 10, 10, "", 0}, {20, 20, 20, "", 2},
+		{10, 10, 5, "10 0.5000 0.0000", 3}, {10, 5, 5, "", 0}, {10, 10, 10, "", 0}, {5, 5, 3, "5 0.4000 0.0000", 3},
+	} {
+		judged := lines(n, judged1, same("b")) + lines(n, judged0, same(docs("c", 2, c.candidate))) + lines(n, judged0, same(strings.Replace(docs("s", 2, c.baseline), " a ", " ", 1)))
+		if c.baseline >= 15 {
+			judged += lines(n, judged1, same("a"))
+		}
+		f := files(t, map[string]string{"qrels": judged, "baseline": lines(n, trecLine, same(docs("s", 1, 20))), "candidate": lines(n, trecLine, same(docs("c", 1, 20)))})
+		for _, flags := range [][]string{{"-k", fmt.Sprint(c.k)}, {"-metric", fmt.Sprintf("recall@%d", c.k)}} {
+			code, rep, summary := gateRun(t, f, flags...)
+			last, list := "", 0
+			if s := strings.Fields(c.shares); len(s) > 0 {
+				list = (c.k - c.baseline) * n
+				last = fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: %s of the top %s in %s, and %s in the candidate's; judge all %d that to_judge in the report lists, then gate again\n", s[1], s[0], f["baseline"], s[2], list)
+			}
+			if code != c.code || !strings.HasSuffix(summary, last) || code == 3 && len(rep.ToJudge) != list {
+				t.Errorf("%v, %d and %d judged: exit %d, want %d and %q, %d to judge\n%s", flags, c.candidate, c.baseline, code, c.code, last, len(rep.ToJudge), summary)
+			}
+		}
+	}
+}
+
+// The last line of the summary is the verdict's, whatever else there is to say. Here
+// everything is said at once that can be beside a "cannot tell" (D139).
+func TestTheVerdictStandsLast(t *testing.T) {
+	const n = 40
+	var queries, answers []string
+	for i := 0; i <= n; i++ { // q0 is not in the qrels, and q40 has no answer
+		queries = append(queries, fmt.Sprintf(`"q%d": "text"`, i))
+		hits := `{"_id": "c2", "_score": 1}, {"_id": "c1", "_score": 2}`
+		if i%3 == 0 {
+			hits += `, {"_id": "c3", "_score": 1}`
+		}
+		if i == n {
+			hits = ""
+		}
+		answers = append(answers, `{"timed_out": false, "_shards": {"total": 1, "successful": 1}, "hits": {"hits": [`+hits+`]}}`)
+	}
+	f := files(t, map[string]string{"qrels": lines(n, judged1, same("c1")) + lines(n, judged0, same("c2 c3")),
+		"baseline":  lines(n, trecLine, func(i int) string { return map[bool]string{true: "c1 s2 s3", false: "s1 s2 s3"}[i > n-8] }),
+		"candidate": `{"queries": {` + strings.Join(queries, ", ") + `}, "responses": [` + strings.Join(answers, ", ") + "]}"})
+	_, _, summary := gateRun(t, f, "-metric", "recall@3", "-max-loss", "1")
+	said := strings.Split(strings.TrimSuffix(summary, "\n"), "\n")
+	for _, note := range []string{"gate hint: " + f["candidate"] + ": in 40 of its 41 queries a hit has ", "gate hint: -max-loss 1 accepts ", "gate hint: one Recall is less than half of the other, ", "queries without a result in the candidate run", "are not in the qrels", "queries with fewer than 3 results", "worst queries: "} {
+		if !strings.Contains(strings.Join(said[:len(said)-1], "\n"), note) {
+			t.Errorf("before the last line nothing says %q", note)
+		}
+	}
+	if !strings.HasPrefix(said[len(said)-1], "gate: cannot tell: the pass may come from documents that nobody has judged ") {
+		t.Errorf("the last line is %q", said[len(said)-1])
+	}
+	if t.Failed() {
+		t.Log(summary)
 	}
 }

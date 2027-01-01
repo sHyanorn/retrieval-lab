@@ -87,7 +87,7 @@ runs:
             more=
           done
         else
-          warn='missing from the (baseline|candidate) run|without a result in the baseline run|the candidate found nothing for|the document IDs changed|another text in another run'
+          warn='missing from the (baseline|candidate) run|without a result in the baseline run|the candidate found nothing for|another text in another run'
           { grep -E "$warn" summary.txt || true; } | sed 's/^/::warning::/'
         fi
         # The summary holds the queries' texts, in which GitHub would find commands.

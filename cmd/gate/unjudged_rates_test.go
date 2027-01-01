@@ -1288,3 +1288,60 @@ func TestOneSidedDepth(t *testing.T) {
 	}
 	cells.write(t, "onesided20-"+c.name+".tsv", "dataset\tmeasure\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_by_20\tpassed_by_both")
 }
+
+// TestStatedOneSidedDepth holds the results of D139 to results/gate-verdicts, and these
+// to the two lines that it registers.
+func TestStatedOneSidedDepth(t *testing.T) {
+	sums := map[string][4]int{} // draws, and the three columns of passes, by set, measure, judgements and worse
+	for _, set := range []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa", "wands"} {
+		for _, f := range table(t, "onesided20-"+set+".tsv") {
+			mean, err1 := strconv.ParseFloat(f[4], 64)
+			change, err2 := strconv.ParseFloat(f[5], 64)
+			if err1 != nil || err2 != nil {
+				t.Fatal(err1, err2)
+			}
+			for _, of := range []string{set, "all"} {
+				for _, kind := range []string{"", " worse"} {
+					if kind != "" && change > -0.05*mean {
+						continue
+					}
+					key := of + " " + f[1] + " " + f[6] + kind
+					sum := sums[key]
+					for i := range sum {
+						sum[i] += count(t, f[8+i])
+					}
+					sums[key] = sum
+				}
+			}
+		}
+	}
+	share := func(n, of int) string { return fmt.Sprintf("%.2f%%", 100*float64(n)/float64(of)) }
+	stated := [][2]string{}
+	for _, set := range [][2]string{{"scifact", "SciFact"}, {"nfcorpus", "NFCorpus"}, {"arguana", "ArguAna"}, {"scidocs", "SCIDOCS"}, {"fiqa", "FiQA"}, {"wands", "WANDS"}, {"all", "all six"}} {
+		row := "| " + set[1] + " |"
+		for _, m := range []string{"nDCG@20", "Recall@20"} {
+			s := sums[set[0]+" "+m+" candidate 10 worse"]
+			row += fmt.Sprintf(" %d, %s, %s |", s[0], share(s[2], s[0]), share(s[3], s[0]))
+		}
+		stated = append(stated, [2]string{"docs/DECISIONS.md", row + "\n"})
+	}
+	n, r, w := sums["all nDCG@20 given"], sums["all Recall@20 given"], sums["wands nDCG@20 given"]
+	stated = append(stated, [2]string{"docs/DECISIONS.md", fmt.Sprintf("With the qrels as they are %d change by nDCG@20, %s, and %d by Recall@20, %s. All are on WANDS, where the %[1]d are %[5]s of the draws and %.1[6]f%% of the passes",
+		n[2]-n[3], share(n[2]-n[3], n[0]), r[2]-r[3], share(r[2]-r[3], r[0]), share(w[2]-w[3], w[0]), 100*float64(w[2]-w[3])/float64(w[2]))})
+	worse := sums["all nDCG@20 candidate 10 worse"]
+	stated = append(stated, [2]string{"CHANGELOG.md", fmt.Sprintf("passed in %s of the draws so judged, and now in %s", share(worse[2], worse[0]), share(worse[3], worse[0]))})
+	for _, s := range stated {
+		says(t, s[0], s[1])
+	}
+	for _, m := range []string{"nDCG@20", "Recall@20"} {
+		if s := sums["all "+m+" candidate 10 worse"]; 20*s[3] > s[0] {
+			t.Errorf("line a, %s: %d of %d worse candidates pass", m, s[3], s[0])
+		}
+		for _, judged := range []string{"both 10", "both 20", "given"} {
+			s := sums["all "+m+" "+judged]
+			if changed := s[2] - s[3]; 100*changed > s[0] || changed > 0 && judged != "given" {
+				t.Errorf("line b, %s, %s: %d of %d verdicts change", m, judged, changed, s[0])
+			}
+		}
+	}
+}

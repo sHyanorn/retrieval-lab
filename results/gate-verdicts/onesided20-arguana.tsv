@@ -1,0 +1,721 @@
+dataset	measure	baseline	candidate	mean	change	judged	queries	draws	passed	passed_by_20	passed_by_both
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	candidate 10	50	200	28	28	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	candidate 10	100	200	59	59	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	candidate 10	300	200	128	128	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	both 10	50	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	both 10	100	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	both 10	300	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	both 20	50	200	1	1	1
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	both 20	100	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	both 20	300	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	given	50	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	given	100	200	0	0	0
+arguana	nDCG@20	bm25	dense	0.5154	-0.0869	given	300	200	0	0	0
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	candidate 10	50	200	60	60	0
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	candidate 10	100	200	106	106	0
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	candidate 10	300	200	188	188	0
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	both 10	50	200	25	25	25
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	both 10	100	200	38	38	38
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	both 10	300	200	107	107	107
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	both 20	50	200	26	26	26
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	both 20	100	200	64	64	64
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	both 20	300	200	120	120	120
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	given	50	200	26	26	26
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	given	100	200	51	51	51
+arguana	nDCG@20	bm25	hybrid	0.5154	+0.0106	given	300	200	117	117	117
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	candidate 10	50	200	27	27	0
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	candidate 10	100	200	50	50	0
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	candidate 10	300	200	131	131	0
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	both 10	50	200	10	10	10
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	both 10	100	200	13	13	13
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	both 10	300	200	17	17	17
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	both 20	50	200	13	13	13
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	both 20	100	200	10	10	10
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	both 20	300	200	27	27	27
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	given	50	200	8	8	8
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	given	100	200	11	11	11
+arguana	nDCG@20	bm25	lsa	0.5154	-0.0124	given	300	200	26	26	26
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	candidate 10	50	200	115	115	30
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	candidate 10	100	200	174	174	15
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	candidate 10	300	200	199	199	4
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	both 10	50	200	102	102	102
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	both 10	100	200	175	175	175
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	both 10	300	200	198	198	198
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	both 20	50	200	136	136	136
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	both 20	100	200	174	174	174
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	both 20	300	200	199	199	199
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	given	50	200	126	126	126
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	given	100	200	172	172	172
+arguana	nDCG@20	bm25	mix	0.5154	+0.0332	given	300	200	198	198	198
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	candidate 10	50	200	114	114	0
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	candidate 10	100	200	170	170	0
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	candidate 10	300	200	200	200	0
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	both 10	50	200	81	81	81
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	both 10	100	200	135	135	135
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	both 10	300	200	199	199	199
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	both 20	50	200	98	98	98
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	both 20	100	200	131	131	131
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	both 20	300	200	199	199	199
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	given	50	200	102	102	102
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	given	100	200	139	139	139
+arguana	nDCG@20	bm25	tfidf	0.5154	+0.0336	given	300	200	200	200	200
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	candidate 10	50	200	165	165	0
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	candidate 10	100	200	198	198	0
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	candidate 10	300	200	200	200	0
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	both 10	50	200	95	95	95
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	both 10	100	200	151	151	151
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	both 10	300	200	200	200	200
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	both 20	50	200	85	85	85
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	both 20	100	200	164	164	164
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	both 20	300	200	200	200	200
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	given	50	200	86	86	86
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	given	100	200	160	160	160
+arguana	nDCG@20	dense	bm25	0.4285	+0.0869	given	300	200	200	200	200
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	candidate 10	50	200	185	185	0
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	candidate 10	100	200	200	200	0
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	candidate 10	300	200	200	200	0
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	both 10	50	200	178	178	178
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	both 10	100	200	200	200	200
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	both 10	300	200	200	200	200
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	both 20	50	200	182	182	182
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	both 20	100	200	200	200	200
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	both 20	300	200	200	200	200
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	given	50	200	194	194	194
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	given	100	200	200	200	200
+arguana	nDCG@20	dense	hybrid	0.4285	+0.0974	given	300	200	200	200	200
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	candidate 10	50	200	148	148	0
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	candidate 10	100	200	193	193	0
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	candidate 10	300	200	200	200	0
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	both 10	50	200	66	66	66
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	both 10	100	200	122	122	122
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	both 10	300	200	196	196	196
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	both 20	50	200	66	66	66
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	both 20	100	200	123	123	123
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	both 20	300	200	198	198	198
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	given	50	200	68	68	68
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	given	100	200	137	137	137
+arguana	nDCG@20	dense	lsa	0.4285	+0.0744	given	300	200	199	199	199
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	candidate 10	50	200	177	177	0
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	candidate 10	100	200	200	200	0
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	candidate 10	300	200	200	200	0
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	both 10	50	200	142	142	142
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	both 10	100	200	185	185	185
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	both 10	300	200	200	200	200
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	both 20	50	200	151	151	151
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	both 20	100	200	186	186	186
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	both 20	300	200	200	200	200
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	given	50	200	144	144	144
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	given	100	200	195	195	195
+arguana	nDCG@20	dense	mix	0.4285	+0.1200	given	300	200	200	200	200
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	candidate 10	50	200	192	192	0
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	candidate 10	100	200	200	200	0
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	candidate 10	300	200	200	200	0
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	both 10	50	200	154	154	154
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	both 10	100	200	191	191	191
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	both 10	300	200	200	200	200
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	both 20	50	200	153	153	153
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	both 20	100	200	194	194	194
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	both 20	300	200	200	200	200
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	given	50	200	138	138	138
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	given	100	200	196	196	196
+arguana	nDCG@20	dense	tfidf	0.4285	+0.1204	given	300	200	200	200	200
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	candidate 10	50	200	27	27	0
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	candidate 10	100	200	63	63	0
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	candidate 10	300	200	144	144	0
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	both 10	50	200	12	12	12
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	both 10	100	200	12	12	12
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	both 10	300	200	43	43	43
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	both 20	50	200	10	10	10
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	both 20	100	200	8	8	8
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	both 20	300	200	27	27	27
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	given	50	200	10	10	10
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	given	100	200	15	15	15
+arguana	nDCG@20	hybrid	bm25	0.5259	-0.0106	given	300	200	33	33	33
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	candidate 10	50	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	candidate 10	100	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	candidate 10	300	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	both 10	50	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	both 10	100	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	both 10	300	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	both 20	50	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	both 20	100	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	both 20	300	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	given	50	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	given	100	200	0	0	0
+arguana	nDCG@20	hybrid	dense	0.5259	-0.0974	given	300	200	0	0	0
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	candidate 10	50	200	40	40	0
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	candidate 10	100	200	52	52	0
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	candidate 10	300	200	136	136	0
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	both 10	50	200	4	4	4
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	both 10	100	200	3	3	3
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	both 10	300	200	4	4	4
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	both 20	50	200	5	5	5
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	both 20	100	200	6	6	6
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	both 20	300	200	5	5	5
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	given	50	200	6	6	6
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	given	100	200	8	8	8
+arguana	nDCG@20	hybrid	lsa	0.5259	-0.0230	given	300	200	2	2	2
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	candidate 10	50	200	59	59	0
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	candidate 10	100	200	113	113	0
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	candidate 10	300	200	197	197	0
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	both 10	50	200	42	42	42
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	both 10	100	200	81	81	81
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	both 10	300	200	166	166	166
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	both 20	50	200	44	44	44
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	both 20	100	200	86	86	86
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	both 20	300	200	171	171	171
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	given	50	200	36	36	36
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	given	100	200	78	78	78
+arguana	nDCG@20	hybrid	mix	0.5259	+0.0226	given	300	200	170	170	170
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	candidate 10	50	200	75	75	0
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	candidate 10	100	200	143	143	0
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	candidate 10	300	200	200	200	0
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	both 10	50	200	37	37	37
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	both 10	100	200	71	71	71
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	both 10	300	200	168	168	168
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	both 20	50	200	39	39	39
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	both 20	100	200	62	62	62
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	both 20	300	200	167	167	167
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	given	50	200	41	41	41
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	given	100	200	68	68	68
+arguana	nDCG@20	hybrid	tfidf	0.5259	+0.0230	given	300	200	155	155	155
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	candidate 10	50	200	78	78	0
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	candidate 10	100	200	141	141	0
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	candidate 10	300	200	197	197	0
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	both 10	50	200	42	42	42
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	both 10	100	200	58	58	58
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	both 10	300	200	141	141	141
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	both 20	50	200	39	39	39
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	both 20	100	200	55	55	55
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	both 20	300	200	129	129	129
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	given	50	200	44	44	44
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	given	100	200	46	46	46
+arguana	nDCG@20	lsa	bm25	0.5029	+0.0124	given	300	200	123	123	123
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	candidate 10	50	200	59	59	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	candidate 10	100	200	88	88	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	candidate 10	300	200	174	174	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	both 10	50	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	both 10	100	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	both 10	300	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	both 20	50	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	both 20	100	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	both 20	300	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	given	50	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	given	100	200	0	0	0
+arguana	nDCG@20	lsa	dense	0.5029	-0.0744	given	300	200	0	0	0
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	candidate 10	50	200	92	92	0
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	candidate 10	100	200	141	141	0
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	candidate 10	300	200	199	199	0
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	both 10	50	200	45	45	45
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	both 10	100	200	63	63	63
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	both 10	300	200	135	135	135
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	both 20	50	200	40	40	40
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	both 20	100	200	69	69	69
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	both 20	300	200	144	144	144
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	given	50	200	34	34	34
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	given	100	200	60	60	60
+arguana	nDCG@20	lsa	hybrid	0.5029	+0.0230	given	300	200	132	132	132
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	candidate 10	50	200	150	150	4
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	candidate 10	100	200	191	191	2
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	candidate 10	300	200	200	200	0
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	both 10	50	200	122	122	122
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	both 10	100	200	181	181	181
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	both 10	300	200	200	200	200
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	both 20	50	200	129	129	129
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	both 20	100	200	183	183	183
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	both 20	300	200	200	200	200
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	given	50	200	135	135	135
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	given	100	200	173	173	173
+arguana	nDCG@20	lsa	mix	0.5029	+0.0456	given	300	200	200	200	200
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	candidate 10	50	200	123	123	0
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	candidate 10	100	200	178	178	0
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	candidate 10	300	200	200	200	0
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	both 10	50	200	72	72	72
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	both 10	100	200	132	132	132
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	both 10	300	200	200	200	200
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	both 20	50	200	83	83	83
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	both 20	100	200	147	147	147
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	both 20	300	200	200	200	200
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	given	50	200	79	79	79
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	given	100	200	133	133	133
+arguana	nDCG@20	lsa	tfidf	0.5029	+0.0460	given	300	200	200	200	200
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	candidate 10	50	200	10	10	1
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	candidate 10	100	200	10	10	3
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	candidate 10	300	200	36	36	3
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	both 10	50	200	5	5	5
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	both 10	100	200	8	8	8
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	both 10	300	200	5	5	5
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	both 20	50	200	1	1	1
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	both 20	100	200	4	4	4
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	both 20	300	200	2	2	2
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	given	50	200	4	4	4
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	given	100	200	4	4	4
+arguana	nDCG@20	mix	bm25	0.5485	-0.0332	given	300	200	1	1	1
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	candidate 10	50	200	11	11	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	candidate 10	100	200	17	17	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	candidate 10	300	200	42	42	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	both 10	50	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	both 10	100	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	both 10	300	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	both 20	50	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	both 20	100	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	both 20	300	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	given	50	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	given	100	200	0	0	0
+arguana	nDCG@20	mix	dense	0.5485	-0.1200	given	300	200	0	0	0
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	candidate 10	50	200	17	17	0
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	candidate 10	100	200	46	46	0
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	candidate 10	300	200	92	92	0
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	both 10	50	200	5	5	5
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	both 10	100	200	6	6	6
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	both 10	300	200	9	9	9
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	both 20	50	200	8	8	8
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	both 20	100	200	2	2	2
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	both 20	300	200	10	10	10
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	given	50	200	5	5	5
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	given	100	200	5	5	5
+arguana	nDCG@20	mix	hybrid	0.5485	-0.0226	given	300	200	4	4	4
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	candidate 10	50	200	2	2	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	candidate 10	100	200	2	2	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	candidate 10	300	200	3	3	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	both 10	50	200	0	0	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	both 10	100	200	0	0	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	both 10	300	200	0	0	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	both 20	50	200	1	1	1
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	both 20	100	200	0	0	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	both 20	300	200	0	0	0
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	given	50	200	2	2	2
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	given	100	200	1	1	1
+arguana	nDCG@20	mix	lsa	0.5485	-0.0456	given	300	200	0	0	0
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	candidate 10	50	200	56	56	10
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	candidate 10	100	200	92	92	10
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	candidate 10	300	200	184	184	11
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	both 10	50	200	39	39	39
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	both 10	100	200	66	66	66
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	both 10	300	200	150	150	150
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	both 20	50	200	41	41	41
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	both 20	100	200	63	63	63
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	both 20	300	200	142	142	142
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	given	50	200	33	33	33
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	given	100	200	65	65	65
+arguana	nDCG@20	mix	tfidf	0.5485	+0.0004	given	300	200	150	150	150
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	candidate 10	50	200	12	12	0
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	candidate 10	100	200	20	20	0
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	candidate 10	300	200	54	54	0
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	both 10	50	200	5	5	5
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	both 10	100	200	6	6	6
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	both 10	300	200	2	2	2
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	both 20	50	200	3	3	3
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	both 20	100	200	2	2	2
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	both 20	300	200	0	0	0
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	given	50	200	5	5	5
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	given	100	200	1	1	1
+arguana	nDCG@20	tfidf	bm25	0.5489	-0.0336	given	300	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	candidate 10	50	200	11	11	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	candidate 10	100	200	13	13	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	candidate 10	300	200	47	47	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	both 10	50	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	both 10	100	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	both 10	300	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	both 20	50	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	both 20	100	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	both 20	300	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	given	50	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	given	100	200	0	0	0
+arguana	nDCG@20	tfidf	dense	0.5489	-0.1204	given	300	200	0	0	0
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	candidate 10	50	200	24	24	0
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	candidate 10	100	200	49	49	0
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	candidate 10	300	200	116	116	0
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	both 10	50	200	7	7	7
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	both 10	100	200	8	8	8
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	both 10	300	200	7	7	7
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	both 20	50	200	6	6	6
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	both 20	100	200	4	4	4
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	both 20	300	200	5	5	5
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	given	50	200	6	6	6
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	given	100	200	7	7	7
+arguana	nDCG@20	tfidf	hybrid	0.5489	-0.0230	given	300	200	5	5	5
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	candidate 10	50	200	11	11	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	candidate 10	100	200	13	13	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	candidate 10	300	200	19	19	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	both 10	50	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	both 10	100	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	both 10	300	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	both 20	50	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	both 20	100	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	both 20	300	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	given	50	200	1	1	1
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	given	100	200	0	0	0
+arguana	nDCG@20	tfidf	lsa	0.5489	-0.0460	given	300	200	0	0	0
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	candidate 10	50	200	48	48	9
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	candidate 10	100	200	70	70	7
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	candidate 10	300	200	159	159	7
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	both 10	50	200	31	31	31
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	both 10	100	200	42	42	42
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	both 10	300	200	118	118	118
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	both 20	50	200	43	43	43
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	both 20	100	200	59	59	59
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	both 20	300	200	137	137	137
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	given	50	200	44	44	44
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	given	100	200	66	66	66
+arguana	nDCG@20	tfidf	mix	0.5489	-0.0004	given	300	200	132	132	132
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	candidate 10	50	200	66	66	0
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	candidate 10	100	200	200	200	0
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	candidate 10	300	200	200	200	0
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	both 10	50	200	1	1	1
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	both 10	100	200	1	1	1
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	both 10	300	200	0	0	0
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	both 20	50	200	1	1	1
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	both 20	100	200	1	1	1
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	both 20	300	200	0	0	0
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	given	50	200	0	0	0
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	given	100	200	2	2	2
+arguana	Recall@20	bm25	dense	0.8812	-0.0811	given	300	200	0	0	0
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	candidate 10	50	200	43	43	0
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	candidate 10	100	200	200	200	0
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	candidate 10	300	200	200	200	0
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	both 10	50	200	25	25	25
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	both 10	100	200	81	81	81
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	both 10	300	200	184	184	184
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	both 20	50	200	54	54	54
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	both 20	100	200	116	116	116
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	both 20	300	200	195	195	195
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	given	50	200	36	36	36
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	given	100	200	103	103	103
+arguana	Recall@20	bm25	hybrid	0.8812	+0.0235	given	300	200	187	187	187
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	candidate 10	50	200	62	62	0
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	candidate 10	100	200	200	200	0
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	candidate 10	300	200	200	200	0
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	both 10	50	200	20	20	20
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	both 10	100	200	81	81	81
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	both 10	300	200	179	179	179
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	both 20	50	200	27	27	27
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	both 20	100	200	71	71	71
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	both 20	300	200	171	171	171
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	given	50	200	35	35	35
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	given	100	200	87	87	87
+arguana	Recall@20	bm25	lsa	0.8812	+0.0171	given	300	200	169	169	169
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	candidate 10	50	200	34	34	10
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	candidate 10	100	200	200	200	18
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	candidate 10	300	200	200	200	3
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	both 10	50	200	31	31	31
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	both 10	100	200	195	195	195
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	both 10	300	200	200	200	200
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	both 20	50	200	101	101	101
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	both 20	100	200	178	178	178
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	both 20	300	200	200	200	200
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	given	50	200	97	97	97
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	given	100	200	189	189	189
+arguana	Recall@20	bm25	mix	0.8812	+0.0405	given	300	200	200	200	200
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	candidate 10	50	200	63	63	0
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	candidate 10	100	200	200	200	0
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	candidate 10	300	200	200	200	0
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	both 10	50	200	55	55	55
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	both 10	100	200	152	152	152
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	both 10	300	200	200	200	200
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	both 20	50	200	52	52	52
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	both 20	100	200	138	138	138
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	both 20	300	200	198	198	198
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	given	50	200	58	58	58
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	given	100	200	136	136	136
+arguana	Recall@20	bm25	tfidf	0.8812	+0.0306	given	300	200	197	197	197
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	candidate 10	50	200	189	189	0
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	candidate 10	100	200	200	200	0
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	candidate 10	300	200	200	200	0
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	both 10	50	200	77	77	77
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	both 10	100	200	156	156	156
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	both 10	300	200	200	200	200
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	both 20	50	200	77	77	77
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	both 20	100	200	164	164	164
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	both 20	300	200	200	200	200
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	given	50	200	67	67	67
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	given	100	200	139	139	139
+arguana	Recall@20	dense	bm25	0.8001	+0.0811	given	300	200	200	200	200
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	candidate 10	50	200	123	123	0
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	candidate 10	100	200	200	200	0
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	candidate 10	300	200	200	200	0
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	both 10	50	200	97	97	97
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	both 10	100	200	178	178	178
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	both 10	300	200	200	200	200
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	both 20	50	200	154	154	154
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	both 20	100	200	199	199	199
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	both 20	300	200	200	200	200
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	given	50	200	154	154	154
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	given	100	200	200	200	200
+arguana	Recall@20	dense	hybrid	0.8001	+0.1046	given	300	200	200	200	200
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	candidate 10	50	200	186	186	0
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	candidate 10	100	200	200	200	0
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	candidate 10	300	200	200	200	0
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	both 10	50	200	92	92	92
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	both 10	100	200	180	180	180
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	both 10	300	200	200	200	200
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	both 20	50	200	97	97	97
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	both 20	100	200	176	176	176
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	both 20	300	200	200	200	200
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	given	50	200	98	98	98
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	given	100	200	170	170	170
+arguana	Recall@20	dense	lsa	0.8001	+0.0982	given	300	200	200	200	200
+arguana	Recall@20	dense	mix	0.8001	+0.1216	candidate 10	50	200	199	199	0
+arguana	Recall@20	dense	mix	0.8001	+0.1216	candidate 10	100	200	200	200	0
+arguana	Recall@20	dense	mix	0.8001	+0.1216	candidate 10	300	200	200	200	0
+arguana	Recall@20	dense	mix	0.8001	+0.1216	both 10	50	200	128	128	128
+arguana	Recall@20	dense	mix	0.8001	+0.1216	both 10	100	200	187	187	187
+arguana	Recall@20	dense	mix	0.8001	+0.1216	both 10	300	200	200	200	200
+arguana	Recall@20	dense	mix	0.8001	+0.1216	both 20	50	200	143	143	143
+arguana	Recall@20	dense	mix	0.8001	+0.1216	both 20	100	200	197	197	197
+arguana	Recall@20	dense	mix	0.8001	+0.1216	both 20	300	200	200	200	200
+arguana	Recall@20	dense	mix	0.8001	+0.1216	given	50	200	148	148	148
+arguana	Recall@20	dense	mix	0.8001	+0.1216	given	100	200	194	194	194
+arguana	Recall@20	dense	mix	0.8001	+0.1216	given	300	200	200	200	200
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	candidate 10	50	200	195	195	0
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	candidate 10	100	200	200	200	0
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	candidate 10	300	200	200	200	0
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	both 10	50	200	109	109	109
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	both 10	100	200	183	183	183
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	both 10	300	200	200	200	200
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	both 20	50	200	124	124	124
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	both 20	100	200	185	185	185
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	both 20	300	200	200	200	200
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	given	50	200	117	117	117
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	given	100	200	194	194	194
+arguana	Recall@20	dense	tfidf	0.8001	+0.1117	given	300	200	200	200	200
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	candidate 10	50	200	36	36	0
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	candidate 10	100	200	200	200	0
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	candidate 10	300	200	200	200	0
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	both 10	50	200	14	14	14
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	both 10	100	200	79	79	79
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	both 10	300	200	182	182	182
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	both 20	50	200	7	7	7
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	both 20	100	200	27	27	27
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	both 20	300	200	51	51	51
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	given	50	200	10	10	10
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	given	100	200	17	17	17
+arguana	Recall@20	hybrid	bm25	0.9047	-0.0235	given	300	200	43	43	43
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	candidate 10	50	200	5	5	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	candidate 10	100	200	198	198	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	candidate 10	300	200	200	200	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	both 10	50	200	0	0	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	both 10	100	200	2	2	2
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	both 10	300	200	5	5	5
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	both 20	50	200	0	0	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	both 20	100	200	0	0	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	both 20	300	200	0	0	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	given	50	200	0	0	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	given	100	200	0	0	0
+arguana	Recall@20	hybrid	dense	0.9047	-0.1046	given	300	200	0	0	0
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	candidate 10	50	200	59	59	0
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	candidate 10	100	200	200	200	0
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	candidate 10	300	200	200	200	0
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	both 10	50	200	11	11	11
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	both 10	100	200	51	51	51
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	both 10	300	200	128	128	128
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	both 20	50	200	16	16	16
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	both 20	100	200	36	36	36
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	both 20	300	200	96	96	96
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	given	50	200	11	11	11
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	given	100	200	39	39	39
+arguana	Recall@20	hybrid	lsa	0.9047	-0.0064	given	300	200	92	92	92
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	candidate 10	50	200	58	58	0
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	candidate 10	100	200	200	200	0
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	candidate 10	300	200	200	200	0
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	both 10	50	200	54	54	54
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	both 10	100	200	157	157	157
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	both 10	300	200	200	200	200
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	both 20	50	200	42	42	42
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	both 20	100	200	113	113	113
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	both 20	300	200	197	197	197
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	given	50	200	39	39	39
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	given	100	200	121	121	121
+arguana	Recall@20	hybrid	mix	0.9047	+0.0171	given	300	200	196	196	196
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	candidate 10	50	200	66	66	0
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	candidate 10	100	200	200	200	0
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	candidate 10	300	200	200	200	0
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	both 10	50	200	28	28	28
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	both 10	100	200	86	86	86
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	both 10	300	200	185	185	185
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	both 20	50	200	33	33	33
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	both 20	100	200	76	76	76
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	both 20	300	200	170	170	170
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	given	50	200	29	29	29
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	given	100	200	59	59	59
+arguana	Recall@20	hybrid	tfidf	0.9047	+0.0071	given	300	200	155	155	155
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	candidate 10	50	200	48	48	0
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	candidate 10	100	200	200	200	0
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	candidate 10	300	200	200	200	0
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	both 10	50	200	15	15	15
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	both 10	100	200	60	60	60
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	both 10	300	200	143	143	143
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	both 20	50	200	7	7	7
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	both 20	100	200	20	20	20
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	both 20	300	200	54	54	54
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	given	50	200	5	5	5
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	given	100	200	21	21	21
+arguana	Recall@20	lsa	bm25	0.8983	-0.0171	given	300	200	62	62	62
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	candidate 10	50	200	64	64	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	candidate 10	100	200	200	200	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	candidate 10	300	200	200	200	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	both 10	50	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	both 10	100	200	1	1	1
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	both 10	300	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	both 20	50	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	both 20	100	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	both 20	300	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	given	50	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	given	100	200	0	0	0
+arguana	Recall@20	lsa	dense	0.8983	-0.0982	given	300	200	0	0	0
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	candidate 10	50	200	84	84	0
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	candidate 10	100	200	200	200	0
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	candidate 10	300	200	200	200	0
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	both 10	50	200	24	24	24
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	both 10	100	200	78	78	78
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	both 10	300	200	180	180	180
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	both 20	50	200	23	23	23
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	both 20	100	200	55	55	55
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	both 20	300	200	149	149	149
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	given	50	200	24	24	24
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	given	100	200	64	64	64
+arguana	Recall@20	lsa	hybrid	0.8983	+0.0064	given	300	200	142	142	142
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	candidate 10	50	200	27	27	1
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	candidate 10	100	200	200	200	1
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	candidate 10	300	200	200	200	0
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	both 10	50	200	15	15	15
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	both 10	100	200	167	167	167
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	both 10	300	200	200	200	200
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	both 20	50	200	51	51	51
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	both 20	100	200	132	132	132
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	both 20	300	200	200	200	200
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	given	50	200	47	47	47
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	given	100	200	144	144	144
+arguana	Recall@20	lsa	mix	0.8983	+0.0235	given	300	200	198	198	198
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	candidate 10	50	200	54	54	0
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	candidate 10	100	200	200	200	0
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	candidate 10	300	200	200	200	0
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	both 10	50	200	23	23	23
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	both 10	100	200	95	95	95
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	both 10	300	200	189	189	189
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	both 20	50	200	27	27	27
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	both 20	100	200	74	74	74
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	both 20	300	200	184	184	184
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	given	50	200	32	32	32
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	given	100	200	79	79	79
+arguana	Recall@20	lsa	tfidf	0.8983	+0.0135	given	300	200	180	180	180
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	candidate 10	50	200	1	1	0
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	candidate 10	100	200	200	200	26
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	candidate 10	300	200	200	200	6
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	both 10	50	200	0	0	0
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	both 10	100	200	50	50	50
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	both 10	300	200	144	144	144
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	both 20	50	200	1	1	1
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	both 20	100	200	9	9	9
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	both 20	300	200	13	13	13
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	given	50	200	0	0	0
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	given	100	200	6	6	6
+arguana	Recall@20	mix	bm25	0.9218	-0.0405	given	300	200	13	13	13
+arguana	Recall@20	mix	dense	0.9218	-0.1216	candidate 10	50	200	19	19	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	candidate 10	100	200	200	200	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	candidate 10	300	200	200	200	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	both 10	50	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	both 10	100	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	both 10	300	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	both 20	50	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	both 20	100	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	both 20	300	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	given	50	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	given	100	200	0	0	0
+arguana	Recall@20	mix	dense	0.9218	-0.1216	given	300	200	0	0	0
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	candidate 10	50	200	13	13	0
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	candidate 10	100	200	200	200	0
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	candidate 10	300	200	200	200	0
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	both 10	50	200	4	4	4
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	both 10	100	200	50	50	50
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	both 10	300	200	123	123	123
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	both 20	50	200	13	13	13
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	both 20	100	200	34	34	34
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	both 20	300	200	103	103	103
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	given	50	200	11	11	11
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	given	100	200	27	27	27
+arguana	Recall@20	mix	hybrid	0.9218	-0.0171	given	300	200	93	93	93
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	candidate 10	50	200	3	3	0
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	candidate 10	100	200	200	200	0
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	candidate 10	300	200	200	200	0
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	both 10	50	200	3	3	3
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	both 10	100	200	88	88	88
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	both 10	300	200	181	181	181
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	both 20	50	200	4	4	4
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	both 20	100	200	22	22	22
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	both 20	300	200	73	73	73
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	given	50	200	9	9	9
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	given	100	200	25	25	25
+arguana	Recall@20	mix	lsa	0.9218	-0.0235	given	300	200	72	72	72
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	candidate 10	50	200	7	7	1
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	candidate 10	100	200	200	200	20
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	candidate 10	300	200	200	200	7
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	both 10	50	200	8	8	8
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	both 10	100	200	127	127	127
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	both 10	300	200	199	199	199
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	both 20	50	200	15	15	15
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	both 20	100	200	53	53	53
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	both 20	300	200	148	148	148
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	given	50	200	12	12	12
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	given	100	200	56	56	56
+arguana	Recall@20	mix	tfidf	0.9218	-0.0100	given	300	200	148	148	148
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	candidate 10	50	200	9	9	0
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	candidate 10	100	200	200	200	0
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	candidate 10	300	200	200	200	0
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	both 10	50	200	3	3	3
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	both 10	100	200	28	28	28
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	both 10	300	200	75	75	75
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	both 20	50	200	3	3	3
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	both 20	100	200	13	13	13
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	both 20	300	200	30	30	30
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	given	50	200	4	4	4
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	given	100	200	12	12	12
+arguana	Recall@20	tfidf	bm25	0.9118	-0.0306	given	300	200	26	26	26
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	candidate 10	50	200	32	32	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	candidate 10	100	200	200	200	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	candidate 10	300	200	200	200	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	both 10	50	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	both 10	100	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	both 10	300	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	both 20	50	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	both 20	100	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	both 20	300	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	given	50	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	given	100	200	0	0	0
+arguana	Recall@20	tfidf	dense	0.9118	-0.1117	given	300	200	0	0	0
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	candidate 10	50	200	64	64	0
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	candidate 10	100	200	200	200	0
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	candidate 10	300	200	200	200	0
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	both 10	50	200	17	17	17
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	both 10	100	200	56	56	56
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	both 10	300	200	138	138	138
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	both 20	50	200	19	19	19
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	both 20	100	200	37	37	37
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	both 20	300	200	95	95	95
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	given	50	200	14	14	14
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	given	100	200	44	44	44
+arguana	Recall@20	tfidf	hybrid	0.9118	-0.0071	given	300	200	113	113	113
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	candidate 10	50	200	31	31	0
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	candidate 10	100	200	200	200	0
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	candidate 10	300	200	200	200	0
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	both 10	50	200	15	15	15
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	both 10	100	200	52	52	52
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	both 10	300	200	138	138	138
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	both 20	50	200	17	17	17
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	both 20	100	200	43	43	43
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	both 20	300	200	86	86	86
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	given	50	200	7	7	7
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	given	100	200	29	29	29
+arguana	Recall@20	tfidf	lsa	0.9118	-0.0135	given	300	200	80	80	80
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	candidate 10	50	200	12	12	3
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	candidate 10	100	200	200	200	39
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	candidate 10	300	200	200	200	7
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	both 10	50	200	10	10	10
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	both 10	100	200	154	154	154
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	both 10	300	200	200	200	200
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	both 20	50	200	37	37	37
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	both 20	100	200	116	116	116
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	both 20	300	200	194	194	194
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	given	50	200	29	29	29
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	given	100	200	106	106	106
+arguana	Recall@20	tfidf	mix	0.9118	+0.0100	given	300	200	196	196	196

@@ -4,7 +4,9 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 ## gate-v0.7.0 - 2027-01-14
 
-Changes since gate-v0.6.0. **A candidate that found nothing for a query no longer fails for that alone.** It scores 0 there, as with results that are not relevant, and the interval and the large drops judge it. On files without such queries every verdict stays without the new option.
+Changes since gate-v0.6.0. **A candidate that found nothing for a query no longer fails for that alone.** It scores 0 there, as with results that are not relevant, and the interval and the large drops judge it. On files without such queries every verdict stays without the new option, but for one case with `-k` above 10.
+
+**With `-k` above 10 a candidate that passed can now get `cannot tell`,** where only its own first 10 documents were judged, and not the serving run's. gate-v0.6.0 looked at the top k alone, of which less than 80% is judged then. Judge all documents of `to_judge` in the report and run the same command again, or gate at the depth to which you judged. In draws from six public collections a candidate that loses 5% or more of its nDCG@20 passed in 41.73% of the draws so judged, and now in 0.02% ([D139](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
 **What to do:**
 

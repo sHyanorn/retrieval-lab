@@ -31,7 +31,7 @@ Rename the file to `gate`, or `gate.exe` on Windows. On Linux and macOS make it 
 - `-must` takes one query ID per line. Each needs a relevant document in the qrels.
 - Each file is UTF-8 text, or that text compressed with gzip, as a `.gz` file holds it.
 
-The gate scores a run as `trec_eval -c` does. It orders a query's documents by score and scores a query that the run lacks 0. The answer to an `_msearch` with `sort` keeps the order of its hits: where a hit has a higher score than one before it, the whole file is taken in that order, and [the summary](#the-summary) says so. Ranks that say another order than the scores are [an error](#exit-status-and-errors). A document the qrels do not judge counts as not relevant. Two scores are equal when they print the same to four decimals.
+The gate scores a run as `trec_eval -c` does. It orders a query's documents by score and scores a query that the run lacks 0. The answer to an `_msearch` with `sort` keeps the order of its hits: where a hit has a higher score than one before it, the whole file is taken in that order, and [the summary](#the-summary) says so. A search that sorts by fields alone needs `"track_scores": true`, or its scores are null, which is an error. Ranks that say another order than the scores are [an error](#exit-status-and-errors). A document the qrels do not judge counts as not relevant. Two scores are equal when they print the same to four decimals.
 
 ## Flags
 
@@ -206,8 +206,8 @@ It is an error, with the line or flag named, when:
 | the serving run and the candidate's both lack more than half of the queries with a relevant document and hold queries that the qrels lack | write the qrels' query IDs into the runs, or take the queries that were not run out of the qrels |
 | a run shares no query ID with the qrels | write the qrels' query IDs into the run |
 | a run's top 10 holds no document the qrels judge for any query | write the qrels' document IDs into the run, unless it found no judged document. The error shows an ID of each |
-| a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score; where a higher score is better, list the highest score first |
-| in some query of a run a document has a higher score than one at an earlier rank, where the ranks of that query are whole numbers and all different, as when a reranker wrote its rank and left the first search's score | if the ranks are right, write minus the rank as the score; if the scores are right, write 0 as the rank |
+| a run's score rises with the rank in most queries, as a distance does | write the negated distance as its score; where a reranker wrote the rank and left the first search's score, write minus the rank as the score; only where the scores are right and the order is wrong, list the highest score first |
+| in some query of a run a document has a higher score than one at an earlier rank, where the ranks of that query are whole numbers and all different, as when a reranker wrote its rank and left the first search's score | if the ranks are right, write minus the rank as the score; only if the scores are right and the ranks are wrong, write 0 as the rank |
 | every line of most of a run's queries has the same score and the order is in the rank column, or a JSON file's own order, alone | write a score that falls with the rank, such as the negated rank |
 | a run lists a document twice for a query, as where the hits are passages of documents | keep the document's line with the highest score |
 | a score has a decimal comma, or a grade is no whole number | write the score with a point, `0.9`, and the grade as `1` |

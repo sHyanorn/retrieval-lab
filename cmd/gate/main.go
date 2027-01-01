@@ -940,13 +940,13 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, e
 	}
 	n := rise.count()
 	if 2*n > len(run) {
-		return nil, eval.Queries{}, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest", path, n, len(run))
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: the score rises with the rank in %d of its %d queries, as a distance does; write the negated distance; if a reranker wrote the rank and left the first search's score, write minus the rank as the score; only if the scores are right and the order is wrong, list the documents from the highest score to the lowest", path, n, len(run))
 	}
 	if n := rise.tied(); 2*n > len(run) {
 		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
 	if n, such := rise.contradicted(run); n > 0 {
-		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank", path, n, len(run), such)
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score; only if the scores are right and the ranks are wrong, write 0 as the rank", path, n, len(run), such)
 	}
 	return run, queries, others, nil
 }

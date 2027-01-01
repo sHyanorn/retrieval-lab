@@ -1184,6 +1184,7 @@ func TestAnswerToAnMsearch(t *testing.T) {
 		{"refused with a line end in the reason", `{"error":{"root_cause":[{"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"}],"type":"illegal_argument_exception","reason":"The msearch request must be terminated by a newline [\n]"},"status":400}`, "three",
 			"the run file is the answer to an _msearch that failed: The msearch request must be terminated by a newline [ ]\n"},
 		{"a search failed with line ends in the reason", strings.ReplaceAll(failed, "Failed to parse query [coffee (hot]", `Failed to parse\r\nquery\n[coffee (hot]`), "three", "query q1 failed: Failed to parse query [coffee (hot]\n"},
+		{"sorted by a field alone", regexp.MustCompile(`"_score":[0-9.]+`).ReplaceAllString(whole, `"_score":null`), "three", "query q9, document " + top + ": the score is null, as with sort by a field alone; add \"track_scores\": true to each search and send them again\n"},
 		{"no hits", second(`"hits":{`, `"hit":{`), "three", ""},
 		{"no scores", second(`"_score":`, `"_scor":`), "three", ""},
 		{"no queries", whole, "", unnamed},
@@ -1894,7 +1895,7 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 4), "candidate": distances(4, 4)})
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance; if a reranker wrote the rank and left the first search's score, write minus the rank as the score; only if the scores are right and the order is wrong, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 3)})
@@ -1947,7 +1948,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 		}
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0.1, 0.2, 0.3), "candidate": run(4, first), "scores": written(0.9, 0.8, 0.7)})
 		code, _, summary := gateRun(t, f)
-		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance, or, if a higher score is better, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
+		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance; if a reranker wrote the rank and left the first search's score, write minus the rank as the score; only if the scores are right and the order is wrong, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
 			t.Errorf("%s, distances: exit %d, stderr %q, want %q", name, code, summary, want)
 		}
 		f["baseline"] = f["scores"]

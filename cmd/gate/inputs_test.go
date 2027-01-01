@@ -121,7 +121,7 @@ func TestRanksAgainstTheScores(t *testing.T) {
 		f := files(t, contents)
 		var stdout, stderr bytes.Buffer
 		code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, &stdout, &stderr)
-		want := fmt.Sprintf("gate: %s: in %s of its 4 queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: query %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank\n", f["candidate"], c.counts, c.pair)
+		want := fmt.Sprintf("gate: %s: in %s of its 4 queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: query %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score; only if the scores are right and the ranks are wrong, write 0 as the rank\n", f["candidate"], c.counts, c.pair)
 		if c.counts == "" && code == 1 || c.counts != "" && (code != 1 || stderr.String() != want) {
 			t.Errorf("%s: exit %d, stderr %q, want %q", name, code, stderr.String(), want)
 		}
@@ -131,6 +131,29 @@ func TestRanksAgainstTheScores(t *testing.T) {
 			if code, _, summary := gateRun(t, f); code == 1 {
 				t.Errorf("%s, in JSON: exit %d\n%s", name, code, summary)
 			}
+		}
+	}
+}
+
+// A reranker that turns the first search's order round in most queries gives scores
+// that rise with its ranks, as distances do. A higher score is better there too, so an
+// advice to sort by it would undo the reranker. Both errors on ranks say first to write
+// minus the rank as the score (D135).
+func TestRanksOfARerankerComeFirst(t *testing.T) {
+	for name, c := range map[string]struct{ docs, last string }{
+		"turned round": {"q%[1]d Q0 new 1 0.7 t\nq%[1]d Q0 u 2 0.8 t\nq%[1]d Q0 r 3 0.9 t\n", "list the documents from the highest score to the lowest"},
+		"in part":      {"q%[1]d Q0 u 1 0.8 t\nq%[1]d Q0 r 2 0.9 t\nq%[1]d Q0 new 3 0.7 t\n", "write 0 as the rank"},
+	} {
+		reranked := ""
+		for i := 1; i <= 20; i++ {
+			reranked += fmt.Sprintf(c.docs, i)
+		}
+		f := files(t, map[string]string{"qrels": lines(20, judged1, same("r")), "baseline": lines(20, trecLine, same("r u")), "candidate": reranked})
+		var stdout, stderr bytes.Buffer
+		code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, &stdout, &stderr)
+		_, after, ranks := strings.Cut(stderr.String(), "write minus the rank as the score; only if the scores are right and the ")
+		if code != 1 || !ranks || !strings.Contains(after, c.last) || strings.Count(stderr.String(), c.last) != 1 {
+			t.Errorf("%s: exit %d, %q", name, code, stderr.String())
 		}
 	}
 }

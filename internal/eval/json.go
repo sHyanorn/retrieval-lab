@@ -233,6 +233,9 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 				return nil, fmt.Errorf("document %s listed twice for query %s", id, qid)
 			}
 			listed[id] = true
+			if h.Score.Kind() == 'n' {
+				return nil, fmt.Errorf("query %s, document %s: the score is null, as with sort by a field alone; add \"track_scores\": true to each search and send them again", qid, id)
+			}
 			if err := add(qid, id, string(h.Score)); err != nil {
 				return nil, err
 			}

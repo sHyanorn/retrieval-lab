@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -235,12 +236,12 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 			if err := add(qid, id, string(h.Score)); err != nil {
 				return nil, err
 			}
-			if n := len(run[qid]); n > 1 && run[qid][n-1].Score > run[qid][n-2].Score {
-				queries.ByHits = cmp.Or(queries.ByHits, qid)
-			}
+		}
+		if !slices.IsSortedFunc(run[qid], func(a, b Hit) int { return cmp.Compare(b.Score, a.Score) }) {
+			queries.ByHits++
 		}
 	}
-	if queries.ByHits != "" {
+	if queries.ByHits > 0 {
 		for _, hits := range run {
 			for i := range hits {
 				hits[i].Score = float64(-i)
@@ -279,12 +280,12 @@ func readJSONQrels(r io.Reader) (Qrels, error) {
 }
 
 // Queries holds the text of queries by ID, and the IDs in the file's order. ByHits
-// is the first query of an _msearch with a hit that has a higher score than one before
-// it, or "": the run then has the order of the hits.
+// is the number of queries of an _msearch with a hit that has a higher score than one
+// before it: with one such query the run has the order of the hits.
 type Queries struct {
 	IDs    []string
 	Text   map[string]string
-	ByHits string
+	ByHits int
 }
 
 // ReadQueries reads the queries of a JSON object, the text of each by its ID.

@@ -33,10 +33,11 @@ const (
 )
 
 // The hits of an _msearch stand in the order that the user saw. With sort a later
-// one can have a higher score, and the whole file then has the order of its hits,
-// with a line in the summary: also the queries whose scores fall or are equal, and a
-// file whose scores rise in every query, which is no run of distances. Without such a
-// hit the scores order it as before, and equal ones by document ID (D135).
+// one can have a higher score, and with one such query the whole file has the order of
+// its hits, with a line in the summary: also the queries whose scores fall or are
+// equal, and a file whose scores rise in every query, which is no run of distances.
+// Without such a hit the scores order it as before, and equal ones by document ID
+// (D135).
 func TestOrderOfTheHits(t *testing.T) {
 	const n = 12
 	// r is relevant and s is not. Each query has the hits that of names, such as "s:1 r:9".
@@ -59,29 +60,28 @@ func TestOrderOfTheHits(t *testing.T) {
 	for name, c := range map[string]struct {
 		hits      func(int) string
 		candidate float64 // the mean nDCG@10 to four decimals
-		first     string  // the query that the line names, or "" for no line
+		n         int     // how many queries the line counts, or 0 for no line
 	}{
-		"sorted by stock":                   {same("s:1 r:9 x:0.5"), 0.6309, "q1"},
-		"scores that rise down every query": {same("s:1 x:2 r:9"), 0.5, "q1"},
-		"one query, and equal scores":       {one("r:2 s:2"), 0.9692, "q3"},
-		"one query, and falling scores":     {one("s:2 r:1"), 0.6309, "q3"},
-		"equal scores alone":                {same("x:2 r:2 s:1"), 0.6309, ""},
-		"equal scores, the relevant first":  {same("r:2 x:2 s:1"), 0.6309, ""},
+		"sorted by stock":                   {same("s:1 r:9 x:0.5"), 0.6309, n},
+		"scores that rise down every query": {same("s:1 x:2 r:9"), 0.5, n},
+		"one query, and equal scores":       {one("r:2 s:2"), 0.9692, 1},
+		"one query, and falling scores":     {one("s:2 r:1"), 0.6309, 1},
+		"equal scores alone":                {same("x:2 r:2 s:1"), 0.6309, 0},
+		"equal scores, the relevant first":  {same("r:2 x:2 s:1"), 0.6309, 0},
 	} {
 		f := files(t, map[string]string{"qrels": lines(n, judged1, same("r")) + lines(n, judged0, same("s x")), "baseline": lines(n, trecLine, same("r s")), "candidate": answer(c.hits)})
 		_, rep, summary := gateRun(t, f)
-		line := fmt.Sprintf("gate hint: %s has the order of its hits, since one of query %s has a higher score than one before it, as with sort\n", f["candidate"], c.first)
-		if printed(rep.Candidate) != printed(c.candidate) || (c.first != "") != strings.Contains(summary, line) || strings.Count(summary, "gate hint: ") != min(len(c.first), 1) {
-			t.Errorf("%s: candidate %.4f, want %.4f and a line for %q\n%s", name, rep.Candidate, c.candidate, c.first, summary)
+		line := fmt.Sprintf("gate hint: %s: in %d of its 12 queries a hit has a higher score than one before it, as with sort, so every query has the order of its hits\n", f["candidate"], c.n)
+		if printed(rep.Candidate) != printed(c.candidate) || (c.n > 0) != strings.Contains(summary, line) || strings.Count(summary, "gate hint: ") != min(c.n, 1) {
+			t.Errorf("%s: candidate %.4f, want %.4f and a line for %d queries\n%s", name, rep.Candidate, c.candidate, c.n, summary)
 		}
 	}
 }
 
 // A reranker that writes its rank and leaves the first stage's score gives a run
 // whose ranks say another order than its scores, by which the gate would judge the
-// first stage. More than half of the queries with two documents or more make that an
-// error, where every rank of the file is a whole number and no query has one twice
-// (D135). JSON has no ranks.
+// first stage. One such query is an error, if its ranks are whole numbers and no two
+// are the same (D135). JSON has no ranks.
 func TestRanksAgainstTheScores(t *testing.T) {
 	// Each query of 4 has the lines that q names: document, rank and score.
 	written := func(q func(i int) string) string {
@@ -98,27 +98,30 @@ func TestRanksAgainstTheScores(t *testing.T) {
 		return func(i int) string { return map[bool]string{true: one, false: rest}[i <= n] }
 	}
 	const reranked, agrees = "u1:1:0.8 r:2:0.9 u2:3:0.7", "r:1:0.9 u1:2:0.8 u2:3:0.7"
+	const u1 = "u1 at rank 1 with the score 0.8 and r at rank 2 with 0.9"
 	for name, c := range map[string]struct {
 		q      func(int) string
-		counts string // "" for no error
-		pair   string
+		counts string // the queries that the error counts, or "" for none
+		pair   string // the first of them, with its two documents
 	}{
-		"3 of 4":                          {first(3, reranked, agrees), "3 of its 4", "u1 at rank 1 with the score 0.8 and r at rank 2 with 0.9"},
-		"2 of 4":                          {first(2, reranked, agrees), "", ""},
-		"2 of 3, and one of one document": {func(i int) string { return []string{reranked, reranked, agrees, "r:1:0.9"}[i-1] }, "2 of its 3", "u1 at rank 1 with the score 0.8 and r at rank 2 with 0.9"},
-		"lines in the order of the score": {same("u1:1:0.9 r:40:0.8 u2:2:0.7"), "4 of its 4", "u2 at rank 2 with the score 0.7 and r at rank 40 with 0.8"},
-		"ranks from 0":                    {same("u1:0:0.8 r:1:0.9 u2:2:0.7"), "4 of its 4", "u1 at rank 0 with the score 0.8 and r at rank 1 with 0.9"},
-		"ranks 1.0 and so on":             {same("u1:1.0:0.8 r:2.0:0.9 u2:3.0:0.7"), "4 of its 4", "u1 at rank 1 with the score 0.8 and r at rank 2 with 0.9"},
+		"every query":                     {same(reranked), "4", "q1 has " + u1},
+		"one query":                       {func(i int) string { return map[bool]string{true: reranked, false: agrees}[i == 3] }, "1", "q3 has " + u1},
+		"none":                            {same(agrees), "", ""},
+		"lines in the order of the score": {same("u1:1:0.9 r:40:0.8 u2:2:0.7"), "4", "q1 has u2 at rank 2 with the score 0.7 and r at rank 40 with 0.8"},
+		"ranks from 0":                    {same("u1:0:0.8 r:1:0.9 u2:2:0.7"), "4", "q1 has u1 at rank 0 with the score 0.8 and r at rank 1 with 0.9"},
+		"ranks 1.0 and so on":             {same("u1:1.0:0.8 r:2.0:0.9 u2:3.0:0.7"), "4", "q1 has " + u1},
+		"one document a query":            {same("r:1:0.9"), "", ""},
 		"equal scores":                    {same("u1:1:0.9 r:2:0.9 u2:3:0.7"), "", ""},
 		"every rank 0":                    {same("u1:0:0.8 r:0:0.9 u2:0:0.7"), "", ""},
-		"one rank twice in one query":     {first(1, "u1:1:0.8 r:2:0.9 u2:2:0.7", reranked), "", ""},
-		"one rank no whole number":        {first(1, "u1:1:0.8 r:1.5:0.9 u2:2:0.7", reranked), "", ""},
+		"a rank twice":                    {first(4, "u1:1:0.8 r:2:0.9 u2:2:0.7", ""), "", ""},
+		"a rank twice in one query":       {first(1, "u1:1:0.8 r:2:0.9 u2:2:0.7", reranked), "3", "q2 has " + u1},
+		"a rank no whole number":          {first(4, "u1:1:0.8 r:1.5:0.9 u2:2:0.7", ""), "", ""},
 	} {
 		contents := map[string]string{"qrels": lines(4, judged1, same("r")) + lines(4, judged0, same("u1 u2")), "baseline": written(same(agrees)), "candidate": written(c.q)}
 		f := files(t, contents)
 		var stdout, stderr bytes.Buffer
 		code := gate([]string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"]}, &stdout, &stderr)
-		want := fmt.Sprintf("gate: %s: in %s queries with two documents or more, one has a higher score than another at an earlier rank, as where a reranker wrote the rank and left the score: query q1 has %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank\n", f["candidate"], c.counts, c.pair)
+		want := fmt.Sprintf("gate: %s: in %s of its 4 queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: query %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank\n", f["candidate"], c.counts, c.pair)
 		if c.counts == "" && code == 1 || c.counts != "" && (code != 1 || stderr.String() != want) {
 			t.Errorf("%s: exit %d, stderr %q, want %q", name, code, stderr.String(), want)
 		}
@@ -165,7 +168,7 @@ func TestJudgedOnTheCandidatesSideAlone(t *testing.T) {
 		want := ""
 		if c.code == 3 {
 			shares := strings.Fields(c.shares)
-			want = fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: %s of the top 10 in %s, and %s in the candidate's; to_judge in the report lists %d: judge them and gate again\n", shares[0], f[c.who], shares[1], c.list)
+			want = fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: %s of the top 10 in %s, and %s in the candidate's; judge all %d that to_judge in the report lists, then gate again\n", shares[0], f[c.who], shares[1], c.list)
 		}
 		if code != c.code || rep.Pass != (code == 0) || len(rep.ToJudge) != c.list || !strings.HasSuffix(summary, want) {
 			t.Errorf("%s: exit %d, %d to judge, want %d, %d and %q\n%s", name, code, len(rep.ToJudge), c.code, c.list, want, summary)
@@ -221,6 +224,7 @@ func TestFlagsGivenTwice(t *testing.T) {
 		{[]string{"-queries", "a", "-queries", "b"}, twice("queries")},
 		{[]string{"-out", "a", "-out", "b"}, twice("out")},
 		{[]string{"-k", "5", "-k", "5"}, twice("k")},
+		{[]string{"-k=5", "--k", "5"}, twice("k")},
 		{[]string{"-worst", "5", "-worst", "6"}, twice("worst")},
 		{[]string{"-drop", "0.5", "-drop", "0.4"}, twice("drop")},
 		{[]string{"-max-drops", "1", "-max-drops", "0"}, twice("max-drops")},
@@ -238,8 +242,10 @@ func TestFlagsGivenTwice(t *testing.T) {
 		}
 	}
 	// A value may look like a flag, and a baseline may come again.
-	if code, _, summary := gateRun(t, f, "-baseline", f["baseline"], "-must", f["a"], "-groups", files(t, map[string]string{"-must": "q1\t-must\n"})["-must"]); code != 2 {
-		t.Errorf("a second baseline: exit %d\n%s", code, summary)
+	t.Chdir(t.TempDir())
+	var stdout, stderr bytes.Buffer
+	if code := gate(append(slices.Clone(all), "-baseline", f["baseline"], "-out", "-k", "-k", "5", "-must", f["a"]), &stdout, &stderr); code != 2 || !strings.Contains(stderr.String(), "nDCG@5 ") {
+		t.Errorf("a file named -k: exit %d\n%s", code, stderr.String())
 	}
 }
 
@@ -267,7 +273,7 @@ func TestHints(t *testing.T) {
 	grades := func(r, u1, u2 int) string {
 		return lines(n, "q%[1]d 0 %[2]s "+fmt.Sprint(r)+"\n", same("r")) + lines(n, "q%[1]d 0 %[2]s "+fmt.Sprint(u1)+"\n", same("u1")) + lines(n, "q%[1]d 0 %[2]s "+fmt.Sprint(u2)+"\n", same("u2 u3 u4"))
 	}
-	const ungraded = "QRELS has no grade of 0 or below, so every judged document counts as relevant, those of the lowest grade too; write 0 for the useless ones"
+	const ungraded = "QRELS has no grade of 0 or below, so every judged document counts as relevant: right if you listed useful documents alone; if your lowest grade means useless, write 0 for it"
 	const loss = "-max-loss %s accepts a loss of %s where the baseline's mean is %s, so every candidate passes by its mean; one percent is written 1%%"
 	five := "r u1 u2 u3 u4"
 	for name, c := range map[string]struct {

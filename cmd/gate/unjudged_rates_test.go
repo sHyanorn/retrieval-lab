@@ -899,7 +899,11 @@ func TestUnjudgedCase(t *testing.T) {
 // where both runs are judged from 80% up; those that the rule turns into "cannot
 // tell", and how many of them are judged so; the documents that their lists have
 // together; of the turned ones, those that pass and that fail once the list is judged;
-// and those that pass with the full qrels, and with both:
+// and those that pass with the full qrels, and with both. What was added to D136 once
+// these were read comes last, for the turned draws where the candidate's top 10 is
+// judged: those that pass when the list is judged 300 documents at a time, as long as
+// the gate lists any, and the documents judged on the way; and those that pass with
+// 85%, 90% and 95% of the baseline's top 10 judged, documents of the list at random:
 //
 //	RL_ONE_SIDED=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedRates -v ./cmd/gate
 func TestOneSidedRates(t *testing.T) {
@@ -910,7 +914,13 @@ func TestOneSidedRates(t *testing.T) {
 	c := readCollection(t, dir)
 	all := func(q taken) [2]float64 { return q.all }
 	// The query as it is at first, with the list judged, and with the full qrels.
-	type query struct{ first, then, full taken }
+	type query struct {
+		qid               string
+		first, then, full taken
+		known             map[string]int
+		base, cand        []eval.Hit
+		to                []taken // by the place down to which the list is judged
+	}
 	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
 	for _, x := range c.systems {
 		for _, y := range c.systems {
@@ -935,7 +945,11 @@ func TestOneSidedRates(t *testing.T) {
 					for _, h := range base[:min(10, len(base))] {
 						then[h.DocID] = full[h.DocID]
 					}
-					queries = append(queries, query{take(full, known, base, cand, 0, 1)[0], take(full, then, base, cand, 0, 1)[0], take(full, full, base, cand, 0, 1)[0]})
+					q := query{qid, take(full, known, base, cand, 0, 1)[0], take(full, then, base, cand, 0, 1)[0], take(full, full, base, cand, 0, 1)[0], known, base, cand, nil}
+					if judged == "candidate" {
+						q.to = take(full, known, base, cand, 10, 1)
+					}
+					queries = append(queries, q)
 				}
 				sizes := []int{50, 100, 300}
 				if judged == "given" {
@@ -945,11 +959,17 @@ func TestOneSidedRates(t *testing.T) {
 					key := fmt.Sprintf("%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, x, y, sum.Baseline, sum.Change, judged, n, cellDraws)
 					cells.run(key, func(r *rand.Rand) []int {
 						var passed, both, turned, bothTurned, listed, thenPass, thenFail, fullPass, fullThenPass int
+						var by300Pass, by300Listed int
+						var upTo [3]int
+						holes := seed(key) // numbers of its own, so that the draws stay those that were counted first
 						for range cellDraws {
 							var first, then, full []taken
+							var draw []drawn
+							var drew []int
 							once, zero := map[int]int{}, false
 							for range n {
 								i := r.IntN(len(queries))
+								draw, drew = append(draw, drawn{query: i, to: queries[i].to}), append(drew, i)
 								q := queries[i]
 								first, then, full = append(first, q.first), append(then, q.then), append(full, q.full)
 								once[i] = q.first.unjudgedIn(0)
@@ -960,8 +980,8 @@ func TestOneSidedRates(t *testing.T) {
 							}
 							passed++
 							base, cand := shareOf(first, 0), shareOf(first, 1)
-							judged := max(printed(base), printed(cand)) <= printed(mostUnjudged)
-							if judged {
+							enough := max(printed(base), printed(cand)) <= printed(mostUnjudged)
+							if enough {
 								both++
 							}
 							list := 0
@@ -972,7 +992,7 @@ func TestOneSidedRates(t *testing.T) {
 								continue
 							}
 							turned, listed = turned+1, listed+list
-							if judged {
+							if enough {
 								bothTurned++
 							}
 							v, _ := verdictOf(then, all)
@@ -989,8 +1009,51 @@ func TestOneSidedRates(t *testing.T) {
 									fullThenPass++
 								}
 							}
+							if judged != "candidate" {
+								continue
+							}
+							done, v := inRounds(draw, list)
+							by300Listed += done
+							if v == pass {
+								by300Pass++
+							}
+							// The list in a random order, judged up to each share.
+							var order [][2]int // a query, and a place in the baseline's top 10
+							for _, i := range slices.Sorted(maps.Keys(once)) {
+								for place, g := range queries[i].first.gains[0] {
+									if g < 0 {
+										order = append(order, [2]int{i, place})
+									}
+								}
+							}
+							holes.Shuffle(len(order), func(a, b int) { order[a], order[b] = order[b], order[a] })
+							times := map[int]int{}
+							for _, i := range drew {
+								times[i]++
+							}
+							known := map[int]map[string]int{}
+							for j, left := range []float64{0.15, 0.10, 0.05} {
+								for ; printed(base) > printed(left); order = order[1:] {
+									i, place := order[0][0], order[0][1]
+									q := queries[i]
+									if known[i] == nil {
+										known[i] = maps.Clone(q.known)
+									}
+									known[i][q.base[place].DocID] = c.full[q.qid][q.base[place].DocID]
+									base -= float64(times[i]) / float64(len(q.first.gains[0])) / float64(n)
+								}
+								part := slices.Clone(first)
+								for at, i := range drew {
+									if known[i] != nil {
+										part[at].all = [2]float64{eval.NDCG(known[i], queries[i].base, 10), eval.NDCG(known[i], queries[i].cand, 10)}
+									}
+								}
+								if v, _ := verdictOf(part, all); v == pass {
+									upTo[j]++
+								}
+							}
 						}
-						return []int{passed, both, turned, bothTurned, listed, thenPass, thenFail, fullPass, fullThenPass}
+						return []int{passed, both, turned, bothTurned, listed, thenPass, thenFail, fullPass, fullThenPass, by300Pass, by300Listed, upTo[0], upTo[1], upTo[2]}
 					})
 				}
 			}
@@ -1000,7 +1063,25 @@ func TestOneSidedRates(t *testing.T) {
 }
 
 // oneSidedCounts are the columns of onesided-SET.tsv after the queries of a draw.
-var oneSidedCounts = []string{"draws", "passed", "passed_judged", "turned", "turned_judged", "listed", "then_pass", "then_fail", "full_pass", "full_then_pass"}
+var oneSidedCounts = []string{"draws", "passed", "passed_judged", "turned", "turned_judged", "listed", "then_pass", "then_fail", "full_pass", "full_then_pass", "by300_pass", "by300_listed", "pass_at_85", "pass_at_90", "pass_at_95"}
+
+// inRounds judges the list of a draw that the rule turns, of so many documents, 300 at
+// a time, and asks the gate each time. It returns how many documents were judged and
+// the verdict where the gate passes or fails the candidate or lists none.
+func inRounds(draw []drawn, list int) (int, string) {
+	for done := 300; ; done += 300 {
+		now := judgeList(draw, done)
+		v, _ := verdictOf(now, func(q taken) [2]float64 { return q.all })
+		base, cand := shareOf(now, 0), shareOf(now, 1)
+		lists := oneSided(base, cand)
+		if v != pass {
+			lists = printed(base) <= printed(mostUnjudged) && (v == cannotTell || byPlace(now, false) != fail)
+		}
+		if done >= list || !lists {
+			return min(done, list), v
+		}
+	}
+}
 
 // TestStatedOneSidedRates holds the table and the counts of D136 and the shares that
 // docs/GATE.md and CHANGELOG.md give to results/gate-verdicts, and these to the

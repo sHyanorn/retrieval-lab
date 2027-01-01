@@ -77,7 +77,7 @@
 // its document IDs are not the qrels' or because it found none, and a run
 // whose score rises with the rank in most of its queries, as a distance does,
 // or whose lines all have the same score in most of its queries while their
-// ranks differ, or whose ranks say another order than its scores in most of them,
+// ranks differ, or whose ranks say another order than its scores in any of them,
 // since nDCG orders a run by score. The answer to an _msearch whose scores do not
 // fall down its hits, as with sort, has the order of the hits (D135). Two runs whose
 // means are both 0 are "cannot tell" (D137). BEIR's qrels, a header line
@@ -513,8 +513,8 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			return scored{}, err
 		}
 		unknown[path] = others
-		if queries.ByHits != "" {
-			hints = append(hints, fmt.Sprintf("%s has the order of its hits, since one of query %s has a higher score than one before it, as with sort", path, queries.ByHits))
+		if queries.ByHits > 0 {
+			hints = append(hints, fmt.Sprintf("%s: in %d of its %d queries a hit has a higher score than one before it, as with sort, so every query has the order of its hits", path, queries.ByHits, len(queries.IDs)))
 		}
 		s, depths := scored{own: eval.Run{}, places: map[string]map[string]int{}, only: make([]float64, len(qids)), ids: example(run)}, []int{}
 		for i, qid := range qids {
@@ -688,7 +688,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
 	rep.ids = fmt.Sprintf("%s has query %s with document %s, and %s query %s with document %s", qrelsPath, qids[0], slices.Min(slices.Collect(maps.Keys(qrels[qids[0]]))), basePaths[0], base.ids.qid, base.ids.doc)
 	if lowest > 0 && highest > 1 && slices.ContainsFunc(runs[:len(basePaths)], func(run scored) bool { return printed(run.unjudged) <= printed(mostUnjudged) }) {
-		hints = append(hints, fmt.Sprintf("%s has no grade of 0 or below, so every judged document counts as relevant, those of the lowest grade too; write 0 for the useless ones", qrelsPath))
+		hints = append(hints, fmt.Sprintf("%s has no grade of 0 or below, so every judged document counts as relevant: right if you listed useful documents alone; if your lowest grade means useless, write 0 for it", qrelsPath))
 	}
 	if l := opt.maxLoss.of(rep.Baseline); rep.Baseline > 0 && l >= rep.Baseline {
 		hints = append(hints, fmt.Sprintf("-max-loss %s accepts a loss of %.4f where the baseline's mean is %.4f, so every candidate passes by its mean; one percent is written 1%%", opt.maxLoss.text, l, rep.Baseline))
@@ -902,8 +902,8 @@ func fell(judged map[string]int, base []eval.Hit, places map[string]int) []moved
 // most of its queries, and one whose lines all have the same score in most of
 // its queries while their ranks differ: nDCG orders a run by score, so it
 // would score a run of distances in reverse, and one ordered by its rank
-// column alone by document ID. It is an error too where the ranks of most queries
-// say another order than the scores (D135).
+// column alone by document ID. It is an error too where the ranks of some query say
+// another order than its scores (D135).
 func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, error) {
 	// One pass over the file, since a pipe can be read only once.
 	rise := rising{}
@@ -945,8 +945,8 @@ func readRun(path string, qrels eval.Qrels) (eval.Run, eval.Queries, []string, e
 	if n := rise.tied(); 2*n > len(run) {
 		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries every line has the same score and the order is in the rank column, or in a JSON file's own order, alone; the gate, like trec_eval, orders a run by score, so write a score that falls with the rank, such as the negated rank", path, n, len(run))
 	}
-	if n, of, such := rise.contradicted(run); 2*n > of {
-		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries with two documents or more, one has a higher score than another at an earlier rank, as where a reranker wrote the rank and left the score: %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank", path, n, of, such)
+	if n, such := rise.contradicted(run); n > 0 {
+		return nil, eval.Queries{}, nil, fmt.Errorf("%s: in %d of its %d queries a document has a higher score than one at an earlier rank, as where a reranker wrote the rank and left the score: %s; the gate, like trec_eval, orders a run by score: if the ranks are right, write minus the rank as the score, and if the scores are right, write 0 as the rank", path, n, len(run), such)
 	}
 	return run, queries, others, nil
 }
@@ -1124,42 +1124,35 @@ func (q rising) tied() int {
 }
 
 // contradicted returns how many queries of run, whose lines q has taken, have a
-// document with a higher score than one of an earlier rank, out of those with two
-// documents or more, and the two documents of the first such query in ID order. Where
-// some query has a rank that is no whole number, or one twice, the column holds no
-// ranks and the counts are 0 (D135).
-func (q rising) contradicted(run eval.Run) (n, of int, such string) {
+// document with a higher score than one of an earlier rank, and the two documents of
+// the first such query in ID order. A query with a rank that is no whole number, or
+// with one twice, has no ranks and does not count (D135).
+func (q rising) contradicted(run eval.Run) (n int, such string) {
 	for _, qid := range slices.Sorted(maps.Keys(q)) {
 		hits, ranks := run[qid], q[qid].ranks
 		if q[qid].noRank || len(ranks) != len(hits) {
-			return 0, 0, ""
-		}
-		if len(hits) < 2 {
 			continue
 		}
-		of++
 		order := make([]int, len(hits))
 		for i := range order {
 			order[i] = i
 		}
 		slices.SortFunc(order, func(a, b int) int { return cmp.Compare(ranks[a], ranks[b]) })
-		low, found := order[0], false
+		low, pair, twice := order[0], "", false
 		for i, at := range order[1:] {
-			if ranks[at] == ranks[order[i]] {
-				return 0, 0, ""
-			}
-			if !found && hits[at].Score > hits[low].Score {
-				found = true
-				if n++; n == 1 {
-					such = fmt.Sprintf("query %s has %s at rank %g with the score %g and %s at rank %g with %g", qid, hits[low].DocID, ranks[low], hits[low].Score, hits[at].DocID, ranks[at], hits[at].Score)
-				}
+			twice = twice || ranks[at] == ranks[order[i]]
+			if pair == "" && hits[at].Score > hits[low].Score {
+				pair = fmt.Sprintf("query %s has %s at rank %g with the score %g and %s at rank %g with %g", qid, hits[low].DocID, ranks[low], hits[low].Score, hits[at].DocID, ranks[at], hits[at].Score)
 			}
 			if hits[at].Score < hits[low].Score {
 				low = at
 			}
 		}
+		if pair != "" && !twice {
+			n, such = n+1, cmp.Or(such, pair)
+		}
 	}
-	return n, of, such
+	return n, such
 }
 
 // read parses the file at path, decompressed if it starts with gzip's magic
@@ -1825,7 +1818,7 @@ func reason(rep report) string {
 		return fmt.Sprintf("neither run has a relevant document in its top %d, so there is nothing to compare; the IDs of the runs and of the qrels may not be the same ones: %s", rep.K, rep.ids)
 	}
 	if rep.oneSided != "" && rep.Verdict == cannotTell {
-		return fmt.Sprintf("the pass may come from documents that nobody has judged and that count as not relevant: %s, and %.4f in the candidate's; to_judge in the report lists %d: judge them and gate again", rep.oneSided, rep.Unjudged.Candidate, len(rep.ToJudge))
+		return fmt.Sprintf("the pass may come from documents that nobody has judged and that count as not relevant: %s, and %.4f in the candidate's; judge all %d that to_judge in the report lists, then gate again", rep.oneSided, rep.Unjudged.Candidate, len(rep.ToJudge))
 	}
 	if tooFew(rep.Queries, level) {
 		return fmt.Sprintf("%d queries are too few for a pass; judge 100 or more", rep.Queries)

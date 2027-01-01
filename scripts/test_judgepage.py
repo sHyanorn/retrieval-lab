@@ -182,6 +182,28 @@ def test_the_grades_of_before_stay(tmp_path, gate):
     assert qrels == {"q1": {"q1-0": 1, "q1-1": 0, "old": 2}, "q2": {"q2-0": 1, "q2-1": 1}, "q3": {"q3-0": 1, "q3-1": 1}}
 
 
+@pytest.mark.parametrize("text", ['{"q1": {"q1-0": 1}, "q2": {"q2-0": 1}, "q1": {"x": 1}}', '{"q1": {"q1-0": 1, "x\\\\\\"": 0, "q1-0": 0}}'], ids=["a question", "a document"])
+def test_a_name_twice(tmp_path, gate, text):
+    """JSON.parse keeps the last, and the grades of the first would be lost. The gate stops at the file too, and the page takes nothing from it."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    done = visit(path, load(text) + "save();")
+    assert done["saved"][0][1] == {}
+    done = visit(path, load(text))
+    assert done["seen"][1]["warning"].startswith("This file has a question twice, or a document twice for a question, ") and done["seen"][1]["progress"].startswith("0 of 2")
+    (tmp_path / "qrels.json").write_text(text)
+    said = subprocess.run([str(gate), "-qrels", str(tmp_path / "qrels.json"), "-baseline", str(tmp_path / "a.html-baseline.json"), "-candidate", str(tmp_path / "a.html-candidate.json")], check=False, capture_output=True, text=True)
+    assert said.returncode == 1 and "duplicate object member name" in said.stderr
+
+
+@pytest.mark.parametrize("grades, says", [((2, 1), True), ((2, 0), False), ((1, 1), False)], ids=["1 and 2", "with a 0", "1 alone"])
+def test_a_file_without_a_0(tmp_path, gate, grades, says):
+    """The gate has a hint for such qrels until the page adds its first 0, so the page says it."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"])
+    warning = visit(path, load({"q1": dict(zip(("q1-0", "x"), grades))}))["seen"][1]["warning"]
+    assert warning == "Took 1 grades for this page from the file, and keeps 1 more for the file that you save." + (
+        " It has no grade of 0, so every document in it counts as relevant: right if it lists useful documents alone. If its lowest grade means useless, write 0 for it in the file and load it again." if says else "")
+
+
 def test_a_loaded_file_stays_whole(tmp_path, gate):
     """A page of the first look and the qrels of an earlier candidate. What the page does not show, or shows and nobody
     judges anew, stays as it was, also a grade above 1 and where a question has a new document that is not judged, and

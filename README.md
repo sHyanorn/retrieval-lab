@@ -15,7 +15,7 @@ The repository also holds [a study of hybrid search and HNSW](#study-hybrid-sear
 Go 1.27.3 or later installs it into `$(go env GOPATH)/bin`. Without Go, take a [binary](docs/GATE.md#install).
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.8.0
 ```
 
 This makes up 40 queries, their right answers, and what the serving search and its candidate found, in bash or zsh:

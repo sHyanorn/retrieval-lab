@@ -102,7 +102,6 @@ def test_workflow(tmp_path, installed, lost, empty, judged, let_through, status,
 
     others = "q{0} 0 bad 0\n" + ("q{0} 0 new 0\nq{0} 0 worse 0\n" if judged else "")
     (search / "qrels.txt").write_text("".join(f"q{q} 0 good 1\n" + others.format(q) for q in range(1, 21)))
-    (search / "groups.txt").write_text("".join(f"q{q}\tpart numbers\n" for q in range(1, 9)))
     (search / "serving.run").write_text(run(0))
     (search / "run-queries.sh").write_text(f"#!/bin/sh\ncat <<'END'\n{run(lost, empty)}END\n")
     (search / "run-queries.sh").chmod(0o755)
@@ -118,11 +117,12 @@ def test_workflow(tmp_path, installed, lost, empty, judged, let_through, status,
     assert (lost == 3) == lines[-1].endswith("; more judged queries like these would probably not pass it")
     # A green job warns of the queries for which the candidate found nothing, and of a release that was let through.
     warned = done.get("Warn on the pull request", (0, None))[1]
-    assert warned == (None if status else f"::warning::{lines[-1]}\n" if empty or let_through else "")
+    unrun = "::warning::gate: 1 queries missing from the candidate run, scored 0: q20\n" if empty else ""
+    assert warned == (None if status else unrun + f"::warning::{lines[-1]}\n" if empty or let_through else "")
     assert not empty or warned.endswith("; the candidate found nothing for 1 queries that scored above 0 in the baseline run: q20\n")
     # The documents that the last line asks to judge are in the file that the run keeps.
     assert len(json.loads(done["Keep the report"][1]["report.json"])["to_judge"]) == (40 if "documents that nobody has judged" in verdict else 0)
-    assert "    " + verdict in text and "    gate: group part numbers: 8 queries, " in text
+    assert "    " + verdict in text
     # go install writes the tag's commit into the binary, which -version prints.
     version = subprocess.run(["gate", "-version"], env=env, check=True, capture_output=True, text=True).stdout
     assert version == f"{tag}, commit {git('-C', REPO, 'rev-parse', 'HEAD')[:12]}\n"
@@ -162,7 +162,7 @@ def test_workflow_of_a_list_of_questions(tmp_path, installed, lost, unserved, st
     assert done.pop("Gate")[0] == status and {code for code, _ in done.values()} == {0}
     assert "    " + verdict in summary.read_text(encoding="utf-8") and "Recall@5" in summary.read_text(encoding="utf-8")
     assert ("::error::" + verdict in done.get("Say why on the pull request", (0, ""))[1]) == (status != 0)
-    assert status or done["Warn on the pull request"][1] == ("::warning::gate: 1 queries missing from the baseline run, scored 0\n" if unserved else "")
+    assert status or done["Warn on the pull request"][1] == ("::warning::gate: 1 queries missing from the baseline run, scored 0: q1 \"?\"\n" if unserved else "")
     # The run keeps the file that becomes serving.json with the release.
     kept = done["Keep the report"][1]
     assert json.loads(kept["report.json"])["metric"] == "recall@5" and json.loads(kept["candidate.json"]) == json.loads(found(lost))

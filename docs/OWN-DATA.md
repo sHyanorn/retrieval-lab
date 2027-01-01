@@ -88,7 +88,8 @@ for name, n in PROMPT.items():
     size, short = sum(len(p["text"]) for q in questions for p in found[q]) // len(questions), sum(len(found[q]) < n for q in questions)
     print(f"{name}: {size} characters of passages a question; {short} questions with fewer than {n} passages; questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none", file=sys.stderr)
 write("qrels.json", qrels)
-files = ["-qrels", "qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
+write("queries.json", {q: question.get("question", "") for q, question in questions.items()})
+files = ["-queries", "queries.json", "-qrels", "qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
 try:
     sys.exit(subprocess.run(["gate", *files, *sys.argv[1:], "-metric", f"recall@{max(PROMPT.values())}"]).returncode)
 except FileNotFoundError:

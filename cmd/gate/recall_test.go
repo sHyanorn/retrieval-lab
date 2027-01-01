@@ -167,7 +167,7 @@ func TestRecallOfAQueryWithoutResults(t *testing.T) {
 		says       string
 	}{
 		{"not run", lacks, 2, "gate: fail: searches that the candidate's run lacks, with good results in the baseline's: 1, q140; each had a relevant document in the top 10; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"q140 Q0 none 1 0 none\", or \"q140\": {} in JSON, which scores 0\n"},
-		{"found nothing", lacks + "q140 Q0 none 1 0 none\n", 0, "gate: 1 queries missing from the candidate run, scored 0\n"},
+		{"found nothing", lacks + "q140 Q0 none 1 0 none\n", 0, "gate: 1 queries missing from the candidate run, scored 0: q140\n"},
 	} {
 		if code, _, summary := gateRun(t, files(t, map[string]string{"qrels": q, "baseline": base, "candidate": c.cand}), "-metric", "recall@10"); code != c.code || !strings.Contains(summary, c.says) {
 			t.Errorf("%s: exit %d, want %d and %q\n%s", c.name, code, c.code, c.says, summary)
@@ -298,6 +298,13 @@ func TestRunsShorterThanK(t *testing.T) {
 		if code, _, summary := gateRun(t, g, "-baseline", f[c.rebuild], "-metric", "recall@20"); code != c.code || !strings.Contains(summary, c.says) {
 			t.Errorf("%s, %s, %s: exit %d, want %d and %q\n%s", c.base, c.cand, c.rebuild, code, c.code, c.says, summary)
 		}
+	}
+	// So is a run of one document a query.
+	q, _ = answers(40, 20, at(nil, 1, 1, 40))
+	_, one := answers(40, 1, at(nil, 1, 1, 40))
+	g := files(t, map[string]string{"qrels": q, "baseline": one, "candidate": one})
+	if code, _, summary := gateRun(t, g, "-metric", "recall@20"); code != 1 || !strings.Contains(summary, says(1, 40)) {
+		t.Errorf("one document: exit %d\n%s", code, summary)
 	}
 	// The depth that the error names works.
 	if code, _, summary := gateRun(t, map[string]string{"qrels": f["qrels"], "baseline": f["cut"], "candidate": f["whole"]}, "-metric", "recall@10"); code != 0 || strings.Contains(summary, "fewer than") {

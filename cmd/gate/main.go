@@ -117,6 +117,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
@@ -128,13 +129,15 @@ func main() {
 // options are the measure's depth and the fail rules. countRule is whether
 // -max-drops was given: maxDrops then bounds the queries worse by at least
 // drop, which the sign test judges without it. metric is the value of -metric,
-// or "" for nDCG; with it drop is lostAll.
+// or "" for nDCG; with it drop is lostAll. texts are those of the queries that a
+// file gives, by ID.
 type options struct {
 	k, worst, maxDrops int
 	drop               float64
 	maxLoss            loss
 	countRule          bool
 	metric             string
+	texts              map[string]string
 }
 
 // lostAll is the drop with Recall: a query counts when its top k held relevant
@@ -159,6 +162,29 @@ func (o options) measure() string {
 		return fmt.Sprintf("Recall@%d", o.k)
 	}
 	return fmt.Sprintf("nDCG@%d", o.k)
+}
+
+// query is the name of a query in a line: its ID, and the first 60 characters of
+// its text where a file gives it, on one line, since a line of a job's log that
+// starts with :: is a command to GitHub (D125).
+func (o options) query(qid string) string {
+	text := []rune(strings.Join(strings.FieldsFunc(o.texts[qid], func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }), " "))
+	switch {
+	case len(text) == 0:
+		return qid
+	case len(text) > 60:
+		text = append(text[:60], '…')
+	}
+	return fmt.Sprintf("%s %q", qid, string(text))
+}
+
+// queries names the first five queries of qids, and says how many more there are.
+func (o options) queries(qids []string) string {
+	var names []string
+	for _, qid := range qids {
+		names = append(names, o.query(qid))
+	}
+	return listed(names, 5)
 }
 
 // phrases are the words of the summary for the large changes: what a query with
@@ -242,7 +268,7 @@ func (l loss) of(base float64) float64 {
 
 // version is that of CHANGELOG.md's newest section with one, whose tag the
 // release makes.
-const version = "gate-v0.7.0"
+const version = "gate-v0.8.0"
 
 // level is the one-sided p-value at which the sign test and the interval of
 // the change, a 95% one, fail a candidate; the groups share it (D085).
@@ -549,6 +575,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		return report{}, fmt.Errorf("%s judges no document relevant: no grade is above 0, so every run would score 0 on every query", qrelsPath)
 	}
 	texts, from := map[string]string{}, map[string]string{} // by query, and the file that gave the text
+	opt.texts = texts
 	// learn takes the texts of the queries in the file at path. For a query of the
 	// qrels, a text that another file has otherwise changed after a run was recorded,
 	// or the search rewrote it (D115).
@@ -638,14 +665,14 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		}
 		runs = append(runs, run)
 		if lacks := lacking(qrels, run.top, runs[0].top); i < len(basePaths) && len(lacks) > 0 {
-			return report{}, lacksQueries(path, basePaths[0], "the rebuild", lacks)
+			return report{}, opt.lacksQueries(path, basePaths[0], "the rebuild", lacks)
 		}
 	}
 	base, cand := runs[0], runs[len(runs)-1]
 	// A query the first baseline lacks would score 0 there, as in a run cut
 	// short, and hide what the candidate loses on the others (D074).
 	if lacks := lacking(qrels, base.top, cand.top); len(lacks) > 0 {
-		return report{}, lacksQueries(basePaths[0], candPath, "production", lacks)
+		return report{}, opt.lacksQueries(basePaths[0], candPath, "production", lacks)
 	}
 	// Queries that neither run holds score 0 in both. Where the runs hold
 	// others instead, their IDs are not the qrels' (D086).
@@ -756,7 +783,7 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		_, held := cand.top[qid]
 		return !held || base.all[i] == 0
 	}); len(empty) > 0 {
-		rep.empty = fmt.Sprintf("; the candidate found nothing for %d queries that scored above 0 in the baseline run: %s", len(empty), listed(empty, 5))
+		rep.empty = fmt.Sprintf("; the candidate found nothing for %d queries that scored above 0 in the baseline run: %s", len(empty), opt.queries(empty))
 		if rep.Verdict == fail {
 			rep.Failures[len(rep.Failures)-1] += rep.empty
 		}
@@ -1454,9 +1481,9 @@ func lacking(qrels eval.Qrels, run, held eval.Run) []string {
 // names, which lacks queries that the run at held has. The queries it was never
 // run on come first: the line of no result would score them 0 there and favour
 // the candidate (D090).
-func lacksQueries(path, held, system string, lacks []string) error {
+func (o options) lacksQueries(path, held, system string, lacks []string) error {
 	return fmt.Errorf("%s lacks %d queries of the qrels that %s holds: %s; if %s was never run on them, as when they are new to the qrels or its run was cut short, run it on them and add the results; only for a query that it was run on and found nothing for, write the line \"%[6]s Q0 none 1 0 none\", or \"%[6]s\": {} in JSON, which scores it 0",
-		path, len(lacks), held, listed(lacks, 5), system, lacks[0])
+		path, len(lacks), held, o.queries(lacks), system, lacks[0])
 }
 
 // listed joins the first n IDs, and says how many more there are.
@@ -1714,7 +1741,7 @@ func judgeGroup(name string, pairs []pair, n int, fl *floor, opt options) (group
 	}
 	_, broken := judge(zero)
 	if len(failures) > 0 {
-		if worst := named(worse(pairs)); worst != "" {
+		if worst := named(worse(pairs), opt); worst != "" {
 			failures[len(failures)-1] += "; the worst of the group: " + worst
 		}
 	}
@@ -1734,11 +1761,12 @@ func worse(pairs []pair) []regression {
 	return out
 }
 
-// named joins the first five of rs, each with its scores in the two runs.
-func named(rs []regression) string {
+// named joins the first five of rs, each with its text, where opt has it, and its
+// scores in the two runs.
+func named(rs []regression, opt options) string {
 	var out []string
 	for _, r := range rs[:min(5, len(rs))] {
-		out = append(out, fmt.Sprintf("%s %.4f to %.4f", r.QID, r.Baseline, r.Candidate))
+		out = append(out, fmt.Sprintf("%s %.4f to %.4f", opt.query(r.QID), r.Baseline, r.Candidate))
 	}
 	return strings.Join(out, ", ")
 }
@@ -1755,7 +1783,7 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 	rep.Worst = rep.Worst[:min(opt.worst, len(rep.Worst))]
 	if len(mustLost) > 0 {
 		rep.MustLost = mustLost
-		rep.Failures = append(rep.Failures, fmt.Sprintf("searches of -must with no relevant document left in the top %d: %d, %s", opt.k, len(mustLost), listed(mustLost, 5)))
+		rep.Failures = append(rep.Failures, fmt.Sprintf("searches of -must with no relevant document left in the top %d: %d, %s", opt.k, len(mustLost), opt.queries(mustLost)))
 	}
 	if opt.countRule {
 		rep.DropRule = "max-drops"
@@ -1784,7 +1812,7 @@ func compare(pairs []pair, groups map[string][]string, mustLost, lacks []string,
 			if opt.metric != "" {
 				each = fmt.Sprintf("had a relevant document in the top %d", opt.k)
 			}
-			f := fmt.Sprintf("searches that the candidate's run lacks, with good results in the baseline's: %d, %s; each %s; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON, which scores 0", len(cut), listed(cut, 5), each, cut[0])
+			f := fmt.Sprintf("searches that the candidate's run lacks, with good results in the baseline's: %d, %s; each %s; run them again if they were left out or the search failed; only where it ran and found nothing, write the line \"%[4]s Q0 none 1 0 none\", or \"%[4]s\": {} in JSON, which scores 0", len(cut), opt.queries(cut), each, cut[0])
 			rep.Failures = append(rep.Failures, f)
 		}
 	}
@@ -1881,16 +1909,16 @@ func summaryText(rep report) string {
 		}
 	}
 	if n := len(rep.MissingBaseline); n > 0 {
-		fmt.Fprintf(&w, "gate: %d queries missing from the baseline run, scored 0\n", n)
+		fmt.Fprintf(&w, "gate: %d queries missing from the baseline run, scored 0: %s\n", n, rep.opt.queries(rep.MissingBaseline))
 	}
 	if n := len(rep.MissingCandidate); n > 0 {
-		fmt.Fprintf(&w, "gate: %d queries missing from the candidate run, scored 0\n", n)
+		fmt.Fprintf(&w, "gate: %d queries missing from the candidate run, scored 0: %s\n", n, rep.opt.queries(rep.MissingCandidate))
 	}
 	// A query taken out of the qrels shows here. Runs that hold more queries
 	// than the qrels were not made for them, and the line would say so of every
 	// release (D092).
 	if n := len(rep.unknown); n > 0 && n <= rep.Queries {
-		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, listed(rep.unknown, 5))
+		fmt.Fprintf(&w, "gate: %d queries of the runs are not in the qrels and do not count: %s\n", n, rep.opt.queries(rep.unknown))
 	}
 	if n := rep.recall; n.without+n.over > 0 {
 		fmt.Fprintf(&w, "gate: %s can be at most %.4f here: %d queries have no relevant document in the qrels, and %d have more than %d\n", rep.opt.measure(), n.most, n.without, n.over, rep.K)
@@ -1902,13 +1930,9 @@ func summaryText(rep report) string {
 		fmt.Fprintf(&w, "gate: %s\n", rep.note)
 	}
 	if len(rep.Worst) > 0 {
-		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst))
+		fmt.Fprintf(&w, "gate: worst queries: %s\n", named(rep.Worst, options{}))
 	}
 	for _, r := range rep.Worst[:min(5, len(rep.Worst))] {
-		text := r.QID
-		if r.Query != "" {
-			text += fmt.Sprintf(" %q", r.Query)
-		}
 		var docs []string
 		for _, d := range r.Fell {
 			to := "none"
@@ -1917,7 +1941,7 @@ func summaryText(rep report) string {
 			}
 			docs = append(docs, fmt.Sprintf("%s from place %d to %s", d.Document, d.From, to))
 		}
-		fmt.Fprintf(&w, "gate: %s: relevant documents that fell: %s\n", text, listed(docs, 3))
+		fmt.Fprintf(&w, "gate: %s: relevant documents that fell: %s\n", rep.opt.query(r.QID), listed(docs, 3))
 	}
 	for _, f := range rep.Failures {
 		fmt.Fprintln(&w, "gate: fail:", f)

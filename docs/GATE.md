@@ -7,7 +7,7 @@
 With Go 1.27.3 or later:
 
 ```bash
-go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
+go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.8.0
 ```
 
 Name a version, as here: `@latest` follows the main branch, where the rules can change from one day to the next. `gate -version` prints the version and the commit. Each release tagged `gate-v*` on the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page holds a binary that needs nothing else installed, and its SHA-256 in `SHA256SUMS`:
@@ -42,7 +42,7 @@ The gate scores a run as `trec_eval -c` does. It orders a query's documents by s
 | `-candidate` |  | the candidate's run; required |
 | `-groups` |  | groups of queries, each [judged by itself](#groups) too |
 | `-must` |  | queries whose top k must keep a relevant document |
-| `-queries` |  | the text of the queries for the summary and the report, `{"q1": "text of the query"}`. A run that answers an `_msearch` has them itself |
+| `-queries` |  | the text of the queries, `{"q1": "text of the query"}`. The summary then shows the first 60 characters beside each ID, and the report the whole text. A run that answers an `_msearch` has them itself |
 | `-out` |  | file for the [JSON report](#the-json-report), which goes to stdout without it |
 | `-metric` |  | `recall@20`, or with another depth: judge [Recall](#recall-in-place-of-ndcg) in place of nDCG |
 | `-k` | `10` | the depth of nDCG |
@@ -290,7 +290,7 @@ gate: group nav: 2 queries, nDCG@10 1.0000 to 0.2500, change -0.7500 [-1.0000, +
 gate: group nav would pass even if none of its 2 queries found anything; give them to -must, which judges each alone
 gate: group tail: 3 queries, nDCG@10 1.0000 to 0.5436, change -0.4564 [-1.0000, +1.0000]; 0 better, 1 equal, 2 worse, 1 worse by at least 0.5, 0 better by at least 0.5
 gate: group tail would pass even if none of its 3 queries found anything; give them to -must, which judges each alone
-gate: 1 queries missing from the candidate run, scored 0
+gate: 1 queries missing from the candidate run, scored 0: q5
 gate: worst queries: q2 1.0000 to 0.0000, q5 1.0000 to 0.0000, q1 1.0000 to 0.5000, q4 1.0000 to 0.6309
 gate: q2: relevant documents that fell: r2 from place 1 to 11
 gate: q5: relevant documents that fell: r5 from place 1 to none
@@ -303,9 +303,10 @@ gate: fail: searches that got much worse: 3, more than -max-drops 0; each lost a
 - **The first line** covers all queries: the mean nDCG@10 of the serving run and of the candidate, the change with its paired t 95% interval, the numbers of queries better, equal and worse, and the numbers of large drops and large gains. A line then gives the level and the interval of [the groups](#groups), and each group has a line of the first one's form.
 - **Unjudged share** is the share of each run's top 10 that the qrels do not judge.
 - **On judged documents only** gives the change with those documents left out of both runs, as `trec_eval -J` scores them. When it is much higher than the first line's change, the candidate ranks documents that nobody has judged above good ones. When it is lower, the serving run ranks more of them above its relevant ones, and what the candidate gains by dropping them is real only if they are bad. No rule reads this line, since a run cut at 10 documents loses here what it moved below them.
+- **Missing queries** have a line for each run that holds nothing for some: their number and the first five.
 - **The sign test** has a line without `-max-drops`, after the third. Here it would be `gate: sign test of the 3 queries worse by at least 0.5 against the 1 better by as much: p 0.312, above 0.025`, and the last line would name the missing query, q5.
 - **Queries that the qrels lack** have a line with their number and the first five when the serving run or the candidate's holds some, since a query taken out of the qrels no longer counts. Runs that hold more such queries than the qrels hold queries have no such line.
-- **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it. A line for each then says which relevant documents of the serving run's top 10 it lost or let fall, and from which place to which: `none` when the candidate's run does not hold the document. Equal scores stand in trec_eval's order, by document ID descending, which may not be your engine's. The line names three documents, and the report all. It shows the text of the query where a file gives it.
+- **Worst queries** names the five that lose the most, the largest drop first, with their nDCG@10 in the two runs. A `-worst` below 5 shortens it. A line for each then says which relevant documents of the serving run's top 10 it lost or let fall, and from which place to which: `none` when the candidate's run does not hold the document. Equal scores stand in trec_eval's order, by document ID descending, which may not be your engine's. The line names three documents, and the report all.
 - **The last lines** are `gate: fail:` with a reason, one for each rule that the candidate or a group fails, or one line `gate: pass:` or `gate: cannot tell:`. A reason says what happened to the searches, then names the rule, and that of a group ends with its worst five queries. The line of a pass, and that of `cannot tell` for [too few queries](#what-a-pass-takes), gives the lower end of the interval beside the accepted loss and says where that comes from:
 
 ```text
@@ -351,15 +352,15 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: false
-      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.7.0
+      - run: go install github.com/sHyanorn/retrieval-lab/cmd/gate@gate-v0.8.0
       - run: search/run-queries.sh > candidate.run
       - name: Gate
-        run: gate -qrels search/qrels.txt -groups search/groups.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
+        run: gate -qrels search/qrels.txt -baseline search/serving.run -candidate candidate.run -out report.json 2> summary.txt
       - name: Say why on the pull request
         if: failure()
         run: "{ grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } 2> /dev/null | sed 's/^/::error::/'"
       - name: Warn on the pull request
-        run: sed -n '/cannot tell\|missing from the baseline run\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
+        run: sed -n '/cannot tell\|missing from the baseline run\|missing from the candidate run\|the candidate found nothing for\|the document IDs changed/s/^/::warning::/p' summary.txt
       - name: Show the gate's summary
         if: always()
         run: if [ -s summary.txt ]; then sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"; fi
@@ -374,11 +375,11 @@ jobs:
           if-no-files-found: ignore
 ```
 
-The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. A green job says there, as a warning, for how many queries the serving run holds nothing, for which the candidate found nothing, and when the document IDs may have changed. The run's page has the whole summary, and the [report](#the-json-report) with the candidate's run as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
+The job fails when the gate exits with 1, 2 or 3. The reasons for a failure, or the last line of the summary with 1 and 3, then stand on the pull request's page as errors. A green job names there, as a warning, the queries for which one of the two runs holds nothing, and says when the document IDs may have changed. The run's page has the whole summary, and the [report](#the-json-report) with the candidate's run as `gate-report`. Keep the gate out of a pipe: in `gate ... | tee`, GitHub's default shell takes the exit status of `tee`, and a failed candidate turns the job green.
 
 **When the queries cannot tell,** the job is red too. The last line says how many documents or queries to judge. To let such a release through, with its last line as a warning on the pull request's page, end the gate's line with `2> summary.txt || { [ $? -eq 3 ] && jq -e '.to_judge == [] and .more_queries > 0' report.json; }`. It stops while [documents are left to judge](#documents-that-nobody-has-judged), where more queries [would probably not pass](#what-a-pass-takes) the candidate, and with fewer than 6 queries. `|| [ $? -eq 3 ]` alone lets all these through.
 
-`search/groups.txt` names the [classes of searches](#groups) that must not break. Without the file, leave `-groups` out.
+Add `-queries search/queries.json` to the line of the gate, and each line names a query with its text. Add `-groups search/groups.txt` for the [classes of searches](#groups) that must not break.
 
 `search/serving.run` is what the same script prints for the search in production. Commit it beside the qrels, and replace it with `candidate.run` when that candidate is released, never before: a serving run taken from a candidate that failed hides what it lost. Run the script on production again as well when its documents or the judged queries change, so that both runs search the same documents.
 

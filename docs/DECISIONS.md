@@ -1698,3 +1698,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: two means that differ by no more than 1e-12 differ by 0. The last places of such means are near 1e-16. A change of 0.0001 in the score of one query moves the mean by more than 1e-12 with fewer than 100 million queries
 - No verdict changes: the gate compares the change and the accepted loss at four decimals, and the interval with a margin of 1e-9
 - A small true change still prints as -0.0000 in a line and with all its places in the report
+
+## D125 A line names a query with its text
+- Date: 2027-01-01
+- Known: a reader who used gate-v0.7.0 as a team would got a red job that named `q197`, and had to look up what was asked. A candidate that did not run four queries passed with a line that gave their number alone and that the pull request did not show. The workflow of docs/GATE.md, copied as it stood, went red for `search/groups.txt`, which nobody had made
+- Decision: where a file gives the text of a query, each line of the summary that names the query has it beside the ID, and so have the sentences of `failures`. The lines of queries missing from a run name the first five. The line `worst queries` keeps the IDs alone, since the lines below it have the texts
+- The text is cut after 60 characters, since a line can name five queries. The report has it whole
+- The text stands on one line, without control characters. It is written by whoever searched, and GitHub takes a line of a job's log that starts with `::` for a command
+- The workflow warns of the queries missing from the candidate's run, and has no `-groups`. judge.py hands the questions over with `-queries`
+- What changes on the same files: these lines and sentences. No verdict, no exit status and no other key of the report
+- Alternative: a check in the workflow whether `search/groups.txt` is there. A file with a misspelt name would then judge no group without a word

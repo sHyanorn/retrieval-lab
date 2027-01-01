@@ -120,6 +120,7 @@ def test_runs_the_gate_at_the_depth_of_the_prompt(tmp_path, real):
     done, *_ = runs(tmp_path, ["Abcd"] * 20 + ["abcD"] * 20, ["Ab"] * 20 + ["ab"] * 20, {"serving": 4, "candidate": 2}, args=["-out", "report.json", "-metric", "recall@2"], gate=real, code=2)
     assert "Recall@4 1.0000 to 0.5000" in done.stderr and done.stdout == "", done.stderr
     assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["verdict"] == "fail"
+    assert 'gate: q21 "?": relevant documents that fell: answer from place 4 to none' in done.stderr
 
 
 # With one passage in each prompt most of the first places are answers. The others are judged too, so the gate does not ask for them in place of a failure.

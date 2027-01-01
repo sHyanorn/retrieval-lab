@@ -344,7 +344,7 @@ func TestQueryMissingFromBothRuns(t *testing.T) {
 	if code != 3 || !slices.Equal(rep.MissingBaseline, []string{"q4"}) || !slices.Equal(rep.MissingCandidate, []string{"q4"}) {
 		t.Fatalf("exit %d, report %+v", code, rep)
 	}
-	for _, want := range []string{"gate: 1 queries missing from the baseline run, scored 0\n", "gate: 1 queries missing from the candidate run, scored 0\n"} {
+	for _, want := range []string{"gate: 1 queries missing from the baseline run, scored 0: q4\n", "gate: 1 queries missing from the candidate run, scored 0: q4\n"} {
 		if !strings.Contains(summary, want) {
 			t.Errorf("summary:\n%s\nwant %q", summary, want)
 		}
@@ -691,6 +691,42 @@ func TestSummaryNamesTheWorstQueries(t *testing.T) {
 	}
 }
 
+// Each line that names a query has its text beside the ID where -queries gives it: on
+// one line, without what a terminal or GitHub would take for a command, and cut after
+// 60 characters. The line of the worst queries has the IDs alone, since those below it
+// have the texts. A query without a text, and one whose text is blank, is an ID.
+func TestLinesNameTheTextOfAQuery(t *testing.T) {
+	part := ""
+	for i := 1; i <= 7; i++ {
+		part += fmt.Sprintf("q%d\tparts\n", i)
+	}
+	candidate := run(20, func(i int) int { return [21]int{1: 1, 11, 11, 11, 11, 11, 11, 11, 0, 0}[i] + i/11 })
+	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(21, first), "candidate": candidate + "q10 Q0 none 1 0 none\n", "short": run(8, first), "groups": part, "must": "q8\nq7\n",
+		"queries": `{"q2": "red\n::error::shoes\u001b[0m\u2028now", "q7": "` + strings.Repeat("é", 60) + `", "q8": "` + strings.Repeat("é", 61) + `", "q9": "lamp \"x\"", "q10": "rug", "q11": "mat", "q21": "new", "q6": " \n"}`})
+	code, rep, summary := gateRun(t, f, "-queries", f["queries"], "-groups", f["groups"], "-must", f["must"])
+	q7, q8 := `q7 "`+strings.Repeat("é", 60)+`"`, `q8 "`+strings.Repeat("é", 60)+`…"`
+	for _, want := range []string{
+		"gate: 2 queries missing from the candidate run, scored 0: q10 \"rug\", q9 \"lamp \\\"x\\\"\"\n",
+		"gate: 1 queries of the runs are not in the qrels and do not count: q21 \"new\"\n",
+		"gate: worst queries: q10 1.0000 to 0.0000, q2 1.0000 to 0.0000, q3 1.0000 to 0.0000, ",
+		"gate: q2 \"red ::error::shoes [0m now\": relevant documents that fell: ",
+		"gate: fail: searches of -must with no relevant document left in the top 10: 2, " + q7 + ", " + q8 + "\n",
+		"gate: fail: searches that the candidate's run lacks, with good results in the baseline's: 1, q9 \"lamp \\\"x\\\"\"; each ",
+		"; the worst of the group: q2 \"red ::error::shoes [0m now\" 1.0000 to 0.0000, q3 1.0000 to 0.0000, q4 1.0000 to 0.0000, q5 1.0000 to 0.0000, q6 1.0000 to 0.0000; the candidate found nothing for 1 queries that scored above 0 in the baseline run: q10 \"rug\"\n",
+	} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("want %q in\n%s", want, summary)
+		}
+	}
+	if code != 2 || rep.Worst[1].Query != "red\n::error::shoes\x1b[0m\u2028now" {
+		t.Errorf("exit %d, the report's query %q", code, rep.Worst[1].Query)
+	}
+	f["baseline"] = f["short"]
+	if _, _, summary := gateRun(t, f, "-queries", f["queries"]); !strings.Contains(summary, `holds: q11 "mat", q12, q13, q14, q15 and 5 more; `) {
+		t.Errorf("a serving run cut short:\n%s", summary)
+	}
+}
+
 // A report that cannot be written, to a file or to stdout, is an error even
 // where the candidate passes: a job that reads the report would find none,
 // or an old one.
@@ -871,7 +907,8 @@ func TestNQHybridAgainstGte(t *testing.T) {
 // judged documents only (D077), are new, as are the summary's second and
 // third lines, which give them, its line of the worst queries and, with the
 // sign test of D082, better_by_drop, drop_rule and sign_test_p. The groups'
-// interval, verdict and lines are D085's, and the failures' sentences D088's.
+// interval, verdict and lines are D085's, the failures' sentences D088's, and the
+// name of the missing query D125's.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
 	f := files(t, map[string]string{"qrels": relevantAlone(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
@@ -1300,7 +1337,7 @@ func TestQueriesSavedWithAnMsearch(t *testing.T) {
 		"another text":          {msearch(`"q1": "red shoes", "q2": "green tea"`, "x", "r2"), "", `gate: query q2 is "tea" in BASE and "green tea" in CAND: its text changed after one of the two was written; record each run that has the old text again, or, if the candidate rewrites queries, save the text that the user typed in both` + "\n"},
 		"another, not judged":   {msearch(`"q1": "red shoes", "q2": "tea", "q3": "lamps"`, "x", "r2", "r3"), "", `gate: q1 "red shoes": relevant documents that fell: `},
 		"another in -queries":   {"q1 Q0 x 1 1 t\nq2 Q0 r2 1 1 t\n", `{"q1": "shoes"}`, `gate: query q1 is "shoes" in TEXT and "red shoes" in BASE: `},
-		"one out and one added": {msearch(`"q1": "red shoes", "q3": "lamp", "q4": "rug"`, "r1", "r3", "r4"), "", "gate: BASE lacks 1 queries of the qrels that CAND holds: q4; "},
+		"one out and one added": {msearch(`"q1": "red shoes", "q3": "lamp", "q4": "rug"`, "r1", "r3", "r4"), "", "gate: BASE lacks 1 queries of the qrels that CAND holds: q4 \"rug\"; "},
 	} {
 		f := files(t, map[string]string{"qrels": "q1 0 r1 1\nq2 0 r2 1\nq4 0 r4 1\n", "baseline": serving, "candidate": c.candidate, "queries": c.queries})
 		var extra []string
@@ -1570,6 +1607,16 @@ func TestLineOfNoResult(t *testing.T) {
 	code, rep, summary := gateRun(t, f)
 	if want := "; the candidate found nothing for 7 queries that scored above 0 in the baseline run: q14, q15, q16, q17, q18 and 2 more"; code != 2 || !strings.HasSuffix(summary, want+"\n") || !strings.HasSuffix(rep.Failures[len(rep.Failures)-1], want) {
 		t.Errorf("a failure: exit %d\n%s", code, summary)
+	}
+	// A query counts here however little it scored before, as by 1 of 20 relevant
+	// documents at place 10: 0.0636.
+	low := strings.Replace(qrels(20), "q20 0 r20 1\n", "", 1)
+	for i := 1; i <= 20; i++ {
+		low += fmt.Sprintf("q20 0 %s 1\n", map[bool]string{true: "r20", false: fmt.Sprintf("s%d", i)}[i == 1])
+	}
+	f = files(t, map[string]string{"qrels": low, "baseline": run(20, except(20, 10)), "candidate": lost + "q20 Q0 none 1 0 none\n"})
+	if _, rep, summary := gateRun(t, f); !strings.HasSuffix(summary, says) || rep.Worst[0].Baseline >= 0.1 {
+		t.Errorf("a low score: %+v\n%s", rep.Worst, summary)
 	}
 	f = files(t, map[string]string{"qrels": qrels(20), "baseline": lost + "q20 Q0 none 1 0 none\n", "candidate": run(20, first), "neither": lost})
 	if code, rep, summary := gateRun(t, f); code != 3 || rep.Better != 1 || !slices.Equal(rep.MissingBaseline, []string{"q20"}) {

@@ -2,6 +2,22 @@
 
 Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieval-lab/releases) page ships as `gate-v*`. The commit that releases a version dates its section: `## gate-vX.Y.Z - YYYY-MM-DD`.
 
+## gate-v0.8.0 - 2027-01-21
+
+Changes since gate-v0.7.0. **Some lines of the summary and some sentences of `failures` in the report read differently on the same files.** No verdict, no exit status and no other value of the report changes.
+
+**What to do:**
+
+- **If a script reads the lines of missing queries,** note that they now end with the names: `gate: 2 queries missing from the candidate run, scored 0: q7, q9`. `missing_from_candidate` in the report stays as it was.
+- **If you copied the workflow,** add `missing from the candidate run` to its step `Warn on the pull request`, as [docs/GATE.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/GATE.md#in-ci) has it. A candidate that did not run some of the queries can pass, and the pull request then names them.
+
+### Changed
+
+- **Each line that names a query has its text beside the ID,** the first 60 characters, where `-queries` or the answer to an `_msearch` gives it: `q197 "how do I return a bag"`. Before, the lines of relevant documents that fell had it alone, in full. The report has the whole text, as before ([D125](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
+- The lines of queries that are missing from a run name the first five.
+- The workflow of docs/GATE.md no longer gives `-groups search/groups.txt`, which turned the job red where nobody had made the file.
+- `judge.py` in docs/OWN-DATA.md hands the questions to the gate, so that the lines show them.
+
 ## gate-v0.7.0 - 2027-01-14
 
 Changes since gate-v0.6.0. **A candidate that found nothing for a query no longer fails for that alone.** It scores 0 there, as with results that are not relevant, and the interval and the large drops judge it. On files without such queries every verdict stays without the new option.

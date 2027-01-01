@@ -48,8 +48,8 @@
 // queries cannot tell and the qrels judge as much, the documents of the two top k
 // that are not judged come before more queries (D116). A pass where the qrels judge
 // as much of the candidate's top k and less of a baseline's is "cannot tell" as well,
-// with the documents of that baseline to judge (D136), and so it is by the top 3,
-// 5 or 10 where k is more (D139).
+// with the documents of that baseline to judge (D136), and so it is by the top 10
+// where k is more (D139).
 //
 // With -metric recall@20 the measure is Recall@20, trec_eval's recall.20, and a
 // query is worse or better by a large amount when it lost every relevant document
@@ -261,10 +261,10 @@ const level = 0.025
 const mostUnjudged = 0.2
 
 // judgedTo are the depths at which a pass is held against the judgements of both sides:
-// k, and those below it to which teams judge. By the top 10 alone a search of which 5
-// documents were judged looks as if it had not been judged (D139).
+// k, and 10 where k is more, to which teams judge most often. By the top 20 alone a
+// search of which 10 documents were judged looks as if it had not been judged (D139).
 func judgedTo(k int) []int {
-	return append([]int{k}, slices.DeleteFunc([]int{10, 5, 3}, func(depth int) bool { return depth >= k })...)
+	return append([]int{k}, slices.DeleteFunc([]int{10}, func(depth int) bool { return depth >= k })...)
 }
 
 func defaults() options {
@@ -977,7 +977,7 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
 // measure in the order of the query IDs, the same on judged documents only, its
-// unjudged share, that at each depth of judgedTo over the queries with a result, or 1 without one (D139), the number of documents that it is cut at, or 0, the most of a
+// unjudged share and that at each depth of judgedTo, the number of documents that it is cut at, or 0, the most of a
 // query, and how many queries it answers with fewer than k documents.
 // own is what its top k comes from: the documents in the order of the run, by score
 // and then by place, down to the last with the score of place k. ids is an example of
@@ -1009,32 +1009,30 @@ func example(run eval.Run) ids {
 
 // first returns the run as it would be had it been saved with n documents a query.
 func (s scored) first(n int, qids []string, qrels, gains eval.Qrels, opt options) scored {
-	at, answered := judgedTo(opt.k), 0.0
-	s.top, s.all, s.unjudged, s.shares = eval.Run{}, make([]float64, len(qids)), 0, make([]float64, len(at))
+	at := judgedTo(opt.k)
+	s.top, s.all, s.shares = eval.Run{}, make([]float64, len(qids)), make([]float64, len(at))
 	for i, qid := range qids {
 		own, held := s.own[qid]
 		if len(own) == 0 {
 			if held {
 				s.top[qid] = nil
 			}
-			s.unjudged++
+			for j := range at {
+				s.shares[j]++
+			}
 			continue
 		}
 		top := eval.Ranked(own[:min(n, len(own))])
 		s.top[qid] = slices.Clip(top[:min(opt.k, len(top))])
 		s.all[i] = opt.score(gains[qid], s.top[qid])
-		s.unjudged += unjudgedShare(qrels[qid], s.top[qid])
-		answered++
 		for j, depth := range at {
 			s.shares[j] += unjudgedShare(qrels[qid], s.top[qid][:min(depth, len(s.top[qid]))])
 		}
 	}
-	s.unjudged /= float64(len(qids))
 	for j := range at {
-		if s.shares[j] /= max(answered, 1); answered == 0 {
-			s.shares[j] = 1
-		}
+		s.shares[j] /= float64(len(qids))
 	}
+	s.unjudged = s.shares[0]
 	return s
 }
 

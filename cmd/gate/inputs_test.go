@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/sHyanorn/retrieval-lab/internal/eval"
 )
 
 // Inputs that teams give wrongly and that got a pass without a word, each by the
@@ -386,8 +384,8 @@ func TestInputsWithRecall(t *testing.T) {
 }
 
 // A team that judges the first documents of the new search alone, to a depth below k, has
-// judged too few of its top k for the rule at that depth. The first 3, 5 or 10
-// documents show it too. Both runs have b first. The serving run has the relevant a at place 15 and
+// judged too few of its top k for the rule at that depth. The first 10 documents show it
+// too. Both runs have b first. The serving run has the relevant a at place 15 and
 // the candidate does not, so that the candidate fails with every document judged. Each
 // depth is the only one to show one of the cases (D139).
 func TestJudgedToADepthBelowK(t *testing.T) {
@@ -413,11 +411,8 @@ func TestJudgedToADepthBelowK(t *testing.T) {
 		shares                 string // the depth that shows it, and the two unjudged shares there
 		code                   int
 	}{
-		{20, 3, 1, "3 0.6667 0.0000", 3}, {20, 5, 3, "5 0.4000 0.0000", 3}, {20, 10, 5, "10 0.5000 0.0000", 3}, {20, 20, 10, "20 0.5000 0.0000", 3},
-		{20, 3, 3, "", 0}, {20, 10, 10, "", 0}, {20, 20, 20, "", 2},
-		{10, 3, 1, "3 0.6667 0.0000", 3}, {10, 5, 3, "5 0.4000 0.0000", 3}, {10, 10, 5, "10 0.5000 0.0000", 3}, {10, 5, 5, "", 0}, {10, 10, 10, "", 0},
-		{5, 3, 1, "3 0.6667 0.0000", 3}, {5, 5, 3, "5 0.4000 0.0000", 3}, {3, 3, 1, "3 0.6667 0.0000", 3},
-		{20, 2, 1, "", 0}, // the first 2 alone show at no depth, which is a limit
+		{20, 10, 5, "10 0.5000 0.0000", 3}, {20, 20, 10, "20 0.5000 0.0000", 3}, {20, 10, 10, "", 0}, {20, 20, 20, "", 2},
+		{10, 10, 5, "10 0.5000 0.0000", 3}, {10, 5, 5, "", 0}, {10, 10, 10, "", 0}, {5, 5, 3, "5 0.4000 0.0000", 3},
 	} {
 		judged := lines(n, judged1, same("b")) + lines(n, judged0, same(docs("c", 2, c.candidate))) + lines(n, judged0, same(strings.Replace(docs("s", 2, c.baseline), " a ", " ", 1)))
 		if c.baseline >= 15 {
@@ -469,31 +464,5 @@ func TestTheVerdictStandsLast(t *testing.T) {
 	}
 	if t.Failed() {
 		t.Log(summary)
-	}
-}
-
-// Queries for which a run has no result have nothing to judge, so they are not in the
-// shares of the rule, though the summary counts them as unjudged. Here the serving run
-// finds nothing for 8 of 40 queries, which would move its share over the line with one
-// document of five unjudged for the others. A run without any result counts as wholly
-// unjudged (D139).
-func TestSharesWithoutQueriesThatFoundNothing(t *testing.T) {
-	const n = 40
-	some := func(docs string) func(int) string {
-		return func(i int) string { return map[bool]string{true: "none", false: docs}[i <= 8] }
-	}
-	judged := lines(n, judged1, same("b")) + lines(n, judged0, same("s2 s3 s4 c2 c3 c4 c5"))
-	f := files(t, map[string]string{"qrels": judged, "candidate": lines(n, trecLine, same("b c2 c3 c4 c5")),
-		"under": lines(n, trecLine, some("b s2 s3 s4 new")), "over": lines(n, trecLine, some("b s2 s3 new other"))})
-	for name, want := range map[string]int{"under": 0, "over": 3} {
-		f["baseline"] = f[name]
-		code, rep, summary := gateRun(t, f)
-		if code != want || rep.Unjudged.Baseline <= mostUnjudged || code == 3 && !strings.Contains(summary, "0.4000 of the top 10 in "+f[name]+", and 0.0000 in the candidate's; judge all 64 ") {
-			t.Errorf("%s: exit %d, want %d, unjudged %.4f\n%s", name, code, want, rep.Unjudged.Baseline, summary)
-		}
-	}
-	empty := scored{own: eval.Run{"q1": nil}}.first(10, []string{"q1", "q2"}, eval.Qrels{"q1": {"b": 1}, "q2": {"b": 1}}, eval.Qrels{"q1": {"b": 1}, "q2": {"b": 1}}, defaults())
-	if !slices.Equal(empty.shares, []float64{1, 1, 1}) || empty.unjudged != 1 {
-		t.Errorf("without a result: shares %v, unjudged %v, want 1", empty.shares, empty.unjudged)
 	}
 }

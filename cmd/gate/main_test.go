@@ -1877,6 +1877,9 @@ func TestHelpStatesTheExitStatus(t *testing.T) {
 	}
 }
 
+// ways is the way out that the errors on ranks against scores share.
+const ways = "the gate orders a run by score. If users see the order of the ranks, as after a reranker, write minus the rank as the score. Write 0 as the rank only if users see the order of the scores, and list the documents in that order"
+
 // A run whose score rises with the rank in most queries, as a distance does,
 // is scored by trec_eval's rule in reverse: an error that says how to fix it.
 func TestScoresRisingWithTheRank(t *testing.T) {
@@ -1895,7 +1898,7 @@ func TestScoresRisingWithTheRank(t *testing.T) {
 	}
 	f := files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 4), "candidate": distances(4, 4)})
 	code, _, summary := gateRun(t, f)
-	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance; if a reranker wrote the rank and left the first search's score, write minus the rank as the score; only if the scores are right and the order is wrong, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
+	if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; for a distance, write the negated distance; %s\n", f["baseline"], ways); code != 1 || summary != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, summary, want)
 	}
 	f = files(t, map[string]string{"qrels": qrels(4), "baseline": distances(4, 0), "candidate": distances(4, 3)})
@@ -1948,7 +1951,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 		}
 		f := files(t, map[string]string{"qrels": qrels(4), "baseline": written(0.1, 0.2, 0.3), "candidate": run(4, first), "scores": written(0.9, 0.8, 0.7)})
 		code, _, summary := gateRun(t, f)
-		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; write the negated distance; if a reranker wrote the rank and left the first search's score, write minus the rank as the score; only if the scores are right and the order is wrong, list the documents from the highest score to the lowest\n", f["baseline"]); code != 1 || summary != want {
+		if want := fmt.Sprintf("gate: %s: the score rises with the rank in 4 of its 4 queries, as a distance does; for a distance, write the negated distance; %s\n", f["baseline"], ways); code != 1 || summary != want {
 			t.Errorf("%s, distances: exit %d, stderr %q, want %q", name, code, summary, want)
 		}
 		f["baseline"] = f["scores"]

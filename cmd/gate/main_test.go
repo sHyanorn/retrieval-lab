@@ -1317,7 +1317,7 @@ func TestQueriesSavedWithAnMsearch(t *testing.T) {
 // Without the answers of an _msearch, "queries" is the ID of a query, as any other.
 func TestQueryNamedQueries(t *testing.T) {
 	f := files(t, map[string]string{"qrels": `{"queries": {"a": 1, "b": 1}, "q2": {"a": 1}}`, "baseline": `{"queries": {"a": 2, "b": "1"}, "q2": {"a": 1}}`, "candidate": `{"q2": {"a": 1}, "queries": {}}`})
-	if _, rep, summary := gateRun(t, f); rep.Baseline != 1 || rep.Candidate != 0.5 || !slices.Equal(rep.MissingCandidate, []string{"queries"}) {
+	if _, rep, summary := gateRun(t, f); rep.Baseline != 1 || rep.Candidate != 0.5 || !slices.Equal(rep.MissingCandidate, []string{"queries"}) || !strings.Contains(summary, "gate: 1 queries without a result in the candidate run, scored 0\n") || strings.Contains(summary, "missing from") {
 		t.Errorf("%+v\n%s", rep, summary)
 	}
 }
@@ -1366,6 +1366,7 @@ func TestRebuildFloor(t *testing.T) {
 		"candidate": run(4, func(i int) int { return [5]int{0, 3, 11, 3, 3}[i] }),
 		"worse":     run(4, func(i int) int { return [5]int{0, 11, 11, 3, 3}[i] })})
 	rebuilds := []string{"-baseline", f["b2"], "-baseline", f["b3"], "-baseline", f["b4"], "-max-loss", "1", "-max-drops", "0"}
+	four := append(slices.Clone(rebuilds[:len(rebuilds)-1]), "4")
 	want := floor{WorseByDrop: 3, From: f["b2"], To: f["b3"], Change: -0.375, ChangeFrom: f["b2"], ChangeTo: f["b3"]}
 
 	code, rep, summary := gateRun(t, f, rebuilds...)
@@ -1384,7 +1385,7 @@ func TestRebuildFloor(t *testing.T) {
 	if !strings.Contains(summary, "gate: fail: searches that got much worse: 4, more than the rebuild floor 3; each lost at least 0.5 on nDCG@10's scale from 0 to 1\n") {
 		t.Fatalf("summary:\n%s", summary)
 	}
-	if code, _, _ := gateRun(t, f, append(rebuilds, "-max-drops", "4")...); code != 3 {
+	if code, _, _ := gateRun(t, f, four...); code != 3 {
 		t.Fatalf("4 drops, -max-drops 4: exit %d", code)
 	}
 }
@@ -1545,6 +1546,7 @@ func TestLineOfNoResult(t *testing.T) {
 	lost := run(20, except(20, 0))
 	f := files(t, map[string]string{"qrels": qrels(20), "baseline": run(20, first), "candidate": lost})
 	code, _, without := gateRun(t, f)
+	without = strings.Replace(without, " queries missing from the ", " queries without a result in the ", 1)
 	judged := files(t, map[string]string{"q": qrels(20) + "q1 0 none 0\n"})["q"]
 	for _, c := range []struct {
 		doc, qrels string
@@ -1612,7 +1614,7 @@ func TestRunsThatMatchNoJudgment(t *testing.T) {
 	for name, c := range map[string]struct {
 		baseline, candidate, want string
 	}{
-		"document IDs":             {docs, docs, "no query's top 10 holds a document the qrels judge"},
+		"document IDs":             {docs, docs, "no query's top 10 holds a document the qrels judge: either its document IDs are not the qrels', or it found no judged document for any query; for query q1 it has doc-r1 where the qrels have r1\n"},
 		"query IDs":                {qids, qids, "shares no query ID with the qrels, which has 1 where the qrels have q1\n"},
 		"candidate's query IDs":    {run(4, first), qids, "shares no query ID with the qrels"},
 		"baseline's query IDs":     {qids, run(4, first), "shares no query ID with the qrels"},
@@ -1962,7 +1964,7 @@ func TestDistancesWhateverTheRanks(t *testing.T) {
 func TestScoresOutOfOrderWhateverTheRanks(t *testing.T) {
 	for name, rank := range map[string]func(j int) string{
 		"every rank 0":      func(int) string { return "0" },
-		"ranks no integers": func(j int) string { return fmt.Sprintf("%d.0", j) },
+		"ranks no integers": func(j int) string { return fmt.Sprintf("%d.5", j) },
 	} {
 		var b strings.Builder
 		for i := 1; i <= 4; i++ {
@@ -2467,7 +2469,7 @@ func TestListToJudge(t *testing.T) {
 	}
 	qrels := eval.Qrels{"q1": {"a": 4, "b": 1}, "q2": {"a": 2, "low": -2}}
 	base, cand := eval.Run{"q1": hits("a b c d"), "q2": hits("a low y u")}, eval.Run{"q1": hits("z c a e"), "q2": hits("z x low v")}
-	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, map[string]string{"q2": "red shoes"}, 4)
+	list := toJudge([]string{"q1", "q2"}, qrels, base, cand, []eval.Run{base, cand}, map[string]string{"q2": "red shoes"}, 4)
 	want := []unseen{{"q1", "", "z", 0, 1}, {"q2", "red shoes", "z", 0, 1}, {"q1", "", "c", 3, 2}, {"q2", "red shoes", "x", 0, 2}, {"q2", "red shoes", "y", 3, 0},
 		{"q1", "", "d", 4, 0}, {"q1", "", "e", 0, 4}, {"q2", "red shoes", "u", 4, 0}, {"q2", "red shoes", "v", 0, 4}}
 	if !reflect.DeepEqual(list, want) {
@@ -2601,10 +2603,11 @@ func TestStatedCuts(t *testing.T) {
 // and the relevant r has the lowest ID, so it is in the top 10 of a run with 10
 // documents alone. The runs are judged again with as many documents each, in their
 // own order. Another verdict is an error, and another mean with the same verdict
-// leaves a line in the summary (D119).
+// leaves a line in the summary (D119). The query x has r alone in every run, so that no
+// two means are 0 (D137).
 func TestRunsSavedToDifferentDepths(t *testing.T) {
 	const n = 20
-	judged := ""
+	judged := "x 0 r 1\n"
 	for i := 1; i <= n; i++ {
 		judged += fmt.Sprintf("q%d 0 r 1\nq%d 0 a 0\n", i, i)
 		for j := 1; j < 40; j++ {
@@ -2625,6 +2628,7 @@ func TestRunsSavedToDifferentDepths(t *testing.T) {
 				fmt.Fprintf(&b, "q%d Q0 %s %d %d t\n", i, doc, place, 2-min(place-1, 1))
 			}
 		}
+		b.WriteString("x Q0 r 1 1 t\n")
 		return b.String()
 	}
 	all := func(n int) func(int) int { return func(int) int { return n } }

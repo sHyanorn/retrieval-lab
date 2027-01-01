@@ -33,6 +33,7 @@ type taken struct {
 	better              []int        // the better place of each unjudged document of the two, from 0
 	grades              []float64    // the judged grades above 0
 	known, lost         int          // the relevant documents in the serving run's top 10, and those of them that the candidate's lacks
+	graded0             bool         // whether a judged document has a grade of 0 or below
 }
 
 // ndcg10 is nDCG@10 of the gains at each place, with an ideal ranking of all the
@@ -107,6 +108,8 @@ func take(full, judged map[string]int, base, cand []eval.Hit, last int, lowest f
 		for _, g := range judged {
 			if g > 0 {
 				q.grades = append(q.grades, float64(g))
+			} else {
+				q.graded0 = true
 			}
 		}
 		fresh := map[string]int{}
@@ -237,22 +240,30 @@ func byPlace(draw []taken, every bool) string {
 
 // servingShare is the share of the serving run's top 10 that is unjudged, as the
 // summary has it.
-func servingShare(draw []taken) float64 {
+func servingShare(draw []taken) float64 { return shareOf(draw, 0) }
+
+// shareOf is the same of one of the two runs.
+func shareOf(draw []taken, run int) float64 {
 	share := 0.0
 	for _, q := range draw {
-		if len(q.gains[0]) == 0 {
+		if len(q.gains[run]) == 0 {
 			share++
 			continue
 		}
-		n := 0
-		for _, g := range q.gains[0] {
-			if g < 0 {
-				n++
-			}
-		}
-		share += float64(n) / float64(len(q.gains[0]))
+		share += float64(q.unjudgedIn(run)) / float64(len(q.gains[run]))
 	}
 	return share / float64(len(draw))
+}
+
+// unjudgedIn is the number of unjudged documents in the top 10 of one of the two runs.
+func (q taken) unjudgedIn(run int) int {
+	n := 0
+	for _, g := range q.gains[run] {
+		if g < 0 {
+			n++
+		}
+	}
+	return n
 }
 
 // collection is a dataset with the runs of six systems, ranked, by query in the
@@ -878,4 +889,112 @@ func TestUnjudgedCase(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(verdictResults, "unjudged-case.tsv"), []byte(out), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// TestOneSidedRates measures what D136 registers, on the runs of TestUnjudgedRates
+// and of scripts/gate-products.py, and writes results/gate-verdicts/onesided-SET.tsv.
+// A line has an ordered pair of two systems, the judgements that are known, those of
+// the candidate's top 10, of both top 10s or the qrels as they are, and the queries
+// of a draw. Then come the draws; those that pass without the rule; of these, those
+// where both runs are judged from 80% up; those that the rule turns into "cannot
+// tell", and how many of them are judged so; the documents that their lists have
+// together; of the turned ones, those that pass and that fail once the list is judged;
+// and those that pass with the full qrels, and with both:
+//
+//	RL_ONE_SIDED=../retrieval-lab-data/unjudged/nfcorpus go test -run TestOneSidedRates -v ./cmd/gate
+func TestOneSidedRates(t *testing.T) {
+	dir := os.Getenv("RL_ONE_SIDED")
+	if dir == "" {
+		t.Skip("set RL_ONE_SIDED to a directory of runs to measure the rates of D136")
+	}
+	c := readCollection(t, dir)
+	all := func(q taken) [2]float64 { return q.all }
+	// The query as it is at first, with the list judged, and with the full qrels.
+	type query struct{ first, then, full taken }
+	cells := &seasonCells{slots: make(chan bool, runtime.NumCPU())}
+	for _, x := range c.systems {
+		for _, y := range c.systems {
+			if x == y {
+				continue
+			}
+			sum := c.change(c.runs[x], c.runs[y])
+			for _, judged := range []string{"candidate", "both", "given"} {
+				var queries []query
+				for i, qid := range c.qids {
+					full, base, cand := c.full[qid], c.runs[x][i], c.runs[y][i]
+					known := full
+					if judged != "given" {
+						if known = firstJudged(full, cand, 10); known == nil {
+							continue
+						}
+						if judged == "both" {
+							maps.Copy(known, firstJudged(full, base, 10))
+						}
+					}
+					then := maps.Clone(known)
+					for _, h := range base[:min(10, len(base))] {
+						then[h.DocID] = full[h.DocID]
+					}
+					queries = append(queries, query{take(full, known, base, cand, 0, 1)[0], take(full, then, base, cand, 0, 1)[0], take(full, full, base, cand, 0, 1)[0]})
+				}
+				sizes := []int{50, 100, 300}
+				if judged == "given" {
+					sizes = []int{25, 50, 100, 300} // as the tables of docs/GATE.md
+				}
+				for _, n := range sizes {
+					key := fmt.Sprintf("%s\t%s\t%s\t%.4f\t%+.4f\t%s\t%d\t%d", c.name, x, y, sum.Baseline, sum.Change, judged, n, cellDraws)
+					cells.run(key, func(r *rand.Rand) []int {
+						var passed, both, turned, bothTurned, listed, thenPass, thenFail, fullPass, fullThenPass int
+						for range cellDraws {
+							var first, then, full []taken
+							once, zero := map[int]int{}, false
+							for range n {
+								i := r.IntN(len(queries))
+								q := queries[i]
+								first, then, full = append(first, q.first), append(then, q.then), append(full, q.full)
+								once[i] = q.first.unjudgedIn(0)
+								zero = zero || q.first.graded0
+							}
+							if v, _ := verdictOf(first, all); v != pass {
+								continue
+							}
+							passed++
+							base, cand := shareOf(first, 0), shareOf(first, 1)
+							judged := max(printed(base), printed(cand)) <= printed(mostUnjudged)
+							if judged {
+								both++
+							}
+							list := 0
+							for _, n := range once {
+								list += n
+							}
+							if !zero || !oneSided(base, cand) || list == 0 {
+								continue
+							}
+							turned, listed = turned+1, listed+list
+							if judged {
+								bothTurned++
+							}
+							v, _ := verdictOf(then, all)
+							whole, _ := verdictOf(full, all)
+							if v == pass {
+								thenPass++
+							}
+							if v == fail {
+								thenFail++
+							}
+							if whole == pass {
+								fullPass++
+								if v == pass {
+									fullThenPass++
+								}
+							}
+						}
+						return []int{passed, both, turned, bothTurned, listed, thenPass, thenFail, fullPass, fullThenPass}
+					})
+				}
+			}
+		}
+	}
+	cells.write(t, "onesided-"+c.name+".tsv", "dataset\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_judged\tturned\tturned_judged\tlisted\tthen_pass\tthen_fail\tfull_pass\tfull_then_pass")
 }

@@ -443,7 +443,7 @@ Keep the run released last as the serving run of the first call. A further `-bas
 | `verdict` | "pass", "fail" or "cannot tell" |
 | `pass` | true with the verdict "pass" alone |
 | `failures` | a sentence for each rule the candidate or one of its groups fails, as the summary prints it; empty with the other two verdicts |
-| `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, its `text` where a run [gives it](#files), and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it; else empty |
+| `to_judge` | with "cannot tell", the [documents to judge](#documents-that-nobody-has-judged) before more queries: the `qid`, the `query`, its text where a file gives it, the `document`, its `text` where a run [gives it](#files), and its place in the top k of the `baseline` and of the `candidate`, 0 where it is not in it; else empty. Without `-qrels` it has every document of the two top k, and the report says nothing else |
 | `max_loss` | the [accepted loss](#what-a-pass-takes) in the mean nDCG@k: the number of `-max-loss`, or its share of `baseline`, or what the rebuilds lose if that is more |
 | `more_queries` | with "cannot tell", about how many more judged queries like these would settle the verdict, at most 1,000,000; 0 with the other verdicts, with fewer than 6 queries, where more would probably not pass the candidate, and where `to_judge` comes first |
 | `metric` | the value of `-metric`, and only with it. Every nDCG@k below is then Recall@k, and a query is worse or better by `drop` when it lost every relevant document from its top k or found a first one |

@@ -1351,6 +1351,19 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision, docs/GATE.md says what to do with such a candidate: to treat it as a failure, or to release it knowing the loss with a larger `-max-loss` for that release alone. The page still says that a loss raised after a red result makes the green one worth nothing. The flag then writes down who accepted what, and proves nothing
 - Alternatives: a verdict of its own for these candidates. In D095's draws some of them pass once more queries are judged, so it is no failure, and a fifth exit status would be one more to learn
 
+## D135 The order that the user saw, where the scores say another
+- Date: 2027-01-01
+- Known: the gate orders a run by score alone, and two kinds of files say another order. A reader saved the answer to an `_msearch` with `"sort": [{"stock": "desc"}, "_score"]` from OpenSearch 2.19.3. With 120 queries the gate gave 1.0000 to 1.0000 and passed the candidate, where the order of the hits gives 1.0000 to 0.6583. In a TREC run of a reranker the rank column was the reranker's and the scores were still the first search's. The document at place 1 of the serving run was at place 40, and the gate passed the candidate at 0.5000 to 0.5000. The reader's files are not in this repository
+- Decision, the hits of an engine are what the user saw. Where a later hit of some query has a strictly higher score than one before it, every query of the file has the order of its hits, and a line of the summary says so. One such query is enough, since one search sent them all. A file without such a hit gives what it gave, to the letter, with equal scores ordered by document ID. `bin/eval` reads such a file the same way
+- Decision, a run whose scores rise down the hits of most queries is no run of distances here, as a search sorted by price gives. The check for that stays for every other file
+- Decision, a TREC run is an error when in more than half of its queries with two documents or more some document has a strictly higher score than one at an earlier rank. Every rank of the file has to be a whole number, as 1 or 1.0, and no query may have one twice. The error names the first such query with both documents. It has two ways out: minus the rank as the score where the ranks are right, and 0 as the rank where the scores are
+- Why more than half: a rank written for a few queries by another tool says little of the file, and the checks for scores that rise with the rank have the same line. Equal scores are no contradiction, as scores rounded to few digits are
+- Why an error and no order by the ranks: nothing in the file says which of the two columns is the right one, and trec_eval takes the score
+- Changed for it: a run with the ranks 1.0, 2.0 and so on down its lines and with scores in another order passed before. It is an error now, since 1.0 is the rank 1 (D080)
+- Not checked: JSON objects, whose names have no order. docs/OWN-DATA.md says that the scores alone order the documents and that a reranked list takes minus its place
+- Limit: in a sorted search whose scores happen to fall in every query nothing shows, and the order by score is then the order of the hits but for equal scores. A candidate whose file has the order of its hits and a serving run that has not can differ in the order of equal scores
+- Limit: where a reranker's order is mostly the reverse of the first search's, the error for scores that rise with the rank comes first, and its advice is for distances
+
 ## D136 A pass where only the new search's results were judged becomes `cannot tell`, registered
 - Date: 2027-01-01
 - Known: a reader judged the candidate's top 10 alone, 1 or 0, and left out what the serving run alone had. Its good documents then count as not relevant. Of 100 draws of 100 queries with a candidate that is worse by 0.081 the gate passed 90 with 1 to 3 relevant documents a query and 100 with 8 to 20, and none with both top 10s judged. The reader's program is not in this repository. This entry says what is tried and what decides, and was committed before anything was counted here
@@ -1369,3 +1382,37 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Criteria 3 and 4 count all six sets and the three numbers of queries together. Each set stands beside it
 - If one of the four is missed, the rule is not taken before the project's owner is asked
 - Reported without a threshold: how many worse candidates pass without the rule and with it, how many documents the list has, and how many passes the rule turns where the qrels are as they are, on WANDS and on SCIDOCS, whose qrels hold the grade 0
+- Result, counted once on 2027-01-01 by the code of a38748a, in `results/gate-verdicts/onesided-SET.tsv`. With the candidate's top 10 judged alone, over draws of 50, 100 and 300 queries. Worse candidates lose 5% or more. The first pass is without the rule. The others are shares of the draws that the rule turns:
+
+  | Data | Worse: draws, first pass | Once the list is judged: pass, fail | Pass with full judgements: draws, pass again |
+  |---|---|---|---|
+  | SciFact | 7800, 28.0% | 1.6%, 45.4% | 7203, 99.0% |
+  | NFCorpus | 5400, 95.9% | 0.2%, 64.7% | 6177, 87.8% |
+  | ArguAna | 6000, 27.4% | 1.4%, 44.5% | 5736, 100.0% |
+  | SCIDOCS | 8400, 50.9% | 0.4%, 69.3% | 7442, 95.5% |
+  | FiQA | 9000, 29.1% | 0.2%, 62.2% | 7738, 98.7% |
+  | WANDS | 4800, 100.0% | 0.5%, 78.1% | 8961, 93.2% |
+  | all six | 41400, 50.0% | 0.5%, 64.8% | 43257, 95.7% |
+
+- The criteria: 2 holds, since none of the 42353 right passes with both top 10s judged changes, and none of the 8978 on WANDS with its qrels as they are where both runs are judged from 80% up. 3 holds with 99.5%, and 4 with 95.7%. 1 holds: the rate tests run again at a38748a write their committed files again, byte for byte
+- The other draws of worse candidates stay at `cannot tell` once the list is judged. Of the 20705 first passes of worse candidates the rule leaves 8, on ArguAna, where both runs find so much alike that from 80% up is judged in each
+- The list has 732 documents on average, 274 with 50 queries, 516 with 100 and 1290 with 300. The line asks for all of them: the rule holds back until 80% is judged, and the rest counts as not relevant
+- What it does where the qrels are as they are: on SCIDOCS nothing, since both runs are mostly unjudged. On WANDS it turns 1686 of 10861 passes, 17% at 25 queries, 16% at 50, and 15% at 100 and 300. In 1501 of them the serving run is alltext, whose unjudged share is 0.2008 over all queries, just past the line, and the other systems have 0.0992 to 0.1502. Nearly all are candidates that are better or lose little: 1 is worse by 5% or more. Judged as the dataset has it, every one passes again. So near the line the rule asks for some documents that change nothing, 198 on average with 100 queries. The line does not move for it
+
+## D137 What cannot be compared, and a flag given twice
+- Date: 2027-01-01
+- Known: a reader gave `-must a.txt -must b.txt`, and a query lost in a.txt passed, since the flag package keeps the last value. The same reader's runs had query IDs counted from 0 where the qrels count from 1. The gate gave 0.0000 to 0.0000 and a pass
+- Decision, every flag but `-baseline` given twice is an error that names it. Two files of `-must` could be joined, but two numbers for `-k` cannot, and one rule for all is easier to know. `-baseline` is the one flag that is meant to come again (D068)
+- Decision, where both means are 0 the verdict is `cannot tell`, with any number of queries. The last line says that neither run has a relevant document in its top k and that the IDs may not be the same ones. It shows the first query ID with the first document ID of the qrels and of the serving run, in the order of the IDs. Two searches that truly find nothing relevant get it too, and there is as little to compare. `more_queries` is 0
+- Why not an error: the IDs may be right, and a search can find nothing for a small list of hard queries
+- Decision, an error in the flags is the last line that the gate prints, without Go's usage after it. The workflow shows the last line on the pull request, which was the end of the usage
+- Decision, a query that a run holds without a result has a line of its own in the summary. It was counted as missing from the run, and who looked for it there found `"q7": {}`. The rules and the report treat it as before (D087)
+- Decision, the error for a run of which no document is judged shows a document ID of the run and one of the qrels, for the first query with one
+
+## D138 Hints that leave the verdict as it is
+- Date: 2027-01-01
+- Known: a reader graded from 1 to 5 with 1 for useless, and every judged document counted as relevant. Another gave `-max-loss 1` for one percent, which accepts a loss of 1 on a scale from 0 to 1, and a candidate that lost everything passed
+- Decision, both are a line in the summary and no other verdict. Grades from 1 up can be meant as they are, as where a team lists good documents alone with 1 and 2. A large `-max-loss` can be meant too (D120)
+- When the line on the grades comes: no grade is 0 or below, some grade is above 1, and at least 80% of a baseline's top k is judged. The last one keeps it away from lists of relevant documents alone, which D100 tells by the same line
+- When the line on the loss comes: `-max-loss` accepts at least the baseline's mean, and that mean is above 0. No candidate can lose more than all
+- Decision, these two and the line of D135 start with `gate hint: `, and every other line of the summary with `gate: `. A query ID can stand after `gate: `, so a word there could be one. The workflow of docs/GATE.md finds them by it and shows them as warnings on the pull request, also where the job is green, since nobody opens the log of a green job

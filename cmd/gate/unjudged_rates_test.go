@@ -996,5 +996,89 @@ func TestOneSidedRates(t *testing.T) {
 			}
 		}
 	}
-	cells.write(t, "onesided-"+c.name+".tsv", "dataset\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\tdraws\tpassed\tpassed_judged\tturned\tturned_judged\tlisted\tthen_pass\tthen_fail\tfull_pass\tfull_then_pass")
+	cells.write(t, "onesided-"+c.name+".tsv", "dataset\tbaseline\tcandidate\tmean\tchange\tjudged\tqueries\t"+strings.Join(oneSidedCounts, "\t"))
 }
+
+// oneSidedCounts are the columns of onesided-SET.tsv after the queries of a draw.
+var oneSidedCounts = []string{"draws", "passed", "passed_judged", "turned", "turned_judged", "listed", "then_pass", "then_fail", "full_pass", "full_then_pass"}
+
+// TestStatedOneSidedRates holds the table and the counts of D136 and the shares that
+// docs/GATE.md and CHANGELOG.md give to results/gate-verdicts, and these to the
+// criteria that D136 registers.
+func TestStatedOneSidedRates(t *testing.T) {
+	sets := [][2]string{{"scifact", "SciFact"}, {"nfcorpus", "NFCorpus"}, {"arguana", "ArguAna"}, {"scidocs", "SCIDOCS"}, {"fiqa", "FiQA"}, {"wands", "WANDS"}}
+	// Counts by set, by judgements and by what the line is counted for: the worse
+	// candidates, the others, and the number of queries.
+	sums := map[string]map[string]int{}
+	for _, set := range sets {
+		for _, f := range table(t, "onesided-"+set[0]+".tsv") {
+			mean, err1 := strconv.ParseFloat(f[3], 64)
+			change, err2 := strconv.ParseFloat(f[4], 64)
+			if err1 != nil || err2 != nil {
+				t.Fatal(err1, err2)
+			}
+			kind := "right"
+			if change <= -0.05*mean {
+				kind = "worse"
+			}
+			for _, key := range []string{set[0] + " " + f[5], set[0] + " " + f[5] + " " + kind, f[5], f[5] + " " + kind, f[5] + " " + f[6], set[0] + " " + f[5] + " " + f[6], set[0] + " " + f[5] + " " + f[1]} {
+				if sums[key] == nil {
+					sums[key] = map[string]int{}
+				}
+				for i, name := range oneSidedCounts {
+					sums[key][name] += count(t, f[7+i])
+				}
+			}
+		}
+	}
+	share := func(s map[string]int, n, of string) string {
+		return fmt.Sprintf("%.1f%%", 100*float64(s[n])/float64(s[of]))
+	}
+	row := func(name, prefix string) string {
+		w, all := sums[prefix+"candidate worse"], sums[prefix+"candidate"]
+		return fmt.Sprintf("| %s | %d, %s | %s, %s | %d, %s |\n", name, w["draws"], share(w, "passed", "draws"), share(w, "then_pass", "turned"), share(w, "then_fail", "turned"), all["full_pass"], share(all, "full_then_pass", "full_pass"))
+	}
+	worse, all, given := sums["candidate worse"], sums["candidate"], sums["wands given"]
+	rounded := func(s map[string]int, n, of string) string {
+		return fmt.Sprintf("%.0f%%", 100*float64(s[n])/float64(s[of]))
+	}
+	wands := func(n string) map[string]int { return sums["wands given "+n] }
+	const log, page = "docs/DECISIONS.md", "docs/GATE.md"
+	stated := [][2]string{{log, row("all six", "")},
+		{log, fmt.Sprintf("none of the %d right passes with both top 10s judged changes, and none of the %d on WANDS", sums["both right"]["passed_judged"], sums["wands given right"]["passed_judged"])},
+		{log, fmt.Sprintf("3 holds with %.1f%%, and 4 with %s.", 100-100*float64(worse["then_pass"])/float64(worse["turned"]), share(all, "full_then_pass", "full_pass"))},
+		{log, fmt.Sprintf("Of the %d first passes of worse candidates the rule leaves %d, on ArguAna", worse["passed"], sums["arguana candidate worse"]["passed"]-sums["arguana candidate worse"]["turned"])},
+		{log, fmt.Sprintf("The list has %.0f documents on average, %.0f with 50 queries, %.0f with 100 and %.0f with 300.", perDraw(all), perDraw(sums["candidate 50"]), perDraw(sums["candidate 100"]), perDraw(sums["candidate 300"]))},
+		{log, fmt.Sprintf("it turns %d of %d passes, %s at 25 queries, %s at 50, and %s at 100 and 300. In %d of them the serving run is alltext", given["turned"], given["passed"],
+			rounded(wands("25"), "turned", "passed"), rounded(wands("50"), "turned", "passed"), rounded(wands("100"), "turned", "passed"), sums["wands given alltext"]["turned"])},
+		{log, fmt.Sprintf("better or lose little: %d is worse by 5%% or more.", sums["wands given worse"]["turned"])},
+		{log, fmt.Sprintf("that change nothing, %.0f on average with 100 queries", perDraw(wands("100")))},
+		{page, fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the tries when only its own top 10 was judged. Nearly all of these passes are `cannot tell` now, and %s of them pass once the list is judged. Of the candidates that pass with all judgements of the collection, %s pass again",
+			rounded(worse, "passed", "draws"), share(worse, "then_pass", "turned"), rounded(all, "full_then_pass", "full_pass"))},
+		{page, fmt.Sprintf("on WANDS %s to %s of the passes too", rounded(wands("300"), "turned", "passed"), rounded(wands("25"), "turned", "passed"))},
+		{"CHANGELOG.md", fmt.Sprintf("a candidate that loses 5%% or more passed in %s of the draws", rounded(worse, "passed", "draws"))},
+	}
+	for _, set := range sets {
+		stated = append(stated, [2]string{log, row(set[1], set[0]+" ")})
+	}
+	for _, s := range stated {
+		if !strings.Contains(strings.ReplaceAll(string(document(t, s[0])), "\r\n", "\n"), s[1]) {
+			t.Errorf("%s does not say %q", s[0], s[1])
+		}
+	}
+	if n := sums["both"]["turned"] + sums["wands given"]["turned_judged"]; n > 0 {
+		t.Errorf("criterion 2: %d passes with both runs judged from 80%% up change", n)
+	}
+	if 20*worse["then_pass"] > worse["turned"] {
+		t.Errorf("criterion 3: %d of %d worse candidates pass once the list is judged", worse["then_pass"], worse["turned"])
+	}
+	if 10*all["full_then_pass"] < 8*all["full_pass"] {
+		t.Errorf("criterion 4: %d of %d pass again", all["full_then_pass"], all["full_pass"])
+	}
+	if sums["scidocs given"]["turned"] > 0 || given["then_pass"] != given["turned"] || rounded(wands("300"), "turned", "passed") != rounded(wands("100"), "turned", "passed") {
+		t.Error("the counts with the qrels as they are differ from D136's last point")
+	}
+}
+
+// perDraw is the mean number of documents on the list of a draw that the rule turns.
+func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s["turned"]) }

@@ -48,8 +48,8 @@
 // queries cannot tell and the qrels judge as much, the documents of the two top k
 // that are not judged come before more queries (D116). A pass where the qrels judge
 // as much of the candidate's top k and less of a baseline's is "cannot tell" as well,
-// with the documents of that baseline to judge (D136), and so it is by the top 10 where
-// k is more (D139).
+// with the documents of that baseline to judge (D136), and so it is by the top 3, 5 or
+// 10 where k is more (D139).
 //
 // With -metric recall@20 the measure is Recall@20, trec_eval's recall.20, and a
 // query is worse or better by a large amount when it lost every relevant document
@@ -260,9 +260,12 @@ const level = 0.025
 // document that they do not list a relevant one (D100).
 const mostUnjudged = 0.2
 
-// usualDepth is how many documents a query teams judge most often, whatever k is: by
-// the top 20 alone a search of which 10 were judged looks as if it had not been (D139).
-const usualDepth = 10
+// judgedTo are the depths at which a pass is held against the judgements of both sides:
+// k, and those below it to which teams judge. By the top 10 alone a search of which 5
+// documents were judged looks as if it had not been judged (D139).
+func judgedTo(k int) []int {
+	return append([]int{k}, slices.DeleteFunc([]int{10, 5, 3}, func(depth int) bool { return depth >= k })...)
+}
 
 func defaults() options {
 	return options{k: 10, worst: 20, maxDrops: -1, drop: 0.5, maxLoss: loss{text: "5%", value: 0.05, share: true}}
@@ -405,13 +408,11 @@ type report struct {
 // recallNotes are what a reader of Recall@k has to know beside it: the highest
 // mean that the qrels allow, and how many queries hold it below 1, since they have
 // no relevant document or more than k of them; how many queries each run answers
-// with fewer than k documents; and otherIDs, the line on document IDs that may have
-// changed, or "" (D107, D108).
+// with fewer than k documents (D107).
 type recallNotes struct {
 	most          float64
 	without, over int
 	short         [2]int
-	otherIDs      string
 }
 
 // paths is a flag that may be given more than once.
@@ -759,13 +760,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 		if rep.Verdict == pass && lowest <= 0 && !fact {
 			var from []eval.Run
 			for i, run := range runs[:len(basePaths)] {
-				k, share, other := opt.k, run.unjudged, cand.unjudged
-				if !oneSided(share, other) {
-					k, share, other = min(opt.k, usualDepth), run.near, cand.near
-				}
-				if oneSided(share, other) {
-					from = append(from, run.top)
-					rep.oneSided = cmp.Or(rep.oneSided, fmt.Sprintf("%.4f of the top %d in %s, and %.4f in the candidate's", share, k, basePaths[i], other))
+				for j, depth := range judgedTo(opt.k) {
+					if share, other := run.shares[j], cand.shares[j]; oneSided(share, other) {
+						from = append(from, run.top)
+						rep.oneSided = cmp.Or(rep.oneSided, fmt.Sprintf("%.4f of the top %d in %s, and %.4f in the candidate's", share, depth, basePaths[i], other))
+						break
+					}
 				}
 			}
 			if rep.ToJudge = toJudge(qids, qrels, base.top, cand.top, from, texts, opt.k); len(rep.ToJudge) > 0 {
@@ -849,7 +849,9 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 			low = base.top
 		}
 		if slices.ContainsFunc(qids, func(qid string) bool { return len(low[qid]) > 0 && unjudgedShare(qrels[qid], low[qid]) > 0 }) {
-			rep.recall.otherIDs = otherIDs(rep.summary, base.top, cand.top, opt.k)
+			if ids := otherIDs(rep.summary, base.top, cand.top, opt.k); ids != "" {
+				rep.hints = append(rep.hints, ids)
+			}
 		}
 		for _, qid := range qids {
 			all := 0
@@ -975,7 +977,7 @@ func supposing(qrels eval.Qrels, base eval.Run, list []unseen, k int) eval.Qrels
 // scored is what is kept of a run: the top k of each query of the qrels in
 // trec_eval's order, the places of its relevant documents in the whole run, its
 // measure in the order of the query IDs, the same on judged documents only, its
-// unjudged share and near, that of its top 10 if k is more, the number of documents that it is cut at, or 0, the most of a
+// unjudged share and that at each depth of judgedTo, the number of documents that it is cut at, or 0, the most of a
 // query, and how many queries it answers with fewer than k documents.
 // own is what its top k comes from: the documents in the order of the run, by score
 // and then by place, down to the last with the score of place k. ids is an example of
@@ -985,7 +987,7 @@ type scored struct {
 	places    map[string]map[string]int
 	all, only []float64
 	unjudged  float64
-	near      float64
+	shares    []float64
 	cut, most int
 	short     int
 	ids       ids
@@ -1007,23 +1009,30 @@ func example(run eval.Run) ids {
 
 // first returns the run as it would be had it been saved with n documents a query.
 func (s scored) first(n int, qids []string, qrels, gains eval.Qrels, opt options) scored {
-	s.top, s.all, s.unjudged, s.near = eval.Run{}, make([]float64, len(qids)), 0, 0
+	at := judgedTo(opt.k)
+	s.top, s.all, s.shares = eval.Run{}, make([]float64, len(qids)), make([]float64, len(at))
 	for i, qid := range qids {
 		own, held := s.own[qid]
 		if len(own) == 0 {
 			if held {
 				s.top[qid] = nil
 			}
-			s.unjudged, s.near = s.unjudged+1, s.near+1
+			for j := range at {
+				s.shares[j]++
+			}
 			continue
 		}
 		top := eval.Ranked(own[:min(n, len(own))])
 		s.top[qid] = slices.Clip(top[:min(opt.k, len(top))])
 		s.all[i] = opt.score(gains[qid], s.top[qid])
-		s.unjudged += unjudgedShare(qrels[qid], s.top[qid])
-		s.near += unjudgedShare(qrels[qid], s.top[qid][:min(usualDepth, len(s.top[qid]))])
+		for j, depth := range at {
+			s.shares[j] += unjudgedShare(qrels[qid], s.top[qid][:min(depth, len(s.top[qid]))])
+		}
 	}
-	s.unjudged, s.near = s.unjudged/float64(len(qids)), s.near/float64(len(qids))
+	for j := range at {
+		s.shares[j] /= float64(len(qids))
+	}
+	s.unjudged = s.shares[0]
 	return s
 }
 
@@ -2065,12 +2074,8 @@ func summaryText(rep report) string {
 		}
 		fmt.Fprintf(&w, "gate: %s: relevant documents that fell: %s\n", text, listed(docs, 3))
 	}
-	// The verdict stands last, whatever else there is to say, since the workflow of
-	// docs/GATE.md shows the last line (D139).
-	if rep.recall.otherIDs != "" {
-		fmt.Fprintf(&w, "gate: %s\n", rep.recall.otherIDs)
-	}
-	// The workflow of docs/GATE.md finds these lines by their start, which no other has (D138).
+	// The workflow of docs/GATE.md finds these lines by their start, which no other has
+	// (D138). The verdict stands last, since the workflow shows the last line too (D139).
 	for _, h := range rep.hints {
 		fmt.Fprintln(&w, "gate hint:", h)
 	}

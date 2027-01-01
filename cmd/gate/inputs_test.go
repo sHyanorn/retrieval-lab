@@ -183,9 +183,9 @@ func TestJudgedOnTheCandidatesSideAlone(t *testing.T) {
 	}{
 		"the candidate's alone":         {"good known", "known bad", "", zero, 3, n, "baseline", "0.5000 0.0000"},
 		"two of five unjudged":          {"good known n2 b2 b3", "known bad b2 b3 b4", "", zero, 3, 2 * n, "baseline", "0.4000 0.0000"},
-		"one of five unjudged":          {"good known b2 b3 b4", "known bad b2 b3 b4", "", zero, 0, 0, "", ""},
+		"one of five unjudged":          {"b2 known b3 b4 good", "known bad b2 b3 b4", "", zero, 0, 0, "", ""},
 		"one of five of the candidate":  {"good known n2 b2 b3", "known bad b2 b3 new", "", zero, 3, 2 * n, "baseline", "0.4000 0.2000"},
-		"two of five of the candidate":  {"good known n2 b2 b3", "known bad b2 n4 new", "", zero, 0, 0, "", ""},
+		"two of five of the candidate":  {"good known n2 b2 b3", "known n4 new bad b2", "", zero, 0, 0, "", ""},
 		"relevant documents alone":      {"good known", "known", "", "", 0, 0, "", ""},
 		"a worse candidate by any look": {"good known", "bad b2 b3 known", "", zero, 2, 0, "", ""},
 		"a rebuild's alone":             {"known bad", "known bad", "good known", zero, 3, n, "rebuild", "0.5000 0.0000"},
@@ -383,46 +383,54 @@ func TestInputsWithRecall(t *testing.T) {
 	}
 }
 
-// A team that judges the first 10 documents of the new search alone and gates at a depth
-// of 20 has judged half of the candidate's top 20, which is too few for the rule at that
-// depth. The top 10 of the two runs show it, and the top 20 where the candidate was
-// judged as deep. Here both runs have b first, the
-// serving run has the relevant a at place 15 and the candidate does not. With the first
-// 10 of both judged the pass stays, and with every document judged the candidate
-// fails (D139).
-func TestJudgedToTenAndGatedDeeper(t *testing.T) {
+// A team that judges the first documents of the new search alone, to a depth below k, has
+// judged too few of its top k for the rule at that depth. The first 3, 5 or 10 documents
+// show it too. Both runs have b first. The serving run has the relevant a at place 15 and
+// the candidate does not, so that the candidate fails with every document judged. Each
+// depth is the only one to show one of the cases (D139).
+func TestJudgedToADepthBelowK(t *testing.T) {
 	const n = 100
-	numbered := func(name string, from, to int) string {
-		var docs []string
-		for i := from; i <= to; i++ {
-			docs = append(docs, fmt.Sprintf("%s%d", name, i))
+	place := func(run string, i int) string {
+		switch {
+		case i == 1:
+			return "b"
+		case i == 15 && run == "s":
+			return "a"
 		}
-		return strings.Join(docs, " ")
+		return fmt.Sprintf("%s%d", run, i)
 	}
-	runs := map[string]string{"baseline": "b " + numbered("s", 2, 14) + " a " + numbered("s", 16, 20), "candidate": "b " + numbered("c", 2, 20)}
-	ten := lines(n, judged1, same("b")) + lines(n, judged0, same(numbered("c", 2, 10)))
-	both := ten + lines(n, judged0, same(numbered("s", 2, 10)))
-	every := both + lines(n, judged1, same("a")) + lines(n, judged0, same(numbered("c", 11, 20)+" "+numbered("s", 11, 14)+" "+numbered("s", 16, 20)))
-	for _, flags := range [][]string{{"-metric", "recall@20"}, {"-k", "20"}} {
-		for name, c := range map[string]struct {
-			qrels, shares string // the share of the baseline's top k, k, and that of the candidate's
-			list          int    // how many documents to judge for each query
-			code          int
-		}{
-			"the candidate's first 10":                       {ten, "0.9000 10 0.0000", 19, 3},
-			"the candidate's first 20, the other's first 10": {both + lines(n, judged0, same(numbered("c", 11, 20))), "0.5000 20 0.0000", 10, 3},
-			"the first 10 of both":                           {both, "", 0, 0},
-			"everything":                                     {every, "", 0, 2},
-		} {
-			f := files(t, map[string]string{"qrels": c.qrels, "baseline": lines(n, trecLine, same(runs["baseline"])), "candidate": lines(n, trecLine, same(runs["candidate"]))})
+	docs := func(run string, from, to int) string {
+		var out []string
+		for i := from; i <= to; i++ {
+			out = append(out, place(run, i))
+		}
+		return strings.Join(out, " ")
+	}
+	for _, c := range []struct {
+		k, candidate, baseline int    // the depth of the gate, and how many documents of each run are judged
+		shares                 string // the depth that shows it, and the two unjudged shares there
+		code                   int
+	}{
+		{20, 3, 1, "3 0.6667 0.0000", 3}, {20, 5, 3, "5 0.4000 0.0000", 3}, {20, 10, 5, "10 0.5000 0.0000", 3}, {20, 20, 10, "20 0.5000 0.0000", 3},
+		{20, 3, 3, "", 0}, {20, 10, 10, "", 0}, {20, 20, 20, "", 2},
+		{10, 3, 1, "3 0.6667 0.0000", 3}, {10, 5, 3, "5 0.4000 0.0000", 3}, {10, 10, 5, "10 0.5000 0.0000", 3}, {10, 5, 5, "", 0}, {10, 10, 10, "", 0},
+		{5, 3, 1, "3 0.6667 0.0000", 3}, {5, 5, 3, "5 0.4000 0.0000", 3}, {3, 3, 1, "3 0.6667 0.0000", 3},
+		{20, 2, 1, "", 0}, // the first 2 alone show at no depth, which is a limit
+	} {
+		judged := lines(n, judged1, same("b")) + lines(n, judged0, same(docs("c", 2, c.candidate))) + lines(n, judged0, same(strings.Replace(docs("s", 2, c.baseline), " a ", " ", 1)))
+		if c.baseline >= 15 {
+			judged += lines(n, judged1, same("a"))
+		}
+		f := files(t, map[string]string{"qrels": judged, "baseline": lines(n, trecLine, same(docs("s", 1, 20))), "candidate": lines(n, trecLine, same(docs("c", 1, 20)))})
+		for _, flags := range [][]string{{"-k", fmt.Sprint(c.k)}, {"-metric", fmt.Sprintf("recall@%d", c.k)}} {
 			code, rep, summary := gateRun(t, f, flags...)
-			last := ""
-			if c.shares != "" {
-				s := strings.Fields(c.shares)
-				last = fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: %s of the top %s in %s, and %s in the candidate's; judge all %d that to_judge in the report lists, then gate again\n", s[0], s[1], f["baseline"], s[2], c.list*n)
+			last, list := "", 0
+			if s := strings.Fields(c.shares); len(s) > 0 {
+				list = (c.k - c.baseline) * n
+				last = fmt.Sprintf("gate: cannot tell: the pass may come from documents that nobody has judged and that count as not relevant: %s of the top %s in %s, and %s in the candidate's; judge all %d that to_judge in the report lists, then gate again\n", s[1], s[0], f["baseline"], s[2], list)
 			}
-			if code != c.code || !strings.HasSuffix(summary, last) || code == 3 && len(rep.ToJudge) != c.list*n {
-				t.Errorf("%v, %s: exit %d, want %d, %d to judge\n%s", flags, name, code, c.code, len(rep.ToJudge), summary)
+			if code != c.code || !strings.HasSuffix(summary, last) || code == 3 && len(rep.ToJudge) != list {
+				t.Errorf("%v, %d and %d judged: exit %d, want %d and %q, %d to judge\n%s", flags, c.candidate, c.baseline, code, c.code, last, len(rep.ToJudge), summary)
 			}
 		}
 	}
@@ -449,7 +457,7 @@ func TestTheVerdictStandsLast(t *testing.T) {
 		"candidate": `{"queries": {` + strings.Join(queries, ", ") + `}, "responses": [` + strings.Join(answers, ", ") + "]}"})
 	_, _, summary := gateRun(t, f, "-metric", "recall@3", "-max-loss", "1")
 	said := strings.Split(strings.TrimSuffix(summary, "\n"), "\n")
-	for _, note := range []string{"gate hint: " + f["candidate"] + ": in 40 of its 41 queries a hit has ", "gate hint: -max-loss 1 accepts ", "the document IDs changed", "queries without a result in the candidate run", "are not in the qrels", "queries with fewer than 3 results", "worst queries: "} {
+	for _, note := range []string{"gate hint: " + f["candidate"] + ": in 40 of its 41 queries a hit has ", "gate hint: -max-loss 1 accepts ", "gate hint: one Recall is less than half of the other, ", "queries without a result in the candidate run", "are not in the qrels", "queries with fewer than 3 results", "worst queries: "} {
 		if !strings.Contains(strings.Join(said[:len(said)-1], "\n"), note) {
 			t.Errorf("before the last line nothing says %q", note)
 		}

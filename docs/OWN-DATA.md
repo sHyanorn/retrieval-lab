@@ -113,12 +113,14 @@ python3 judge.py -out report.json
 
 **With 100 questions most changes that are as good get `cannot tell`:** 70% of those that change 4% of the questions, and 80% of those from one search system to another ([D110](DECISIONS.md)). Where the line asks for more questions than you can write, read its interval. `reaches down to -0.0696` says that the candidate may lose up to 7 answers in 100, and you decide whether to release it.
 
-**In CI,** commit `judge.py`, `questions.json` and `serving.json` to the root of your repository. In [the workflow](GATE.md#in-ci) these lines take the place of the script's and of the step `Gate`, and the script writes `candidate.json`:
+**In CI,** commit `judge.py`, `questions.json` and `serving.json` to the root of your repository. In [the workflow](GATE.md#in-ci) these lines take the place of the script's and of the gate's, and the script writes `candidate.json`:
 
 ```yaml
       - run: search/run-queries.sh
-      - name: Gate
-        run: python3 judge.py -out report.json 2> summary.txt
+      - uses: sHyanorn/retrieval-lab@gate-v0.8.0
+        with:
+          command: python3 judge.py
+          candidate: candidate.json
 ```
 
 When you release the candidate, commit its `candidate.json` as `serving.json`, and its number in `PROMPT` as that of `serving`, in the same change. The run on GitHub keeps the file in `gate-report`. The gate cannot see that `serving.json` is old, or that the two files stand in each other's place, and a step back to a worse search then passes.

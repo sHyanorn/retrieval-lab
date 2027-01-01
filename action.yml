@@ -1,0 +1,97 @@
+name: Retrieval gate
+description: Stops a search that got worse. Compares what the old and the new search found for the same queries.
+inputs:
+  qrels:
+    description: The judged answers. Without them the gate writes a page to judge the results with.
+  queries:
+    description: 'The text of the queries, {"q1": "text of the query"}.'
+  baseline:
+    description: What the search serving now found.
+  candidate:
+    description: What the changed search found. The run on GitHub keeps this file.
+  groups:
+    description: Groups of queries, each judged by itself too.
+  must:
+    description: Queries that must keep a relevant document.
+  flags:
+    description: Further flags of the gate, such as -metric recall@20.
+  command:
+    description: What to run in place of the gate, such as python3 judge.py. It gets the flags, finds the gate on the PATH and ends with its status.
+  name:
+    description: The name of the file that the run on GitHub keeps. Two gates in one workflow need two.
+    default: gate-report
+runs:
+  using: composite
+  steps:
+    - name: Fetch the gate
+      shell: bash
+      run: |
+        version=gate-v0.8.0
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) file=gate-linux-amd64 ;;
+          Linux-ARM64) file=gate-linux-arm64 ;;
+          macOS-ARM64) file=gate-darwin-arm64 ;;
+          Windows-X64) file=gate-windows-amd64.exe ;;
+          *) echo "::error::$version has no binary for $RUNNER_OS on $RUNNER_ARCH"; exit 1 ;;
+        esac
+        mkdir -p "$RUNNER_TEMP/$version"
+        cd "$RUNNER_TEMP/$version"
+        # GATE_RELEASES is for the tests of this action alone, before the version is out.
+        from=${GATE_RELEASES:-https://github.com/sHyanorn/retrieval-lab/releases/download}/$version
+        for f in "$file" SHA256SUMS; do curl -fsSL --retry 3 -o "$f" "$from/$f"; done
+        grep " [ *]$file\$" SHA256SUMS | shasum -a 256 -c -
+        case "$file" in *.exe) mv "$file" gate.exe ;; *) mv "$file" gate; chmod +x gate ;; esac
+        echo "$RUNNER_TEMP/$version" >> "$GITHUB_PATH"
+    - name: Gate
+      id: gate
+      shell: bash
+      env:
+        QRELS: ${{ inputs.qrels }}
+        QUERIES: ${{ inputs.queries }}
+        BASELINE: ${{ inputs.baseline }}
+        CANDIDATE: ${{ inputs.candidate }}
+        GROUPS_FILE: ${{ inputs.groups }}
+        MUST: ${{ inputs.must }}
+        FLAGS: ${{ inputs.flags }}
+        COMMAND: ${{ inputs.command }}
+      run: |
+        rm -f report.json judge.html summary.txt
+        set -f # the flags and the command are split at their spaces and nothing else
+        if [ -n "$COMMAND" ]; then
+          call=($COMMAND)
+        else
+          call=(gate -judge judge.html)
+          add() { if [ -n "$2" ]; then call+=("$1" "$2"); fi; }
+          add -qrels "$QRELS"
+          add -queries "$QUERIES"
+          add -baseline "$BASELINE"
+          add -candidate "$CANDIDATE"
+          add -groups "$GROUPS_FILE"
+          add -must "$MUST"
+        fi
+        status=0
+        "${call[@]}" -out report.json $FLAGS 2> summary.txt || status=$?
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        if [ "$status" -ne 0 ]; then
+          { grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } | sed 's/^/::error::/'
+        else
+          warn='missing from the (baseline|candidate) run|the candidate found nothing for|the document IDs changed|another text in another run'
+          { grep -E "$warn" summary.txt || true; } | sed 's/^/::warning::/'
+        fi
+        # The summary holds the queries' texts, in which GitHub would find commands.
+        token=$RANDOM$RANDOM$RANDOM
+        echo "::stop-commands::$token"
+        sed 's/^/    /' summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
+        echo "::$token::"
+    - name: Keep the report
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.name }}
+        path: |
+          report.json
+          judge.html
+          ${{ inputs.candidate }}
+        if-no-files-found: ignore
+    - name: End as the gate did
+      shell: bash
+      run: exit ${{ steps.gate.outputs.status }}

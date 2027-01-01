@@ -8,7 +8,7 @@ answers: a model at GGUF answers for the documents in the top 10 of any of the s
 order of their hashes, until HOURS are over. It writes model-answers.tsv of OUT and goes on with one that is there.
 
 count: draws queries, lets judges grade the pool of each pair of systems, applies the gate's rules and writes
-pools.tsv, rates.tsv, audit.tsv and, with model-answers.tsv, model.tsv and model-audit.tsv of OUT. With GATE, a binary of the gate, it
+pools.tsv, rates.tsv, audit.tsv, sides.tsv and, with model-answers.tsv, model.tsv and model-audit.tsv of OUT. With GATE, a binary of the gate, it
 compares 120 of its verdicts with those of the gate and stops if one differs.
 
 usage: uv run --no-project --python 3.12 --with bm25s==0.3.17,PyStemmer==3.2.1,onnxruntime==1.32.0,tokenizers==0.23.3,numpy==2.5.5,pandas==3.1.2,pyarrow==27.0.0,scipy==1.17.0 \\
@@ -38,7 +38,7 @@ SHA256 = {
 }
 RIGHT, WRONG = 0.80, 0.05  # the shares of the right and of the wrong documents that a made-up judge calls right
 LEANS = ["words", "length", "new", "old"]
-STRENGTHS = {"weak": 1.0, "strong": 2.0}  # by how much the log odds of "right" rise with one standard deviation
+STRENGTHS = {"weak": 1.0, "strong": 2.0, "slight": 0.25, "mild": 0.5}  # by how much the log odds of "right" rise with one standard deviation
 DRAWS, SETS = 1000, 40  # draws for each pair, and how many times a judge's errors are drawn anew for them
 PERSON = [10, 20, 30, 50]  # queries that a person judges too
 PROMPT = (
@@ -266,6 +266,7 @@ def count(work, out, gate=None):
     rows = [("k", "serving", "candidate", "documents a query", "10% of the queries have at most", "90% have at most")]
     rates = [("judge", "k", "serving", "candidate", "serving's mean", "true change", "class", "queries", "pass", "cannot tell", "fail")]
     audit = [("judge", "serving", "candidate", "class", "queries of a person", "refused")]
+    found = [("judge", "serving", "candidate", "right, candidate's alone", "right, serving run's alone", "wrong, candidate's alone", "wrong, serving run's alone")]
     for k in (10, 5):
         pools = Pools(qids, top, k)
         keys = list(pools.index)
@@ -278,7 +279,8 @@ def count(work, out, gate=None):
             check(gate, pools, right, pairs, np.random.default_rng(1))
         judges = [("person", "")]
         if k == 10:
-            judges += [("random", "")] + [(lean, strength) for lean in LEANS for strength in STRENGTHS]
+            judges += [("random", "")] + [(lean, strength) for lean in LEANS for strength in ("weak", "strong")]
+            judges += [("new", strength) for strength in ("slight", "mild")]  # added after the others were read
         for a, b in pairs:
             in_a, in_b = pools.of(a, b)
             number = np.bincount(pools.query[in_a | in_b], minlength=len(qids))
@@ -309,11 +311,15 @@ def count(work, out, gate=None):
                 name = f"{lean} {strength}".strip()
                 for n, v in said.items():
                     rates.append((name, k, a, b, f"{base:.4f}", f"{change:+.4f}", classes(change, base), n, *shares(np.concatenate(v))))
+                if lean in ("new", "random"):
+                    sides = [chance[pool & (side == x) & right].mean() for x in (1, -1)] + [chance[pool & (side == x) & ~right].mean() for x in (1, -1)]
+                    found.append((name, a, b, *(f"{x:.4f}" for x in sides)))
                 if lean != "person":
                     audit += [(name, a, b, classes(change, base), m, f"{np.concatenate(v).mean():.4f}") for m, v in stops.items()]
     table(os.path.join(out, "pools.tsv"), rows)
     table(os.path.join(out, "rates.tsv"), rates)
     table(os.path.join(out, "audit.tsv"), audit)
+    table(os.path.join(out, "sides.tsv"), found)
     path = os.path.join(out, "model-answers.tsv")
     if os.path.exists(path):
         model(path, out, qids, top, grades, pairs)

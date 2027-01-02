@@ -48,10 +48,17 @@ $("note").hidden = !sheet.note;
 let grades = Array(cards.length).fill(null), at = 0, unsaved = false, keeps = true;
 const qrels = Object.create(null); // the judgements of before and those of the files that were loaded, for the file to save
 
-// A later judgement of a document takes the place of an earlier one.
+// A later judgement of a document takes the place of an earlier one. It returns how many
+// took that of another grade.
 function merge(from) {
+  let other = 0;
   for (const [q, docs] of Object.entries(from))
-    for (const [d, g] of Object.entries(docs)) (qrels[q] ??= Object.create(null))[d] = g;
+    for (const [d, g] of Object.entries(docs)) {
+      const old = (qrels[q] ??= Object.create(null))[d];
+      if (old !== undefined && old !== g) other++;
+      qrels[q][d] = g;
+    }
+  return other;
 }
 
 const warn = text => { $("warning").textContent = text; $("warning").hidden = !text; };
@@ -101,9 +108,10 @@ function show() {
 
 function grade(value) {
   if (!cards[at]) return;
-  const others = take();
+  const others = take(), fresh = grades[at] === null;
   grades[at++] = value;
   if (others) at = first();
+  else if (fresh) while (at < cards.length && grades[at] !== null) at++; // a file can have judged the next ones
   unsaved = true;
   keep();
   show();
@@ -149,6 +157,7 @@ async function load(event) {
     text = await event.target.files[0].text();
     saved = JSON.parse(text);
   } catch {}
+  event.target.value = ""; // else the browser says nothing when the same file is chosen again
   if (!isQrels(saved)) return warn("This file is not one that the page saved.");
   const given = Object.values(saved).flatMap(docs => Object.values(docs)), all = given.length;
   // JSON.parse keeps the last of a name given twice, where the gate stops. Each text in qrels is a name.
@@ -157,16 +166,20 @@ async function load(event) {
   // What the gate says of such qrels, which it no longer sees once the page has added a 0 (D138).
   const noZero = given.every(g => g > 0) && given.some(g => g > 1);
   take();
-  merge(saved);
-  let here = 0;
+  let here = 0, other = 0;
   cards.forEach((c, n) => {
     if (!Object.hasOwn(saved, c.q.id) || !Object.hasOwn(saved[c.q.id], c.d.id)) return;
-    grades[n] = saved[c.q.id][c.d.id];
+    const g = saved[c.q.id][c.d.id];
+    if (grades[n] !== null && grades[n] !== g) other++;
+    grades[n] = g;
     here++;
+    delete qrels[c.q.id]?.[c.d.id]; // counted here, so merge does not count it again
   });
+  other += merge(saved);
   at = first();
   show();
-  warn(`Took ${here} grades for this page from the file, and keeps ${all - here} more for the file that you save.` + (noZero ? " It has no grade of 0, so every document in it counts as relevant: right if it lists useful documents alone. If its lowest grade means useless, write 0 for it in the file and load it again." : "") + (keep() ? "" : " This browser does not keep them, so load the file again when you open the page again."));
+  warn(`Took ${here} grades for this page from the file, and keeps ${all - here} more for the file that you save.` + (other ? ` ${other} of them took the place of another grade that the page had.` : "") +
+    (given.some(g => g > 1) ? " The file has grades above 1, and this page gives 0 and 1 alone, so by nDCG a good document that is judged here counts for less." : "") + (noZero ? " It has no grade of 0, so every document in it counts as relevant: right if it lists useful documents alone. If its lowest grade means useless, write 0 for it in the file and load it again." : "") + (keep() ? "" : " This browser does not keep them, so load the file again when you open the page again."));
 }
 
 merge(sheet.qrels);

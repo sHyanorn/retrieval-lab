@@ -27,6 +27,7 @@ DRIVERS = {
     "webkit": ("WebKitWebDriver", {"webkitgtk:browserOptions": {"binary": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser", "args": ["--automation"]}}),
 }
 NASTY = "</script><script>document.body.remove()</script><!-- <b id=bold>bold</b> <img src='https://example.com/x.png' onerror='document.body.remove()'>\n  second line & \u2028 DATA"
+ABOVE_1 = " The file has grades above 1, and this page gives 0 and 1 alone, so by nDCG a good document that is judged here counts for less."
 # What a person sees, and the file that the last save gave.
 ACT = """<script>
 const saved = [], seen = [];
@@ -169,6 +170,25 @@ def two_tabs(path, first, second):
     return [saw(tab) for tab in tabs]
 
 
+def choose(tab, path):
+    """Choose a file in a tab of Chrome as a person does: of the same path again the browser tells the page nothing. Speaks the debugging interface over its WebSocket."""
+    with socket.create_connection(("127.0.0.1", int(WINDOW.rsplit(":", 1)[1])), timeout=60) as s, s.makefile("rb") as answers:
+        s.sendall(f"GET /devtools/page/{tab} HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {'A' * 22}==\r\nSec-WebSocket-Version: 13\r\n\r\n".encode())
+        while answers.readline().strip():
+            pass
+
+        def do(method, **params):
+            text = json.dumps({"id": 1, "method": method, "params": params}).encode()
+            s.sendall(b"\x81\xfe" + len(text).to_bytes(2, "big") + bytes(4) + text)  # one text of 126 bytes or more, under a mask of zeros
+            length = answers.read(2)[1]
+            answer = json.loads(answers.read(int.from_bytes(answers.read(2), "big") if length == 126 else length))
+            assert "error" not in answer, answer
+            return answer["result"]
+
+        found = do("Runtime.evaluate", expression="document.getElementById('load')", objectGroup="the file input of the page, and nothing else")
+        do("DOM.setFileInputFiles", files=[str(path)], objectId=found["result"]["objectId"])
+
+
 def load(content):
     """What loads a file with this content, JSON or a text."""
     text = content if isinstance(content, str) else json.dumps(content)
@@ -285,6 +305,7 @@ def test_a_file_without_a_0(tmp_path, gate, grades, says):
     path = page(tmp_path, gate, "a.html", ["right", "wrong"])
     warning = visit(path, load({"q1": dict(zip(("q1-0", "x"), grades))}))["seen"][1]["warning"]
     assert warning == "Took 1 grades for this page from the file, and keeps 1 more for the file that you save." + (
+        ABOVE_1 if max(grades) > 1 else "") + (
         " It has no grade of 0, so every document in it counts as relevant: right if it lists useful documents alone. If its lowest grade means useless, write 0 for it in the file and load it again." if says else "")
 
 
@@ -307,7 +328,38 @@ def test_a_loaded_file_stays_whole(tmp_path, gate):
 
 def test_says_what_it_took(tmp_path, gate):
     path = page(tmp_path, gate, "a.html", ["right", "wrong"])
-    assert visit(path, load({"q1": {"q1-0": 3, "x": 1}, "q9": {"z": 0}}))["seen"][1]["warning"] == "Took 1 grades for this page from the file, and keeps 2 more for the file that you save."
+    assert visit(path, load({"q1": {"q1-0": 3, "x": 1}, "q9": {"z": 0}}))["seen"][1]["warning"] == "Took 1 grades for this page from the file, and keeps 2 more for the file that you save." + ABOVE_1
+
+
+def test_says_how_many_grades_it_replaced(tmp_path, gate):
+    """One that was corrected on the page since an earlier file, and one of a document that the page does not show. The same grade again, and the first of a document, replace nothing."""
+    path = page(tmp_path, gate, "a.html", ["right", "wrong"], questions=("q1",))
+    act = load({"q1": {"q1-0": 1, "x": 1, "y": 0}}) + "look(); at = cards.findIndex(c => c.d.id === 'q1-0'); press('0');" + load({"q1": {"q1-0": 2, "q1-1": 0, "x": 0, "y": 0}})
+    _, first, second = (s["warning"] for s in visit(path, act)["seen"])
+    assert first == "Took 1 grades for this page from the file, and keeps 2 more for the file that you save."
+    assert second == "Took 2 grades for this page from the file, and keeps 2 more for the file that you save. 2 of them took the place of another grade that the page had." + ABOVE_1
+
+
+def test_goes_on_to_the_next_document_without_a_grade(tmp_path, gate):
+    """A file has judged the second and the third document of five. A press on the first goes on to the fourth. Who goes back from there to change a grade gets the next document, whatever it has."""
+    path = page(tmp_path, gate, "a.html", ["a", "b", "c", "d", "e"], questions=("q1",))
+    act = "await load({ target: { files: [new Blob([JSON.stringify({ q1: { [cards[1].d.id]: 3, [cards[2].d.id]: 3 } })])] } }); seen.push(at); press('1'); seen.push(at); press('ArrowLeft'); press('ArrowLeft'); press('0'); seen.push(at, grades);"
+    assert visit(path, act)["seen"][1:-1] == [0, 3, 2, [1, 0, 3, None, None]]
+
+
+@pytest.mark.skipif(BROWSER != "chrome", reason="the drivers of the others tell the page of every file, as no person's choice does")
+def test_the_same_file_again(tmp_path, gate):
+    """The page says to mend the file and load it again, and then takes the mended file of the same name."""
+    path, file = page(tmp_path, gate, "a.html", ["right", "wrong"]), tmp_path / "old.json"
+    copy = path.with_suffix(".acted.html")
+    copy.write_text(path.read_text(encoding="utf-8").replace("</body>", ACT % "for (const n of [1, 2]) { warn(''); document.title = `choose ${n}`; while (!$('warning').textContent) await new Promise(r => setTimeout(r, 10)); look(); }" + "</body>"), encoding="utf-8")
+    tab = open_tab(copy.as_uri())
+    for n, useless in ((1, 1), (2, 0)):
+        until(lambda n=n: says(tab) == f"choose {n}")
+        file.write_text(json.dumps({"q1": {"q1-0": 2, "q1-1": useless}}), encoding="utf-8")
+        choose(tab, file)
+    _, before, after, _ = saw(tab)["seen"]
+    assert before["warning"].endswith("write 0 for it in the file and load it again.") and after["warning"].endswith(" 1 of them took the place of another grade that the page had." + ABOVE_1)
 
 
 def test_its_own_file_with_a_grade_below_0(tmp_path, gate):

@@ -184,21 +184,22 @@ func readJSONRun(r io.Reader, sent func(Queries), each func(qid, rank string, sc
 			if err != nil {
 				return fmt.Errorf("query %s: %w; write the run file as %s", qid, err, jsonForm["run"])
 			}
-			// The scores of a reranker beside the order of the first search (D142).
-			rises, falls := 0, 0
+			// The scores of a reranker beside the order of the first search. A reranker of the
+			// first documents alone leaves one break in a list (D142).
+			var rises, falls, rise, fall int
 			for i := 1; i < len(passages); i++ {
 				before, errBefore := strconv.ParseFloat(string(passages[i-1].Score), 64)
 				score, errScore := strconv.ParseFloat(string(passages[i].Score), 64)
 				switch {
 				case errBefore != nil || errScore != nil: // no score, null or a text
 				case score > before:
-					rises = i
+					rises, rise = rises+1, i
 				case score < before:
-					falls = i
+					falls, fall = falls+1, i
 				}
 			}
-			if rises > 0 && falls > 0 {
-				return fmt.Errorf("query %s: the scores of the list rise at document %s and fall at %s, so the list has another order than its scores; write the documents in the order that users see, and if that is the one of the list, leave \"score\" out", qid, *passages[rises].ID, *passages[falls].ID)
+			if breaks := min(rises, falls); breaks > 1 || breaks == 1 && len(passages) < 10 {
+				return fmt.Errorf("query %s: the scores of the list rise at document %s and fall at %s, so the list has another order than its scores; write the documents in the order that users see, and if that is the one of the list, leave \"score\" out", qid, *passages[rise].ID, *passages[fall].ID)
 			}
 			return nil
 		}

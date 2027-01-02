@@ -443,8 +443,11 @@ func TestReadersReadJSON(t *testing.T) {
 			t.Errorf("%s: %v, want %q", list, err, want)
 		}
 	}
-	// The scores of a list say an order only where they both rise and fall (D142).
-	for scores, want := range map[string]string{"0.3 0.9 0.5": "query q1: the scores of the list rise at document 1 and fall at 2, ", "3 2 2 1": "", "1 2 2 3": "", "1 1 1": "", "3 null 1 2": "", `"1" "3" "2"`: "", "3 2": ""} {
+	// The scores of a list say another order where they both rise and fall, in a list of ten
+	// documents or more twice each: one rise is where a reranker stopped (D142).
+	for scores, want := range map[string]string{"0.3 0.9 0.5": "query q1: the scores of the list rise at document 1 and fall at 2, ",
+		"0.9 0.7 0.5 0.3 0.1 21 19 15 12": "", "0.9 0.7 0.5 0.3 21 19 15 12": "query q1: the scores of the list rise at document 4 and fall at 7, ",
+		"0.9 0.7 0.5 0.8 0.1 21 19 15 12": "query q1: the scores of the list rise at document 5 and fall at 8, ", "3 2 2 1": "", "1 2 2 3": "", "1 1 1": "", "3 null 1 2": "", `"1" "3" "2"`: "", "3 2": ""} {
 		var list []string
 		for i, s := range strings.Fields(scores) {
 			list = append(list, fmt.Sprintf(`{"id": "%d", "score": %s}`, i, s))

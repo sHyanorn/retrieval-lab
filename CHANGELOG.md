@@ -6,6 +6,8 @@ Changes to `cmd/gate`, which the [Releases](https://github.com/sHyanorn/retrieva
 
 Changes since gate-v0.7.0. **Some lines of the summary and some sentences of `failures` in the report read differently on the same files.** No verdict, no exit status and no other value of the report changes.
 
+**Qrels in which every grade is 1 now get a line `gate hint:`,** where they judge at least 80% of the serving run's top 10. If you listed relevant documents alone, leave them as they are. If some of the documents are useless, give these the grade 0: a worse candidate can pass without it.
+
 **What to do:**
 
 - **If a script reads the lines of missing queries,** or of queries without a result, note that they now end with the names: `gate: 2 queries missing from the candidate run, scored 0: q7, q9`. `missing_from_candidate` in the report stays as it was.
@@ -17,7 +19,7 @@ Changes since gate-v0.7.0. **Some lines of the summary and some sentences of `fa
 - **Each line that names a query has its text beside the ID,** the first 60 characters, where `-queries` or the answer to an `_msearch` gives it: `q197 "how do I return a bag"`. Before, the lines of relevant documents that fell had it alone, in full. The report has the whole text, as before ([D125](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - The lines of queries that are missing from a run, or that it holds without a result, name the first five.
 - Where more queries would probably not pass the candidate, the last line ends with `, so treat this as a failure`.
-- `judge.py` in docs/OWN-DATA.md hands the questions to the gate, so that the lines show them.
+- `judge.py` in docs/OWN-DATA.md hands the questions to the gate, so that the lines show them. It writes the judgements as `quotes-qrels.json`, since `qrels.json` is the file that the new page saves.
 - Without `-qrels` the error names `-judge`.
 
 ### Added
@@ -25,7 +27,7 @@ Changes since gate-v0.7.0. **Some lines of the summary and some sentences of `fa
 - **`-judge judge.html` writes a page to judge the results with,** in a browser. It shows each document of both top 10s beside its question, does not say which search found it, and saves the grades as the qrels. With `-qrels` it holds what the last line asks for, all documents of the list where that line asks for all, and the last line names the page ([D126 and D140](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - **A GitHub action,** `uses: sHyanorn/retrieval-lab@gate-v0.8.0`, in place of the workflow to copy, which has left docs/GATE.md. It runs the released binary on Linux, macOS on Apple silicon and Windows, and shows the lines `gate hint:` on the pull request as the workflow did ([D128](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 - [docs/OWN-DATA.md](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/OWN-DATA.md#start-without-judgements) says how long judging takes and what 50, 100 and 200 questions settle, and has Python that lets a language model judge beside a person. A model that leans to what the new search finds lets bad candidates pass ([D127](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
-- A run may hold the texts of its documents, `{"q1": [{"id": "d1", "text": "text of the document"}]}`, the best first, as `judge.py` reads them. The gate took this form for an error before. `to_judge` in the report then has the `text`, and a line of the summary says where the two runs give a document different texts.
+- A run may hold the texts of its documents, `{"q1": [{"id": "d1", "text": "text of the document"}]}`, the best first, as `judge.py` reads them. The gate took this form for an error before. `to_judge` in the report then has the `text`, and a line of the summary says where the two runs give a document different texts. Where the documents have a `score` and those of a query both rise and fall, the run is an error ([D142](https://github.com/sHyanorn/retrieval-lab/blob/main/docs/DECISIONS.md)).
 
 ## gate-v0.7.0 - 2027-01-14
 

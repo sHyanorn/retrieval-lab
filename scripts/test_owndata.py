@@ -66,8 +66,8 @@ def test_answers(tmp_path):
     done = execute(tmp_path, {n + ".json": json.dumps(c) for n, c in (("questions", questions), ("serving", serving), ("candidate", candidate))}, "import json\nimport re", {"serving": 3, "candidate": 3})
     assert (done.returncode, done.stderr) == (0, "serving: 20 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q3\n"
                                               "candidate: 18 characters of passages a question; 2 questions with fewer than 3 passages; questions without a quote in the prompt: q2, q3\n")
-    written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("qrels", "serving-run", "candidate-run")}
-    assert written["qrels"] == {"q1": {"answer": 1, "a": 0, "c": 0}, "q2": {"answer": 1}, "q3": {"answer": 1}}
+    written = {n: json.loads((tmp_path / (n + ".json")).read_text(encoding="utf-8")) for n in ("quotes-qrels", "serving-run", "candidate-run")}
+    assert written["quotes-qrels"] == {"q1": {"answer": 1, "a": 0, "c": 0}, "q2": {"answer": 1}, "q3": {"answer": 1}}
     assert written["serving-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {"answer": 0}, "q3": {}}
     assert written["candidate-run"] == {"q1": {"a": 0, "answer": -1, "c": -2}, "q2": {}, "q3": {}}
 
@@ -93,7 +93,7 @@ def test_a_prompt_of_fewer_passages(tmp_path):
     done, serving, candidate = runs(tmp_path, ["abcdE"] * 3, ["aBc", "a", ""], {"serving": 5, "candidate": 3})
     assert serving["q0"] == {"a": 0, "b": -1, "c": -2, "d": -3, "answer": -4}, done.stderr
     assert candidate == {"q0": {"a": 0, "answer": -1, "c": -2, "empty-4": -3, "empty-5": -4}, "q1": {"a": 0, "empty-4": -1, "empty-5": -2}, "q2": {}}
-    judged = json.loads((tmp_path / "qrels.json").read_text(encoding="utf-8"))
+    judged = json.loads((tmp_path / "quotes-qrels.json").read_text(encoding="utf-8"))
     assert judged["q0"] == {"answer": 1, **dict.fromkeys(["a", "b", "c", "d", "empty-4", "empty-5"], 0)}
 
 
@@ -141,7 +141,7 @@ def test_a_question_number_twice(tmp_path, name, text):
     files = {n: json.dumps({q: {"question": "?", "quotes": ["wool"]} if n == "questions" else [{"id": "a", "text": "wool"}] for q in ("q1", "q2")}) for n in ("questions", "serving", "candidate")}
     done = execute(tmp_path, {n + ".json": t for n, t in (files | {name: text}).items()}, "import json\nimport re", {"serving": 1, "candidate": 1})
     assert (done.returncode, done.stderr.splitlines()[-1]) == (1, f'{name}.json: "q1" stands there twice, and the last one alone would count; give every question a number of its own')
-    assert not (tmp_path / "qrels.json").exists()
+    assert not (tmp_path / "quotes-qrels.json").exists()
 
 
 # With one passage in each prompt most of the first places are answers. The others are judged too, so the gate does not ask for them in place of a failure.
@@ -209,8 +209,8 @@ def test_msearch(tmp_path):
 
 
 def test_a_model_as_the_judge(tmp_path, real):
-    """From the gate's own report to qrels that hold every document, with the grades of a person before the model's. A file without some questions is no person's judgement of these."""
-    runs = {"baseline": {f"q{q}": [{"id": "old", "text": "wool"}, {"id": "both", "text": "within 30 days"}] for q in range(12)}, "candidate": {f"q{q}": [{"id": "both", "text": "within 30 days"}, {"id": "new", "text": "cotton"}] for q in range(12)}}
+    """From the gate's own report to qrels that hold every document, one of them without a text, with the grades of a person before the model's. A file without some questions is no person's judgement of these."""
+    runs = {"baseline": {f"q{q}": [{"id": "old", "text": "wool"}, {"id": "both", "text": "within 30 days"}] for q in range(12)}, "candidate": {f"q{q}": [{"id": "both", "text": "within 30 days"}, {"id": "new", "text": "cotton" if q < 11 else ""}] for q in range(12)}}
     (tmp_path / "gate").write_text(real)
     (tmp_path / "gate").chmod(0o755)
     args = ["-judge", "judge.html", "-out", "report.json"]
@@ -221,14 +221,15 @@ def test_a_model_as_the_judge(tmp_path, real):
     person = {f"q{q}": {"old": 0, "both": 1, "new": int(q == 3)} for q in range(12)}
 
     def judge(ask, person):
-        (tmp_path / "qrels.json").unlink(missing_ok=True)
+        (tmp_path / "model-qrels.json").unlink(missing_ok=True)
         (tmp_path / "model.json").unlink(missing_ok=True)
         done = execute(tmp_path, {"person.json": json.dumps(person)}, "import json\nimport os", ask=ask)
-        return done, json.loads((tmp_path / "qrels.json").read_text()) if (tmp_path / "qrels.json").exists() else None
+        return done, json.loads((tmp_path / "model-qrels.json").read_text()) if (tmp_path / "model-qrels.json").exists() else None
 
     done, qrels = judge('"1" if "30" in text and question.startswith("how long") else "0"', {q: person[q] for q in list(person)[:10]})
     assert done.returncode == 0 and qrels == {q: {"old": 0, "both": 1, "new": int(q == "q3")} for q in person}, done.stderr
     assert "12 documents" not in done.stdout and "10 documents that the candidate alone found: the model calls 0 right, you 1\n" in done.stdout
+    assert done.stdout.startswith("1 of 36 documents have no text in report.json, and the model is asked all the same\n10 documents"), done.stdout
     # A model that likes what the candidate brings, or what the serving search brings, which the check lets through.
     done, qrels = judge('"0" if text == "wool" else "1"', person)
     assert qrels is None and done.stderr == "the model leans to what the candidate finds: do not use it\n"
@@ -241,3 +242,4 @@ def test_a_model_as_the_judge(tmp_path, real):
     done = execute(tmp_path, {}, "import json\nimport os", ask='"0" if text == "cotton" else "1"')
     answers = json.loads((tmp_path / "model.json").read_text())
     assert done.returncode == 0 and answers["q0"] == {"old": 0, "both": 1, "new": 0} and answers["q1"] == {"old": 1, "both": 1, "new": 0}, done.stderr
+    assert done.stdout.startswith("1 grades stand in model.json from before; for another model or prompt, move it away first\n"), done.stdout

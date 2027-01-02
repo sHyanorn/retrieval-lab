@@ -923,10 +923,11 @@ func TestNQHybridAgainstGte(t *testing.T) {
 // third lines, which give them, its line of the worst queries and, with the
 // sign test of D082, better_by_drop, drop_rule and sign_test_p. The groups'
 // interval, verdict and lines are D085's, the failures' sentences D088's, and the
-// name of the missing query D125's.
+// name of the missing query D125's. The qrels have a 0 for a document that neither run
+// holds, without which the hint of D142 would come.
 func TestOneBaselineAsBefore(t *testing.T) {
 	cand := run(6, func(i int) int { return [7]int{0, 3, 11, 1, 2, 0, 1}[i] })
-	f := files(t, map[string]string{"qrels": relevantAlone(6), "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
+	f := files(t, map[string]string{"qrels": relevantAlone(6) + "q1 0 other 0\n", "baseline": run(6, except(6, 0)) + "q6 Q0 u1 1 99 t\n", "candidate": cand,
 		"groups": "q1\tnav\nq2\tnav\nq3\ttail\nq4\ttail\nq5\ttail\n", "must": "q2\n"})
 	args := []string{"-qrels", f["qrels"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-groups", f["groups"], "-must", f["must"], "-max-drops", "0"}
 	var stdout, stderr bytes.Buffer

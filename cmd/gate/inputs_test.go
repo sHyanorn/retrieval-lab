@@ -298,15 +298,16 @@ func TestNoRelevantDocumentOnEitherSide(t *testing.T) {
 	}
 }
 
-// Grades from 1 up without a 0 make every judged document relevant, and -max-loss 1
+// Grades from 1 up, or 1 alone, without a 0 make every judged document relevant, and -max-loss 1
 // accepts the whole scale where 1% was meant. Both leave a line in the summary, which
-// a workflow finds by its start, and the verdict as it is (D138).
+// a workflow finds by its start, and the verdict as it is (D138, D142).
 func TestHints(t *testing.T) {
 	const n = 20
 	grades := func(r, u1, u2 int) string {
 		return lines(n, "q%[1]d 0 %[2]s "+fmt.Sprint(r)+"\n", same("r")) + lines(n, "q%[1]d 0 %[2]s "+fmt.Sprint(u1)+"\n", same("u1")) + lines(n, "q%[1]d 0 %[2]s "+fmt.Sprint(u2)+"\n", same("u2 u3 u4"))
 	}
-	const ungraded = "QRELS has no grade of 0 or below, so every judged document counts as relevant: right if you listed useful documents alone; if your lowest grade means useless, write 0 for it"
+	const noZero = "QRELS has no grade of 0 or below, so every judged document counts as relevant: right if you listed useful documents alone; "
+	const ungraded = noZero + "if your lowest grade means useless, write 0 for it"
 	const loss = "-max-loss %s accepts a loss of %s where the baseline's mean is %s, so every candidate passes by its mean; one percent is written 1%%"
 	five := "r u1 u2 u3 u4"
 	for name, c := range map[string]struct {
@@ -317,7 +318,7 @@ func TestHints(t *testing.T) {
 		"1 to 5, more than that":         {grades(5, 2, 1), "r u1 u2 new other", "", ""},
 		"with a 0":                       {grades(5, 2, 0), five, "", ""},
 		"with a grade below 0":           {grades(5, 2, -1), five, "", ""},
-		"1 alone":                        {grades(1, 1, 1), five, "", ""},
+		"1 alone":                        {grades(1, 1, 1), five, "", noZero + "if some of them are useless, give these the grade 0"},
 		"-max-loss 1":                    {grades(1, 0, 0), five, "1", fmt.Sprintf(loss, "1", "1.0000", "1.0000")},
 		"-max-loss 100%":                 {grades(1, 0, 0), "u1 r", "100%", fmt.Sprintf(loss, "100%", "0.6309", "0.6309")},
 		"-max-loss as large as the mean": {grades(1, 0, 0), "u1 u2 r", "0.5", fmt.Sprintf(loss, "0.5", "0.5000", "0.5000")},

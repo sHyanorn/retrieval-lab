@@ -133,7 +133,7 @@ def test_a_question_is_no_command(tmp_path, release):
     repo = tmp_path / "repo"
     repo.mkdir()
     text = "::add-mask::x ##[add-mask]y"
-    for name, c in {"qrels": {"q1": {"a": 1}}, "queries": {"q1": text}, "baseline": {"q1": {"a": 1}}, "candidate": {"q1": {"b": 1, "a": 0.5}}}.items():
+    for name, c in {"qrels": {"q1": {"a": 1, "b": 0}}, "queries": {"q1": text}, "baseline": {"q1": {"a": 1}}, "candidate": {"q1": {"b": 1, "a": 0.5}}}.items():
         (repo / name).write_text(json.dumps(c))
     _, log, summary, _ = run_action(tmp_path, release, {n: n for n in ("qrels", "queries", "baseline", "candidate")})
     before, token, inside, after = re.fullmatch(r"(?s)(.*?)::stop-commands::(\d+)\n(.*)::\2::\n(.*)", log).groups()
@@ -200,3 +200,24 @@ def test_a_list_of_questions(tmp_path, release, lost, unserved, status, verdict)
     assert annotations(log, "warning") == (['gate: 1 queries without a result in the baseline run, scored 0: q1 "?"'] if unserved else [])
     # The run keeps the file that becomes serving.json with the release.
     assert json.loads(kept["report.json"])["metric"] == "recall@5" and json.loads(kept["candidate.json"]) == found(lost)
+
+
+@pytest.mark.parametrize("script, flags, reason", [
+    ('gate $FILES "$@"; echo done', "", "gate: fail: "),
+    ('gate $FILES "$@" | tee log', "", "gate: fail: "),
+    ("gate $FILES -out other.json", "-max-loss 1%", None),
+    (None, "-version", None),
+], ids=["another command last", "a pipe", "without the flags", "-version"])
+def test_a_green_end_without_a_pass(tmp_path, release, script, flags, reason):
+    """Each ends with 0 on a candidate that fails, or that the script judges by itself, beside the report of an earlier run that passed."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "report.json").write_text('{\n  "verdict": "pass"\n}\n')
+    files = {"qrels": {"good": 1, "bad": 0}, "baseline": {"good": 2, "bad": 1}, "candidate": {"good": 2, "bad": 1} if reason is None else {"bad": 1}}
+    for name, docs in files.items():
+        (repo / name).write_text(json.dumps({f"q{q}": docs for q in range(20)}))
+    (repo / "run.sh").write_text("FILES='-qrels qrels -baseline baseline -candidate candidate'\n" + (script or ""))
+    status, log, summary, (_, kept) = run_action(tmp_path, release, {"flags": flags} | ({"command": "bash run.sh"} if script else {n: n for n in files}))
+    *reasons, last = annotations(log, "error")
+    assert status == 1 and last.startswith("gate: what ran ended with 0, but report.json holds no verdict that passes; ") and last in summary, log
+    assert bool(reasons) == bool(reason) and all(x.startswith(reason) for x in reasons) and ("report.json" in kept) == bool(reason)

@@ -74,7 +74,7 @@ Judges that lean to longer documents, or to those with more of the question's wo
 
 **A real model did well on average and badly on some changes.** Qwen3-4B, an open model on 4 processors, judged 4,859 documents of 170 of these searches in 2 hours. It called 87% of the right ones right, and 32% of the wrong ones too. Of the candidates that are more than 5% worse, 1.6% passed with its judgements and 0.5% with a person's. But one of these 13 changes, from word search to word search with embeddings, passed in 14% of the tries, and in 0.6% with a person's.
 
-**To try one,** take `report.json` and `judge.html` as [the first look](#start-without-judgements) writes them, without `-qrels`. Judge the first 50 questions of `judge.html` yourself and save the file as `person.json`. Save this Python as `model.py`, and write the call of your model into `ask`. It asks for each document of the report, one at a time and without saying where it is from, and goes on where it stopped. Your own grades stand before the model's:
+**To try one,** take `report.json` and `judge.html` as [the first look](#start-without-judgements) writes them, without `-qrels`. Judge the first 50 questions of `judge.html` yourself and save the file as `person.json`. Save this Python as `model.py`, and write the call of your model into `ask`. It asks for each document of the report, one at a time and without saying where it is from, and goes on where it stopped. Your own grades stand before the model's. What it writes for `-qrels` is `model-qrels.json`:
 
 ```python
 import json
@@ -101,10 +101,14 @@ def write(name, content):
 
 
 found, model, person = read("report.json")["to_judge"], read("model.json"), read("person.json")
+if model:
+    print(f"{sum(map(len, model.values()))} grades stand in model.json from before; for another model or prompt, move it away first")
+if lacks := sum("text" not in d for d in found):
+    print(f"{lacks} of {len(found)} documents have no text in report.json, and the model is asked all the same")
 for d in found:
     grades = model.setdefault(d["qid"], {})
     if d["document"] not in grades:
-        answer = ask(d["query"], d["text"])
+        answer = ask(d.get("query", ""), d.get("text", ""))
         if answer not in ("0", "1"):
             sys.exit(f"{d['qid']}, {d['document']}: the model says {answer!r}, and not 0 or 1")
         grades[d["document"]] = int(answer)
@@ -119,8 +123,8 @@ if len(lean) < 10:
     sys.exit(f"judge 50 of the questions yourself first; person.json has {len(lean)}")
 if statistics.mean(lean.values()) > 1.3 * statistics.stdev(lean.values()) / len(lean) ** 0.5:
     sys.exit("the model leans to what the candidate finds: do not use it")
-write("qrels.json", {q: model[q] | person.get(q, {}) for q in model})
-print("qrels.json is written; a lean too small to see here can still let a bad candidate pass")
+write("model-qrels.json", {q: model[q] | person.get(q, {}) for q in model})
+print("model-qrels.json is written; a lean too small to see here can still let a bad candidate pass")
 ```
 
 **How many questions to judge yourself.** We tried 10, 20, 30 and 50, and none met the line that we had set: to refuse 9 of 10 models that let bad candidates pass, and no more than 1 in 10 of the others. With 50 this check refuses the judge of 89% and 70% in all tries and that of 85% and 75% in 87%. It also refuses 13% to 20% of those that would do. So a refusal is worth more than a pass of the check.
@@ -136,7 +140,7 @@ For RAG you need questions, and for each the words of your documents that answer
 
 Ask both searches every question. Save the whole text of the passages that go into each prompt, all of them and no others, as `serving.json` and `candidate.json`, in [the form above](#start-without-judgements).
 
-Save this Python as `judge.py`. It writes the files of the gate and runs it. Write into `PROMPT` how many passages go into each prompt. One passage with a quote is the document `answer`, the only right one, and all others count as wrong. Where one prompt takes fewer, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
+Save this Python as `judge.py`. It writes the files of the gate, with the judgements as `quotes-qrels.json`, and runs it. Write into `PROMPT` how many passages go into each prompt. One passage with a quote is the document `answer`, the only right one, and all others count as wrong. Where one prompt takes fewer, made-up ones such as `empty-4` fill it up to the larger number, so that what the other one finds in its last places counts.
 
 Case, spaces, line ends and the marks of Markdown do not count, and every other sign does. `port 80` is not in a passage with `port 8080`:
 
@@ -204,9 +208,9 @@ for name, n in PROMPT.items():
     write(name + "-run.json", run)
     size, short = sum(len(p["text"]) for q in questions for p in found[q]) // len(questions), sum(len(found[q]) < n for q in questions)
     print(f"{name}: {size} characters of passages a question; {short} questions with fewer than {n} passages; questions without a quote in the prompt:", ", ".join(q for q in run if "answer" not in run[q]) or "none", file=sys.stderr)
-write("qrels.json", qrels)
+write("quotes-qrels.json", qrels)
 write("queries.json", {q: question.get("question", "") for q, question in questions.items()})
-files = ["-queries", "queries.json", "-qrels", "qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
+files = ["-queries", "queries.json", "-qrels", "quotes-qrels.json", "-baseline", "serving-run.json", "-candidate", "candidate-run.json"]
 try:
     sys.exit(subprocess.run(["gate", *files, *sys.argv[1:], "-metric", f"recall@{max(PROMPT.values())}"]).returncode)
 except FileNotFoundError:

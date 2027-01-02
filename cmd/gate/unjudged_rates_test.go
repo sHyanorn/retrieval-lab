@@ -1181,7 +1181,7 @@ func perDraw(s map[string]int) float64 { return float64(s["listed"]) / float64(s
 // candidate or of both runs, or the qrels as they are, and the queries of a draw. Then
 // come the draws, those that pass without the rule of D136, with the rule at the depths k
 // and 10, as the gate has it, and with the rule at the depths 3 and 5 too. The code of
-// 9d24745 counted the lines a and b in onesided20-SET.tsv, and that of b42d491 the lines
+// 906738d counted the lines a and b in onesided20-SET.tsv, and that of cc69bb1 the lines
 // c, d and e without the queries that found nothing, in onesided-answered-SET.tsv and
 // onesided-answered10-SET.tsv:
 //
@@ -1429,7 +1429,7 @@ func TestStatedOneSidedAnswered(t *testing.T) {
 		}
 		return c <= -0.05*m
 	}
-	sums := map[string][4]int{} // draws, passes by the rule of 29813f3 and by this one, and verdicts that change
+	sums := map[string][4]int{} // draws, passes by the rule of 1861a4e and by this one, and verdicts that change
 	e := map[string]int{}
 	for _, set := range []string{"scifact", "nfcorpus", "arguana", "scidocs", "fiqa", "wands"} {
 		for _, f := range table(t, "onesided-answered-"+set+".tsv") {

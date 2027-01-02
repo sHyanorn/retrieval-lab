@@ -75,6 +75,11 @@ runs:
         fi
         status=0
         "${call[@]}" -out report.json $FLAGS 2> summary.txt || status=$?
+        # A script can end with the status of another command, or keep the flags to itself.
+        if [ "$status" -eq 0 ] && ! grep -q '"verdict": "pass"' report.json 2> /dev/null; then
+          status=1
+          echo "gate: what ran ended with 0, but report.json holds no verdict that passes; end with the gate's status and hand on the flags" >> summary.txt
+        fi
         echo "status=$status" >> "$GITHUB_OUTPUT"
         { grep '^gate hint: ' summary.txt || true; } | sed 's/^/::warning::/'
         if [ "$status" -ne 0 ]; then
@@ -82,7 +87,7 @@ runs:
           most=$(sed -n 's/^gate: \(.*\): relevant documents that fell: .*/\1/p' summary.txt | awk 'NR <= 3 { printf "%s%s", (NR == 1 ? "" : ", "), $0 }')
           more=
           if [ "$status" -eq 2 ] && [ -n "$most" ]; then more="; the queries that lost the most: $most"; fi
-          { grep '^gate: fail: ' summary.txt || tail -n 1 summary.txt; } | while IFS= read -r line; do
+          { grep -E '^gate: (fail: |what ran ended with 0, )' summary.txt || tail -n 1 summary.txt; } | while IFS= read -r line; do
             echo "::error::${line/judge.html holds/judge.html, in the file $NAME that this run keeps, holds}$more"
             more=
           done

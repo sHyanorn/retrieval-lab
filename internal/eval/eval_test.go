@@ -443,6 +443,17 @@ func TestReadersReadJSON(t *testing.T) {
 			t.Errorf("%s: %v, want %q", list, err, want)
 		}
 	}
+	// The scores of a list say an order only where they both rise and fall (D142).
+	for scores, want := range map[string]string{"0.3 0.9 0.5": "query q1: the scores of the list rise at document 1 and fall at 2, ", "3 2 2 1": "", "1 2 2 3": "", "1 1 1": "", "3 null 1 2": "", `"1" "3" "2"`: "", "3 2": ""} {
+		var list []string
+		for i, s := range strings.Fields(scores) {
+			list = append(list, fmt.Sprintf(`{"id": "%d", "score": %s}`, i, s))
+		}
+		run, err := ReadRun(strings.NewReader(`{"q1": [` + strings.Join(append(list, `{"id": "last"}`), ", ") + `]}`))
+		if (err == nil) != (want == "") || err != nil && !strings.HasPrefix(err.Error(), want) || err == nil && !reflect.DeepEqual(run["q1"][len(list)], Hit{"last", float64(-len(list))}) {
+			t.Errorf("%s: %v, %v, want %q", scores, run, err, want)
+		}
+	}
 	// A query may have the ID under which an engine puts its error.
 	run, err = ReadRun(strings.NewReader(`{"q1": {"d1": 1}, "error": {"d1": 2, "reason": 1}}`))
 	if want := (Run{"q1": {{"d1", 1}}, "error": {{"d1", 2}, {"reason", 1}}}); err != nil || !reflect.DeepEqual(run, want) {

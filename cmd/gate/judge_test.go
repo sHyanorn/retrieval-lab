@@ -345,3 +345,20 @@ func TestTextsOnThePageAreData(t *testing.T) {
 		t.Errorf("%d tags, want %d", got, want)
 	}
 }
+
+// -judge takes a new name, an empty file or a page of before, and no other file, which
+// stays as it was (D142).
+func TestPageOverAFile(t *testing.T) {
+	f := files(t, map[string]string{"queries": questions(1), "baseline": results(1, func(int) string { return "a" }), "candidate": results(1, func(int) string { return "b" }), "empty": "", "page": judgeHTML, "qrels.json": `{"q1": {"a": 1}}`})
+	for name, want := range map[string]int{"empty": 3, "page": 3, "qrels.json": 1} {
+		var stdout, stderr bytes.Buffer
+		code := gate([]string{"-queries", f["queries"], "-baseline", f["baseline"], "-candidate", f["candidate"], "-judge", f[name]}, &stdout, &stderr)
+		b, err := os.ReadFile(f[name])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code != want || (string(b) == `{"q1": {"a": 1}}`) != (want == 1) || strings.Contains(stderr.String(), f[name]+" would write the page over a file that is no page; ") != (want == 1) {
+			t.Errorf("%s: exit %d, want %d\n%s\n%.60s", name, code, want, stderr.String(), b)
+		}
+	}
+}

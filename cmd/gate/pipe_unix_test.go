@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,4 +88,28 @@ func TestDistancesThroughProcessSubstitution(t *testing.T) {
 	if code != 1 || !strings.Contains(stderr, "the score rises with the rank in 4 of its 4 queries") {
 		t.Fatalf("exit %d, stderr %q", code, stderr)
 	}
+}
+
+// A page that goes to a pipe, as with -judge /dev/stdout, is written, and the gate does
+// not wait for what the pipe holds (D142).
+func TestPageToAPipe(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close() //nolint:errcheck // read-only
+	f := files(t, map[string]string{"queries": questions(1), "run": results(1, func(int) string { return "a" })})
+	done := make(chan int, 1)
+	go func() {
+		done <- gate([]string{"-queries", f["queries"], "-baseline", f["run"], "-candidate", f["run"], "-judge", fmt.Sprintf("/dev/fd/%d", w.Fd())}, io.Discard, io.Discard)
+	}()
+	select {
+	case code := <-done:
+		if code != 3 {
+			t.Errorf("exit %d", code)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("gate still running after 10 s")
+	}
+	_ = w.Close() //nolint:errcheck // the pipe has what the gate wrote
 }

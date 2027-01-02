@@ -603,6 +603,11 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	case opt.metric == "" && !(opt.drop > 0 && opt.drop <= 1):
 		return report{}, fmt.Errorf("-drop %g is not in (0, 1]", opt.drop)
 	}
+	if info, err := os.Stat(opt.judge); err == nil && info.Mode().IsRegular() { // a pipe would wait for a writer
+		if old, err := os.ReadFile(opt.judge); err == nil && len(old) > 0 && !bytes.HasPrefix(old, []byte("<!DOCTYPE html>")) {
+			return report{}, fmt.Errorf("-judge %s would write the page over a file that is no page; the judgements go to -qrels, and -judge takes a new name, such as judge.html", opt.judge)
+		}
+	}
 	if qrelsPath == "" {
 		rep, err := firstRound(basePaths[0], candPath, queriesPath, opt)
 		if groupsPath != "" || mustPath != "" || len(basePaths) > 1 {
@@ -878,8 +883,12 @@ func check(qrelsPath string, basePaths []string, candPath, groupsPath, mustPath,
 	rep.unrun = [2][]string{missing(qrels, base.top), unrun}
 	rep.Unjudged = unjudged{base.unjudged, cand.unjudged}
 	rep.ids = fmt.Sprintf("%s has query %s with document %s, and %s query %s with document %s", qrelsPath, opt.query(qids[0]), slices.Min(slices.Collect(maps.Keys(qrels[qids[0]]))), basePaths[0], opt.query(base.ids.qid), base.ids.doc)
-	if lowest > 0 && highest > 1 && slices.ContainsFunc(runs[:len(basePaths)], func(run scored) bool { return printed(run.unjudged) <= printed(mostUnjudged) }) {
-		hints = append(hints, fmt.Sprintf("%s has no grade of 0 or below, so every judged document counts as relevant: right if you listed useful documents alone; if your lowest grade means useless, write 0 for it", qrelsPath))
+	if lowest > 0 && slices.ContainsFunc(runs[:len(basePaths)], func(run scored) bool { return printed(run.unjudged) <= printed(mostUnjudged) }) {
+		wayOut := "if your lowest grade means useless, write 0 for it"
+		if highest == 1 {
+			wayOut = "if some of them are useless, give these the grade 0"
+		}
+		hints = append(hints, fmt.Sprintf("%s has no grade of 0 or below, so every judged document counts as relevant: right if you listed useful documents alone; %s", qrelsPath, wayOut))
 	}
 	if l := opt.maxLoss.of(rep.Baseline); rep.Baseline > 0 && l >= rep.Baseline {
 		hints = append(hints, fmt.Sprintf("-max-loss %s accepts a loss of %.4f where the baseline's mean is %.4f, so every candidate passes by its mean; one percent is written 1%%", opt.maxLoss.text, l, rep.Baseline))
